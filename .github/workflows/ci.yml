@@ -82,8 +82,18 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          gh api --method PUT "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/merge" \
-            -f sha="$HEAD_SHA" -f merge_method=squash --jq '.merged' | grep -Fx true
+          for delay in 2 5 10 0; do
+            if result=$(gh api --method PUT "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/merge" \
+              -f sha="$HEAD_SHA" -f merge_method=squash --jq '.merged' 2>&1); then
+              test "$result" = true
+              exit 0
+            fi
+            echo "$result" >&2
+            # Concurrent merges can change main while GitHub prepares a merge.
+            # Never retry a changed PR head, conflicts, or permission errors.
+            [[ "$result" == *"Base branch was modified"* && "$delay" != 0 ]] || exit 1
+            sleep "$delay"
+          done
       # A merge with GITHUB_TOKEN does not trigger the normal push workflow.
       - name: Test and release the merged main branch
         env:

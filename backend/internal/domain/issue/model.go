@@ -12,13 +12,11 @@ type Todo struct {
 	Done  bool   `json:"done"`
 }
 
-func ValidStatus(status string) bool {
-	switch status {
-	case "backlog", "todo", "in_progress", "waiting", "done":
-		return true
-	}
-	return false
+func Statuses() []string {
+	return []string{"backlog", "todo", "in_progress", "waiting", "done"}
 }
+
+func ValidStatus(status string) bool { return slices.Contains(Statuses(), status) }
 
 func AllowsParent(kind string) bool { return kind == "issue" || kind == "project" }
 

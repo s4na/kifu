@@ -4,9 +4,49 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"reflect"
 
+	"github.com/s4na/kifu/internal/app"
 	"github.com/s4na/kifu/internal/domain/item"
 )
+
+type Config struct {
+	Mode  string `json:"mode"`
+	Query string `json:"query"`
+}
+
+type JSONRoute struct {
+	Method, Path  string
+	Input, Output reflect.Type
+	Handler       http.HandlerFunc
+}
+
+// JSONRoutes supplies the same methods, paths and types to ServeMux and cmd/openapi.
+func JSONRoutes(s app.Services, config Config) []JSONRoute {
+	return []JSONRoute{
+		{
+			Method: http.MethodGet, Path: "/api/config", Output: reflect.TypeFor[Config](),
+			Handler: func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				json.NewEncoder(w).Encode(config)
+			},
+		},
+		post("/api/comments", s.Comments.List),
+		post("/api/comment", s.Comments.Add),
+		post("/api/list", s.Items.List),
+		post("/api/save", s.Items.Save),
+		post("/api/archive", s.Items.Archive),
+		post("/api/move", s.Board.Move),
+		post("/api/check", s.Board.CheckTodo),
+	}
+}
+
+func post[I, O any](path string, fn func(I) (O, error)) JSONRoute {
+	return JSONRoute{
+		Method: http.MethodPost, Path: path, Handler: endpoint(fn),
+		Input: reflect.TypeFor[I](), Output: reflect.TypeFor[O](),
+	}
+}
 
 func endpoint[I, O any](fn func(I) (O, error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {

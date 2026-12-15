@@ -1,0 +1,131 @@
+// Command openapi describes the JSON API used by the Solid client.
+package main
+
+import (
+	"encoding/json"
+	"log"
+	"net/http"
+	"os"
+	"reflect"
+	"strings"
+
+	"github.com/google/jsonschema-go/jsonschema"
+	"github.com/s4na/kifu/internal/app"
+	"github.com/s4na/kifu/internal/domain/comment"
+	"github.com/s4na/kifu/internal/domain/issue"
+	"github.com/s4na/kifu/internal/domain/item"
+	"github.com/s4na/kifu/internal/domain/view"
+	web "github.com/s4na/kifu/internal/transport/http"
+)
+
+type object = map[string]any
+type schema = jsonschema.Schema
+type schemas map[string]*schema
+
+func main() {
+	types := schemas{
+		"Kind":   enum("initiative", "project", "issue", "view"),
+		"Status": enum(issue.Statuses()...),
+		"Mode":   enum(view.Modes()...),
+	}
+	paths := map[string]object{}
+	for _, route := range web.JSONRoutes(app.Services{}, web.Config{}) {
+		responses := object{
+			"200": object{"description": "OK", "content": content("application/json", types.model(route.Output))},
+			"403": failure(http.StatusForbidden),
+		}
+		op := object{"responses": responses}
+		if route.Input != nil {
+			body := object{"schema": types.model(route.Input)}
+			if route.Input == reflect.TypeFor[item.Item]() {
+				body["schema"] = ref("SaveItem")
+				body["examples"] = object{
+					"create": object{"summary": "新規作成", "value": item.Item{Kind: "issue", Title: "説明を追加する"}},
+					"update": object{"summary": "更新", "value": item.Item{ID: 1, Version: 1, Kind: "issue", Title: "説明を修正する"}},
+				}
+			}
+			op["requestBody"] = object{"required": true, "content": object{"application/json": body}}
+			responses["400"] = failure(http.StatusBadRequest)
+			responses["415"] = failure(http.StatusUnsupportedMediaType)
+			if model := types[route.Input.Name()]; model != nil && model.Properties["version"] != nil {
+				responses["409"] = failure(http.StatusConflict)
+			}
+		}
+		if paths[route.Path] == nil {
+			paths[route.Path] = object{}
+		}
+		paths[route.Path][strings.ToLower(route.Method)] = op
+	}
+	enc := json.NewEncoder(os.Stdout)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(object{
+		"openapi": "3.1.0", "info": object{"title": "Kifu", "version": "1"},
+		"paths": paths, "components": object{"schemas": types},
+	}); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func content(media string, s *schema) object { return object{media: object{"schema": s}} }
+
+func failure(code int) object {
+	return object{"description": http.StatusText(code), "content": content("text/plain", &schema{Type: "string"})}
+}
+
+func enum(values ...string) *schema {
+	s := &schema{Type: "string"}
+	for _, value := range values {
+		s.Enum = append(s.Enum, value)
+	}
+	return s
+}
+
+func ref(name string) *schema { return &schema{Ref: "#/components/schemas/" + name} }
+
+// The store returns empty lists as [], and encoding/json omits empty optional slices.
+func (types schemas) model(t reflect.Type) *schema {
+	if t.Kind() == reflect.Slice {
+		return &schema{Type: "array", Items: types.model(t.Elem())}
+	}
+	if types[t.Name()] != nil {
+		return ref(t.Name())
+	}
+	s, err := jsonschema.ForType(t, nil)
+	if err != nil {
+		log.Fatal(err)
+	}
+	types[t.Name()] = s
+	fields := s.Properties
+	switch t {
+	case reflect.TypeFor[comment.CommentList]():
+		fields["comments"] = types.model(reflect.TypeFor[[]comment.Comment]())
+	case reflect.TypeFor[issue.Move]():
+		fields["status"] = ref("Status")
+	case reflect.TypeFor[item.Filter]():
+		fields["kind"] = ref("Kind")
+	case reflect.TypeFor[item.Item]():
+		fields["kind"], fields["status"], fields["mode"] = ref("Kind"), ref("Status"), ref("Mode")
+		fields["todos"] = types.model(reflect.TypeFor[[]issue.Todo]())
+		fields["tags"] = &schema{Type: "array", Items: &schema{Type: "string"}}
+		fields["id"].Minimum = new(1.0)
+		fields["version"].Minimum = new(1.0)
+		types["SaveItem"] = saveItem(s)
+		s.Required = append(s.Required, "id", "version")
+	}
+	return ref(t.Name())
+}
+
+// A saved item always has both fields, but only updates send them back.
+func saveItem(item *schema) *schema {
+	create := item.CloneSchemas()
+	for _, field := range []string{"board_order", "created_at", "completed_at", "archived_at"} {
+		delete(create.Properties, field)
+	}
+	update := create.CloneSchemas()
+	update.Required = append(update.Required, "id", "version")
+	// A false schema rejects even a single identity field on creation.
+	for _, field := range []string{"id", "version"} {
+		create.Properties[field] = &schema{Not: &schema{}}
+	}
+	return &schema{OneOf: []*schema{create, update}}
+}

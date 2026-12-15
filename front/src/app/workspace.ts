@@ -1,8 +1,9 @@
 import { createSignal } from "solid-js";
-import { api, message, ConflictError, type ItemIdentity, type SaveItem } from "../api/client";
-import type { Item, Kind, Mode, Archive } from "../generated/bindings";
+import { api, message, ConflictError, save, unwrap } from "../api/client";
+import type { Item, Kind, Mode, Archive, SaveItem } from "../generated/bindings";
 import { watchReload } from "../api/reload";
 type Page = Pick<Item, "title" | "mode" | "query">;
+type ItemIdentity = Pick<Item, "id" | "version"> | { id?: never; version?: never };
 export type Draft = Partial<Item> & Pick<Item, "kind"> & ItemIdentity;
 export type Workspace = ReturnType<typeof createWorkspace>;
 export function createWorkspace() {
@@ -45,8 +46,8 @@ export function createWorkspace() {
     const current = ++revision;
     try {
       const [a, i] = await Promise.all([
-        api("list", { query: "archived:all" }),
-        api("list", { kind: "issue", query: filter }),
+        api.POST("/api/list", { body: { query: "archived:all" } }).then(unwrap),
+        api.POST("/api/list", { body: { kind: "issue", query: filter } }).then(unwrap),
       ]);
       if (current === revision) {
         const next = a.filter((i) => i.kind === "view" && !i.archived_at);
@@ -82,7 +83,9 @@ export function createWorkspace() {
     setIssues([]);
     return refresh(view.query || "");
   }
-  api("config")
+  api
+    .GET("/api/config")
+    .then(unwrap)
     .then((c) => {
       setConfig(c);
       const previous = history.state?.kifuReload;
@@ -130,7 +133,10 @@ export function createWorkspace() {
   }
   async function mutate(...[path, data]: ["save", SaveItem] | ["archive", Archive]) {
     try {
-      const saved = await api(path, data);
+      const saved =
+        path === "save"
+          ? await save(data)
+          : await api.POST("/api/archive", { body: data }).then(unwrap);
       editor.close();
       setDraft(null);
       await refresh();

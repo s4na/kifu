@@ -5,7 +5,7 @@ import { statuses } from "../../app/items";
 import styles from "./Board.module.css";
 import { Checklist } from "./Checklist";
 import { For } from "solid-js";
-import { api } from "../../api/client";
+import { api, unwrap } from "../../api/client";
 type ColumnEvent = DragEvent & { currentTarget: HTMLElement };
 export function Board(props: {
   rows: Item[];
@@ -47,7 +47,7 @@ export function Board(props: {
     const before_id = preview(e);
     clear();
     try {
-      await api("move", { id, version, status, before_id });
+      await api.POST("/api/move", { body: { id, version, status, before_id } }).then(unwrap);
       await props.refresh();
     } catch (err) {
       props.onError(err);

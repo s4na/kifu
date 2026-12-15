@@ -8,12 +8,14 @@ import type {
   Archive,
 } from "../generated/bindings";
 
+export class ConflictError extends Error {}
+
+export type ItemIdentity = Pick<Item, "id" | "version"> | { id?: never; version?: never };
 export type SaveItem = Omit<
   Item,
-  "id" | "board_order" | "created_at" | "completed_at" | "archived_at"
-> & {
-  id?: number;
-};
+  "id" | "version" | "board_order" | "created_at" | "completed_at" | "archived_at"
+> &
+  ItemIdentity;
 export function api(path: "comments", body: { item_id: number }): Promise<{ comments: Comment[] }>;
 export function api(path: "comment", body: Omit<Comment, "id" | "created_at">): Promise<Comment>;
 export function api(path: "check", body: TodoCheck): Promise<TodoCheck>;
@@ -34,6 +36,7 @@ export async function api(path: string, body?: unknown) {
         }
       : {},
   );
+  if (res.status === 409) throw new ConflictError(await res.text());
   if (!res.ok) throw Error(await res.text());
   return res.json();
 }

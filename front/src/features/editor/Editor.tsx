@@ -16,16 +16,11 @@ function timestamp(value?: string) {
 
 type EditorState = Pick<Workspace, "closeEditor" | "error" | "mutate" | "all">;
 export function EditorDialog(props: {
-  workspace: EditorState & Pick<Workspace, "draft" | "setDraft" | "bindEditor">;
+  workspace: EditorState & Pick<Workspace, "draft" | "editorClosed" | "bindEditor">;
 }) {
-  const { draft, setDraft, bindEditor } = props.workspace;
+  const { draft, editorClosed, bindEditor } = props.workspace;
   return (
-    <dialog
-      ref={bindEditor}
-      class={styles.editor}
-      aria-label="項目を編集"
-      onClose={() => setDraft(null)}
-    >
+    <dialog ref={bindEditor} class={styles.editor} aria-label="項目を編集" onClose={editorClosed}>
       {draft() && <Editor item={draft()!} workspace={props.workspace} />}
     </dialog>
   );

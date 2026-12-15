@@ -7,6 +7,7 @@ type Item struct {
 	Todos       []issue.Todo `json:"todos,omitempty" jsonschema:"Ordered issue checklist, independent of status and subissues"`
 	BoardOrder  int          `json:"board_order,omitempty" jsonschema:"Read-only kanban position"`
 	ID          int64        `json:"id,omitempty"`
+	Version     int64        `json:"version,omitempty" jsonschema:"Required for updates. Pass the version read with this item. Omit for creates."`
 	Kind        string       `json:"kind" jsonschema:"initiative, project, issue or view"`
 	Title       string       `json:"title"`
 	Parent      int64        `yaml:"parent_id" json:"parent_id,omitempty" jsonschema:"Project belongs to initiative. Issue belongs to project or issue. 0 for root."`

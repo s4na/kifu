@@ -21,12 +21,17 @@ func TestCompletionAcrossSaveAndMove(t *testing.T) {
 	}
 	defer db.Close()
 	handler := routes(app.New(db), fstest.MapFS{}, "test", "7412", "")
-	post := func(path, body string, out any) {
+	request := func(path, body string) *httptest.ResponseRecorder {
 		t.Helper()
 		req := httptest.NewRequest(http.MethodPost, "http://127.0.0.1:7412/api/"+path, strings.NewReader(body))
 		req.Header.Set("Content-Type", "application/json")
 		w := httptest.NewRecorder()
 		handler.ServeHTTP(w, req)
+		return w
+	}
+	post := func(path, body string, out any) {
+		t.Helper()
+		w := request(path, body)
 		if w.Code != 200 {
 			t.Fatalf("%s: %d %s", path, w.Code, w.Body.String())
 		}
@@ -42,15 +47,24 @@ func TestCompletionAcrossSaveAndMove(t *testing.T) {
 		t.Fatal("missing completion timestamp")
 	}
 	post("save", `{"kind":"issue","title":"B","status":"done"}`, nil)
-	post("move", `{"id":1,"status":"done","before_id":2}`, nil)
+	post("move", `{"id":1,"version":1,"status":"done","before_id":2}`, nil)
 	var rows []item.Item
 	post("list", `{"id":1}`, &rows)
 	if len(rows) != 1 || rows[0].BoardOrder != 1 || rows[0].CompletedAt != created.CompletedAt {
 		t.Fatalf("reorder changed completion: %+v", rows)
 	}
-	post("move", `{"id":1,"status":"todo"}`, nil)
+	for _, body := range []string{
+		`{"id":1,"kind":"issue","title":"no version"}`,
+		`{"id":1,"version":1,"kind":"issue","title":"stale"}`,
+	} {
+		w := request("save", body)
+		if w.Code != http.StatusConflict {
+			t.Fatalf("expected conflict, got %d: %s", w.Code, w.Body.String())
+		}
+	}
+	post("move", `{"id":1,"version":2,"status":"todo"}`, nil)
 	var reopened item.Item
-	post("save", `{"id":1,"kind":"issue","title":"A","status":"todo","completed_at":"stale"}`, &reopened)
+	post("save", `{"id":1,"version":3,"kind":"issue","title":"A","status":"todo","completed_at":"stale"}`, &reopened)
 	if reopened.CompletedAt != "" || reopened.CreatedAt != created.CreatedAt {
 		t.Fatalf("unexpected timestamps: %+v", reopened)
 	}

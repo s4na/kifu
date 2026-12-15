@@ -7,16 +7,18 @@ import (
 )
 
 type Move struct {
-	ID     int64  `json:"id"`
-	Status string `json:"status"`
-	Before int64  `json:"before_id,omitempty"`
+	ID      int64  `json:"id"`
+	Version int64  `json:"version"`
+	Status  string `json:"status"`
+	Before  int64  `json:"before_id,omitempty"`
 }
 
 type TodoCheck struct {
-	ID    int64  `json:"id"`
-	Index int    `json:"index"`
-	Title string `json:"title"`
-	Done  bool   `json:"done"`
+	ID      int64  `json:"id"`
+	Version int64  `json:"version"`
+	Index   int    `json:"index"`
+	Title   string `json:"title"`
+	Done    bool   `json:"done"`
 }
 
 type Service struct{ Repo Repository }
@@ -25,7 +27,9 @@ func (s Service) CheckTodo(c TodoCheck) (TodoCheck, error) {
 	if c.Index < 0 || c.Title == "" {
 		return c, errors.New("Todoが見つかりません")
 	}
-	return c, s.Repo.UpdateTodo(c)
+	var err error
+	c.Version, err = s.Repo.UpdateTodo(c)
+	return c, err
 }
 
 func (s Service) Move(m Move) (Move, error) {
@@ -50,7 +54,8 @@ func (s Service) Move(m Move) (Move, error) {
 		}
 		ids = slices.Insert(ids, at, m.ID)
 
-		return tx.SetPosition(m.ID, m.Status, prev.CompletionTime(m.Status, time.Now()), ids)
+		m.Version, err = tx.SetPosition(m, prev.CompletionTime(m.Status, time.Now()), ids)
+		return err
 	})
 	return m, err
 }

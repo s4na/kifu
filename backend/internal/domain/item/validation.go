@@ -10,6 +10,8 @@ import (
 	"github.com/s4na/kifu/internal/domain/view"
 )
 
+var ErrConflict = errors.New("他の操作で更新されたため、保存できませんでした。最新の内容と版番号を取得し、変更した箇所だけ反映し直してください。")
+
 var ErrInvalid = errors.New("種類、タイトル、親、ステータス、日付、表示モードを確認してください")
 
 func Normalize(i Item) (Item, error) {

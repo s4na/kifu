@@ -6,11 +6,13 @@ import (
 	"github.com/s4na/kifu/internal/domain/issue"
 )
 
-func (s DB) UpdateTodo(c issue.TodoCheck) error {
+func (s DB) UpdateTodo(c issue.TodoCheck) (int64, error) {
+	var version int64
 	path := fmt.Sprintf("$[%d]", c.Index)
-	return s.db.QueryRow(`UPDATE items SET todos=json_set(todos,?,json(?))
- WHERE id=? AND kind='issue' AND json_extract(todos,?)=? RETURNING id`,
-		path+".done", fmt.Sprint(c.Done), c.ID, path+".title", c.Title).Scan(&c.ID)
+	err := s.db.QueryRow(`UPDATE items SET todos=json_set(todos,?,json(?)),version=version+1
+ WHERE id=? AND kind='issue' AND version=? AND json_extract(todos,?)=? RETURNING version`,
+		path+".done", fmt.Sprint(c.Done), c.ID, c.Version, path+".title", c.Title).Scan(&version)
+	return version, updateError(err)
 }
 
 func (tx writer) Column(status string, exclude int64) ([]int64, error) {
@@ -35,19 +37,23 @@ func (tx writer) Column(status string, exclude int64) ([]int64, error) {
 	return ids, nil
 }
 
-func (tx writer) SetPosition(id int64, status, completed string, ids []int64) error {
-	if _, err := tx.Exec("UPDATE items SET status=?,completed_at=nullif(?,'') WHERE kind='issue' AND id=?", status, completed, id); err != nil {
-		return err
+func (tx writer) SetPosition(m issue.Move, completed string, ids []int64) (int64, error) {
+	var version int64
+	err := tx.QueryRow(`UPDATE items SET status=?,completed_at=nullif(?,''),version=version+1
+ WHERE kind='issue' AND id=? AND version=? RETURNING version`, m.Status, completed, m.ID, m.Version).Scan(&version)
+	if err != nil {
+		return 0, updateError(err)
 	}
+	// Renumbering the other cards does not change their editable fields.
 	stmt, err := tx.Prepare("UPDATE items SET board_order=? WHERE id=? AND board_order IS NOT ?")
 	if err != nil {
-		return err
+		return 0, err
 	}
 	defer stmt.Close()
 	for n, id := range ids {
 		if _, err := stmt.Exec(n+1, id, n+1); err != nil {
-			return err
+			return 0, err
 		}
 	}
-	return nil
+	return version, nil
 }

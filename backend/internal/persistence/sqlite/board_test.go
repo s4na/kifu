@@ -2,6 +2,7 @@ package sqlite
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"testing"
@@ -34,7 +35,7 @@ func TestMigrationUpgradeAndRollback(t *testing.T) {
 		}
 	}
 	rows, err := (DB{db}).ListItems(item.Search{Query: view.Parse("")})
-	if err != nil || len(rows) != 1 || rows[0].Title != "既存" || len(rows[0].Todos) != 0 || rows[0].Body != "" {
+	if err != nil || len(rows) != 1 || rows[0].Title != "既存" || rows[0].Version != 1 || len(rows[0].Todos) != 0 || rows[0].Body != "" {
 		t.Fatal(rows, err)
 	}
 	files := fstest.MapFS{}
@@ -79,27 +80,38 @@ func TestTodoAndBoardMove(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Board.CheckTodo(issue.TodoCheck{ID: a.ID, Title: "古い項目", Done: true}); err == nil {
+	if _, err := s.Board.CheckTodo(issue.TodoCheck{ID: a.ID, Version: a.Version, Title: "古い項目", Done: true}); err == nil {
 		t.Fatal("stale check accepted")
 	}
-	if _, err := s.Board.CheckTodo(issue.TodoCheck{ID: a.ID, Title: "確認", Done: true}); err != nil {
-		t.Fatal(err)
+	checked, err := s.Board.CheckTodo(issue.TodoCheck{ID: a.ID, Version: a.Version, Title: "確認", Done: true})
+	if err != nil || checked.Version != a.Version+1 {
+		t.Fatal(checked, err)
 	}
-	if _, err := s.Board.Move(issue.Move{ID: b.ID, Status: "todo", Before: a.ID}); err != nil {
-		t.Fatal(err)
+	if _, err := s.Items.Save(a); !errors.Is(err, item.ErrConflict) {
+		t.Fatal("stale edit after check", err)
+	}
+	if _, err := s.Board.CheckTodo(issue.TodoCheck{ID: a.ID, Version: a.Version, Title: "確認", Done: false}); !errors.Is(err, item.ErrConflict) {
+		t.Fatal("stale check", err)
+	}
+	moved, err := s.Board.Move(issue.Move{ID: b.ID, Version: b.Version, Status: "todo", Before: a.ID})
+	if err != nil || moved.Version != b.Version+1 {
+		t.Fatal(moved, err)
+	}
+	if _, err := s.Board.Move(issue.Move{ID: b.ID, Version: b.Version, Status: "done"}); !errors.Is(err, item.ErrConflict) {
+		t.Fatal("stale move", err)
 	}
 	rows, err := s.Items.List(item.Filter{})
 	if err != nil || len(rows) != 2 || rows[0].BoardOrder <= rows[1].BoardOrder || !rows[0].Todos[0].Done || rows[0].Status != "todo" {
 		t.Fatal(rows, err)
 	}
-	if _, err := s.Board.Move(issue.Move{ID: a.ID, Status: "done", Before: 0}); err != nil {
+	if _, err := s.Board.Move(issue.Move{ID: a.ID, Version: checked.Version, Status: "done"}); err != nil {
 		t.Fatal(err)
 	}
 	rows, err = s.Items.List(item.Filter{ID: a.ID})
 	if err != nil || len(rows) != 1 || rows[0].CompletedAt == "" || rows[0].Status != "done" || rows[0].Body != record.Body || !rows[0].Todos[0].Done {
 		t.Fatal(rows, err)
 	}
-	if _, err := s.Board.Move(issue.Move{ID: a.ID, Status: "todo", Before: 0}); err != nil {
+	if _, err := s.Board.Move(issue.Move{ID: a.ID, Version: rows[0].Version, Status: "todo"}); err != nil {
 		t.Fatal(err)
 	}
 	rows, err = s.Items.List(item.Filter{ID: a.ID})

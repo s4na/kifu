@@ -25,7 +25,7 @@ func New(s app.Services, version string) (*mcp.Server, error) {
 		return nil, err
 	}
 	tool(server, "list_items", "Read initiatives, projects, issues and views. Use query archived:all to include archived items.", func(f item.Filter) (Results, error) { rows, err := s.Items.List(f); return Results{rows}, err })
-	tool(server, "save_item", "Create without id or fully replace an existing item by id. Read first and preserve unchanged fields. Archive state is separate.", s.Items.Save)
+	tool(server, "save_item", "Create without id or version. To replace an item, pass its id and version from list_items and preserve unchanged fields. On conflict, re-read and reapply only intended changes. Archive state is separate.", s.Items.Save)
 	tool(server, "archive_item", "Archive or restore one item without changing its status or children.", s.Items.Archive)
 	tool(server, "list_comments", "Read comments in posting order. Replies reference the root comment via thread_id.", s.Comments.List)
 	tool(server, "add_comment", "Start a thread on an initiative, project or issue, or reply to a root comment.", s.Comments.Add)

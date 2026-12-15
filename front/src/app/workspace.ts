@@ -1,9 +1,9 @@
 import { createSignal } from "solid-js";
-import { api, message, type SaveItem } from "../api/client";
+import { api, message, ConflictError, type ItemIdentity, type SaveItem } from "../api/client";
 import type { Item, Kind, Mode, Archive } from "../generated/bindings";
 import { watchReload } from "../api/reload";
 type Page = Pick<Item, "title" | "mode" | "query">;
-export type Draft = Partial<Item> & Pick<Item, "kind">;
+export type Draft = Partial<Item> & Pick<Item, "kind"> & ItemIdentity;
 export type Workspace = ReturnType<typeof createWorkspace>;
 export function createWorkspace() {
   const [all, setAll] = createSignal<Item[]>([]),
@@ -27,6 +27,14 @@ export function createWorkspace() {
   let editor: HTMLDialogElement;
   function bindEditor(element: HTMLDialogElement) {
     editor = element;
+  }
+  let refreshOnClose = false;
+  function editorClosed() {
+    setDraft(null);
+    if (refreshOnClose) {
+      refreshOnClose = false;
+      refresh();
+    }
   }
   function closeEditor() {
     editor.close();
@@ -105,6 +113,21 @@ export function createWorkspace() {
     setDraft({ ...item });
     editor.showModal();
   }
+  async function handleWriteError(e: unknown) {
+    if (e instanceof ConflictError) {
+      if (editor.open) {
+        refreshOnClose = true;
+        setError(
+          "他の操作で更新されたため、保存できませんでした。変更内容をコピーし、「キャンセル」で閉じてから開き直してください。",
+        );
+        return;
+      }
+      await refresh();
+      setError("他の操作で更新されたため、変更できませんでした。最新の内容を確認してください。");
+      return;
+    }
+    setError(message(e));
+  }
   async function mutate(...[path, data]: ["save", SaveItem] | ["archive", Archive]) {
     try {
       const saved = await api(path, data);
@@ -113,7 +136,7 @@ export function createWorkspace() {
       await refresh();
       if ("kind" in saved && saved.kind === "view") await switchTab(String(saved.id), saved);
     } catch (e) {
-      setError(message(e));
+      await handleWriteError(e);
     }
   }
   const active = (kind: Kind) => all().filter((x) => x.kind === kind && !x.archived_at);
@@ -131,10 +154,10 @@ export function createWorkspace() {
     setNav,
     name,
     error,
-    setError,
+    handleWriteError,
     edit,
     draft,
-    setDraft,
+    editorClosed,
     bindEditor,
     closeEditor,
     mutate,

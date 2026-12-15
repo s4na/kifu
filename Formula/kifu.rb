@@ -2,12 +2,12 @@ class Kifu < Formula
   desc "Local task manager with a browser UI and MCP server"
   homepage "https://github.com/s4na/kifu"
   url "https://github.com/s4na/kifu.git",
-      revision: "962c23619a544966f67178384e34d9c723f0e3d3"
-  version "0.1.0"
+      revision: "84a25e17f40d7d07c1522bc713971560b839ecd2"
+  version "0.2.0"
   head "https://github.com/s4na/kifu.git", branch: "main"
 
   def install
-    libexec.install "bin", "src", "Dockerfile", ".dockerignore", "go.mod", "go.sum",
+    libexec.install "VERSION", "bin", "src", "Dockerfile", ".dockerignore", "go.mod", "go.sum",
                      "index.html", "vite.config.js", "package.json", "package-lock.json"
     libexec.install Dir["*.go"]
     (bin/"kifu").write <<~SH
@@ -22,6 +22,7 @@ class Kifu < Formula
   end
 
   test do
+    assert_equal version.to_s, shell_output("#{bin}/kifu --version").strip
     assert_match "Expected production", shell_output("#{bin}/kifu --mode invalid 2>&1", 2)
   end
 end

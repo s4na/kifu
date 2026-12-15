@@ -1,6 +1,6 @@
 import ui from "./components.module.css";
 import styles from "./catalog.module.css";
-import { watchReload } from "../reload";
+import { watchReload } from "../api/reload";
 import { render } from "@solidjs/web";
 import { createSignal } from "solid-js";
 import { Tabs, TabsPanel } from "@ui-sdk/solid/tabs";

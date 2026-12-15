@@ -1,9 +1,9 @@
 package app
 
 import (
-	"github.com/s4na/kifu/internal/comment"
-	"github.com/s4na/kifu/internal/issue"
-	"github.com/s4na/kifu/internal/item"
+	"github.com/s4na/kifu/internal/domain/comment"
+	"github.com/s4na/kifu/internal/domain/issue"
+	"github.com/s4na/kifu/internal/domain/item"
 )
 
 type Services struct {

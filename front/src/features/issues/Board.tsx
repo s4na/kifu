@@ -1,0 +1,105 @@
+import type { JSX } from "@solidjs/web";
+import type { Item, Status } from "../../generated/bindings";
+import type { Draft } from "../../app/workspace";
+import { statuses } from "../../app/items";
+import styles from "./Board.module.css";
+import { Checklist } from "./Checklist";
+import { For } from "solid-js";
+import { api, message } from "../../api/client";
+type ColumnEvent = DragEvent & { currentTarget: HTMLElement };
+export function Board(props: {
+  rows: Item[];
+  edit: (draft: Draft) => void;
+  refresh: () => Promise<void>;
+  onError: (message: string) => void;
+  metadata: (item: Item, className: string) => JSX.Element;
+}) {
+  let dragged: number | undefined, board: HTMLDivElement;
+  function clear() {
+    board.querySelectorAll("[data-target], [data-before], [data-dragging]").forEach((el) => {
+      el.removeAttribute("data-target");
+      el.removeAttribute("data-before");
+      el.removeAttribute("data-dragging");
+    });
+    dragged = undefined;
+  }
+  function preview(e: ColumnEvent) {
+    if (!dragged) return;
+    e.preventDefault();
+    const column = e.currentTarget;
+    const before = Array.from(
+      column.querySelectorAll<HTMLElement>("article:not([data-dragging])"),
+    ).find((el) => {
+      const box = el.getBoundingClientRect();
+      return e.clientY < box.top + box.height / 2;
+    });
+    board.querySelectorAll("[data-target], [data-before]").forEach((el) => {
+      el.removeAttribute("data-target");
+      el.removeAttribute("data-before");
+    });
+    column.setAttribute("data-target", "");
+    before?.setAttribute("data-before", "");
+    return Number(before?.dataset.id) || 0;
+  }
+  async function drop(e: ColumnEvent, status: Status) {
+    if (!dragged) return;
+    const id = dragged;
+    const before_id = preview(e);
+    clear();
+    try {
+      await api("move", { id, status, before_id });
+      await props.refresh();
+    } catch (err) {
+      props.onError(message(err));
+    }
+  }
+  const group = (status: Status) =>
+    props.rows
+      .filter((i) => i.status === status)
+      .sort((a, b) => (a.board_order || Infinity) - (b.board_order || Infinity));
+  return (
+    <div
+      class={styles.kanban}
+      ref={(el) => {
+        board = el;
+      }}
+    >
+      {(Object.keys(statuses) as Status[]).map((status) => (
+        <section data-column={status} onDragOver={preview} onDrop={(e) => drop(e, status)}>
+          <h3>
+            <span>{statuses[status]}</span>
+            <small>{group(status).length}</small>
+          </h3>
+          <For each={group(status)}>
+            {(i) => (
+              <article
+                data-id={i.id}
+                draggable="true"
+                onDragStart={(e) => {
+                  dragged = i.id;
+                  e.dataTransfer!.setData("text/plain", String(i.id));
+                  e.dataTransfer!.effectAllowed = "move";
+                  e.currentTarget.setAttribute("data-dragging", "");
+                }}
+                onDragEnd={clear}
+              >
+                <button class={styles.title} onClick={() => props.edit(i)}>
+                  {i.title}
+                </button>
+                {!!i.todos?.length && <Checklist item={i} onError={props.onError} />}
+                {props.metadata(i, styles.metadata)}
+                <button
+                  class={styles.subissue}
+                  aria-label={i.title + " にサブイシューを追加"}
+                  onClick={() => props.edit({ kind: "issue", parent_id: i.id })}
+                >
+                  ＋
+                </button>
+              </article>
+            )}
+          </For>
+        </section>
+      ))}
+    </div>
+  );
+}

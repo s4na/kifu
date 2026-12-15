@@ -19,7 +19,7 @@ updates:
     cooldown:
       default-days: 7
   - package-ecosystem: "cargo"
-    directory: "/bindings"
+    directory: "/tools/bindings"
     schedule:
       interval: daily
     cooldown:

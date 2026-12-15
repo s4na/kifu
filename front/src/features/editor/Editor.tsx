@@ -1,0 +1,210 @@
+import ui from "../../design/components.module.css";
+import voice from "../voice/Voice.module.css";
+import { Comments } from "../comments/Comments";
+import { Voice } from "../voice/Voice";
+import { Input } from "@ui-sdk/solid/input";
+import { Textarea } from "@ui-sdk/solid/textarea";
+import { createSignal, For } from "solid-js";
+import { options, kinds, modes, statuses } from "../../app/items";
+import type { Todo } from "../../generated/bindings";
+import styles from "./Editor.module.css";
+import type { Draft, Workspace } from "../../app/workspace";
+const bar = `${ui.bar} ${styles.bar}`;
+function timestamp(value?: string) {
+  return value ? <time datetime={value}>{new Date(value).toLocaleString("ja-JP")}</time> : "不明";
+}
+
+type EditorState = Pick<Workspace, "closeEditor" | "error" | "mutate" | "all">;
+export function EditorDialog(props: {
+  workspace: EditorState & Pick<Workspace, "draft" | "setDraft" | "bindEditor">;
+}) {
+  const { draft, setDraft, bindEditor } = props.workspace;
+  return (
+    <dialog
+      ref={bindEditor}
+      class={styles.editor}
+      aria-label="項目を編集"
+      onClose={() => setDraft(null)}
+    >
+      {draft() && <Editor item={draft()!} workspace={props.workspace} />}
+    </dialog>
+  );
+}
+function Editor(props: { item: Draft; workspace: EditorState }) {
+  const { closeEditor, error, mutate, all } = props.workspace;
+  let todoEditor: HTMLFieldSetElement;
+  const i = props.item;
+  const [todos, setTodos] = createSignal<Todo[]>((i.todos ?? []).map((todo) => ({ ...todo })));
+  function addTodo() {
+    setTodos((items) => [...items, { title: "", done: false }]);
+    requestAnimationFrame(() => {
+      const field = todoEditor.querySelector(`.${styles.todoRow}:last-of-type input[type=text]`);
+      if (field instanceof HTMLInputElement) field.focus();
+    });
+  }
+  function save(e: SubmitEvent & { currentTarget: HTMLFormElement }) {
+    e.preventDefault();
+    const { tags, parent_id, ...data } = Object.fromEntries(new FormData(e.currentTarget));
+    mutate("save", {
+      ...i,
+      ...(i.kind === "issue" && { todos: todos().filter((t) => t.title.trim()) }),
+      ...data,
+      title: String(data.title),
+      ...(typeof tags === "string" && {
+        tags: tags.split(/[\s,、，]+/u).filter(Boolean),
+      }),
+      ...(parent_id && { parent_id: Number(parent_id) }),
+    });
+  }
+  const parents = i.kind === "project" ? ["initiative"] : ["project", "issue"];
+  return (
+    <>
+      <form onSubmit={save}>
+        <h2>
+          {kinds[i.kind]}
+          {i.id ? " #" + i.id : "を追加"}
+        </h2>
+        <div class={styles.field}>
+          <label for="item-title">タイトル</label>
+          <div class={voice.speechField}>
+            <input id="item-title" type="text" name="title" required value={i.title || ""} />
+            <Voice label="タイトル" />
+          </div>
+        </div>
+        {["project", "issue"].includes(i.kind) && (
+          <label>
+            親
+            <select name="parent_id" value={i.parent_id || 0}>
+              <option value="0">なし</option>
+              {all()
+                .filter((p) => p.id !== i.id && parents.includes(p.kind))
+                .map((p) => (
+                  <option value={p.id}>
+                    #{p.id} {p.title}
+                  </option>
+                ))}
+            </select>
+          </label>
+        )}
+        {i.kind === "issue" && (
+          <>
+            <label>
+              ステータス
+              <select name="status" value={i.status || "backlog"}>
+                {options(statuses)}
+              </select>
+            </label>
+            <label>
+              タグ（空白・カンマ区切り）
+              <Input
+                name="tags"
+                aria-label="タグ"
+                defaultValue={i.tags?.join(" ") || ""}
+                placeholder="UI, デザイン"
+              />
+            </label>
+            <label>
+              期限
+              <input type="date" name="due" value={i.due || ""} />
+            </label>
+            <div class={styles.field}>
+              <label for="body">本文</label>
+              <div class={voice.speechField}>
+                <Textarea
+                  id="body"
+                  name="body"
+                  rows={3}
+                  defaultValue={i.body || ""}
+                  placeholder="内容やメモを入力"
+                />
+                <Voice label="本文" />
+              </div>
+            </div>
+            <fieldset
+              ref={(el) => {
+                todoEditor = el;
+              }}
+              class={styles.todoEditor}
+            >
+              <legend>Todo</legend>
+              <For each={todos()}>
+                {(todo, n) => (
+                  <div class={styles.todoRow}>
+                    <input
+                      type="checkbox"
+                      aria-label={"Todo " + (n() + 1) + " を完了"}
+                      checked={todo.done}
+                      onChange={(e) => (todo.done = e.currentTarget.checked)}
+                    />
+                    <input
+                      type="text"
+                      aria-label={"Todo " + (n() + 1)}
+                      value={todo.title}
+                      placeholder="やることを入力"
+                      onInput={(e) => (todo.title = e.currentTarget.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && !e.isComposing) {
+                          e.preventDefault();
+                          addTodo();
+                        }
+                      }}
+                    />
+                    <Voice label={"Todo " + (n() + 1)} />
+                    <button
+                      type="button"
+                      aria-label={"Todo " + (n() + 1) + " を削除"}
+                      onClick={() => setTodos((items) => items.filter((t) => t !== todo))}
+                    >
+                      ×
+                    </button>
+                  </div>
+                )}
+              </For>
+              <button type="button" onClick={addTodo}>
+                ＋ Todoを追加
+              </button>
+            </fieldset>
+            {i.id && (
+              <dl class={styles.timestamps}>
+                <dt>作成日時</dt>
+                <dd>{timestamp(i.created_at)}</dd>
+                <dt>完了日時</dt>
+                <dd>{i.status === "done" ? timestamp(i.completed_at) : "未完了"}</dd>
+              </dl>
+            )}
+          </>
+        )}
+        {i.kind === "view" && (
+          <>
+            <label>
+              モード
+              <select name="mode" value={i.mode}>
+                {options(modes)}
+              </select>
+            </label>
+            <label>
+              クエリ
+              <input name="query" value={i.query || ""} />
+            </label>
+          </>
+        )}
+        <p role="alert">{error()}</p>
+        <div class={bar}>
+          {i.id && (
+            <button
+              type="button"
+              onClick={() => mutate("archive", { id: i.id!, archived: !i.archived_at })}
+            >
+              {i.archived_at ? "復元" : "アーカイブ"}
+            </button>
+          )}
+          <button type="button" onClick={closeEditor}>
+            取消
+          </button>
+          <button class={ui.primary}>保存</button>
+        </div>
+      </form>
+      {i.id && i.kind !== "view" && <Comments itemId={i.id} />}
+    </>
+  );
+}

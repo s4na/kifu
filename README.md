@@ -111,7 +111,7 @@ testのデータも終了後に残ります。
 
 `kifu --mode demo --web` で[デモ画面](http://127.0.0.1:7413)を開き、「今週のボード」タブを選ぶとサンプルのかんばんを操作できます。
 
-**デモでの変更は次の起動時に破棄されます。** WebサーバーやMCPの起動時と、起動中のデモを `--web` で再度開いたときに、[同梱のYAML](backend/internal/sqlite/demo.yaml)からデモ専用DBを復元します。ブラウザの再読み込みだけではリセットされません。変更を残すには `test` など他のモードを使ってください。
+**デモでの変更は次の起動時に破棄されます。** WebサーバーやMCPの起動時と、起動中のデモを `--web` で再度開いたときに、[同梱のYAML](backend/internal/persistence/sqlite/demo.yaml)からデモ専用DBを復元します。ブラウザの再読み込みだけではリセットされません。変更を残すには `test` など他のモードを使ってください。
 
 ### 設定
 
@@ -173,25 +173,25 @@ MCPクライアントには選択した環境のデータを読み書きする�
 
 ### Skills over MCP
 
-[Skills拡張](https://github.com/modelcontextprotocol/ext-skills/blob/main/specification/beta/skills.mdx)に対応したクライアントは、`skills/list` と `skills/get` で棋譜のスキルを検出し、`resources/read` で `skill://kifu/SKILL.md` を取得できます。[操作手順](backend/internal/mcpserver/skills/kifu/SKILL.md)はサーバーに同梱しています。拡張に対応していないクライアントでも上記のツールを使えます。
+[Skills拡張](https://github.com/modelcontextprotocol/ext-skills/blob/main/specification/beta/skills.mdx)に対応したクライアントは、`skills/list` と `skills/get` で棋譜のスキルを検出し、`resources/read` で `skill://kifu/SKILL.md` を取得できます。[操作手順](backend/internal/transport/mcp/skills/kifu/SKILL.md)はサーバーに同梱しています。拡張に対応していないクライアントでも上記のツールを使えます。
 
 ## 開発時のチェック
 
 - `front/` に Solid の画面と npm の設定があります。
-  - `src/app.tsx` で画面を組み立て、`src/workspace.ts` で選択中のビューとデータの読み書きを管理します。
-  - `src/navigation/`、`src/views/`、`src/issues/`、`src/editor/` に、機能ごとに TSX と CSS Modules をまとめます。複数の画面で使う部品は `src/design/` に置きます。ビルド先は `backend/dist/` です。
+  - `src/app/` で画面を組み立て、選択中のビューとデータを管理します。
+  - `src/features/` に機能ごとの TSX と CSS Modules をまとめます。共通のデザインは `src/design/`、通信処理は `src/api/`、自動生成した型は `src/generated/` に置きます。ビルド先は `backend/dist/` です。
 - `backend/main.go` が SQLite を開き、`internal/app` で各サービスを組み立てます。
-  - HTTP（`web`）と MCP（`mcpserver`）は同じサービスを呼び出します。
-  - `item` が共通の保存・検索・アーカイブを担当します。`initiative`、`project`、`issue`、`view` に種類別のルールを置きます。通常の編集とかんばん移動には、同じ `issue.State.CompletionTime` を使います。
-  - 各サービスが必要な操作を `Repository` インターフェースに定義し、`sqlite` が実装します。コメントと返信は `comment` が担当します。
-- `bindings/` にRustの型生成プログラムがあります。
+  - HTTP（`internal/transport/http`）と MCP（`internal/transport/mcp`）は同じサービスを呼び出します。
+  - `internal/domain/` の `item` が共通の保存・検索・アーカイブを担当します。`initiative`、`project`、`issue`、`view` に種類別のルールを置きます。通常の編集とかんばん移動には、同じ `issue.State.CompletionTime` を使います。
+  - 各サービスが必要な操作を `Repository` インターフェースに定義し、`internal/persistence/sqlite` が実装します。コメントと返信は `comment` が担当します。
+- `tools/bindings/` にRustの型生成プログラムがあります。
 
-APIの型を変更したら、Goの構造体と `bindings/src/main.rs` のRust定義を合わせて更新し、`front/` で `npm run bindings` を実行して `front/src/bindings.ts` を再生成してコミットしてください。Rustとts-rsは型生成時にのみ必要です。
+APIの型を変更したら、Goの構造体と `tools/bindings/src/main.rs` のRust定義を合わせて更新し、`front/` で `npm run bindings` を実行して `front/src/generated/bindings.ts` を再生成してコミットしてください。Rustとts-rsは型生成時にのみ必要です。
 
 GitHub Actionsはmainへのpush、バージョンタグのpush、プルリクエストで以下を確認します。
 
 - フロントエンドは `front/` で `npm ci` 後に `npm run lint`（Oxlint）、`npm run fmt:check`（Oxfmt）、型の再生成差分、`npm run typecheck`、`npm run build` を確認します。整形には `npm run fmt` を使います。
-- Rustは `bindings/` で `cargo fmt --check` と `cargo clippy --locked -- -D warnings` を実行します。
+- Rustは `tools/bindings/` で `cargo fmt --check` と `cargo clippy --locked -- -D warnings` を実行します。
 - Goは画面のビルド後に `backend/` で `gofmt -l .` の出力が空であること、`go vet ./...` と `go test ./...` の成功を確認します。
 
 ## 依存関係の自動更新
@@ -204,7 +204,7 @@ npm は [front/.npmrc](front/.npmrc) でも `min-release-age=7` を指定して�
 
 ## データベースの更新
 
-WebとMCPの起動時に、選択した環境のSQLiteに対して `backend/internal/sqlite/migrations/` の未適用のSQLを番号順に実行します。適用した番号と日時は `schema_migrations` に記録します。旧版の `user_version = 1` は初期スキーマ適用済みとして扱います。
+WebとMCPの起動時に、選択した環境のSQLiteに対して `backend/internal/persistence/sqlite/migrations/` の未適用のSQLを番号順に実行します。適用した番号と日時は `schema_migrations` に記録します。旧版の `user_version = 1` は初期スキーマ適用済みとして扱います。
 
 スキーマ変更は次の連番で `004_add_example.sql` のようなファイルを追加します。適用済みのファイルは変更せず、修正も新しいファイルにします。起動時に未適用の変更をまとめてトランザクションで処理するため、SQLにはトランザクション制御を含めないでください。失敗するとその起動での変更を取り消し、起動を中止します。
 

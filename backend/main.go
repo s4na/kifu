@@ -9,9 +9,9 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/s4na/kifu/internal/app"
-	"github.com/s4na/kifu/internal/mcpserver"
-	"github.com/s4na/kifu/internal/sqlite"
-	"github.com/s4na/kifu/internal/web"
+	"github.com/s4na/kifu/internal/persistence/sqlite"
+	web "github.com/s4na/kifu/internal/transport/http"
+	mcpserver "github.com/s4na/kifu/internal/transport/mcp"
 	"go.yaml.in/yaml/v3"
 )
 

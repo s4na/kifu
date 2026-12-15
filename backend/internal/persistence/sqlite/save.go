@@ -1,0 +1,54 @@
+package sqlite
+
+import (
+	"encoding/json"
+
+	"github.com/s4na/kifu/internal/domain/item"
+)
+
+func (tx writer) Parent(id int64) (string, int64, error) {
+	var kind string
+	var parent int64
+	err := tx.QueryRow("SELECT kind,parent_id FROM items WHERE id=?", id).Scan(&kind, &parent)
+	return kind, parent, err
+}
+
+func (tx writer) Persist(i item.Item) (item.Item, error) {
+	var err error
+	todos := "[]"
+	if len(i.Todos) > 0 {
+		encoded, err := json.Marshal(i.Todos)
+		if err != nil {
+			return item.Item{}, err
+		}
+		todos = string(encoded)
+	}
+
+	if i.ID == 0 {
+		err = tx.QueryRow(`INSERT INTO items(body,todos,kind,title,parent_id,status,due,mode,query,created_at,completed_at)
+ VALUES(?,?,?,?,?,?,?,?,?,nullif(?,''),nullif(?,'')) RETURNING id`, i.Body, todos, i.Kind, i.Title, i.Parent, i.Status, i.Due, i.Mode, i.Query, i.CreatedAt, i.CompletedAt).Scan(&i.ID)
+	} else {
+		err = tx.QueryRow(`UPDATE items SET title=?,parent_id=?,status=?,due=?,mode=?,query=?,body=?,todos=?,board_order=CASE WHEN status=? THEN board_order END,
+ completed_at=nullif(?,'')
+ WHERE id=? AND kind=? RETURNING coalesce(board_order,0),coalesce(archived_at,''),coalesce(created_at,''),coalesce(completed_at,'')`,
+			i.Title, i.Parent, i.Status, i.Due, i.Mode, i.Query, i.Body, todos, i.Status, i.CompletedAt, i.ID, i.Kind).Scan(&i.BoardOrder, &i.Archived, &i.CreatedAt, &i.CompletedAt)
+	}
+	if err != nil {
+		return item.Item{}, err
+	}
+	if i.Kind == "issue" {
+		if _, err := tx.Exec("DELETE FROM issue_tags WHERE issue_id=?", i.ID); err != nil {
+			return item.Item{}, err
+		}
+		for _, tag := range i.Tags {
+			if _, err := tx.Exec("INSERT INTO issue_tags(issue_id,tag) VALUES(?,?)", i.ID, tag); err != nil {
+				return item.Item{}, err
+			}
+		}
+	}
+	return i, nil
+}
+
+func (s DB) SetArchive(a item.Archive, now string) error {
+	return s.db.QueryRow("UPDATE items SET archived_at=CASE WHEN ? THEN coalesce(archived_at,?) END WHERE id=? RETURNING id", a.Archived, now, a.ID).Scan(&a.ID)
+}

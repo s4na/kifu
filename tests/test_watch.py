@@ -21,7 +21,12 @@ class WatchTest(unittest.TestCase):
                     path.parent.mkdir(parents=True, exist_ok=True)
                     path.touch()
                 self.assertEqual(before, watch.snapshot(root, mode))
-                for name in ("backend/main.go", "front/src/views/list.jsx"):
+                for name in (
+                    "backend/main.go",
+                    "backend/internal/domain/issue/model.go",
+                    "front/src/features/views/ViewBar.tsx",
+                    "front/src/generated/bindings.ts",
+                ):
                     path = root / name
                     path.parent.mkdir(parents=True, exist_ok=True)
                     path.write_text(mode)

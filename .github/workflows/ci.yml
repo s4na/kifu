@@ -48,14 +48,9 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: backend/go.mod
-          cache: false
-      - run: npm --prefix front ci
+      - run: npm --prefix front ci --workspaces=false
       - run: npm --prefix front run lint
       - run: npm --prefix front run fmt:check
-      - run: npm --prefix front run bindings && git diff --exit-code -- front/src/generated/bindings.ts
       - run: npm --prefix front run typecheck
 
   backend:
@@ -73,8 +68,7 @@ jobs:
         with:
           go-version-file: backend/go.mod
           cache: false
-      # Build the embedded UI without the OpenAPI generator workspace, as in Dockerfile.
-      - run: npm --prefix front ci --workspaces=false
+      - run: npm --prefix front ci
       - run: npm --prefix front run build
       - name: Check Go formatting
         run: |
@@ -82,6 +76,8 @@ jobs:
           if [ -n "$files" ]; then echo "$files"; exit 1; fi
       - run: go -C backend vet ./...
       - run: go -C backend test ./...
+      # Reuse the Go build cache when generating the OpenAPI schema.
+      - run: npm --prefix front run bindings && git diff --exit-code -- front/src/generated/bindings.ts
 
   # 49699333 is the immutable GitHub user ID of dependabot[bot].
   merge-dependabot:

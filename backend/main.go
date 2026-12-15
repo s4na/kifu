@@ -117,6 +117,13 @@ func main() {
 	mux.HandleFunc("POST /api/archive", endpoint(s.archive))
 	mux.HandleFunc("POST /api/move", endpoint(s.move))
 	mux.HandleFunc("POST /api/check", endpoint(s.checkTodo))
+	if os.Getenv("KIFU_VOICE") == "stdio" {
+		mux.HandleFunc("POST /api/voice", voiceHandler(os.Stdin, os.Stdout))
+	} else {
+		mux.HandleFunc("POST /api/voice", func(w http.ResponseWriter, r *http.Request) {
+			http.Error(w, "音声入力には Mac の Command Line Tools が必要です。", 503)
+		})
+	}
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Host != "127.0.0.1:"+port && r.Host != "localhost:"+port {
 			http.Error(w, "Invalid host", 403)

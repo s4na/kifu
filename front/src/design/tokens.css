@@ -1,0 +1,37 @@
+@layer ui-sdk;
+:root {
+  --paper: #fff;
+  --canvas: #f7f7f6;
+  --hover: #ededeb;
+  --line: #e5e5e2;
+  --control: #d4d4d0;
+  --ink: #191918;
+  --muted: #676765;
+  --focus: #295fb7;
+  --warning: #ab670d;
+  --success: #207854;
+  --danger: #ab3526;
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 24px;
+  --s8: 32px;
+  --radius: 7px;
+  --panel: 12px;
+  --small: 12px;
+  --body: 14px;
+  --heading: 21px;
+  --shadow: 0 1px 2px #1717170a;
+  --floating: 0 10px 36px #17171717, 0 2px 6px #17171708;
+  font:
+    var(--body)/1.55 -apple-system,
+    BlinkMacSystemFont,
+    "Hiragino Sans",
+    "Noto Sans CJK JP",
+    sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+  font-variant-numeric: tabular-nums;
+}

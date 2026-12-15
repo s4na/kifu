@@ -1,4 +1,7 @@
-import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs";
+import { Action, Icon, Tag, ViewTabs } from "./design/ui";
+import { Voice } from "./voice";
+import { Popover, PopoverTrigger, PopoverContent, PopoverTitle } from "@ui-sdk/solid/popover";
+import { Tabs, TabsPanel } from "@ui-sdk/solid/tabs";
 import { api } from "./api";
 import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/solid/segmented-control";
 import { Input } from "@ui-sdk/solid/input";
@@ -52,6 +55,9 @@ function App() {
     [error, setError] = createSignal("");
   const [config, setConfig] = createSignal({ mode: "", query: "" }),
     [draft, setDraft] = createSignal(null);
+  const [filterOpen, setFilterOpen] = createSignal(false),
+    [settingsOpen, setSettingsOpen] = createSignal(false);
+  const [nav, setNav] = createSignal(false);
   const [views, setViews] = createSignal([]);
   const [tab, setTab] = createSignal("base");
   const [base, setBase] = createSignal({ title: "すべてのイシュー", query: "", mode: "list" });
@@ -82,6 +88,7 @@ function App() {
     }
   }
   function select(title, q, m = "list") {
+    setNav(false);
     const page = { title, query: q, mode: m };
     setBase(page);
     switchTab("base", page);
@@ -150,13 +157,7 @@ function App() {
   const metadata = (i) => (
     <div class="metadata">
       {i.tags?.map((tag) => (
-        <button
-          class="tag"
-          aria-label={"タグで絞り込み " + tag}
-          onClick={() => select("#" + tag, "tag:" + tag, mode())}
-        >
-          #{tag}
-        </button>
+        <Tag name={tag} onClick={() => select("#" + tag, "tag:" + tag, mode())} />
       ))}
       <small>{i.due}</small>
     </div>
@@ -218,41 +219,6 @@ function App() {
   function panel() {
     return (
       <>
-        <div class="bar">
-          <SegmentedControl
-            class="modes"
-            aria-label="表示モード"
-            value={mode()}
-            onValueChange={(v) => v && setMode(v)}
-          >
-            {Object.keys(modes).map((m) => (
-              <SegmentedControlItem value={m}>{modes[m]}</SegmentedControlItem>
-            ))}
-          </SegmentedControl>
-          {currentView() && (
-            <button onClick={() => edit({ ...currentView(), mode: mode(), query: query() })}>
-              ビューを編集
-            </button>
-          )}
-          <button onClick={() => edit({ kind: "view", mode: mode(), query: query() })}>
-            ビューを保存
-          </button>
-        </div>
-        <form
-          class="bar"
-          onSubmit={(e) => {
-            e.preventDefault();
-            refresh();
-          }}
-        >
-          <Input
-            aria-label="クエリ"
-            placeholder="キーワード  status:todo  tag:UI  under:1"
-            value={query()}
-            onValueChange={(v) => setQuery(v)}
-          />
-          <button>絞り込み</button>
-        </form>
         <p role="alert">{error()}</p>
         {query() === "archived:true" &&
           all()
@@ -276,10 +242,13 @@ function App() {
           {kinds[i.kind]}
           {i.id ? " #" + i.id : "を追加"}
         </h2>
-        <label>
-          タイトル
-          <input name="title" required value={i.title || ""} />
-        </label>
+        <div class="field">
+          <label for="item-title">タイトル</label>
+          <div class="speech-field">
+            <input id="item-title" type="text" name="title" required value={i.title || ""} />
+            <Voice label="タイトル" />
+          </div>
+        </div>
         {["project", "issue"].includes(i.kind) && (
           <label>
             親
@@ -316,15 +285,19 @@ function App() {
               期限
               <input type="date" name="due" value={i.due || ""} />
             </label>
-            <label>
-              本文
-              <Textarea
-                name="body"
-                rows={3}
-                defaultValue={i.body || ""}
-                placeholder="内容やメモを入力"
-              />
-            </label>
+            <div class="field">
+              <label for="body">本文</label>
+              <div class="speech-field">
+                <Textarea
+                  id="body"
+                  name="body"
+                  rows={3}
+                  defaultValue={i.body || ""}
+                  placeholder="内容やメモを入力"
+                />
+                <Voice label="本文" />
+              </div>
+            </div>
             <fieldset class="todo-editor">
               <legend>Todo</legend>
               <For each={todos()}>
@@ -349,6 +322,7 @@ function App() {
                         }
                       }}
                     />
+                    <Voice label={"Todo " + (n() + 1)} />
                     <button
                       type="button"
                       aria-label={"Todo " + (n() + 1) + " を削除"}
@@ -414,12 +388,33 @@ function App() {
   }
   return (
     <>
-      <aside>
+      <aside class={nav() ? "expanded" : ""}>
         <h1>
+          <span class="crest">
+            <Icon name="brand" size={22} />
+          </span>
           棋譜 <small>{config().mode}</small>
+          <Action
+            icon="menu"
+            variant="nav-toggle"
+            label="ナビゲーション"
+            onClick={() => setNav(!nav())}
+          />
         </h1>
-        <button onClick={() => select("すべてのイシュー", config().query)}>すべてのイシュー</button>
-        <button onClick={() => select("アーカイブ", "archived:true")}>アーカイブ</button>
+        <button
+          aria-current={tab() === "base" && name() === "すべてのイシュー" ? "page" : undefined}
+          onClick={() => select("すべてのイシュー", config().query)}
+        >
+          <Icon name="issue" />
+          すべてのイシュー
+        </button>
+        <button
+          aria-current={tab() === "base" && name() === "アーカイブ" ? "page" : undefined}
+          onClick={() => select("アーカイブ", "archived:true")}
+        >
+          <Icon name="archive" />
+          アーカイブ
+        </button>
         {["initiative", "project"].map((kind) => (
           <section>
             <h3>
@@ -435,6 +430,7 @@ function App() {
                   aria-current={tab() === "base" && name() === i.title ? "page" : undefined}
                   onClick={() => select(i.title, "under:" + i.id)}
                 >
+                  <Icon name={kind} />
                   {i.title}
                 </button>
                 <button aria-label={i.title + " を編集"} onClick={() => edit(i)}>
@@ -447,7 +443,9 @@ function App() {
       </aside>
       <main>
         <div class="bar">
-          <h2>イシュー</h2>
+          <h2>
+            イシュー <small>{issues().length}</small>
+          </h2>
           <button
             class="primary"
             onClick={() =>
@@ -457,16 +455,102 @@ function App() {
               })
             }
           >
-            ＋ イシュー
+            <Icon name="plus" /> イシューを追加
           </button>
         </div>
         <Tabs value={tab()} onValueChange={(v) => v && switchTab(v)}>
-          <TabsList class="view-tabs" aria-label="ビュー">
-            <TabsTab value="base">{base().title}</TabsTab>
-            {views().map((v) => (
-              <TabsTab value={String(v.id)}>{v.title}</TabsTab>
-            ))}
-          </TabsList>
+          <div class="view-bar">
+            <ViewTabs
+              selected={tab()}
+              mode={mode()}
+              items={[
+                { ...base(), key: "base" },
+                ...views().map((v) => ({ ...v, key: String(v.id) })),
+              ]}
+            />
+            <Action
+              icon="plus"
+              label="ビューを保存"
+              onClick={() => edit({ kind: "view", mode: mode(), query: query() })}
+            />
+            <div class="tools">
+              <Popover open={filterOpen()} onOpenChange={setFilterOpen}>
+                <PopoverTrigger class="tool" title={query() || "絞り込み"}>
+                  <Icon name="filter" />
+                  絞り込み{query() && <span class="applied" />}
+                </PopoverTrigger>
+                <PopoverContent class="popover" align="end">
+                  <PopoverTitle>絞り込み</PopoverTitle>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const q = String(new FormData(e.currentTarget).get("query") || "").trim();
+                      setQuery(q);
+                      refresh(q);
+                      setFilterOpen(false);
+                    }}
+                  >
+                    <Input
+                      aria-label="クエリ"
+                      name="query"
+                      defaultValue={query()}
+                      placeholder="キーワード、タグ、ステータス"
+                    />
+                    <small>status:todo　tag:UI　under:1</small>
+                    <div class="bar">
+                      <Action
+                        onClick={() => {
+                          setQuery("");
+                          refresh("");
+                          setFilterOpen(false);
+                        }}
+                      >
+                        クリア
+                      </Action>
+                      <button class="primary">適用</button>
+                    </div>
+                  </form>
+                </PopoverContent>
+              </Popover>
+              <Popover open={settingsOpen()} onOpenChange={setSettingsOpen}>
+                <PopoverTrigger class="tool">
+                  <Icon name="settings" />
+                  表示
+                </PopoverTrigger>
+                <PopoverContent class="popover" align="end">
+                  <PopoverTitle>表示モード</PopoverTitle>
+                  <SegmentedControl
+                    class="modes"
+                    aria-label="表示モード"
+                    value={mode()}
+                    onValueChange={(v) => {
+                      if (v) {
+                        setMode(v);
+                        setSettingsOpen(false);
+                      }
+                    }}
+                  >
+                    {Object.keys(modes).map((m) => (
+                      <SegmentedControlItem value={m}>
+                        <Icon name={m} />
+                        {modes[m]}
+                      </SegmentedControlItem>
+                    ))}
+                  </SegmentedControl>
+                  {currentView() && (
+                    <Action
+                      onClick={() => {
+                        setSettingsOpen(false);
+                        edit({ ...currentView(), mode: mode(), query: query() });
+                      }}
+                    >
+                      ビューを編集
+                    </Action>
+                  )}
+                </PopoverContent>
+              </Popover>
+            </div>
+          </div>
           <TabsPanel class="view-panel" value="base">
             {panel()}
           </TabsPanel>

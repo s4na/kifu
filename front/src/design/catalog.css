@@ -1,0 +1,35 @@
+#catalog {
+  max-width: 820px;
+  padding: 6vh var(--s6);
+  margin: auto;
+}
+#catalog a {
+  color: var(--muted);
+}
+#catalog h1 {
+  margin-top: var(--s5);
+}
+#catalog main > h2 {
+  margin: var(--s8) 0 var(--s4);
+  border-top: 1px solid var(--line);
+  padding-top: var(--s5);
+  font-size: var(--body);
+}
+#catalog .bar {
+  gap: var(--s4);
+  flex-wrap: wrap;
+}
+.sample {
+  width: 60px;
+  height: 42px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.scale {
+  background: var(--ink);
+  height: 8px;
+}
+#catalog [role="tabpanel"] {
+  padding: var(--s4);
+  background: var(--canvas);
+}

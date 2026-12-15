@@ -1,0 +1,59 @@
+import { render } from "@solidjs/web";
+import { createSignal } from "solid-js";
+import { Tabs, TabsPanel } from "@ui-sdk/solid/tabs";
+import { Action, Check, Tag, ViewTabs } from "./ui";
+import "./catalog.css";
+function Catalog() {
+  const [tab, setTab] = createSignal("list"),
+    [checked, setChecked] = createSignal(true);
+  const items = [
+    { key: "list", title: "すべて" },
+    { key: "kanban", title: "進行中" },
+    { key: "schedule", title: "今週" },
+  ].map((v) => ({ ...v, mode: v.key }));
+  return (
+    <main>
+      <a href="/">← 棋譜</a>
+      <h1>デザインシステム</h1>
+      <h2>色</h2>
+      <div class="bar">
+        {["paper", "canvas", "line", "muted", "ink", "focus", "warning", "success", "danger"].map(
+          (t) => (
+            <div>
+              <div class="sample" style={{ background: "var(--" + t + ")" }} />
+              <small>{t}</small>
+            </div>
+          ),
+        )}
+      </div>
+      <h2>文字と余白</h2>
+      <div class="bar">
+        <h2>見出し</h2>本文 <small>補足 12px</small>
+        {[1, 2, 3, 4, 5, 6, 8].map((n) => (
+          <div>
+            <div class="scale" style={{ width: "var(--s" + n + ")" }} />
+            {n * 4}
+          </div>
+        ))}
+      </div>
+      <h2>操作</h2>
+      <div class="bar">
+        <Action variant="primary" icon="plus" onClick={() => setChecked(true)}>
+          追加
+        </Action>
+        <Action icon="mic" label="音声入力" disabled />
+        <Tag name="UI" onClick={() => setTab("kanban")} />
+        <Check label="確認" checked={checked()} change={setChecked} />
+        確認
+      </div>
+      <h2>ビュー</h2>
+      <Tabs value={tab()} onValueChange={setTab}>
+        <ViewTabs items={items} selected={tab()} mode={tab()} />
+        {items.map((i) => (
+          <TabsPanel value={i.key}>{i.title}</TabsPanel>
+        ))}
+      </Tabs>
+    </main>
+  );
+}
+render(() => <Catalog />, document.getElementById("catalog"));

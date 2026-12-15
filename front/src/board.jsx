@@ -1,20 +1,6 @@
-import { Checkbox, CheckboxIndicator } from "@ui-sdk/solid/checkbox";
+import { Check } from "./design/ui";
 import { createSignal, For } from "solid-js";
 import { api } from "./api";
-
-function Check(props) {
-  return (
-    <Checkbox
-      class="check"
-      aria-label={props.label}
-      checked={props.checked}
-      disabled={props.pending}
-      onCheckedChange={(value) => props.change(value === true)}
-    >
-      <CheckboxIndicator>✓</CheckboxIndicator>
-    </Checkbox>
-  );
-}
 
 function Checklist(props) {
   const item = props.item;

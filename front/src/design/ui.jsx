@@ -1,0 +1,89 @@
+import { TabsList, TabsTab } from "@ui-sdk/solid/tabs";
+import { Checkbox, CheckboxIndicator } from "@ui-sdk/solid/checkbox";
+import "./tokens.css";
+import "./components.css";
+
+const paths = {
+  list: "M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11",
+  kanban: "M3 4h4v12H3zM10 4h4v16h-4zM17 4h4v8h-4z",
+  schedule: "M4 5h16v15H4zM8 3v4m8-4v4M4 10h16M8 14h2m4 0h2",
+  filter: "M3 6h18M6 12h12M10 18h4",
+  settings: "M3 7h4m4 0h10M3 17h10m4 0h4M7 5h4v4H7zM13 15h4v4h-4z",
+  plus: "M5 12h14M12 5v14",
+  project: "M3 5h7l2 3h9v11H3z",
+  initiative: "M5 21V4c5-4 9 4 15 0v10c-6 4-10-4-15 0",
+  issue: "M21 12a9 9 0 1 1-9-9m-4 9 4 4 9-12",
+  archive: "M3 4h18v4H3zM5 8v12h14V8m-9 4h4",
+  mic: "M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 10v1a7 7 0 0 0 14 0v-1m-7 8v3m-3 0h6",
+  brand: "M12 2 5 5 3 21h18L19 5zM9 9h6m-7 4h8m-4-4v8",
+  menu: "M3 6h18M3 12h18M3 18h18",
+};
+export function Icon(props) {
+  return (
+    <svg
+      width={props.size || 16}
+      height={props.size || 16}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d={paths[props.name]} />
+    </svg>
+  );
+}
+export function Action(props) {
+  return (
+    <button
+      type="button"
+      class={props.variant || "quiet"}
+      disabled={props.disabled}
+      onClick={props.onClick}
+      aria-label={props.label}
+      title={props.label}
+    >
+      {props.icon && <Icon name={props.icon} />}
+      {props.children}
+    </button>
+  );
+}
+export function ViewTabs(props) {
+  return (
+    <TabsList class="view-tabs" aria-label="ビュー">
+      {props.items.map((v) => (
+        <TabsTab value={v.key}>
+          <Icon name={v.key === props.selected ? props.mode : v.mode} />
+          {v.title}
+        </TabsTab>
+      ))}
+    </TabsList>
+  );
+}
+export function Tag(props) {
+  return (
+    <button
+      type="button"
+      class="tag"
+      aria-label={"タグで絞り込み " + props.name}
+      onClick={props.onClick}
+    >
+      #{props.name}
+    </button>
+  );
+}
+export function Check(props) {
+  return (
+    <Checkbox
+      class="check"
+      aria-label={props.label}
+      checked={props.checked}
+      disabled={props.pending}
+      onCheckedChange={(value) => props.change(value === true)}
+    >
+      <CheckboxIndicator>✓</CheckboxIndicator>
+    </Checkbox>
+  );
+}

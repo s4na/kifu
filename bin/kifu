@@ -54,7 +54,7 @@ if [[ $web == true ]]; then
   fi
 fi
 export LC_ALL=C
-digest=$(shasum -a 256 VERSION Dockerfile .dockerignore backend/demo.yaml backend/go.mod backend/go.sum backend/*.go backend/migrations/*.sql backend/skills/kifu/SKILL.md front/package*.json front/vite.config.js front/index.html front/src/* | shasum -a 256 | cut -c1-20)
+digest=$(shasum -a 256 VERSION Dockerfile .dockerignore backend/demo.yaml backend/go.mod backend/go.sum backend/*.go backend/migrations/*.sql backend/skills/kifu/SKILL.md front/package*.json front/vite.config.js front/*.html front/src/*.* front/src/design/*.* | shasum -a 256 | cut -c1-20)
 image="kifu:release-$digest"
 labels=(--label "kifu.source=$digest")
 if [[ -d .git || -f .git ]]; then
@@ -90,5 +90,8 @@ if [[ $web == true ]]; then
     done
     open_web
   ) &
+fi
+if [[ $command == serve && -x /usr/bin/python3 ]] && xcode-select -p >/dev/null 2>&1; then
+  exec /usr/bin/python3 -I bin/voice.py "${labels[@]}" "${args[@]}" "$image" serve
 fi
 exec docker run "${labels[@]}" "${args[@]}" "$image" "$command"

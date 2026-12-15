@@ -15,6 +15,6 @@ COPY VERSION .
 COPY --from=ui /backend/dist dist
 RUN --mount=type=cache,target=/root/.cache/go-build go test ./... && go build -ldflags="-X main.version=$(cat VERSION)" -o /kifu .
 
-FROM alpine:3.23
+FROM alpine:3.25
 COPY --from=build /kifu /kifu
 ENTRYPOINT ["/kifu"]

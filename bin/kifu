@@ -1,20 +1,53 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [[ ${1:-} == --version ]]; then cat VERSION; exit 0; fi
+usage() {
+  echo 'Usage: kifu [--mode production|prd|development|dev|test] [--web] [serve|mcp|build]' >&2
+  exit 2
+}
+
 mode=${KIFU_ENV:-development}
-if [[ ${1:-} == --mode ]]; then mode=${2:?missing mode}; shift 2; fi
+web=false
+command=
+while (( $# )); do
+  case "$1" in
+    --version) cat VERSION; exit 0 ;;
+    --mode) (( $# >= 2 )) || usage; mode=$2; shift ;;
+    --web) web=true ;;
+    serve|mcp|build) [[ -z $command ]] || usage; command=$1 ;;
+    *) usage ;;
+  esac
+  shift
+done
+command=${command:-serve}
 case "$mode" in
- production) port=7410 ;;
- development) port=7411 ;;
- test) port=7412 ;;
- *) echo 'Expected production, development or test' >&2; exit 2 ;;
+  production|prd) mode=production; port=7410 ;;
+  development|dev) mode=development; port=7411 ;;
+  test) port=7412 ;;
+  *) echo 'Expected production (prd), development (dev) or test' >&2; exit 2 ;;
 esac
-command=${1:-serve}
-case "$command" in
- serve|mcp|build) ;;
- *) echo 'Usage: kifu [--mode production|development|test] [serve|mcp|build]' >&2; exit 2 ;;
-esac
+
+url="http://127.0.0.1:$port/"
+web_ready() {
+  local current
+  current=$(curl --noproxy '*' -fs --max-time 1 "${url}api/config" |
+    plutil -extract mode raw -o - - 2>/dev/null) || return 1
+  [[ $current == "$mode" ]] &&
+    curl --noproxy '*' -fs --max-time 1 "$url" | grep -F '<title>棋譜</title>' >/dev/null
+}
+
+open_web() {
+  open -a 'Google Chrome' "$url" 2>/dev/null || open "$url" ||
+    echo "ブラウザで開いてください: $url" >&2
+}
+
+if [[ $web == true ]]; then
+  [[ $command == serve ]] || usage
+  if web_ready; then
+    open_web
+    exit 0
+  fi
+fi
 export LC_ALL=C
 digest=$(shasum -a 256 VERSION Dockerfile .dockerignore backend/go.mod backend/go.sum backend/*.go backend/migrations/*.sql backend/skills/kifu/SKILL.md front/package*.json front/vite.config.js front/index.html front/src/* | shasum -a 256 | cut -c1-20)
 image="kifu:release-$digest"
@@ -39,5 +72,16 @@ if [[ $command == serve ]]; then
  args+=(-p "127.0.0.1:$port:$port")
 else
  args+=(-i --network none)
+fi
+if [[ $web == true ]]; then
+  # exec keeps this PID, so the opener stops if Docker exits before startup.
+  server_pid=$$
+  (
+    until web_ready; do
+      kill -0 "$server_pid" 2>/dev/null || exit 0
+      sleep 0.25
+    done
+    open_web
+  ) &
 fi
 exec docker run "${labels[@]}" "${args[@]}" "$image" "$command"

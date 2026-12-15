@@ -28,12 +28,20 @@ Docker Desktopなど、Macのホームディレクトリをマウントできる
 ```sh
 brew tap s4na/kifu https://github.com/s4na/kifu.git
 brew install s4na/kifu/kifu
-kifu
+kifu --web
 ```
 
-[本番の画面](http://127.0.0.1:7410)を開きます。初回はDockerイメージのビルドにネット接続と時間が必要です。先に `kifu build` で準備できます。サーバーは Ctrl+C で停止します。
+`--web` でサーバーを起動し、応答を確認すると[本番の画面](http://127.0.0.1:7410)をChromeで開きます。Chromeが使えない場合は既定のブラウザで開きます。すでに同じモードで起動していればページだけを開きます。`kifu` のみならサーバーだけを起動します。
 
-リポジトリからは `bin/kifu` で[開発用の画面](http://127.0.0.1:7411)を起動します。ソース変更後は再起動してください。ビルド時にGoのテストも実行します。
+```sh
+kifu --mode test --web
+kifu --mode dev --web
+kifu --mode prd --web
+```
+
+初回はDockerイメージのビルドにネット接続と時間が必要です。先に `kifu build` で準備できます。サーバーは Ctrl+C で停止します。
+
+リポジトリからは `bin/kifu --web` で[開発用の画面](http://127.0.0.1:7411)を起動します。ソース変更後は再起動してください。ビルド時にGoのテストも実行します。
 
 ## バージョン
 
@@ -44,8 +52,8 @@ kifu
 
 | モード | ポート | データベース |
 | --- | --- | --- |
-| production（Homebrewの既定） | 7410 | `~/.kifu/production/kifu.sqlite3` |
-| development（リポジトリの既定） | 7411 | `~/.kifu/development/kifu.sqlite3` |
+| production / prd（Homebrewの既定） | 7410 | `~/.kifu/production/kifu.sqlite3` |
+| development / dev（リポジトリの既定） | 7411 | `~/.kifu/development/kifu.sqlite3` |
 | test | 7412 | `~/.kifu/test/kifu.sqlite3` |
 
 `--mode`、環境変数 `KIFU_ENV`、起動方法の既定値の順に優先します。

@@ -1,7 +1,6 @@
 package http
 
 import (
-	"encoding/json"
 	"io/fs"
 	"log"
 	"net/http"
@@ -30,22 +29,14 @@ func routes(s app.Services, files fs.FS, mode, port, query string) http.Handler 
 	designRedirect := http.RedirectHandler("/design", http.StatusPermanentRedirect)
 	mux.Handle("GET /design.html", designRedirect)
 	mux.Handle("GET /design/{$}", designRedirect)
-	mux.HandleFunc("GET /api/config", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]string{"mode": mode, "query": query})
-	})
+	for _, route := range JSONRoutes(s, Config{Mode: mode, Query: query}) {
+		mux.HandleFunc(route.Method+" "+route.Path, route.Handler)
+	}
 	if mode == "demo" {
 		mux.HandleFunc("POST /api/demo/reset", endpoint(func(struct{}) (struct{}, error) {
 			return struct{}{}, s.ResetDemo()
 		}))
 	}
-	mux.HandleFunc("POST /api/comments", endpoint(s.Comments.List))
-	mux.HandleFunc("POST /api/comment", endpoint(s.Comments.Add))
-	mux.HandleFunc("POST /api/list", endpoint(s.Items.List))
-	mux.HandleFunc("POST /api/save", endpoint(s.Items.Save))
-	mux.HandleFunc("POST /api/archive", endpoint(s.Items.Archive))
-	mux.HandleFunc("POST /api/move", endpoint(s.Board.Move))
-	mux.HandleFunc("POST /api/check", endpoint(s.Board.CheckTodo))
 	if os.Getenv("KIFU_VOICE") == "stdio" {
 		mux.HandleFunc("POST /api/voice", voiceHandler(os.Stdin, os.Stdout))
 	} else {

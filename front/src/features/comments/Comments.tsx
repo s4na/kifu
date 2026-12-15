@@ -3,7 +3,7 @@ import styles from "./Comments.module.css";
 import ui from "../../design/components.module.css";
 import voice from "../voice/Voice.module.css";
 import { createSignal, For } from "solid-js";
-import { api, message } from "../../api/client";
+import { api, message, unwrap } from "../../api/client";
 import { Action } from "../../design/ui";
 import { Voice } from "../voice/Voice";
 
@@ -31,7 +31,7 @@ export function Comments(props: { itemId: number }) {
     setLoading(true);
     setError("");
     try {
-      setComments((await api("comments", { item_id })).comments);
+      setComments((await api.POST("/api/comments", { body: { item_id } }).then(unwrap)).comments);
     } catch (e) {
       setError(message(e));
     } finally {
@@ -50,7 +50,9 @@ export function Comments(props: { itemId: number }) {
     setSending(true);
     setError("");
     try {
-      const saved = await api("comment", { item_id, thread_id: reply()?.id, body });
+      const saved = await api
+        .POST("/api/comment", { body: { item_id, thread_id: reply()?.id, body } })
+        .then(unwrap);
       setComments((old) => [...old, saved]);
       field.value = "";
       setReply(null);

@@ -195,19 +195,41 @@ MCPクライアントには選択した環境のデータを読み書きする�
   - HTTP（`internal/transport/http`）と MCP（`internal/transport/mcp`）は同じサービスを呼び出します。
   - `internal/domain/` の `item` が共通の保存・検索・アーカイブを担当します。`initiative`、`project`、`issue`、`view` に種類別のルールを置きます。通常の編集とかんばん移動には、同じ `issue.State.CompletionTime` を使います。
   - 各サービスが必要な操作を `Repository` インターフェースに定義し、`internal/persistence/sqlite` が実装します。コメントと返信は `comment` が担当します。
-- `tools/bindings/` にRustの型生成プログラムがあります。
 
-APIの型を変更したら、Goの構造体と `tools/bindings/src/main.rs` のRust定義を合わせて更新し、`front/` で `npm run bindings` を実行して `front/src/generated/bindings.ts` を再生成してコミットしてください。Rustとts-rsは型生成時にのみ必要です。
+### API の型を更新する
+
+Solid から呼び出す JSON API のルートと入出力型は、Go の [JSONRoutes](backend/internal/transport/http/json.go) で管理します。ルートや構造体を変更したら、リポジトリのルートで次のコマンドを実行し、生成された [bindings.ts](front/src/generated/bindings.ts) もコミットしてください。
+
+```sh
+npm --prefix front ci
+npm --prefix front run bindings
+npm --prefix front run typecheck
+```
+
+`bindings` では、[Go の生成コマンド](backend/cmd/openapi/main.go) で OpenAPI 3.1 の仕様を出力し、`openapi-typescript` で TypeScript の型を生成します。新規作成時は `id` と `version` を省略し、更新時は両方を指定します。Solid では `openapi-fetch` が URL と HTTP メソッドに応じた型を使います。音声入力、再読み込み、デモの初期化、MCP は生成対象外です。
+
+`openapi-typescript` が必要とする TypeScript 5 は `front/bindings` の npm ワークスペースに分けています。画面の型チェックには TypeScript 7 を使います。
+
+仕様だけを確認する場合は、次のコマンドで Swagger UI を起動し、[ローカルのドキュメント](http://127.0.0.1:8081) を開いてください。API の実行と外部サービスによる仕様の検証は無効にしています。
+
+```sh
+npm --prefix front run openapi
+docker run --rm -p 127.0.0.1:8081:8080 \
+  -v "$PWD/front/bindings/openapi.json:/spec/openapi.json:ro" \
+  -e SWAGGER_JSON=/spec/openapi.json -e VALIDATOR_URL=none \
+  -e SUPPORTED_SUBMIT_METHODS='[]' docker.swagger.io/swaggerapi/swagger-ui
+```
+
+### CI のチェック項目
 
 GitHub Actionsはmainへのpush、バージョンタグのpush、プルリクエストで以下を確認します。
 
 - フロントエンドは `front/` で `npm ci` 後に `npm run lint`（Oxlint）、`npm run fmt:check`（Oxfmt）、型の再生成差分、`npm run typecheck`、`npm run build` を確認します。整形には `npm run fmt` を使います。
-- Rustは `tools/bindings/` で `cargo fmt --check` と `cargo clippy --locked -- -D warnings` を実行します。
 - Goは画面のビルド後に `backend/` で `gofmt -l .` の出力が空であること、`go vet ./...` と `go test ./...` の成功を確認します。
 
 ## 依存関係の自動更新
 
-[Dependabot](.github/dependabot.yml) で依存関係の更新が毎日チェックされます。更新の対象になるのは、npm と Go Modules では公開から7日後、GitHub Actions・Cargo・Docker では公開から1日後です。セキュリティ更新には待機期間がありません。
+[Dependabot](.github/dependabot.yml) で依存関係の更新が毎日チェックされます。更新の対象になるのは、npm と Go Modules では公開から7日後、GitHub Actions・Docker では公開から1日後です。セキュリティ更新には待機期間がありません。
 
 npm は [front/.npmrc](front/.npmrc) でも `min-release-age=7` を指定しています。Go の待機設定は Dependabot に適用され、手動の `go get` には適用されません。
 

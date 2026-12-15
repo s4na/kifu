@@ -1,44 +1,25 @@
-import type {
-  Comment,
-  TodoCheck,
-  Move,
-  AppConfig,
-  Item,
-  Filter,
-  Archive,
-} from "../generated/bindings";
+import createClient from "openapi-fetch";
+import type { Item, paths, SaveItem } from "../generated/bindings";
 
+export const api = createClient<paths>();
 export class ConflictError extends Error {}
 
-export type ItemIdentity = Pick<Item, "id" | "version"> | { id?: never; version?: never };
-export type SaveItem = Omit<
-  Item,
-  "id" | "version" | "board_order" | "created_at" | "completed_at" | "archived_at"
-> &
-  ItemIdentity;
-export function api(path: "comments", body: { item_id: number }): Promise<{ comments: Comment[] }>;
-export function api(path: "comment", body: Omit<Comment, "id" | "created_at">): Promise<Comment>;
-export function api(path: "check", body: TodoCheck): Promise<TodoCheck>;
-export function api(path: "move", body: Move): Promise<Move>;
-export function api(path: "config"): Promise<AppConfig>;
-export function api(path: "list", body: Filter): Promise<Item[]>;
-export function api(path: "save", body: SaveItem): Promise<Item>;
-export function api(path: "archive", body: Archive): Promise<Archive>;
-export function api(path: "save" | "archive", body: SaveItem | Archive): Promise<Item | Archive>;
-export async function api(path: string, body?: unknown) {
-  const res = await fetch(
-    "/api/" + path,
-    body
-      ? {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        }
-      : {},
-  );
-  if (res.status === 409) throw new ConflictError(await res.text());
-  if (!res.ok) throw Error(await res.text());
-  return res.json();
+export function unwrap<T>(result: { data?: T; response: Response; error?: string }): T {
+  if (result.data !== undefined) return result.data;
+  if (result.response.status === 409) throw new ConflictError(result.error);
+  throw new Error(result.error);
+}
+
+// Editors and inline updates both start from a complete item.
+export function save(item: SaveItem & Partial<Item>) {
+  const {
+    board_order: _order,
+    created_at: _created,
+    completed_at: _completed,
+    archived_at: _archived,
+    ...body
+  } = item;
+  return api.POST("/api/save", { body }).then(unwrap);
 }
 
 export function message(error: unknown) {

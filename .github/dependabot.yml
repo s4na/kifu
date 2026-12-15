@@ -1,0 +1,32 @@
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: daily
+    cooldown:
+      default-days: 1 # zizmor: ignore[dependabot-cooldown] -- One day for tooling and images.
+  - package-ecosystem: "npm"
+    directory: "/front"
+    schedule:
+      interval: daily
+    cooldown:
+      default-days: 7
+  - package-ecosystem: "gomod"
+    directory: "/backend"
+    schedule:
+      interval: daily
+    cooldown:
+      default-days: 7
+  - package-ecosystem: "cargo"
+    directory: "/bindings"
+    schedule:
+      interval: daily
+    cooldown:
+      default-days: 1 # zizmor: ignore[dependabot-cooldown] -- One day for tooling and images.
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: daily
+    cooldown:
+      default-days: 1 # zizmor: ignore[dependabot-cooldown] -- One day for tooling and images.

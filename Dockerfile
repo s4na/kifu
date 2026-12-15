@@ -1,6 +1,6 @@
 FROM node:24-alpine AS ui
 WORKDIR /front
-COPY front/package*.json ./
+COPY front/package*.json front/.npmrc ./
 RUN npm ci
 COPY front/ ./
 RUN npm run build

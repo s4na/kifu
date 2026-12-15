@@ -189,6 +189,14 @@ GitHub Actionsはmainへのpush、バージョンタグのpush、プルリクエ
 - Rustは `bindings/` で `cargo fmt --check` と `cargo clippy --locked -- -D warnings` を実行します。
 - Goは画面のビルド後に `backend/` で `gofmt -l *.go` の出力が空であること、`go vet ./...` と `go test ./...` の成功を確認します。
 
+## 依存関係の自動更新
+
+[Dependabot](.github/dependabot.yml) が毎日、通常の更新を確認します。公開から npm と Go Modules は7日、GitHub Actions・Cargo・Docker は1日待ちます。Dependabot のセキュリティ更新はこの待機の対象外です。
+
+npm は [front/.npmrc](front/.npmrc) でも `min-release-age=7` を指定しています。Go の待機設定は Dependabot に適用され、手動の `go get` には適用されません。
+
+[CI](.github/workflows/ci.yml) では通常のテストと並行して zizmor でワークフローと Dependabot 設定を検査します。両方が成功すると、このリポジトリから main に向けた Dependabot の通常の PR を、テストしたコミットに限って自動で squash マージします。メジャー更新も対象です。マージ後は main の CI を明示的に起動し、成功後にパッチリリースします。
+
 ## データベースの更新
 
 WebとMCPの起動時に、選択した環境のSQLiteに対して `backend/migrations/` の未適用のSQLを番号順に実行します。適用した番号と日時は `schema_migrations` に記録します。旧版の `user_version = 1` は初期スキーマ適用済みとして扱います。

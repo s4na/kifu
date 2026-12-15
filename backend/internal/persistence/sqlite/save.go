@@ -1,10 +1,19 @@
 package sqlite
 
 import (
+	"database/sql"
 	"encoding/json"
+	"errors"
 
 	"github.com/s4na/kifu/internal/domain/item"
 )
+
+func updateError(err error) error {
+	if errors.Is(err, sql.ErrNoRows) {
+		return item.ErrConflict
+	}
+	return err
+}
 
 func (tx writer) Parent(id int64) (string, int64, error) {
 	var kind string
@@ -26,12 +35,13 @@ func (tx writer) Persist(i item.Item) (item.Item, error) {
 
 	if i.ID == 0 {
 		err = tx.QueryRow(`INSERT INTO items(body,todos,kind,title,parent_id,status,due,mode,query,created_at,completed_at)
- VALUES(?,?,?,?,?,?,?,?,?,nullif(?,''),nullif(?,'')) RETURNING id`, i.Body, todos, i.Kind, i.Title, i.Parent, i.Status, i.Due, i.Mode, i.Query, i.CreatedAt, i.CompletedAt).Scan(&i.ID)
+ VALUES(?,?,?,?,?,?,?,?,?,nullif(?,''),nullif(?,'')) RETURNING id,version`, i.Body, todos, i.Kind, i.Title, i.Parent, i.Status, i.Due, i.Mode, i.Query, i.CreatedAt, i.CompletedAt).Scan(&i.ID, &i.Version)
 	} else {
 		err = tx.QueryRow(`UPDATE items SET title=?,parent_id=?,status=?,due=?,mode=?,query=?,body=?,todos=?,board_order=CASE WHEN status=? THEN board_order END,
- completed_at=nullif(?,'')
- WHERE id=? AND kind=? RETURNING coalesce(board_order,0),coalesce(archived_at,''),coalesce(created_at,''),coalesce(completed_at,'')`,
-			i.Title, i.Parent, i.Status, i.Due, i.Mode, i.Query, i.Body, todos, i.Status, i.CompletedAt, i.ID, i.Kind).Scan(&i.BoardOrder, &i.Archived, &i.CreatedAt, &i.CompletedAt)
+ completed_at=nullif(?,''),version=version+1
+ WHERE id=? AND kind=? AND version=? RETURNING version,coalesce(board_order,0),coalesce(archived_at,''),coalesce(created_at,''),coalesce(completed_at,'')`,
+			i.Title, i.Parent, i.Status, i.Due, i.Mode, i.Query, i.Body, todos, i.Status, i.CompletedAt, i.ID, i.Kind, i.Version).Scan(&i.Version, &i.BoardOrder, &i.Archived, &i.CreatedAt, &i.CompletedAt)
+		err = updateError(err)
 	}
 	if err != nil {
 		return item.Item{}, err

@@ -2,7 +2,10 @@ package http
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
+
+	"github.com/s4na/kifu/internal/domain/item"
 )
 
 func endpoint[I, O any](fn func(I) (O, error)) http.HandlerFunc {
@@ -20,7 +23,11 @@ func endpoint[I, O any](fn func(I) (O, error)) http.HandlerFunc {
 		}
 		out, err := fn(in)
 		if err != nil {
-			http.Error(w, err.Error(), 400)
+			status := http.StatusBadRequest
+			if errors.Is(err, item.ErrConflict) {
+				status = http.StatusConflict
+			}
+			http.Error(w, err.Error(), status)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")

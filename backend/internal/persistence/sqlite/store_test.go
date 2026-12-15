@@ -1,7 +1,9 @@
 package sqlite
 
 import (
+	"errors"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -145,4 +147,45 @@ func openTest(path string) (testDB, error) {
 		return testDB{}, err
 	}
 	return testDB{db, app.New(db)}, nil
+}
+
+func TestConcurrentEdits(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "edits.db")
+	web, err := openTest(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer web.Close()
+	mcp, err := openTest(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer mcp.Close()
+
+	draft, err := web.Items.Save(item.Item{Kind: "issue", Title: "初稿", Status: "todo", Tags: []string{"旧"}})
+	if err != nil || draft.Version != 1 {
+		t.Fatal(draft, err)
+	}
+	other := draft
+	other.Status, other.Tags = "done", []string{"新"}
+	saved, err := mcp.Items.Save(other)
+	if err != nil || saved.Version != 2 || saved.CompletedAt == "" {
+		t.Fatal(saved, err)
+	}
+	draft.Title = "修正"
+	if _, err = web.Items.Save(draft); !errors.Is(err, item.ErrConflict) {
+		t.Fatal("stale edit", err)
+	}
+	rows, err := web.Items.List(item.Filter{ID: draft.ID})
+	if err != nil || len(rows) != 1 {
+		t.Fatal(rows, err)
+	}
+	current := rows[0]
+	if current.Title != saved.Title || current.Status != "done" || current.CompletedAt != saved.CompletedAt || current.Version != saved.Version || !slices.Equal(current.Tags, saved.Tags) {
+		t.Fatalf("conflict changed item: %+v", current)
+	}
+	current.Title = draft.Title
+	if updated, err := web.Items.Save(current); err != nil || updated.Version != 3 || updated.CompletedAt != saved.CompletedAt {
+		t.Fatal(updated, err)
+	}
 }

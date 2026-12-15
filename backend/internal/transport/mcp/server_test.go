@@ -1,7 +1,6 @@
 package mcp
 
 import (
-	"context"
 	"encoding/json"
 	"path/filepath"
 	"testing"
@@ -12,8 +11,7 @@ import (
 )
 
 func TestSaveAndList(t *testing.T) {
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	ctx := t.Context()
 	db, err := sqlite.Open(filepath.Join(t.TempDir(), "test.sqlite3"))
 	if err != nil {
 		t.Fatal(err)
@@ -55,7 +53,14 @@ func TestSaveAndList(t *testing.T) {
 	if err := json.Unmarshal(data, &rows); err != nil {
 		t.Fatal(err)
 	}
-	if len(rows.Items) != 1 || rows.Items[0].Title != "Draft" {
+	if len(rows.Items) != 1 || rows.Items[0].Title != "Draft" || rows.Items[0].Version != 1 {
 		t.Fatalf("unexpected response: %s", data)
+	}
+	draft := rows.Items[0]
+	call("save_item", map[string]any{"id": draft.ID, "version": draft.Version, "kind": draft.Kind, "title": "Updated"})
+	draft.Title = "Outdated"
+	result, err := peer.CallTool(ctx, &mcp.CallToolParams{Name: "save_item", Arguments: draft})
+	if err != nil || !result.IsError {
+		t.Fatal("stale save_item", result, err)
 	}
 }

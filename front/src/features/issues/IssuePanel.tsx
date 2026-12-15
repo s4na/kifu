@@ -14,13 +14,13 @@ export function IssuePanel(props: {
     | "mutate"
     | "issues"
     | "refresh"
-    | "setError"
+    | "handleWriteError"
     | "query"
     | "all"
     | "error"
   >;
 }) {
-  const { select, mode, edit, mutate, issues, refresh, setError, query, all, error } =
+  const { select, mode, edit, mutate, issues, refresh, handleWriteError, query, all, error } =
     props.workspace;
   const metadata = (i: Item, className = styles.metadata) => (
     <div class={className}>
@@ -61,7 +61,7 @@ export function IssuePanel(props: {
 
           edit={edit}
           refresh={refresh}
-          onError={setError}
+          onError={handleWriteError}
           metadata={metadata}
         />
       );

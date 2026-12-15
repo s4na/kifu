@@ -2,29 +2,32 @@ import type { Item } from "../../generated/bindings";
 import styles from "./Checklist.module.css";
 import { Check } from "../../design/ui";
 import { createSignal, For } from "solid-js";
-import { api, message } from "../../api/client";
-export function Checklist(props: { item: Item; onError: (message: string) => void }) {
+import { api } from "../../api/client";
+export function Checklist(props: { item: Item; onError: (error: unknown) => void }) {
   const item = props.item;
   const todos = item.todos ?? [];
   const [states, setStates] = createSignal(todos.map((todo) => todo.done));
-  const [pending, setPending] = createSignal(new Set<number>());
+  const [pending, setPending] = createSignal(false);
   async function change(index: number, done: boolean) {
-    if (pending().has(index)) return;
-    setPending((old) => new Set(old).add(index));
+    if (pending()) return;
+    setPending(true);
     const todo = todos[index];
     setStates((old) => old.with(index, done));
     try {
-      await api("check", { id: item.id, index, title: todo.title, done });
+      const saved = await api("check", {
+        id: item.id,
+        version: item.version,
+        index,
+        title: todo.title,
+        done,
+      });
+      item.version = saved.version;
       todo.done = done;
     } catch (e) {
       setStates((old) => old.with(index, todo.done));
-      props.onError(message(e));
+      props.onError(e);
     } finally {
-      setPending((old) => {
-        const next = new Set(old);
-        next.delete(index);
-        return next;
-      });
+      setPending(false);
     }
   }
   return (
@@ -44,7 +47,7 @@ export function Checklist(props: { item: Item; onError: (message: string) => voi
           <label class={styles.task}>
             <Check
               label={todo.title}
-              pending={pending().has(n())}
+              pending={pending()}
               checked={states()[n()]}
               change={(done) => change(n(), done)}
             />

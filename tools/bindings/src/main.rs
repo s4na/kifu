@@ -36,6 +36,7 @@ pub struct Todo {
 #[derive(TS)]
 pub struct TodoCheck {
     pub id: i64,
+    pub version: i64,
     pub index: u32,
     pub title: String,
     pub done: bool,
@@ -45,6 +46,7 @@ pub struct TodoCheck {
 #[ts(optional_fields)]
 pub struct Move {
     pub id: i64,
+    pub version: i64,
     pub status: Status,
     pub before_id: Option<i64>,
 }
@@ -66,6 +68,7 @@ pub struct Item {
     pub todos: Option<Vec<Todo>>,
     pub board_order: Option<u32>,
     pub id: i64,
+    pub version: i64,
     pub kind: Kind,
     pub title: String,
     pub parent_id: Option<i64>,

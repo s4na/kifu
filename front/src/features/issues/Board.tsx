@@ -5,16 +5,16 @@ import { statuses } from "../../app/items";
 import styles from "./Board.module.css";
 import { Checklist } from "./Checklist";
 import { For } from "solid-js";
-import { api, message } from "../../api/client";
+import { api } from "../../api/client";
 type ColumnEvent = DragEvent & { currentTarget: HTMLElement };
 export function Board(props: {
   rows: Item[];
   edit: (draft: Draft) => void;
   refresh: () => Promise<void>;
-  onError: (message: string) => void;
+  onError: (error: unknown) => void;
   metadata: (item: Item, className: string) => JSX.Element;
 }) {
-  let dragged: number | undefined, board: HTMLDivElement;
+  let dragged: Item | undefined, board: HTMLDivElement;
   function clear() {
     board.querySelectorAll("[data-target], [data-before], [data-dragging]").forEach((el) => {
       el.removeAttribute("data-target");
@@ -43,14 +43,14 @@ export function Board(props: {
   }
   async function drop(e: ColumnEvent, status: Status) {
     if (!dragged) return;
-    const id = dragged;
+    const { id, version } = dragged;
     const before_id = preview(e);
     clear();
     try {
-      await api("move", { id, status, before_id });
+      await api("move", { id, version, status, before_id });
       await props.refresh();
     } catch (err) {
-      props.onError(message(err));
+      props.onError(err);
     }
   }
   const group = (status: Status) =>
@@ -76,7 +76,7 @@ export function Board(props: {
                 data-id={i.id}
                 draggable="true"
                 onDragStart={(e) => {
-                  dragged = i.id;
+                  dragged = i;
                   e.dataTransfer!.setData("text/plain", String(i.id));
                   e.dataTransfer!.effectAllowed = "move";
                   e.currentTarget.setAttribute("data-dragging", "");

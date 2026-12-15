@@ -51,6 +51,16 @@ pub struct Move {
 
 #[derive(TS)]
 #[ts(optional_fields)]
+pub struct Comment {
+    pub id: i64,
+    pub item_id: i64,
+    pub thread_id: Option<i64>,
+    pub body: String,
+    pub created_at: String,
+}
+
+#[derive(TS)]
+#[ts(optional_fields)]
 pub struct Item {
     pub body: Option<String>,
     pub todos: Option<Vec<Todo>>,
@@ -99,6 +109,7 @@ fn main() {
         Todo::decl(&cfg),
         TodoCheck::decl(&cfg),
         Move::decl(&cfg),
+        Comment::decl(&cfg),
         Item::decl(&cfg),
         Filter::decl(&cfg),
         Archive::decl(&cfg),

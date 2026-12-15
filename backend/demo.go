@@ -15,8 +15,9 @@ var demoYAML []byte
 
 func (s Store) resetDemo(data []byte) error {
 	var seed struct {
-		CreatedAt time.Time `yaml:"created_at"`
-		Items     []Item    `yaml:"items"`
+		CreatedAt time.Time    `yaml:"created_at"`
+		Comments  []NewComment `yaml:"comments"`
+		Items     []Item       `yaml:"items"`
 	}
 	decoder := yaml.NewDecoder(bytes.NewReader(data))
 	decoder.KnownFields(true)
@@ -31,7 +32,7 @@ func (s Store) resetDemo(data []byte) error {
 		return err
 	}
 	defer tx.Rollback()
-	if _, err := tx.Exec("DELETE FROM issue_tags; DELETE FROM items"); err != nil {
+	if _, err := tx.Exec("DELETE FROM comments; DELETE FROM issue_tags; DELETE FROM items"); err != nil {
 		return err
 	}
 	for n, item := range seed.Items {
@@ -45,6 +46,11 @@ func (s Store) resetDemo(data []byte) error {
 		}
 		if saved.ID != int64(n+1) {
 			return fmt.Errorf("unexpected demo id %d", saved.ID)
+		}
+	}
+	for n, c := range seed.Comments {
+		if _, err := insertComment(tx, c, seed.CreatedAt.Add(time.Duration(n+1)*15*time.Minute)); err != nil {
+			return fmt.Errorf("demo.yaml comment %d: %w", n+1, err)
 		}
 	}
 	return tx.Commit()

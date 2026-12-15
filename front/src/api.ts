@@ -1,8 +1,10 @@
-import type { TodoCheck, Move, AppConfig, Item, Filter, Archive } from "./bindings";
+import type { Comment, TodoCheck, Move, AppConfig, Item, Filter, Archive } from "./bindings";
 
 type SaveItem = Omit<Item, "id" | "board_order" | "created_at" | "completed_at" | "archived_at"> & {
   id?: number;
 };
+export function api(path: "comments", body: { item_id: number }): Promise<{ comments: Comment[] }>;
+export function api(path: "comment", body: Omit<Comment, "id" | "created_at">): Promise<Comment>;
 export function api(path: "check", body: TodoCheck): Promise<TodoCheck>;
 export function api(path: "move", body: Move): Promise<Move>;
 export function api(path: "config"): Promise<AppConfig>;

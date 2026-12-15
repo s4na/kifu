@@ -134,3 +134,15 @@ items:
     title: 月ごとの読書量をグラフにする
     status: todo
     tags: [集計]
+comments:
+  - item_id: 7
+    body: 表紙のサイズは統一しますか？
+  - item_id: 7
+    thread_id: 1
+    body: 高さを揃えて、縦横比はそのままにしましょう。
+  - item_id: 7
+    body: スマートフォンでも長いタイトルが読めるか確認したいです。
+  - item_id: 2
+    body: まずは本棚の一覧から確認しましょう。
+  - item_id: 1
+    body: 読みたい本をすぐに見つけられることを重視します。

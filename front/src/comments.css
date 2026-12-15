@@ -1,0 +1,119 @@
+dialog[open]:has(> .comments) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(310px, 36%);
+  width: min(1020px, 95vw);
+  padding: 0;
+}
+dialog:has(> .comments) > form {
+  padding: var(--s6);
+  min-width: 0;
+  align-self: start;
+}
+dialog:has(> .comments) > form > .bar {
+  bottom: 0;
+}
+.comments {
+  display: flex;
+  flex-direction: column;
+  background: var(--canvas);
+  border-left: 1px solid var(--line);
+  min-width: 0;
+  padding: var(--s5);
+  gap: var(--s3);
+  max-height: calc(100dvh - 64px);
+  position: sticky;
+  top: 0;
+}
+.comments header,
+.comments footer,
+.replying {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+.comments h3 {
+  color: var(--ink);
+  gap: var(--s2);
+  font-size: var(--body);
+}
+.comments :is(header, .thread, .replying) button {
+  color: var(--muted);
+  font-size: var(--small);
+  padding: 4px 6px;
+}
+.threads {
+  flex: 1;
+  overflow: auto;
+  min-height: 100px;
+}
+.threads > p {
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+.thread {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--panel);
+  padding: var(--s3);
+  margin-bottom: var(--s3);
+  box-shadow: var(--shadow);
+}
+.thread:last-child {
+  margin: 0;
+}
+.message time {
+  color: var(--muted);
+  font-size: var(--small);
+}
+.message p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  margin: var(--s1) 0;
+}
+.replies {
+  border-left: 2px solid var(--line);
+  padding-left: var(--s3);
+  margin-left: var(--s1);
+}
+.replies .message {
+  margin-top: var(--s3);
+}
+.comments fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.comments footer {
+  margin-top: var(--s2);
+}
+.replying {
+  font-size: var(--small);
+  margin-bottom: var(--s1);
+}
+.replying span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 850px) {
+  dialog[open]:has(> .comments) {
+    display: block;
+    width: min(660px, 95vw);
+  }
+  .comments {
+    position: static;
+    border: 0;
+    border-top: 1px solid var(--line);
+    max-height: none;
+  }
+  .threads {
+    max-height: 50dvh;
+  }
+  dialog:has(> .comments) > form > .bar {
+    position: static;
+  }
+}

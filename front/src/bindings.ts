@@ -5,6 +5,13 @@ export type Mode = "list" | "kanban" | "schedule";
 export type Todo = { title: string; done: boolean };
 export type TodoCheck = { id: number; index: number; title: string; done: boolean };
 export type Move = { id: number; status: Status; before_id?: number };
+export type Comment = {
+  id: number;
+  item_id: number;
+  thread_id?: number;
+  body: string;
+  created_at: string;
+};
 export type Item = {
   body?: string;
   todos?: Array<Todo>;

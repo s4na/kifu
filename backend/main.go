@@ -37,6 +37,8 @@ func (s Store) mcpServer() *mcp.Server {
 	tool(server, "list_items", "Read initiatives, projects, issues and views. Use query archived:all to include archived items.", func(f Filter) (Results, error) { rows, err := s.list(f); return Results{rows}, err })
 	tool(server, "save_item", "Create without id or fully replace an existing item by id. Read first and preserve unchanged fields. Archive state is separate.", s.save)
 	tool(server, "archive_item", "Archive or restore one item without changing its status or children.", s.archive)
+	tool(server, "list_comments", "Read comments in posting order. Replies reference the root comment via thread_id.", s.comments)
+	tool(server, "add_comment", "Start a thread on an initiative, project or issue, or reply to a root comment.", s.addComment)
 	return server
 }
 func endpoint[I, O any](fn func(I) (O, error)) http.HandlerFunc {
@@ -112,6 +114,8 @@ func main() {
 			return struct{}{}, s.resetDemo(demoYAML)
 		}))
 	}
+	mux.HandleFunc("POST /api/comments", endpoint(s.comments))
+	mux.HandleFunc("POST /api/comment", endpoint(s.addComment))
 	mux.HandleFunc("POST /api/list", endpoint(s.list))
 	mux.HandleFunc("POST /api/save", endpoint(s.save))
 	mux.HandleFunc("POST /api/archive", endpoint(s.archive))

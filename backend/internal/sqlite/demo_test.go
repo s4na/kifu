@@ -1,4 +1,4 @@
-package store
+package sqlite
 
 import (
 	"path/filepath"
@@ -9,7 +9,7 @@ import (
 )
 
 func TestDemoReset(t *testing.T) {
-	s, err := Open(filepath.Join(t.TempDir(), "demo.db"))
+	s, err := openTest(filepath.Join(t.TempDir(), "demo.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

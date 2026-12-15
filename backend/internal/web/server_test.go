@@ -1,0 +1,57 @@
+package web
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"strings"
+	"testing"
+	"testing/fstest"
+
+	"github.com/s4na/kifu/internal/app"
+	"github.com/s4na/kifu/internal/item"
+	"github.com/s4na/kifu/internal/sqlite"
+)
+
+func TestCompletionAcrossSaveAndMove(t *testing.T) {
+	db, err := sqlite.Open(filepath.Join(t.TempDir(), "web.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	handler := routes(app.New(db), fstest.MapFS{}, "test", "7412", "")
+	post := func(path, body string, out any) {
+		t.Helper()
+		req := httptest.NewRequest(http.MethodPost, "http://127.0.0.1:7412/api/"+path, strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, req)
+		if w.Code != 200 {
+			t.Fatalf("%s: %d %s", path, w.Code, w.Body.String())
+		}
+		if out != nil {
+			if err := json.Unmarshal(w.Body.Bytes(), out); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	var created item.Item
+	post("save", `{"kind":"issue","title":"A","status":"done"}`, &created)
+	if created.CompletedAt == "" {
+		t.Fatal("missing completion timestamp")
+	}
+	post("save", `{"kind":"issue","title":"B","status":"done"}`, nil)
+	post("move", `{"id":1,"status":"done","before_id":2}`, nil)
+	var rows []item.Item
+	post("list", `{"id":1}`, &rows)
+	if len(rows) != 1 || rows[0].BoardOrder != 1 || rows[0].CompletedAt != created.CompletedAt {
+		t.Fatalf("reorder changed completion: %+v", rows)
+	}
+	post("move", `{"id":1,"status":"todo"}`, nil)
+	var reopened item.Item
+	post("save", `{"id":1,"kind":"issue","title":"A","status":"todo","completed_at":"stale"}`, &reopened)
+	if reopened.CompletedAt != "" || reopened.CreatedAt != created.CreatedAt {
+		t.Fatalf("unexpected timestamps: %+v", reopened)
+	}
+}

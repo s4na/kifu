@@ -1,21 +1,22 @@
-package store
+package sqlite
 
 import (
 	"path/filepath"
 	"testing"
 	"time"
 
+	"github.com/s4na/kifu/internal/app"
 	"github.com/s4na/kifu/internal/item"
 )
 
 func TestTreeAndArchive(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "kifu.sqlite3")
-	a, err := Open(path)
+	a, err := openTest(path)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer a.Close()
-	b, err := Open(path)
+	b, err := openTest(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,7 +56,7 @@ func TestTreeAndArchive(t *testing.T) {
 }
 
 func TestTags(t *testing.T) {
-	s, err := Open(filepath.Join(t.TempDir(), "tags.db"))
+	s, err := openTest(filepath.Join(t.TempDir(), "tags.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +80,7 @@ func TestTags(t *testing.T) {
 
 func TestIssueTimestamps(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "timestamps.db")
-	s, err := Open(path)
+	s, err := openTest(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,4 +132,17 @@ func TestIssueTimestamps(t *testing.T) {
 	if done.CreatedAt == "" || done.CreatedAt != done.CompletedAt {
 		t.Fatal(done)
 	}
+}
+
+type testDB struct {
+	DB
+	app.Services
+}
+
+func openTest(path string) (testDB, error) {
+	db, err := Open(path)
+	if err != nil {
+		return testDB{}, err
+	}
+	return testDB{db, app.New(db)}, nil
 }

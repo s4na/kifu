@@ -111,7 +111,7 @@ testのデータも終了後に残ります。
 
 `kifu --mode demo --web` で[デモ画面](http://127.0.0.1:7413)を開き、「今週のボード」タブを選ぶとサンプルのかんばんを操作できます。
 
-**デモでの変更は次の起動時に破棄されます。** WebサーバーやMCPの起動時と、起動中のデモを `--web` で再度開いたときに、[同梱のYAML](backend/internal/store/demo.yaml)からデモ専用DBを復元します。ブラウザの再読み込みだけではリセットされません。変更を残すには `test` など他のモードを使ってください。
+**デモでの変更は次の起動時に破棄されます。** WebサーバーやMCPの起動時と、起動中のデモを `--web` で再度開いたときに、[同梱のYAML](backend/internal/sqlite/demo.yaml)からデモ専用DBを復元します。ブラウザの再読み込みだけではリセットされません。変更を残すには `test` など他のモードを使ってください。
 
 ### 設定
 
@@ -180,7 +180,10 @@ MCPクライアントには選択した環境のデータを読み書きする�
 - `front/` に Solid の画面と npm の設定があります。
   - `src/app.tsx` で画面を組み立て、`src/workspace.ts` で選択中のビューとデータの読み書きを管理します。
   - `src/navigation/`、`src/views/`、`src/issues/`、`src/editor/` に、機能ごとに TSX と CSS Modules をまとめます。複数の画面で使う部品は `src/design/` に置きます。ビルド先は `backend/dist/` です。
-- `backend/` の main は起動処理を担当します。`internal/item` に項目のルール、`internal/store` に SQLite とマイグレーション、`internal/web` に HTTP、`internal/mcpserver` に MCP とスキルを置きます。
+- `backend/main.go` が SQLite を開き、`internal/app` で各サービスを組み立てます。
+  - HTTP（`web`）と MCP（`mcpserver`）は同じサービスを呼び出します。
+  - `item` が共通の保存・検索・アーカイブを担当します。`initiative`、`project`、`issue`、`view` に種類別のルールを置きます。通常の編集とかんばん移動には、同じ `issue.State.CompletionTime` を使います。
+  - 各サービスが必要な操作を `Repository` インターフェースに定義し、`sqlite` が実装します。コメントと返信は `comment` が担当します。
 - `bindings/` にRustの型生成プログラムがあります。
 
 APIの型を変更したら、Goの構造体と `bindings/src/main.rs` のRust定義を合わせて更新し、`front/` で `npm run bindings` を実行して `front/src/bindings.ts` を再生成してコミットしてください。Rustとts-rsは型生成時にのみ必要です。
@@ -201,7 +204,7 @@ npm は [front/.npmrc](front/.npmrc) でも `min-release-age=7` を指定して�
 
 ## データベースの更新
 
-WebとMCPの起動時に、選択した環境のSQLiteに対して `backend/internal/store/migrations/` の未適用のSQLを番号順に実行します。適用した番号と日時は `schema_migrations` に記録します。旧版の `user_version = 1` は初期スキーマ適用済みとして扱います。
+WebとMCPの起動時に、選択した環境のSQLiteに対して `backend/internal/sqlite/migrations/` の未適用のSQLを番号順に実行します。適用した番号と日時は `schema_migrations` に記録します。旧版の `user_version = 1` は初期スキーマ適用済みとして扱います。
 
 スキーマ変更は次の連番で `004_add_example.sql` のようなファイルを追加します。適用済みのファイルは変更せず、修正も新しいファイルにします。起動時に未適用の変更をまとめてトランザクションで処理するため、SQLにはトランザクション制御を含めないでください。失敗するとその起動での変更を取り消し、起動を中止します。
 

@@ -1,4 +1,4 @@
-package store
+package sqlite
 
 import (
 	"bytes"
@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/s4na/kifu/internal/comment"
 	"github.com/s4na/kifu/internal/item"
 	"go.yaml.in/yaml/v3"
 )
@@ -14,11 +15,11 @@ import (
 //go:embed demo.yaml
 var demoYAML []byte
 
-func (s Store) resetDemo(data []byte) error {
+func (s DB) resetDemo(data []byte) error {
 	var seed struct {
-		CreatedAt time.Time    `yaml:"created_at"`
-		Comments  []NewComment `yaml:"comments"`
-		Items     []item.Item  `yaml:"items"`
+		CreatedAt time.Time            `yaml:"created_at"`
+		Comments  []comment.NewComment `yaml:"comments"`
+		Items     []item.Item          `yaml:"items"`
 	}
 	decoder := yaml.NewDecoder(bytes.NewReader(data))
 	decoder.KnownFields(true)
@@ -36,12 +37,12 @@ func (s Store) resetDemo(data []byte) error {
 	if _, err := tx.Exec("DELETE FROM comments; DELETE FROM issue_tags; DELETE FROM items"); err != nil {
 		return err
 	}
-	for n, item := range seed.Items {
-		if item.ID != int64(n+1) {
+	for n, record := range seed.Items {
+		if record.ID != int64(n+1) {
 			return fmt.Errorf("demo.yaml: expected id %d", n+1)
 		}
-		item.ID = 0
-		saved, err := saveItem(tx, item, seed.CreatedAt)
+		record.ID = 0
+		saved, err := item.SaveAt(writer{tx}, record, seed.CreatedAt)
 		if err != nil {
 			return fmt.Errorf("demo.yaml item %d: %w", n+1, err)
 		}
@@ -50,11 +51,15 @@ func (s Store) resetDemo(data []byte) error {
 		}
 	}
 	for n, c := range seed.Comments {
-		if _, err := insertComment(tx, c, seed.CreatedAt.Add(time.Duration(n+1)*15*time.Minute)); err != nil {
+		prepared, err := comment.Prepare(c, seed.CreatedAt.Add(time.Duration(n+1)*15*time.Minute))
+		if err == nil {
+			_, err = insertComment(tx, prepared)
+		}
+		if err != nil {
 			return fmt.Errorf("demo.yaml comment %d: %w", n+1, err)
 		}
 	}
 	return tx.Commit()
 }
 
-func (s Store) ResetDemo() error { return s.resetDemo(demoYAML) }
+func (s DB) ResetDemo() error { return s.resetDemo(demoYAML) }

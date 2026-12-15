@@ -1,15 +1,16 @@
-package store
+package sqlite
 
 import (
 	"path/filepath"
 	"testing"
 
+	"github.com/s4na/kifu/internal/comment"
 	"github.com/s4na/kifu/internal/item"
 )
 
 func TestComments(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "test.db")
-	s, err := Open(path)
+	s, err := openTest(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -20,15 +21,15 @@ func TestComments(t *testing.T) {
 		}
 	}
 	for id := int64(1); id <= 3; id++ {
-		if _, err := s.Comments.Add(NewComment{id, 0, "root"}); err != nil {
+		if _, err := s.Comments.Add(comment.NewComment{ItemID: id, ThreadID: 0, Body: "root"}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	reply, err := s.Comments.Add(NewComment{2, 2, "  返信\n続き "})
+	reply, err := s.Comments.Add(comment.NewComment{ItemID: 2, ThreadID: 2, Body: "  返信\n続き "})
 	if err != nil || reply.Body != "返信\n続き" || reply.CreatedAt == "" {
 		t.Fatal(reply, err)
 	}
-	for _, bad := range []NewComment{{4, 0, "view"}, {99, 0, "missing"}, {1, 2, "other item"}, {2, 99, "missing thread"}, {2, reply.ID, "nested"}, {1, 0, "　\n"}} {
+	for _, bad := range []comment.NewComment{{ItemID: 4, ThreadID: 0, Body: "view"}, {ItemID: 99, ThreadID: 0, Body: "missing"}, {ItemID: 1, ThreadID: 2, Body: "other item"}, {ItemID: 2, ThreadID: 99, Body: "missing thread"}, {ItemID: 2, ThreadID: reply.ID, Body: "nested"}, {ItemID: 1, ThreadID: 0, Body: "　\n"}} {
 		if _, err := s.Comments.Add(bad); err == nil {
 			t.Fatal(bad)
 		}
@@ -37,18 +38,18 @@ func TestComments(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.Close()
-	s, err = Open(path)
+	s, err = openTest(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got, err := s.Comments.List(CommentTarget{2})
+	got, err := s.Comments.List(comment.CommentTarget{ItemID: 2})
 	if err != nil || len(got.Comments) != 2 || got.Comments[0].ThreadID != 0 || got.Comments[1] != reply {
 		t.Fatal(got, err)
 	}
 	if err := s.resetDemo(demoYAML); err != nil {
 		t.Fatal(err)
 	}
-	got, err = s.Comments.List(CommentTarget{2})
+	got, err = s.Comments.List(comment.CommentTarget{ItemID: 2})
 	if err != nil || len(got.Comments) != 1 || got.Comments[0].Body == "root" {
 		t.Fatal(got, err)
 	}

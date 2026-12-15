@@ -8,17 +8,17 @@ import (
 	"os"
 	"time"
 
-	"github.com/s4na/kifu/internal/store"
+	"github.com/s4na/kifu/internal/app"
 )
 
-func Run(s store.Store, files fs.FS, mode, port, query string) error {
+func Run(s app.Services, files fs.FS, mode, port, query string) error {
 	handler := routes(s, files, mode, port, query)
 	log.Printf("棋譜 (%s) http://127.0.0.1:%s", mode, port)
 	server := http.Server{Addr: ":" + port, Handler: handler, ReadHeaderTimeout: 5 * time.Second}
 	return serve(&server)
 }
 
-func routes(s store.Store, files fs.FS, mode, port, query string) http.Handler {
+func routes(s app.Services, files fs.FS, mode, port, query string) http.Handler {
 	mux := http.NewServeMux()
 	reload := reloadHandler(os.Getenv("KIFU_GENERATION"))
 	mux.Handle("GET /api/reload", reload)

@@ -1,0 +1,30 @@
+package app
+
+import (
+	"github.com/s4na/kifu/internal/comment"
+	"github.com/s4na/kifu/internal/issue"
+	"github.com/s4na/kifu/internal/item"
+)
+
+type Services struct {
+	Items     item.Service
+	Board     issue.Service
+	Comments  comment.Service
+	ResetDemo func() error
+}
+
+type Repositories interface {
+	item.Repository
+	issue.Repository
+	comment.Repository
+	ResetDemo() error
+}
+
+func New(db Repositories) Services {
+	return Services{
+		Items:     item.Service{Repo: db},
+		Board:     issue.Service{Repo: db},
+		Comments:  comment.Service{Repo: db},
+		ResetDemo: db.ResetDemo,
+	}
+}

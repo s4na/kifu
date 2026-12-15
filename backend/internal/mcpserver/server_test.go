@@ -7,18 +7,19 @@ import (
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/s4na/kifu/internal/store"
+	"github.com/s4na/kifu/internal/app"
+	"github.com/s4na/kifu/internal/sqlite"
 )
 
 func TestSaveAndList(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	db, err := store.Open(filepath.Join(t.TempDir(), "test.sqlite3"))
+	db, err := sqlite.Open(filepath.Join(t.TempDir(), "test.sqlite3"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	server, err := New(db, "test")
+	server, err := New(app.New(db), "test")
 	if err != nil {
 		t.Fatal(err)
 	}

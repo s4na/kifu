@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/s4na/kifu/internal/app"
 	"github.com/s4na/kifu/internal/item"
-	"github.com/s4na/kifu/internal/store"
 )
 
 func tool[I, O any](server *mcp.Server, name, description string, fn func(I) (O, error)) {
@@ -19,7 +19,7 @@ type Results struct {
 	Items []item.Item `json:"items"`
 }
 
-func New(s store.Store, version string) (*mcp.Server, error) {
+func New(s app.Services, version string) (*mcp.Server, error) {
 	server := mcp.NewServer(&mcp.Implementation{Name: "kifu", Version: version}, &mcp.ServerOptions{Capabilities: &mcp.ServerCapabilities{Extensions: map[string]any{skillsExtension: map[string]any{}}}})
 	if err := registerSkills(server); err != nil {
 		return nil, err

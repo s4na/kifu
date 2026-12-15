@@ -8,8 +8,9 @@ import (
 	"os"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/s4na/kifu/internal/app"
 	"github.com/s4na/kifu/internal/mcpserver"
-	"github.com/s4na/kifu/internal/store"
+	"github.com/s4na/kifu/internal/sqlite"
 	"github.com/s4na/kifu/internal/web"
 	"go.yaml.in/yaml/v3"
 )
@@ -39,11 +40,12 @@ func main() {
 	} else if !os.IsNotExist(err) {
 		log.Fatal(err)
 	}
-	s, err := store.Open(path)
+	db, err := sqlite.Open(path)
 	if err != nil {
 		log.Fatal(err)
 	}
-	defer s.Close()
+	defer db.Close()
+	s := app.New(db)
 	if mode == "demo" {
 		if err := s.ResetDemo(); err != nil {
 			log.Fatal(err)

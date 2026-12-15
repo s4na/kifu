@@ -7,11 +7,11 @@ on:
   workflow_dispatch:
     inputs:
       bump:
-        description: Release increment
+        description: Release increment (none runs checks only)
         type: choice
         required: true
         default: minor
-        options: [patch, minor, major]
+        options: [none, patch, minor, major]
 permissions:
   contents: read
 jobs:
@@ -101,13 +101,14 @@ jobs:
     needs: [checks, zizmor]
     if: >-
       github.ref == 'refs/heads/main' &&
-      (github.event_name == 'workflow_dispatch' ||
+      ((github.event_name == 'workflow_dispatch' && inputs.bump != 'none') ||
        (github.event_name == 'push' &&
         !startsWith(github.event.head_commit.message, 'chore(release): ')))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: write
+      actions: write
     concurrency:
       group: kifu-release-main
       cancel-in-progress: false
@@ -123,3 +124,8 @@ jobs:
         run: |
           gh auth setup-git --hostname github.com
           python3 .github/release.py
+          # A release push with GITHUB_TOKEN does not trigger CI. HEAD stays
+          # unchanged when release.py skips a superseded run.
+          if [[ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]]; then
+            gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref main -f bump=none
+          fi

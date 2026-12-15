@@ -105,6 +105,12 @@ func main() {
 	}
 	mux := http.NewServeMux()
 	mux.Handle("GET /", http.FileServerFS(files))
+	mux.HandleFunc("GET /design", func(w http.ResponseWriter, r *http.Request) {
+		http.ServeFileFS(w, r, files, "design.html")
+	})
+	designRedirect := http.RedirectHandler("/design", http.StatusPermanentRedirect)
+	mux.Handle("GET /design.html", designRedirect)
+	mux.Handle("GET /design/{$}", designRedirect)
 	mux.HandleFunc("GET /api/config", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]string{"mode": mode, "query": cfg[mode].Query})

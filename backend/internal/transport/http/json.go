@@ -8,6 +8,7 @@ import (
 
 	"github.com/s4na/kifu/internal/app"
 	"github.com/s4na/kifu/internal/domain/item"
+	"github.com/s4na/kifu/internal/domain/review"
 )
 
 type Config = app.Config
@@ -28,6 +29,21 @@ func JSONRoutes(s app.Services, config Config) []JSONRoute {
 				json.NewEncoder(w).Encode(config)
 			},
 		},
+		post("/api/reviews", s.Reviews.List),
+		{
+			Method: http.MethodGet, Path: "/api/reviews/counts", Output: reflect.TypeFor[[]review.PendingCount](),
+			Handler: func(w http.ResponseWriter, r *http.Request) {
+				counts, err := s.Reviews.Counts()
+				if err != nil {
+					http.Error(w, "未確認の件数を取得できませんでした", http.StatusInternalServerError)
+					return
+				}
+				w.Header().Set("Content-Type", "application/json")
+				json.NewEncoder(w).Encode(counts)
+			},
+		},
+		post("/api/review", s.Reviews.Create),
+		post("/api/review/answer", s.Reviews.Answer),
 		post("/api/comments", s.Comments.List),
 		post("/api/comment", s.Comments.Add),
 		post("/api/list", s.Items.List),
@@ -61,7 +77,7 @@ func endpoint[I, O any](fn func(I) (O, error)) http.HandlerFunc {
 		out, err := fn(in)
 		if err != nil {
 			status := http.StatusBadRequest
-			if errors.Is(err, item.ErrConflict) {
+			if errors.Is(err, item.ErrConflict) || errors.Is(err, review.ErrAnswered) {
 				status = http.StatusConflict
 			}
 			http.Error(w, err.Error(), status)

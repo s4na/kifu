@@ -11,6 +11,7 @@ import (
 	"github.com/s4na/kifu/internal/app"
 	"github.com/s4na/kifu/internal/domain/comment"
 	"github.com/s4na/kifu/internal/domain/item"
+	"github.com/s4na/kifu/internal/domain/review"
 	"github.com/s4na/kifu/internal/persistence/sqlite"
 )
 
@@ -67,6 +68,22 @@ func TestTaskCommands(t *testing.T) {
 	comments := run("project", "comments", id(project)).(comment.CommentList)
 	if len(comments.Comments) != 2 || comments.Comments[1].ThreadID != root.ID {
 		t.Fatal(comments)
+	}
+
+	question := run("review", "create", "--issue", id(task), "--question", "並び順は？",
+		"--kind", "choice", "--option", "新着順", "--option", "書名順",
+		"--format", "html", "--body", "<p>初期表示</p>").(review.Review)
+	rid := strconv.FormatInt(question.ID, 10)
+	run("review", "answer", rid, "--answer", "書名順", "--reason", "探しやすい")
+	next := run("review", "create", "--issue", id(task), "--question", "この順で公開しますか？", "--previous", rid).(review.Review)
+	pending := run("review", "list").(review.ReviewList)
+	if len(pending.Reviews) != 1 || pending.Reviews[0].ID != next.ID || next.PreviousID != question.ID {
+		t.Fatal(pending)
+	}
+	answered := run("review", "list", "--issue", id(task), "--id", rid, "--state", "answered").(review.ReviewList)
+	if len(answered.Reviews) != 1 || answered.Reviews[0].Answer != "書名順" || answered.Reviews[0].Reason != "探しやすい" ||
+		answered.Reviews[0].Format != "html" || answered.Reviews[0].Body != "<p>初期表示</p>" {
+		t.Fatal(answered)
 	}
 
 	run("issue", "archive", id(task))

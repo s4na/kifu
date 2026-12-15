@@ -1,0 +1,230 @@
+import { createSignal } from "solid-js";
+import { api, message, unwrap, ConflictError } from "../../api/client";
+import { options } from "../../app/items";
+import type { Item, NewReview, Review } from "../../generated/bindings";
+import ui from "../../design/components.module.css";
+import styles from "./Reviews.module.css";
+
+export const methods = { approval: "承認・差し戻し", choice: "選択式", text: "自由記述" };
+function answerName(row: Review, value: string) {
+  if (row.kind !== "approval") return value;
+  return value === "approve" ? "承認" : "差し戻し";
+}
+
+export function RequestForm(props: {
+  issues: Item[];
+  issueId: number;
+  previous?: Review;
+  cancel: () => void;
+  saved: (row: Review) => void;
+}) {
+  // Keep the original options while focus refreshes the workspace behind the dialog.
+  const issues = props.issues;
+  const prev = props.previous;
+  const [kind, setKind] = createSignal(prev?.kind ?? "approval");
+  const [format, setFormat] = createSignal(prev?.format ?? "text");
+  const [error, setError] = createSignal("");
+  const [saving, setSaving] = createSignal(false);
+  const fixed = prev?.issue_id || props.issueId;
+  async function create(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
+    event.preventDefault();
+    if (saving()) return;
+    const data = new FormData(event.currentTarget);
+    const request: NewReview = {
+      issue_id: fixed || Number(data.get("issue")),
+      previous_id: prev?.id,
+      question: String(data.get("question")),
+      body: String(data.get("body")),
+      kind: kind(),
+      format: format(),
+      options:
+        kind() === "choice"
+          ? String(data.get("options"))
+              .split("\n")
+              .filter((s) => s.trim())
+          : undefined,
+    };
+    setSaving(true);
+    try {
+      props.saved(await api.POST("/api/review", { body: request }).then(unwrap));
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setSaving(false);
+    }
+  }
+  return (
+    <form class={styles.create} onSubmit={create}>
+      <h2>{prev ? "再確認を依頼" : "確認事項を追加"}</h2>
+      <label>
+        イシュー
+        <select name="issue" required disabled={!!fixed} value={fixed || ""}>
+          <option value="" disabled>
+            イシューを選択
+          </option>
+          {issues.map((i) => (
+            <option value={i.id}>
+              #{i.id} {i.title}
+              {i.archived_at && "（アーカイブ）"}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        質問
+        <input required name="question" defaultValue={prev?.question ?? ""} />
+      </label>
+      <div class={styles.fields}>
+        <label>
+          資料の形式
+          <select
+            value={format()}
+            onChange={(e) => setFormat(e.currentTarget.value as NonNullable<Review["format"]>)}
+          >
+            {options({ text: "テキスト", html: "HTML" })}
+          </select>
+        </label>
+        <label>
+          回答方法
+          <select
+            value={kind()}
+            onChange={(e) => setKind(e.currentTarget.value as keyof typeof methods)}
+          >
+            {options(methods)}
+          </select>
+        </label>
+      </div>
+      <label>
+        確認してほしい内容
+        <textarea name="body" rows={5} defaultValue={prev?.body ?? ""} />
+        {format() === "html" && (
+          <small>表示専用です。スクリプト、画像、外部リンク、フォームは使えません。</small>
+        )}
+      </label>
+      <div hidden={kind() !== "choice"}>
+        <label>
+          選択肢（1行に1件、2件以上）
+          <textarea
+            name="options"
+            disabled={kind() !== "choice"}
+            required
+            rows={3}
+            defaultValue={prev?.options?.join("\n") ?? ""}
+          />
+        </label>
+      </div>
+      {prev && <p>前回の資料と回答は履歴に残ります。</p>}
+      <p role="alert">{error()}</p>
+      <footer>
+        <button type="button" disabled={saving()} onClick={props.cancel}>
+          キャンセル
+        </button>
+        <button class={ui.primary} disabled={saving()}>
+          未確認に追加
+        </button>
+      </footer>
+    </form>
+  );
+}
+
+export function Decision(props: {
+  row: Review;
+  drafts: Map<number, FormData>;
+  saved: (row: Review) => void;
+  later?: () => void;
+  reload: () => void;
+  sending: boolean;
+  setSending: (busy: boolean) => void;
+}) {
+  const r = props.row;
+  const draft = props.drafts.get(r.id);
+  const [error, setError] = createSignal("");
+  const { setSending } = props;
+  const values = r.kind === "approval" ? ["approve", "return"] : r.options;
+  if (r.answered_at)
+    return (
+      <>
+        <section class={styles.result}>
+          <strong>{answerName(r, r.answer!)}</strong>
+          {r.reason && <p>{r.reason}</p>}
+          <small>{new Date(r.answered_at).toLocaleString("ja-JP")} に回答</small>
+        </section>
+        {r.options && <p class={styles.options}>選択肢　{r.options.join(" ／ ")}</p>}
+      </>
+    );
+  async function answer(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
+    event.preventDefault();
+    if (props.sending) return;
+    const data = new FormData(event.currentTarget);
+    setSending(true);
+    try {
+      props.saved(
+        await api
+          .POST("/api/review/answer", {
+            body: {
+              id: r.id,
+              answer: String(data.get("answer")),
+              reason: String(data.get("reason")),
+            },
+          })
+          .then(unwrap),
+      );
+    } catch (e) {
+      if (e instanceof ConflictError) props.reload();
+      setError(message(e));
+    } finally {
+      setSending(false);
+    }
+  }
+  return (
+    <form onSubmit={answer} onInput={(e) => props.drafts.set(r.id, new FormData(e.currentTarget))}>
+      {values ? (
+        <fieldset class={styles.choices}>
+          <legend>回答を選んでください</legend>
+          {values.map((v) => (
+            <label>
+              <input
+                type="radio"
+                name="answer"
+                value={v}
+                defaultChecked={draft?.get("answer") === v}
+                required
+              />
+              {answerName(r, v)}
+            </label>
+          ))}
+        </fieldset>
+      ) : (
+        <label>
+          回答
+          <textarea
+            name="answer"
+            defaultValue={String(draft?.get("answer") ?? "")}
+            rows={3}
+            required
+          />
+        </label>
+      )}
+      <label>
+        理由（任意）
+        <textarea
+          name="reason"
+          defaultValue={String(draft?.get("reason") ?? "")}
+          rows={2}
+          placeholder="判断の理由や修正してほしい点を残せます"
+        />
+      </label>
+      <p role="alert">{error()}</p>
+      <footer>
+        {props.later && (
+          <button type="button" disabled={props.sending} onClick={props.later}>
+            あとで確認
+          </button>
+        )}
+        <button class={ui.primary} disabled={props.sending}>
+          回答を記録
+        </button>
+      </footer>
+    </form>
+  );
+}

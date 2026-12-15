@@ -14,7 +14,10 @@ function timestamp(value?: string) {
   return value ? <time datetime={value}>{new Date(value).toLocaleString("ja-JP")}</time> : "不明";
 }
 
-type EditorState = Pick<Workspace, "closeEditor" | "error" | "mutate" | "all">;
+type EditorState = Pick<
+  Workspace,
+  "closeEditor" | "error" | "mutate" | "all" | "pending" | "openReviews"
+>;
 export function EditorDialog(props: {
   workspace: EditorState & Pick<Workspace, "draft" | "editorClosed" | "bindEditor">;
 }) {
@@ -55,10 +58,17 @@ function Editor(props: { item: Draft; workspace: EditorState }) {
   return (
     <>
       <form onSubmit={save}>
-        <h2>
-          {kinds[i.kind]}
-          {i.id ? " #" + i.id : "を追加"}
-        </h2>
+        <div class={styles.heading}>
+          <h2>
+            {kinds[i.kind]}
+            {i.id ? " #" + i.id : "を追加"}
+          </h2>
+          {i.kind === "issue" && i.id && (
+            <button type="button" onClick={() => props.workspace.openReviews(i.id)}>
+              確認事項 <small>未確認 {props.workspace.pending(i.id)}</small>
+            </button>
+          )}
+        </div>
         <div class={styles.field}>
           <label for="item-title">タイトル</label>
           <div class={voice.speechField}>

@@ -24,6 +24,25 @@ export function createWorkspace() {
     mode: "list",
   });
   const currentView = () => views().find((v) => String(v.id) === tab());
+  const [reviewScope, setReviewScope] = createSignal<number>();
+  const [pending, setPending] = createSignal(new Map<number, number>());
+  let reviewDialog: HTMLDialogElement;
+  function openReviews(issueId = 0) {
+    setNav(false);
+    setReviewScope(issueId);
+    reviewDialog.showModal();
+  }
+  let countRequest = 0;
+  async function refreshReviews() {
+    const request = ++countRequest;
+    try {
+      const result = await api.GET("/api/reviews/counts").then(unwrap);
+      if (request === countRequest) setPending(new Map(result.map((r) => [r.issue_id, r.count])));
+    } catch (e) {
+      setError(message(e));
+    }
+  }
+  refreshReviews();
   let revision = 0;
   let editor: HTMLDialogElement;
   function bindEditor(element: HTMLDialogElement) {
@@ -109,6 +128,7 @@ export function createWorkspace() {
     })
     .catch((e) => setError(message(e)));
   window.addEventListener("focus", () => {
+    if (!reviewDialog.open) refreshReviews();
     if (!editor.open) refresh();
   });
   function edit(item: Draft) {
@@ -148,6 +168,18 @@ export function createWorkspace() {
   const active = (kind: Kind) => all().filter((x) => x.kind === kind && !x.archived_at);
 
   return {
+    reviewScope,
+    openReviews,
+    pending: (id?: number) =>
+      id ? (pending().get(id) ?? 0) : [...pending().values()].reduce((sum, n) => sum + n, 0),
+    bindReviews: (el: HTMLDialogElement) => {
+      reviewDialog = el;
+    },
+    closeReviews: () => reviewDialog.close(),
+    reviewsClosed: () => {
+      setReviewScope(undefined);
+      refreshReviews();
+    },
     active,
     all,
     issues,

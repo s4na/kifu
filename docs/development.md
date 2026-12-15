@@ -54,11 +54,11 @@ flowchart TD
 | 保存、検索、アーカイブ、コメント | [ドメイン層](../backend/internal/domain/) |
 | SQL、マイグレーション、デモデータ | [SQLite の実装](../backend/internal/persistence/sqlite/) |
 
-`item` が項目の保存、検索、アーカイブを担当します。種類別のルールは `initiative`、`project`、`issue`、`view` に、コメントと返信は `comment` にあります。通常の保存とかんばん移動のどちらでも、`issue.State.CompletionTime` で完了日時が決まります。各サービスが必要とする操作は `Repository` インターフェースで定義し、SQLite 側で実装します。
+`item` が項目の保存、検索、アーカイブを担当します。種類別のルールは `initiative`、`project`、`issue`、`view` に、コメントと返信は `comment` に、確認事項と回答は `review` にあります。通常の保存とかんばん移動のどちらでも、`issue.State.CompletionTime` で完了日時が決まります。各サービスが必要とする操作は `Repository` インターフェースで定義し、SQLite 側で実装します。
 
 ## API の型を更新する
 
-Solid から呼ぶ 8 本の JSON API は、Go の [JSONRoutes](../backend/internal/transport/http/json.go) でルートと入出力型を管理します。ルートや構造体を変更したら次のコマンドを実行し、生成された [bindings.ts](../front/src/generated/bindings.ts) もコミットしてください。
+Solid から呼ぶ JSON API は、Go の [JSONRoutes](../backend/internal/transport/http/json.go) でルートと入出力型を管理します。ルートや構造体を変更したら次のコマンドを実行し、生成された [bindings.ts](../front/src/generated/bindings.ts) もコミットしてください。
 
 ```sh
 npm --prefix front ci
@@ -83,6 +83,8 @@ docker run --rm -p 127.0.0.1:8081:8080 \
 ```
 
 `/api/save` の入力例で新規作成と更新を切り替えられます。新規作成では `id` と `version` を省略し、更新では取得した両方の値を渡します。既存の項目に対する `/api/save`、`/api/move`、`/api/check` では、版番号がないか古いと HTTP 409 が返されます。コメント、アーカイブ、復元には版番号は不要です。
+
+確認事項の作成には `/api/review`、一覧の取得には `/api/reviews`、回答には `/api/review/answer` を使います。サイドバー用の `/api/reviews/counts` では資料を読み込まず、イシュー別の未確認件数だけを取得します。回答は未回答の行にだけ書き込まれ、同じ質問への 2 回目の回答には HTTP 409 が返されます。
 
 ## 変更を確認する
 
@@ -126,7 +128,7 @@ go -C backend test ./...
 
 Web、CLI、MCP の起動時に、選択したモードの SQLite に対して[未適用の SQL](../backend/internal/persistence/sqlite/migrations/) が番号順に実行されます。適用した番号と日時は `schema_migrations` に記録されます。旧版の `user_version = 1` は初期スキーマを適用済みとして扱います。
 
-変更するには、`006_add_example.sql` のように次の連番で始まるファイルを追加します。適用済みのファイルに修正が必要な場合も新しいファイルに書いてください。未適用の変更は 1 つのトランザクションで処理されるため、SQL にトランザクション制御を含めないでください。失敗すると、その起動での変更はすべて取り消され、起動が中止されます。
+変更するには、`007_add_example.sql` のように次の連番で始まるファイルを追加します。適用済みのファイルに修正が必要な場合も新しいファイルに書いてください。未適用の変更は 1 つのトランザクションで処理されるため、SQL にトランザクション制御を含めないでください。失敗すると、その起動での変更はすべて取り消され、起動が中止されます。
 
 ## 依存関係の自動更新
 

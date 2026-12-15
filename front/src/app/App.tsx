@@ -1,3 +1,5 @@
+import { Reviews } from "../features/reviews/Reviews";
+import reviews from "../features/reviews/Reviews.module.css";
 import ui from "../design/components.module.css";
 import styles from "./App.module.css";
 import { Tabs, TabsPanel } from "@ui-sdk/solid/tabs";
@@ -46,6 +48,20 @@ function App() {
         </Tabs>
       </main>
       <EditorDialog workspace={workspace} />
+      <dialog
+        ref={workspace.bindReviews}
+        class={reviews.dialog}
+        onClose={workspace.reviewsClosed}
+        aria-label="確認事項"
+      >
+        {workspace.reviewScope() !== undefined && (
+          <Reviews
+            issues={workspace.all().filter((i) => i.kind === "issue")}
+            issueId={workspace.reviewScope()!}
+            close={workspace.closeReviews}
+          />
+        )}
+      </dialog>
     </div>
   );
 }

@@ -9,6 +9,7 @@
 - [親子関係](#親子関係を作る)
 - [更新と同時編集](#一部だけを更新する)
 - [Todo](#todo-を編集する)
+- [確認事項](#確認事項と回答)
 - [コメント](#コメントと返信)
 - [検索と保存ビュー](#検索と保存ビュー)
 - [アーカイブ](#アーカイブと復元)
@@ -23,13 +24,13 @@ kifu --mode test issue create --title '配色を確認する' --status todo --ta
 kifu --mode test issue list --query 'status:todo tag:UI'
 ```
 
-成功すると結果が標準出力に JSON で返されます。一覧は配列です。失敗すると標準エラー出力に理由が表示され、終了コードは 0 以外になります。以下の例では、ID と版番号を実際に返された `id` と `version` に置き換えてください。
+成功すると結果が標準出力に JSON で返されます。イシューの一覧は配列です。失敗すると標準エラー出力に理由が表示され、終了コードは 0 以外になります。以下の例では、ID と版番号を実際に返された `id` と `version` に置き換えてください。
 
 `--mode` は対象の種類より前に指定します。[モード](setup.md#モードと保存先)が同じなら、Web、CLI、MCP で同じデータを使います。Homebrew 版の既定は `production`、リポジトリの `bin/kifu` は `development` です。`config` で現在のモードと Web の初期検索条件を確認できます。
 
 ## 操作一覧
 
-`kifu [--mode モード] 種類 操作 [ID] [オプション]` の順に指定します。種類は `initiative`、`project`、`issue`、`view` です。`kifu --help` で概要を、`kifu issue create --help` で作成時のオプションを確認できます。
+`kifu [--mode モード] 種類 操作 [ID] [オプション]` の順に指定します。下表は `initiative`、`project`、`issue`、`view` の操作です。[確認事項](#確認事項と回答)には `review` を使います。`kifu --help` で概要を、`kifu issue create --help` で作成時のオプションを確認できます。
 
 | 操作 | 対象 | 用途 |
 | --- | --- | --- |
@@ -79,6 +80,31 @@ kifu --mode test issue uncheck 5 --index 0 --title '表示を確認'
 ```
 
 `--index` は 0 から数えます。位置とタイトルが一致した Todo だけが更新されます。`check` と `uncheck` にも `--version` を指定できます。
+
+## 確認事項と回答
+
+同じイシューに複数の質問を追加できます。`review list` では、アーカイブ済みを含む全イシューの未確認の質問が `reviews` 配列に返されます。
+
+```sh
+kifu --mode test review create --issue 4 --question '著者名も検索対象に含めますか？' \
+  --body '現在はタイトルだけを検索できます。'
+kifu --mode test review create --issue 4 --question '並び順は？' \
+  --kind choice --option 新着順 --option 書名順 \
+  --format html --body '<p>最初の表示順を選んでください。</p>'
+kifu --mode test review list
+kifu --mode test review answer 2 --answer 新着順 --reason '新しい本を先に紹介するため'
+kifu --mode test review list --issue 4 --state all
+```
+
+`--body` は省略できます。既定はテキストで、HTML を渡すには `--format html` を指定します。`answer` の後には **確認事項の ID** を指定します。理由は任意です。
+
+| `--kind` | `--answer` に指定する値 |
+| --- | --- |
+| `approval`（既定） | `approve`（承認）または `return`（差し戻し） |
+| `choice` | `--option` で指定した 2 件以上の選択肢のいずれか |
+| `text` | 自由記述 |
+
+回答済みの質問だけを読むには `--state answered`、特定の質問に絞るには `--id 確認事項ID` を使います。回答は上書きできません。再確認する場合は、同じイシューで `review create` に `--previous 回答済みの確認事項ID` を指定します。元の回答 1 件につき 1 件だけ再確認できます。
 
 ## コメントと返信
 

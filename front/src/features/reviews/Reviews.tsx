@@ -1,0 +1,223 @@
+import { createSignal, createMemo, For } from "solid-js";
+import { api, message, unwrap } from "../../api/client";
+import type { Item, Review } from "../../generated/bindings";
+import { Action } from "../../design/ui";
+import { Decision, methods, RequestForm } from "./Forms";
+import { staticHTML } from "./material";
+import styles from "./Reviews.module.css";
+
+const date = new Intl.DateTimeFormat("ja-JP", {
+  month: "numeric",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+export function Reviews(props: { issues: Item[]; issueId: number; close: () => void }) {
+  const [rows, setRows] = createSignal<Review[]>([]);
+  const [loading, setLoading] = createSignal(true);
+  const [sending, setSending] = createSignal(false);
+  const busy = () => loading() || sending();
+  const [notice, setNotice] = createSignal("");
+  const [error, setError] = createSignal("");
+  const [history, setHistory] = createSignal(false);
+  const [selected, setSelected] = createSignal<number>();
+  const [request, setRequest] = createSignal<Review | "new">();
+  const pending = createMemo(() =>
+    rows()
+      .filter((r) => !r.answered_at)
+      .sort((a, b) => a.id - b.id),
+  );
+  const answered = createMemo(() =>
+    rows()
+      .filter((r) => r.answered_at)
+      .sort((a, b) => Date.parse(b.answered_at!) - Date.parse(a.answered_at!)),
+  );
+  const visible = () => (history() ? answered() : pending());
+  const current = createMemo(() => visible().find((r) => r.id === selected()) ?? visible()[0]);
+  const groups = createMemo(() => {
+    const result = new Map<number, Review[]>();
+    for (const row of visible()) {
+      const group = result.get(row.issue_id);
+      if (group) group.push(row);
+      else result.set(row.issue_id, [row]);
+    }
+    return result;
+  });
+  function title(id: number) {
+    const issue = props.issues.find((i) => i.id === id);
+    return "#" + id + " " + (issue?.title ?? "") + (issue?.archived_at ? "（アーカイブ）" : "");
+  }
+  const drafts = new Map<number, FormData>();
+  async function load() {
+    setLoading(true);
+    setError("");
+    try {
+      const result = await api
+        .POST("/api/reviews", { body: { issue_id: props.issueId || undefined, state: "all" } })
+        .then(unwrap);
+      setRows(result.reviews);
+      if (!result.reviews.some((r) => r.id === selected() && !!r.answered_at === history()))
+        setSelected(undefined);
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setLoading(false);
+    }
+  }
+  load();
+  function select(row?: Review) {
+    setNotice("");
+    setSelected(row?.id);
+    if (row) setHistory(!!row.answered_at);
+  }
+  function saved(row: Review) {
+    drafts.delete(row.id);
+    setRequest(undefined);
+    setRows((old) => [row, ...old.filter((r) => r.id !== row.id)]);
+    setHistory(false);
+    setSelected(row.answered_at ? undefined : row.id);
+    setNotice(row.answered_at ? "回答を記録しました。" : "未確認に追加しました。");
+  }
+  function tab(value: boolean) {
+    setHistory(value);
+    select();
+  }
+  return (
+    <>
+      <header class={styles.head}>
+        <h2>{props.issueId ? title(props.issueId) : "確認事項"}</h2>
+        {!request() && (
+          <>
+            <Action disabled={busy()} onClick={load} label="確認事項を更新">
+              更新
+            </Action>
+            <Action
+              disabled={busy() || !props.issues.length}
+              variant="primary"
+              icon="plus"
+              onClick={() => setRequest("new")}
+            >
+              確認を追加
+            </Action>
+          </>
+        )}
+        <Action label="閉じる" onClick={props.close}>
+          ✕
+        </Action>
+      </header>
+      <div class={styles.status}>
+        <span role="status">{loading() ? "読み込み中…" : notice()}</span>
+        <span role="alert">{error()}</span>
+      </div>
+      {request() ? (
+        <RequestForm
+          issues={props.issues}
+          issueId={props.issueId}
+          previous={request() === "new" ? undefined : (request() as Review)}
+          saved={saved}
+          cancel={() => setRequest(undefined)}
+        />
+      ) : (
+        <div class={styles.inbox} inert={busy()} data-detail={selected() ? "true" : "false"}>
+          <div class={styles.queue}>
+            <nav>
+              <button aria-pressed={history() ? "false" : "true"} onClick={() => tab(false)}>
+                未確認 <small>{pending().length}</small>
+              </button>
+              <button aria-pressed={history() ? "true" : "false"} onClick={() => tab(true)}>
+                回答履歴 <small>{answered().length}</small>
+              </button>
+            </nav>
+            {Array.from(groups(), ([id, items]) => (
+              <section>
+                <h3>{title(id)}</h3>
+                {items.map((r) => (
+                  <button
+                    class={styles.entry}
+                    aria-current={r.id === current()?.id ? "true" : undefined}
+                    onClick={() => select(r)}
+                  >
+                    <strong>{r.question}</strong>
+                    <small>
+                      {methods[r.kind ?? "approval"]} · {r.format === "html" ? "HTML" : "テキスト"}{" "}
+                      · {date.format(new Date(r.answered_at ?? r.created_at))}
+                    </small>
+                  </button>
+                ))}
+              </section>
+            ))}
+            {!loading() && !error() && !visible().length && (
+              <p>
+                {!props.issues.length
+                  ? "イシューを作ると確認事項を追加できます。"
+                  : history()
+                    ? "まだ回答はありません。"
+                    : "未確認はありません。"}
+              </p>
+            )}
+          </div>
+          <For each={current() ? [current()!] : []}>
+            {(r) => {
+              const previous = rows().find((x) => x.id === r.previous_id);
+              const next = rows().find((x) => x.previous_id === r.id);
+              return (
+                <article class={styles.detail}>
+                  <button class={styles.back} onClick={() => select()}>
+                    ← 一覧に戻る
+                  </button>
+                  <h3>
+                    {title(r.issue_id)} <span>{r.answered_at ? "回答済み" : "未確認"}</span>
+                  </h3>
+                  <h2>{r.question}</h2>
+                  <small>
+                    確認 #{r.id} · {new Date(r.created_at).toLocaleString("ja-JP")} に依頼
+                  </small>
+                  {previous && <Action onClick={() => select(previous)}>前回の回答を見る</Action>}
+                  {r.body &&
+                    (r.format === "html" ? (
+                      <iframe
+                        sandbox=""
+                        referrerpolicy="no-referrer"
+                        title="確認用のHTML"
+                        srcdoc={staticHTML(r.body)}
+                      />
+                    ) : (
+                      <p class={styles.copy}>{r.body}</p>
+                    ))}
+                  <Decision
+                    row={r}
+                    drafts={drafts}
+                    sending={sending()}
+                    setSending={setSending}
+                    saved={saved}
+                    reload={() => {
+                      setNotice("ほかの操作で回答されました。回答履歴を確認してください。");
+                      setHistory(true);
+                      setSelected(r.id);
+                      load();
+                    }}
+                    later={
+                      pending().length > 1
+                        ? () => select(pending()[(pending().indexOf(r) + 1) % pending().length])
+                        : undefined
+                    }
+                  />
+                  {r.answered_at && (
+                    <footer>
+                      {next ? (
+                        <Action onClick={() => select(next)}>再確認の内容を見る</Action>
+                      ) : (
+                        <Action onClick={() => setRequest(r)}>再確認を依頼</Action>
+                      )}
+                    </footer>
+                  )}
+                </article>
+              );
+            }}
+          </For>
+        </div>
+      )}
+    </>
+  );
+}

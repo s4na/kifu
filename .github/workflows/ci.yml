@@ -16,7 +16,7 @@ permissions:
   contents: read
 jobs:
   zizmor:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -28,7 +28,37 @@ jobs:
           annotations: true
           strict-collection: true
 
-  checks:
+  scripts:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash -n bin/kifu && python3 -B -m unittest discover -s tests
+
+  frontend:
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: backend/go.mod
+          cache: false
+      - run: npm --prefix front ci
+      - run: npm --prefix front run lint
+      - run: npm --prefix front run fmt:check
+      - run: npm --prefix front run bindings && git diff --exit-code -- front/src/generated/bindings.ts
+      - run: npm --prefix front run typecheck
+
+  backend:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -43,12 +73,8 @@ jobs:
         with:
           go-version-file: backend/go.mod
           cache: false
-      - run: bash -n bin/kifu && python3 -B -m unittest discover -s tests
-      - run: npm --prefix front ci
-      - run: npm --prefix front run lint
-      - run: npm --prefix front run fmt:check
-      - run: npm --prefix front run bindings && git diff --exit-code -- front/src/generated/bindings.ts
-      - run: npm --prefix front run typecheck
+      # Build the embedded UI without the OpenAPI generator workspace, as in Dockerfile.
+      - run: npm --prefix front ci --workspaces=false
       - run: npm --prefix front run build
       - name: Check Go formatting
         run: |
@@ -59,7 +85,7 @@ jobs:
 
   # 49699333 is the immutable GitHub user ID of dependabot[bot].
   merge-dependabot:
-    needs: [checks, zizmor]
+    needs: [zizmor, scripts, frontend, backend]
     if: >-
       github.event_name == 'pull_request' &&
       github.event.sender.id == 49699333 &&
@@ -67,7 +93,7 @@ jobs:
       startsWith(github.head_ref, 'dependabot/') &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.base_ref == 'main' && !github.event.pull_request.draft
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions:
       contents: write
@@ -98,13 +124,13 @@ jobs:
         run: gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref main -f bump=patch
 
   release:
-    needs: [checks, zizmor]
+    needs: [zizmor, scripts, frontend, backend]
     if: >-
       github.ref == 'refs/heads/main' &&
       ((github.event_name == 'workflow_dispatch' && inputs.bump != 'none') ||
        (github.event_name == 'push' &&
         !startsWith(github.event.head_commit.message, 'chore(release): ')))
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions:
       contents: write

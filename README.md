@@ -107,3 +107,9 @@ GitHub Actionsはmainへのpush、バージョンタグのpush、プルリクエ
 - フロントエンドは `npm ci` 後に `npm run lint`（Oxlint）、`npm run fmt:check`（Oxfmt）、型の再生成差分、`npm run typecheck`、`npm run build` を確認します。整形には `npm run fmt` を使います。
 - Rustは `bindings/` で `cargo fmt --check` と `cargo clippy --locked -- -D warnings` を実行します。
 - Goは画面のビルド後に `gofmt -l *.go` の出力が空であること、`go vet ./...` と `go test ./...` の成功を確認します。
+
+## リリース
+
+main への push（PRのマージを含む）で CI が成功すると、GitHub Actions がパッチ番号を上げ、Homebrew Formula と Git タグをまとめて更新します。連続した push では最新の main を対象とします。
+
+機能追加などで `VERSION` を公開済みの番号より大きくしておくと、その番号をそのまま使います。手動で番号を上げるときは Actions の CI から Run workflow で main と `minor` などを選びます。自動更新の push には `GITHUB_TOKEN` を使うため、そのコミットやタグから新たな CI は起動しません。

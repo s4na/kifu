@@ -4,6 +4,14 @@ on:
     branches: [main]
     tags: ["v*"]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Release increment
+        type: choice
+        required: true
+        default: minor
+        options: [patch, minor, major]
 permissions:
   contents: read
 jobs:
@@ -32,7 +40,30 @@ jobs:
       - run: npm run build
       - name: Check Go formatting
         run: |
-          files=$(gofmt -l $(git ls-files '*.go'))
+          files=$(git ls-files -z -- '*.go' | xargs -0 gofmt -l)
           if [ -n "$files" ]; then echo "$files"; exit 1; fi
       - run: go vet ./...
       - run: go test ./...
+
+  release:
+    needs: checks
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'push' &&
+        !startsWith(github.event.head_commit.message, 'chore(release): ')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency:
+      group: kifu-release-main
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Publish version, Homebrew formula and tag together
+        env:
+          BUMP: ${{ inputs.bump || 'patch' }}
+        run: python3 .github/release.py

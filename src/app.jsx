@@ -1,7 +1,5 @@
-import {
-  SegmentedControl,
-  SegmentedControlItem,
-} from "@ui-sdk/solid/segmented-control";
+import { api } from "./api";
+import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/solid/segmented-control";
 import { Input } from "@ui-sdk/solid/input";
 import { render } from "@solidjs/web";
 import { createSignal } from "solid-js";
@@ -22,22 +20,9 @@ const kinds = {
   view: "ビュー",
 };
 const options = (obj) =>
-  Object.entries(obj).map(([value, name]) => (
-    <option value={value}>{name}</option>
-  ));
-async function api(path, body) {
-  const res = await fetch(
-    "/api/" + path,
-    body
-      ? {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        }
-      : {},
-  );
-  if (!res.ok) throw Error(await res.text());
-  return res.json();
+  Object.entries(obj).map(([value, name]) => <option value={value}>{name}</option>);
+function timestamp(value) {
+  return value ? <time datetime={value}>{new Date(value).toLocaleString("ja-JP")}</time> : "不明";
 }
 function tree(rows) {
   const ids = new Set(rows.map((i) => i.id)),
@@ -114,9 +99,7 @@ function App() {
   }
   function save(e) {
     e.preventDefault();
-    const { tags, parent_id, ...data } = Object.fromEntries(
-      new FormData(e.currentTarget),
-    );
+    const { tags, parent_id, ...data } = Object.fromEntries(new FormData(e.currentTarget));
     mutate("save", {
       ...draft(),
       ...data,
@@ -126,8 +109,7 @@ function App() {
       ...(parent_id && { parent_id: Number(parent_id) }),
     });
   }
-  const active = (kind) =>
-    all().filter((x) => x.kind === kind && !x.archived_at);
+  const active = (kind) => all().filter((x) => x.kind === kind && !x.archived_at);
   const card = (i, depth = 0) => (
     <article style={{ "margin-left": depth * 20 + "px" }}>
       <button class="title" onClick={() => edit(i)}>
@@ -164,8 +146,7 @@ function App() {
   function board() {
     const rows = issues();
     if (!rows.length) return <p>該当するイシューはありません。</p>;
-    if (mode() === "list")
-      return tree(rows).map(({ item, depth }) => card(item, depth));
+    if (mode() === "list") return tree(rows).map(({ item, depth }) => card(item, depth));
     const kanban = mode() === "kanban";
     const keys = kanban
       ? Object.keys(statuses)
@@ -173,9 +154,7 @@ function App() {
     return (
       <div class={mode()}>
         {keys.map((key) => {
-          const group = rows.filter(
-            (i) => (kanban ? i.status : i.due || "期限なし") === key,
-          );
+          const group = rows.filter((i) => (kanban ? i.status : i.due || "期限なし") === key);
           return (
             <section>
               <h3>
@@ -191,8 +170,7 @@ function App() {
   function editor() {
     const i = draft();
     if (!i) return null;
-    const parents =
-      i.kind === "project" ? ["initiative"] : ["project", "issue"];
+    const parents = i.kind === "project" ? ["initiative"] : ["project", "issue"];
     return (
       <form onSubmit={save}>
         <h2>
@@ -239,6 +217,14 @@ function App() {
               期限
               <input type="date" name="due" value={i.due || ""} />
             </label>
+            {i.id && (
+              <dl class="timestamps">
+                <dt>作成日時</dt>
+                <dd>{timestamp(i.created_at)}</dd>
+                <dt>完了日時</dt>
+                <dd>{i.status === "done" ? timestamp(i.completed_at) : "未完了"}</dd>
+              </dl>
+            )}
           </>
         )}
         {i.kind === "view" && (
@@ -260,9 +246,7 @@ function App() {
           {i.id && (
             <button
               type="button"
-              onClick={() =>
-                mutate("archive", { id: i.id, archived: !i.archived_at })
-              }
+              onClick={() => mutate("archive", { id: i.id, archived: !i.archived_at })}
             >
               {i.archived_at ? "復元" : "アーカイブ"}
             </button>
@@ -288,12 +272,8 @@ function App() {
         <h1>
           棋譜 <small>{config().mode}</small>
         </h1>
-        <button onClick={() => select("すべてのイシュー", config().query)}>
-          すべてのイシュー
-        </button>
-        <button onClick={() => select("アーカイブ", "archived:true")}>
-          アーカイブ
-        </button>
+        <button onClick={() => select("すべてのイシュー", config().query)}>すべてのイシュー</button>
+        <button onClick={() => select("アーカイブ", "archived:true")}>アーカイブ</button>
         {["view", "initiative", "project"].map((kind) => (
           <section>
             <h3>
@@ -301,11 +281,7 @@ function App() {
               <button
                 aria-label={kinds[kind] + "を追加"}
                 onClick={() =>
-                  edit(
-                    kind === "view"
-                      ? { kind, mode: mode(), query: query() }
-                      : { kind },
-                  )
+                  edit(kind === "view" ? { kind, mode: mode(), query: query() } : { kind })
                 }
               >
                 ＋
@@ -317,19 +293,12 @@ function App() {
                   class="title"
                   aria-current={name() === i.title ? "page" : undefined}
                   onClick={() =>
-                    select(
-                      i.title,
-                      i.kind === "view" ? i.query || "" : "under:" + i.id,
-                      i.mode,
-                    )
+                    select(i.title, i.kind === "view" ? i.query || "" : "under:" + i.id, i.mode)
                   }
                 >
                   {i.title}
                 </button>
-                <button
-                  aria-label={i.title + " を編集"}
-                  onClick={() => edit(i)}
-                >
+                <button aria-label={i.title + " を編集"} onClick={() => edit(i)}>
                   …
                 </button>
               </div>
@@ -345,9 +314,7 @@ function App() {
             onClick={() =>
               edit({
                 kind: "issue",
-                parent_id:
-                  active("project").find((p) => query() === "under:" + p.id)
-                    ?.id || 0,
+                parent_id: active("project").find((p) => query() === "under:" + p.id)?.id || 0,
               })
             }
           >
@@ -365,9 +332,7 @@ function App() {
               <SegmentedControlItem value={m}>{modes[m]}</SegmentedControlItem>
             ))}
           </SegmentedControl>
-          <button
-            onClick={() => edit({ kind: "view", mode: mode(), query: query() })}
-          >
+          <button onClick={() => edit({ kind: "view", mode: mode(), query: query() })}>
             ビューを保存
           </button>
         </div>

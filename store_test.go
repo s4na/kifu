@@ -3,6 +3,7 @@ package main
 import (
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestTreeAndArchive(t *testing.T) {
@@ -71,5 +72,61 @@ func TestTags(t *testing.T) {
 	}
 	if rows, err := s.list(Filter{Query: "tag:UI"}); err != nil || len(rows) != 0 {
 		t.Fatal(rows, err)
+	}
+}
+
+func TestIssueTimestamps(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "timestamps.db")
+	s, err := openStore(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	save := func(i Item) Item {
+		t.Helper()
+		saved, err := s.save(i)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return saved
+	}
+	i := save(Item{Kind: "issue", Title: "作業", CreatedAt: "fake", CompletedAt: "fake"})
+	created := i.CreatedAt
+	if _, err := time.Parse(time.RFC3339Nano, created); err != nil || i.CompletedAt != "" {
+		t.Fatal(i, err)
+	}
+	i.Status = "done"
+	i.CreatedAt = "fake"
+	i = save(i)
+	completed := i.CompletedAt
+	if _, err := time.Parse(time.RFC3339Nano, completed); err != nil || i.CreatedAt != created {
+		t.Fatal(i, err)
+	}
+	i.Title = "変更"
+	i.CompletedAt = "fake"
+	i = save(i)
+	if i.CompletedAt != completed {
+		t.Fatal(i)
+	}
+	if _, err := s.archive(Archive{i.ID, true}); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := s.list(Filter{ID: i.ID, Query: "archived:true"})
+	if err != nil || len(rows) != 1 || rows[0].CreatedAt != created || rows[0].CompletedAt != completed {
+		t.Fatal(rows, err)
+	}
+	i.Status = "waiting"
+	i = save(i)
+	if i.CompletedAt != "" {
+		t.Fatal(i)
+	}
+	i.Status = "done"
+	i = save(i)
+	if i.CompletedAt == "" || i.CreatedAt != created {
+		t.Fatal(i)
+	}
+	done := save(Item{Kind: "issue", Title: "完了済み", Status: "done"})
+	if done.CreatedAt == "" || done.CreatedAt != done.CompletedAt {
+		t.Fatal(done)
 	}
 }

@@ -2,3 +2,4 @@ node_modules/
 dist/
 /kifu
 .DS_Store
+/bindings/target/

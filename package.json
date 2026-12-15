@@ -3,7 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build"
+    "build": "vite build",
+    "lint": "oxlint src vite.config.js",
+    "fmt": "oxfmt --write src vite.config.js index.html package.json tsconfig.json .github/workflows",
+    "fmt:check": "oxfmt --check src vite.config.js index.html package.json tsconfig.json .github/workflows",
+    "bindings": "cargo run --locked --quiet --manifest-path bindings/Cargo.toml > src/bindings.ts && oxfmt --write src/bindings.ts",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@solidjs/vite-plugin": "^3.0.1",
@@ -12,5 +17,10 @@
     "@ui-sdk/solid": "0.1.0-beta.24",
     "solid-js": "^2.0.5",
     "vite": "^8.4.2"
+  },
+  "devDependencies": {
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0",
+    "typescript": "^5.9.3"
   }
 }

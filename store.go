@@ -11,16 +11,18 @@ import (
 )
 
 type Item struct {
-	ID       int64    `json:"id,omitempty"`
-	Kind     string   `json:"kind" jsonschema:"initiative, project, issue or view"`
-	Title    string   `json:"title"`
-	Parent   int64    `json:"parent_id,omitempty" jsonschema:"Project belongs to initiative. Issue belongs to project or issue. 0 for root."`
-	Tags     []string `json:"tags,omitempty" jsonschema:"Issue tags without whitespace or commas"`
-	Status   string   `json:"status,omitempty" jsonschema:"backlog, todo, in_progress, waiting or done"`
-	Due      string   `json:"due,omitempty" jsonschema:"YYYY-MM-DD or empty"`
-	Mode     string   `json:"mode,omitempty" jsonschema:"list, kanban or schedule for views"`
-	Query    string   `json:"query,omitempty" jsonschema:"Space separated title terms, status:todo, tag:design, under:ID, due:YYYY-MM-DD, archived:true for views"`
-	Archived string   `json:"archived_at,omitempty"`
+	ID          int64    `json:"id,omitempty"`
+	Kind        string   `json:"kind" jsonschema:"initiative, project, issue or view"`
+	Title       string   `json:"title"`
+	Parent      int64    `json:"parent_id,omitempty" jsonschema:"Project belongs to initiative. Issue belongs to project or issue. 0 for root."`
+	Tags        []string `json:"tags,omitempty" jsonschema:"Issue tags without whitespace or commas"`
+	Status      string   `json:"status,omitempty" jsonschema:"backlog, todo, in_progress, waiting or done"`
+	Due         string   `json:"due,omitempty" jsonschema:"YYYY-MM-DD or empty"`
+	Mode        string   `json:"mode,omitempty" jsonschema:"list, kanban or schedule for views"`
+	Query       string   `json:"query,omitempty" jsonschema:"Space separated title terms, status:todo, tag:design, under:ID, due:YYYY-MM-DD, archived:true for views"`
+	CreatedAt   string   `json:"created_at,omitempty" jsonschema:"Read-only issue creation timestamp in UTC"`
+	CompletedAt string   `json:"completed_at,omitempty" jsonschema:"Read-only issue completion timestamp in UTC"`
+	Archived    string   `json:"archived_at,omitempty"`
 }
 type Filter struct {
 	Kind  string `json:"kind,omitempty"`
@@ -39,17 +41,45 @@ func openStore(path string) (Store, error) {
 		return Store{}, err
 	}
 	db.SetMaxOpenConns(1)
-	_, err = db.Exec(`CREATE TABLE IF NOT EXISTS items (
+	if err := migrate(db); err != nil {
+		db.Close()
+		return Store{}, err
+	}
+	return Store{db}, nil
+}
+func migrate(db *sql.DB) error {
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	_, err = tx.Exec(`CREATE TABLE IF NOT EXISTS items (
  id INTEGER PRIMARY KEY, kind TEXT NOT NULL, title TEXT NOT NULL,
  parent_id INTEGER NOT NULL, status TEXT NOT NULL, due TEXT NOT NULL,
  mode TEXT NOT NULL, query TEXT NOT NULL, archived_at TEXT);
  CREATE TABLE IF NOT EXISTS issue_tags (
  issue_id INTEGER NOT NULL REFERENCES items(id), tag TEXT NOT NULL,
  PRIMARY KEY(issue_id,tag))`)
-	return Store{db}, err
+	if err != nil {
+		return err
+	}
+	var version int
+	if err := tx.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
+		return err
+	}
+	if version == 0 {
+		if _, err := tx.Exec(`ALTER TABLE items ADD COLUMN created_at TEXT;
+ ALTER TABLE items ADD COLUMN completed_at TEXT;
+ PRAGMA user_version=1`); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
 }
 func (s Store) list(f Filter) ([]Item, error) {
-	rows, err := s.Query("SELECT id,kind,title,parent_id,status,due,mode,query,coalesce(archived_at,''),coalesce((SELECT group_concat(tag,' ') FROM issue_tags WHERE issue_id=items.id),'') FROM items ORDER BY id")
+	rows, err := s.Query(`SELECT id,kind,title,parent_id,status,due,mode,query,coalesce(archived_at,''),
+ coalesce(created_at,''),coalesce(completed_at,''),
+ coalesce((SELECT group_concat(tag,' ') FROM issue_tags WHERE issue_id=items.id),'') FROM items ORDER BY id`)
 	if err != nil {
 		return nil, err
 	}
@@ -59,7 +89,7 @@ func (s Store) list(f Filter) ([]Item, error) {
 	for rows.Next() {
 		var i Item
 		var tags string
-		if err := rows.Scan(&i.ID, &i.Kind, &i.Title, &i.Parent, &i.Status, &i.Due, &i.Mode, &i.Query, &i.Archived, &tags); err != nil {
+		if err := rows.Scan(&i.ID, &i.Kind, &i.Title, &i.Parent, &i.Status, &i.Due, &i.Mode, &i.Query, &i.Archived, &i.CreatedAt, &i.CompletedAt, &tags); err != nil {
 			return nil, err
 		}
 		i.Tags = strings.Fields(tags)
@@ -174,11 +204,22 @@ func (s Store) save(i Item) (Item, error) {
 		}
 		p = next
 	}
+	now := time.Now().UTC().Format(time.RFC3339Nano)
 	if i.ID == 0 {
-		i.Archived = ""
-		err = tx.QueryRow("INSERT INTO items(kind,title,parent_id,status,due,mode,query) VALUES(?,?,?,?,?,?,?) RETURNING id", i.Kind, i.Title, i.Parent, i.Status, i.Due, i.Mode, i.Query).Scan(&i.ID)
+		i.Archived, i.CreatedAt, i.CompletedAt = "", "", ""
+		if i.Kind == "issue" {
+			i.CreatedAt = now
+			if i.Status == "done" {
+				i.CompletedAt = now
+			}
+		}
+		err = tx.QueryRow(`INSERT INTO items(kind,title,parent_id,status,due,mode,query,created_at,completed_at)
+ VALUES(?,?,?,?,?,?,?,nullif(?,''),nullif(?,'')) RETURNING id`, i.Kind, i.Title, i.Parent, i.Status, i.Due, i.Mode, i.Query, i.CreatedAt, i.CompletedAt).Scan(&i.ID)
 	} else {
-		err = tx.QueryRow("UPDATE items SET title=?,parent_id=?,status=?,due=?,mode=?,query=? WHERE id=? AND kind=? RETURNING coalesce(archived_at,'')", i.Title, i.Parent, i.Status, i.Due, i.Mode, i.Query, i.ID, i.Kind).Scan(&i.Archived)
+		err = tx.QueryRow(`UPDATE items SET title=?,parent_id=?,status=?,due=?,mode=?,query=?,
+ completed_at=CASE WHEN ?!='done' THEN NULL WHEN status='done' THEN completed_at ELSE ? END
+ WHERE id=? AND kind=? RETURNING coalesce(archived_at,''),coalesce(created_at,''),coalesce(completed_at,'')`,
+			i.Title, i.Parent, i.Status, i.Due, i.Mode, i.Query, i.Status, now, i.ID, i.Kind).Scan(&i.Archived, &i.CreatedAt, &i.CompletedAt)
 	}
 	if err != nil {
 		return Item{}, err

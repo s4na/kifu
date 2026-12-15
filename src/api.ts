@@ -1,0 +1,22 @@
+import type { AppConfig, Item, Filter, Archive } from "./bindings";
+
+type SaveItem = Omit<Item, "id" | "created_at" | "completed_at" | "archived_at"> & { id?: number };
+export function api(path: "config"): Promise<AppConfig>;
+export function api(path: "list", body: Filter): Promise<Item[]>;
+export function api(path: "save", body: SaveItem): Promise<Item>;
+export function api(path: "archive", body: Archive): Promise<Archive>;
+export function api(path: "save" | "archive", body: SaveItem | Archive): Promise<Item | Archive>;
+export async function api(path: string, body?: unknown) {
+  const res = await fetch(
+    "/api/" + path,
+    body
+      ? {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        }
+      : {},
+  );
+  if (!res.ok) throw Error(await res.text());
+  return res.json();
+}

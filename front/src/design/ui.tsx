@@ -81,7 +81,7 @@ export function Tag(props: { name: string; onClick: () => void }) {
     <button
       type="button"
       class={styles.tag}
-      aria-label={"タグで絞り込み " + props.name}
+      aria-label={"タグ「" + props.name + "」で絞り込む"}
       onClick={props.onClick}
     >
       #{props.name}

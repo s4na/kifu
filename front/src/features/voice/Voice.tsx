@@ -124,7 +124,7 @@ export function Voice(props: { label: string }) {
         if (lastSound && Date.now() - lastSound > 1600) stop();
       }, 100);
     } catch {
-      fail(s, "マイクを利用できません。ブラウザの権限を確認してください。");
+      fail(s, "マイクを使えません。ブラウザでマイクの使用が許可されているか確認してください。");
     }
   }
   function accept() {
@@ -159,10 +159,10 @@ export function Voice(props: { label: string }) {
           {
             {
               "": "",
-              permission: "マイクを準備中…",
-              record: "録音中 · 話し終わると自動で停止します",
+              permission: "マイクを準備しています…",
+              record: "録音中です。話し終わると録音が自動で止まります。",
               busy: "Codex で文字起こし中…",
-              review: "内容を確認して Enter で反映",
+              review: "内容を確認し、Enter キーで入力欄に反映してください。",
               error: error(),
             }[phase()]
           }
@@ -181,7 +181,7 @@ export function Voice(props: { label: string }) {
             }
           }}
         />
-        <small>停止後、音声を Codex に送信します。最長60秒。</small>
+        <small>録音は最長60秒です。録音後に音声が Codex に送信されます。</small>
         <div class={ui.bar}>
           <Action onClick={cancel}>キャンセル</Action>
           {phase() === "record" && (
@@ -191,7 +191,7 @@ export function Voice(props: { label: string }) {
           )}
           {phase() === "review" && (
             <Action variant="primary" onClick={accept}>
-              反映 ↵
+              入力欄に反映
             </Action>
           )}
         </div>

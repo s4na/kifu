@@ -40,6 +40,11 @@ dialog:where(.editor) form > .bar {
   padding: 12px 0;
   background: var(--paper);
 }
+@media (max-width: 360px) {
+  .bar > button {
+    padding-inline: 6px;
+  }
+}
 dialog:where(.editor) form:has(.todoEditor) > :is(label, .field) {
   margin: 0;
 }

@@ -1,3 +1,4 @@
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs";
 import { api } from "./api";
 import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/solid/segmented-control";
 import { Input } from "@ui-sdk/solid/input";
@@ -49,17 +50,28 @@ function App() {
     [error, setError] = createSignal("");
   const [config, setConfig] = createSignal({ mode: "", query: "" }),
     [draft, setDraft] = createSignal(null);
+  const [views, setViews] = createSignal([]);
+  const [tab, setTab] = createSignal("base");
+  const [base, setBase] = createSignal({ title: "すべてのイシュー", query: "", mode: "list" });
+  const currentView = () => views().find((v) => String(v.id) === tab());
   let revision = 0;
   const dialog = () => document.querySelector("dialog");
-  async function refresh() {
+  async function refresh(filter = query()) {
     const current = ++revision;
     try {
       const [a, i] = await Promise.all([
         api("list", { query: "archived:all" }),
-        api("list", { kind: "issue", query: query() }),
+        api("list", { kind: "issue", query: filter }),
       ]);
       if (current === revision) {
+        const next = a.filter((i) => i.kind === "view" && !i.archived_at);
+        const previous = currentView();
+        if (JSON.stringify(next) !== JSON.stringify(views())) setViews(next);
         setAll(a);
+        const selected = next.find((v) => String(v.id) === tab());
+        if (tab() !== "base" && !selected) return switchTab("base");
+        if (selected && previous && JSON.stringify(selected) !== JSON.stringify(previous))
+          return switchTab(tab(), selected);
         setIssues(i);
         setError("");
       }
@@ -68,10 +80,21 @@ function App() {
     }
   }
   function select(title, q, m = "list") {
-    setName(title);
-    setQuery(q);
-    setMode(m);
-    refresh();
+    const page = { title, query: q, mode: m };
+    setBase(page);
+    switchTab("base", page);
+  }
+  function switchTab(
+    value,
+    view = value === "base" ? base() : views().find((v) => String(v.id) === value),
+  ) {
+    if (!view) return;
+    setTab(value);
+    setName(view.title);
+    setQuery(view.query || "");
+    setMode(view.mode);
+    setIssues([]);
+    return refresh(view.query || "");
   }
   api("config")
     .then((c) => {
@@ -89,10 +112,12 @@ function App() {
   }
   async function mutate(path, data) {
     try {
-      await api(path, data);
+      const saved = await api(path, data);
       dialog().close();
       setDraft(null);
       await refresh();
+      if (path === "save" && data.kind === "view" && "id" in saved)
+        await switchTab(String(saved.id), saved);
     } catch (e) {
       setError(e.message);
     }
@@ -165,6 +190,57 @@ function App() {
           );
         })}
       </div>
+    );
+  }
+  function panel() {
+    return (
+      <>
+        <div class="bar">
+          <SegmentedControl
+            class="modes"
+            aria-label="表示モード"
+            value={mode()}
+            onValueChange={(v) => v && setMode(v)}
+          >
+            {Object.keys(modes).map((m) => (
+              <SegmentedControlItem value={m}>{modes[m]}</SegmentedControlItem>
+            ))}
+          </SegmentedControl>
+          {currentView() && (
+            <button onClick={() => edit({ ...currentView(), mode: mode(), query: query() })}>
+              ビューを編集
+            </button>
+          )}
+          <button onClick={() => edit({ kind: "view", mode: mode(), query: query() })}>
+            ビューを保存
+          </button>
+        </div>
+        <form
+          class="bar"
+          onSubmit={(e) => {
+            e.preventDefault();
+            refresh();
+          }}
+        >
+          <Input
+            aria-label="クエリ"
+            placeholder="キーワード  status:todo  tag:UI  under:1"
+            value={query()}
+            onValueChange={(v) => setQuery(v)}
+          />
+          <button>絞り込み</button>
+        </form>
+        <p role="alert">{error()}</p>
+        {query() === "archived:true" &&
+          all()
+            .filter((i) => i.archived_at && i.kind !== "issue")
+            .map((i) => (
+              <button onClick={() => edit(i)}>
+                {kinds[i.kind]} · {i.title}
+              </button>
+            ))}
+        {board()}
+      </>
     );
   }
   function editor() {
@@ -274,16 +350,11 @@ function App() {
         </h1>
         <button onClick={() => select("すべてのイシュー", config().query)}>すべてのイシュー</button>
         <button onClick={() => select("アーカイブ", "archived:true")}>アーカイブ</button>
-        {["view", "initiative", "project"].map((kind) => (
+        {["initiative", "project"].map((kind) => (
           <section>
             <h3>
               {kinds[kind]}{" "}
-              <button
-                aria-label={kinds[kind] + "を追加"}
-                onClick={() =>
-                  edit(kind === "view" ? { kind, mode: mode(), query: query() } : { kind })
-                }
-              >
+              <button aria-label={kinds[kind] + "を追加"} onClick={() => edit({ kind })}>
                 ＋
               </button>
             </h3>
@@ -291,10 +362,8 @@ function App() {
               <div class="bar">
                 <button
                   class="title"
-                  aria-current={name() === i.title ? "page" : undefined}
-                  onClick={() =>
-                    select(i.title, i.kind === "view" ? i.query || "" : "under:" + i.id, i.mode)
-                  }
+                  aria-current={tab() === "base" && name() === i.title ? "page" : undefined}
+                  onClick={() => select(i.title, "under:" + i.id)}
                 >
                   {i.title}
                 </button>
@@ -308,7 +377,7 @@ function App() {
       </aside>
       <main>
         <div class="bar">
-          <h2>{name()}</h2>
+          <h2>イシュー</h2>
           <button
             class="primary"
             onClick={() =>
@@ -321,46 +390,22 @@ function App() {
             ＋ イシュー
           </button>
         </div>
-        <div class="bar">
-          <SegmentedControl
-            class="modes"
-            aria-label="表示モード"
-            value={mode()}
-            onValueChange={(v) => v && setMode(v)}
-          >
-            {Object.keys(modes).map((m) => (
-              <SegmentedControlItem value={m}>{modes[m]}</SegmentedControlItem>
+        <Tabs value={tab()} onValueChange={(v) => v && switchTab(v)}>
+          <TabsList class="view-tabs" aria-label="ビュー">
+            <TabsTab value="base">{base().title}</TabsTab>
+            {views().map((v) => (
+              <TabsTab value={String(v.id)}>{v.title}</TabsTab>
             ))}
-          </SegmentedControl>
-          <button onClick={() => edit({ kind: "view", mode: mode(), query: query() })}>
-            ビューを保存
-          </button>
-        </div>
-        <form
-          class="bar"
-          onSubmit={(e) => {
-            e.preventDefault();
-            refresh();
-          }}
-        >
-          <Input
-            aria-label="クエリ"
-            placeholder="キーワード  status:todo  tag:UI  under:1"
-            value={query()}
-            onValueChange={(v) => setQuery(v)}
-          />
-          <button>絞り込み</button>
-        </form>
-        <p role="alert">{error()}</p>
-        {query() === "archived:true" &&
-          all()
-            .filter((i) => i.archived_at && i.kind !== "issue")
-            .map((i) => (
-              <button onClick={() => edit(i)}>
-                {kinds[i.kind]} · {i.title}
-              </button>
-            ))}
-        {board()}
+          </TabsList>
+          <TabsPanel class="view-panel" value="base">
+            {panel()}
+          </TabsPanel>
+          {views().map((v) => (
+            <TabsPanel class="view-panel" value={String(v.id)}>
+              {panel()}
+            </TabsPanel>
+          ))}
+        </Tabs>
       </main>
       <dialog aria-label="項目を編集">{editor()}</dialog>
     </>

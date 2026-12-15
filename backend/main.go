@@ -10,12 +10,10 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"strings"
 	"time"
 )
 
-//go:embed VERSION
-var version string
+var version = "dev"
 
 //go:embed dist
 var assets embed.FS
@@ -32,7 +30,10 @@ type Results struct {
 }
 
 func (s Store) mcpServer() *mcp.Server {
-	server := mcp.NewServer(&mcp.Implementation{Name: "kifu", Version: strings.TrimSpace(version)}, nil)
+	server := mcp.NewServer(&mcp.Implementation{Name: "kifu", Version: version}, &mcp.ServerOptions{Capabilities: &mcp.ServerCapabilities{Extensions: map[string]any{skillsExtension: map[string]any{}}}})
+	if err := registerSkills(server); err != nil {
+		panic(err)
+	}
 	tool(server, "list_items", "Read initiatives, projects, issues and views. Use query archived:all to include archived items.", func(f Filter) (Results, error) { rows, err := s.list(f); return Results{rows}, err })
 	tool(server, "save_item", "Create without id or fully replace an existing item by id. Read first and preserve unchanged fields. Archive state is separate.", s.save)
 	tool(server, "archive_item", "Archive or restore one item without changing its status or children.", s.archive)

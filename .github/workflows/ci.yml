@@ -26,24 +26,26 @@ jobs:
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: front/package-lock.json
       - uses: actions/setup-go@v7
         with:
-          go-version-file: go.mod
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run fmt:check
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - run: npm --prefix front ci
+      - run: npm --prefix front run lint
+      - run: npm --prefix front run fmt:check
       - run: rustup component add rustfmt clippy
       - run: cargo fmt --manifest-path bindings/Cargo.toml --check
       - run: cargo clippy --manifest-path bindings/Cargo.toml --locked -- -D warnings
-      - run: npm run bindings && git diff --exit-code -- src/bindings.ts
-      - run: npm run typecheck
-      - run: npm run build
+      - run: npm --prefix front run bindings && git diff --exit-code -- front/src/bindings.ts
+      - run: npm --prefix front run typecheck
+      - run: npm --prefix front run build
       - name: Check Go formatting
         run: |
           files=$(git ls-files -z -- '*.go' | xargs -0 gofmt -l)
           if [ -n "$files" ]; then echo "$files"; exit 1; fi
-      - run: go vet ./...
-      - run: go test ./...
+      - run: go -C backend vet ./...
+      - run: go -C backend test ./...
 
   release:
     needs: checks

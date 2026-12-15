@@ -7,9 +7,13 @@ class Kifu < Formula
   head "https://github.com/s4na/kifu.git", branch: "main"
 
   def install
-    libexec.install "VERSION", "bin", "src", "Dockerfile", ".dockerignore", "go.mod", "go.sum",
-                     "index.html", "vite.config.js", "package.json", "package-lock.json"
-    libexec.install Dir["*.go"]
+    libexec.install "VERSION", "bin", "Dockerfile", ".dockerignore"
+    if File.directory?("front")
+      libexec.install "front", "backend"
+    else
+      libexec.install "src", "go.mod", "go.sum", "index.html", "vite.config.js", "package.json", "package-lock.json"
+      libexec.install Dir["*.go"]
+    end
     (bin/"kifu").write <<~SH
       #!/bin/bash
       export KIFU_ENV="${KIFU_ENV:-production}"

@@ -1,10 +1,7 @@
 *
-!Dockerfile
-!go.mod
-!go.sum
-!*.go
-!package*.json
-!vite.config.js
-!index.html
-!src/
 !VERSION
+!front/
+!backend/
+**/node_modules
+**/dist
+**/.DS_Store

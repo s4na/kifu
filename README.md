@@ -98,15 +98,23 @@ stdio対応クライアントの設定例です。Webサーバーの起動は不
 
 MCPクライアントには選択した環境のデータを読み書きする権限があります。試すときは `test` を指定してください。
 
+### Skills over MCP
+
+[Skills拡張](https://github.com/modelcontextprotocol/ext-skills/blob/main/specification/beta/skills.mdx)に対応したクライアントは、`skills/list` と `skills/get` で棋譜のスキルを検出し、`resources/read` で `skill://kifu/SKILL.md` を取得できます。[操作手順](backend/skills/kifu/SKILL.md)はサーバーに同梱しています。拡張に対応していないクライアントでも上記のツールを使えます。
+
 ## 開発時のチェック
 
-APIの型を変更したら、Goの構造体と `bindings/src/main.rs` のRust定義を合わせて更新し、`npm run bindings` で `src/bindings.ts` を再生成してコミットしてください。Rustとts-rsは型生成時にのみ必要です。
+- `front/` にSolidの画面とnpmの設定があります。ビルド先は `backend/dist/` です。
+- `backend/` にGoのHTTP・MCPサーバー、SQLiteの処理、スキルがあります。
+- `bindings/` にRustの型生成プログラムがあります。
+
+APIの型を変更したら、Goの構造体と `bindings/src/main.rs` のRust定義を合わせて更新し、`front/` で `npm run bindings` を実行して `front/src/bindings.ts` を再生成してコミットしてください。Rustとts-rsは型生成時にのみ必要です。
 
 GitHub Actionsはmainへのpush、バージョンタグのpush、プルリクエストで以下を確認します。
 
-- フロントエンドは `npm ci` 後に `npm run lint`（Oxlint）、`npm run fmt:check`（Oxfmt）、型の再生成差分、`npm run typecheck`、`npm run build` を確認します。整形には `npm run fmt` を使います。
+- フロントエンドは `front/` で `npm ci` 後に `npm run lint`（Oxlint）、`npm run fmt:check`（Oxfmt）、型の再生成差分、`npm run typecheck`、`npm run build` を確認します。整形には `npm run fmt` を使います。
 - Rustは `bindings/` で `cargo fmt --check` と `cargo clippy --locked -- -D warnings` を実行します。
-- Goは画面のビルド後に `gofmt -l *.go` の出力が空であること、`go vet ./...` と `go test ./...` の成功を確認します。
+- Goは画面のビルド後に `backend/` で `gofmt -l *.go` の出力が空であること、`go vet ./...` と `go test ./...` の成功を確認します。
 
 ## リリース
 

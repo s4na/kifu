@@ -5,9 +5,9 @@
   "scripts": {
     "build": "vite build",
     "lint": "oxlint src vite.config.js",
-    "fmt": "oxfmt --write src vite.config.js index.html package.json tsconfig.json .github/workflows",
-    "fmt:check": "oxfmt --check src vite.config.js index.html package.json tsconfig.json .github/workflows",
-    "bindings": "cargo run --locked --quiet --manifest-path bindings/Cargo.toml > src/bindings.ts && oxfmt --write src/bindings.ts",
+    "fmt": "cd .. && oxfmt --write front/src front/vite.config.js front/index.html front/package.json front/tsconfig.json .github/workflows",
+    "fmt:check": "cd .. && oxfmt --check front/src front/vite.config.js front/index.html front/package.json front/tsconfig.json .github/workflows",
+    "bindings": "cargo run --locked --quiet --manifest-path ../bindings/Cargo.toml > src/bindings.ts && oxfmt --write src/bindings.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

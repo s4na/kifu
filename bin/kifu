@@ -16,7 +16,7 @@ case "$command" in
  *) echo 'Usage: kifu [--mode production|development|test] [serve|mcp|build]' >&2; exit 2 ;;
 esac
 export LC_ALL=C
-digest=$(shasum -a 256 VERSION Dockerfile .dockerignore go.mod go.sum *.go package*.json vite.config.js index.html src/* | shasum -a 256 | cut -c1-20)
+digest=$(shasum -a 256 VERSION Dockerfile .dockerignore backend/go.mod backend/go.sum backend/*.go backend/skills/kifu/SKILL.md front/package*.json front/vite.config.js front/index.html front/src/* | shasum -a 256 | cut -c1-20)
 image="kifu:release-$digest"
 labels=(--label "kifu.source=$digest")
 if [[ -d .git || -f .git ]]; then

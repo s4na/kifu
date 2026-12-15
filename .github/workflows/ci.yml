@@ -1,0 +1,38 @@
+name: CI
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run fmt:check
+      - run: rustup component add rustfmt clippy
+      - run: cargo fmt --manifest-path bindings/Cargo.toml --check
+      - run: cargo clippy --manifest-path bindings/Cargo.toml --locked -- -D warnings
+      - run: npm run bindings && git diff --exit-code -- src/bindings.ts
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Check Go formatting
+        run: |
+          files=$(gofmt -l $(git ls-files '*.go'))
+          if [ -n "$files" ]; then echo "$files"; exit 1; fi
+      - run: go vet ./...
+      - run: go test ./...

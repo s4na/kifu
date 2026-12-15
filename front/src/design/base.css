@@ -1,0 +1,84 @@
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+h3 {
+  margin: 0;
+}
+h2 {
+  font-size: var(--heading);
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+h3 {
+  font-size: 13px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+small {
+  color: var(--muted);
+  font:
+    var(--small) ui-monospace,
+    monospace;
+  letter-spacing: 0;
+}
+button,
+input,
+textarea,
+select {
+  border-radius: var(--radius);
+  font: inherit;
+  color: inherit;
+  padding: 6px 10px;
+  min-width: 0;
+}
+button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  cursor: pointer;
+  background: transparent;
+  line-height: 1.5;
+}
+svg {
+  flex: none;
+}
+button:hover,
+button[aria-current],
+button[aria-expanded="true"] {
+  background: var(--hover);
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+input,
+textarea,
+select {
+  border: 1px solid var(--control);
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+input {
+  flex: 1;
+}
+textarea {
+  resize: vertical;
+  width: 100%;
+}
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+[role="alert"] {
+  color: var(--danger);
+}
+[role="alert"]:empty {
+  display: none;
+}

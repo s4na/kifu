@@ -1,0 +1,32 @@
+.speechField {
+  position: relative;
+  display: flex;
+}
+.speechField > input,
+.speechField > textarea {
+  padding-right: 38px;
+}
+.speechField > .microphone {
+  position: absolute;
+  right: 3px;
+  top: 3px;
+}
+.microphone {
+  color: var(--muted);
+  padding: 7px;
+}
+.voice {
+  width: min(430px, 92vw);
+}
+.voice h2 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.voice small {
+  display: block;
+  margin: 12px 0;
+}
+.voice textarea:not([hidden]) {
+  display: block;
+}

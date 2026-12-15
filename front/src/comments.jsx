@@ -1,13 +1,15 @@
+import styles from "./comments.module.css";
+import ui from "./design/components.module.css";
+import voice from "./voice.module.css";
 import { createSignal, For } from "solid-js";
 import { api } from "./api";
 import { Action } from "./design/ui";
 import { Voice } from "./voice";
-import "./comments.css";
 
 const date = new Intl.DateTimeFormat("ja-JP", { dateStyle: "short", timeStyle: "short" });
 function Message(props) {
   return (
-    <div class="message">
+    <div class={styles.message}>
       <time datetime={props.comment.created_at}>
         {date.format(new Date(props.comment.created_at))}
       </time>
@@ -63,7 +65,7 @@ export function Comments(props) {
     }
   }
   return (
-    <section class="comments" aria-label="コメント">
+    <section class={styles.comments} aria-label="コメント">
       <header>
         <h3>
           コメント <small>{comments().length}</small>
@@ -73,7 +75,7 @@ export function Comments(props) {
         </Action>
       </header>
       <div
-        class="threads"
+        class={styles.threads}
         ref={(el) => {
           list = el;
         }}
@@ -82,9 +84,9 @@ export function Comments(props) {
         {!loading() && !comments().length && !error() && <p>まだコメントはありません。</p>}
         <For each={comments().filter((c) => !c.thread_id)}>
           {(root) => (
-            <div class="thread" data-comment={root.id}>
+            <div class={styles.thread} data-comment={root.id}>
               <Message comment={root} />
-              <div class="replies">
+              <div class={styles.replies}>
                 <For each={comments().filter((c) => c.thread_id === root.id)}>
                   {(child) => (
                     <div data-comment={child.id}>
@@ -102,7 +104,7 @@ export function Comments(props) {
       </div>
       <form onSubmit={submit}>
         {reply() && (
-          <div class="replying">
+          <div class={styles.replying}>
             <span>返信先 · {reply().body}</span>
             <Action disabled={sending()} label="返信をやめる" onClick={() => choose(null)}>
               ×
@@ -110,7 +112,7 @@ export function Comments(props) {
           </div>
         )}
         <fieldset disabled={sending()}>
-          <div class="speech-field">
+          <div class={voice.speechField}>
             <textarea
               aria-label="コメント本文"
               ref={(el) => {
@@ -131,7 +133,7 @@ export function Comments(props) {
           <p role="alert">{error()}</p>
           <footer>
             <small>⌘ + Enter</small>
-            <button class="primary" disabled={loading()}>
+            <button class={ui.primary} disabled={loading()}>
               {sending() ? "投稿中…" : reply() ? "返信を投稿" : "投稿"}
             </button>
           </footer>

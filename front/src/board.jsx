@@ -1,3 +1,4 @@
+import styles from "./app.module.css";
 import { Check } from "./design/ui";
 import { createSignal, For } from "solid-js";
 import { api } from "./api";
@@ -26,8 +27,8 @@ function Checklist(props) {
     }
   }
   return (
-    <div class="checklist">
-      <div class="progress">
+    <div>
+      <div class={styles.progress}>
         <progress
           aria-label="Todoの進捗"
           max={item.todos.length}
@@ -39,7 +40,7 @@ function Checklist(props) {
       </div>
       <For each={item.todos}>
         {(todo, n) => (
-          <label class="task">
+          <label class={styles.task}>
             <Check
               label={todo.title}
               pending={pending().has(n())}
@@ -55,26 +56,31 @@ function Checklist(props) {
 }
 
 export function Board(props) {
-  let dragged;
+  let dragged, board;
   function clear() {
-    document
-      .querySelectorAll(".kanban .target, .kanban .before, .kanban .moving")
-      .forEach((el) => el.classList.remove("target", "before", "moving"));
+    board.querySelectorAll("[data-target], [data-before], [data-dragging]").forEach((el) => {
+      el.removeAttribute("data-target");
+      el.removeAttribute("data-before");
+      el.removeAttribute("data-dragging");
+    });
     dragged = undefined;
   }
   function preview(e) {
     if (!dragged) return;
     e.preventDefault();
     const column = e.currentTarget;
-    const before = Array.from(column.querySelectorAll("article:not(.moving)")).find((el) => {
-      const box = el.getBoundingClientRect();
-      return e.clientY < box.top + box.height / 2;
+    const before = Array.from(column.querySelectorAll("article:not([data-dragging])")).find(
+      (el) => {
+        const box = el.getBoundingClientRect();
+        return e.clientY < box.top + box.height / 2;
+      },
+    );
+    board.querySelectorAll("[data-target], [data-before]").forEach((el) => {
+      el.removeAttribute("data-target");
+      el.removeAttribute("data-before");
     });
-    document
-      .querySelectorAll(".kanban .target, .kanban .before")
-      .forEach((el) => el.classList.remove("target", "before"));
-    column.classList.add("target");
-    before?.classList.add("before");
+    column.setAttribute("data-target", "");
+    before?.setAttribute("data-before", "");
     return Number(before?.dataset.id) || 0;
   }
   async function drop(e, status) {
@@ -94,7 +100,12 @@ export function Board(props) {
       .filter((i) => i.status === status)
       .sort((a, b) => (a.board_order || Infinity) - (b.board_order || Infinity));
   return (
-    <div class="kanban">
+    <div
+      class={styles.kanban}
+      ref={(el) => {
+        board = el;
+      }}
+    >
       {Object.entries(props.statuses).map(([status, title]) => (
         <section data-column={status} onDragOver={preview} onDrop={(e) => drop(e, status)}>
           <h3>
@@ -110,17 +121,17 @@ export function Board(props) {
                   dragged = i.id;
                   e.dataTransfer.setData("text/plain", String(i.id));
                   e.dataTransfer.effectAllowed = "move";
-                  e.currentTarget.classList.add("moving");
+                  e.currentTarget.setAttribute("data-dragging", "");
                 }}
                 onDragEnd={clear}
               >
-                <button class="title" onClick={() => props.edit(i)}>
+                <button class={styles.title} onClick={() => props.edit(i)}>
                   {i.title}
                 </button>
                 {i.todos?.length > 0 && <Checklist item={i} onError={props.onError} />}
                 {props.metadata(i)}
                 <button
-                  class="subissue"
+                  class={styles.subissue}
                   aria-label={i.title + " にサブイシューを追加"}
                   onClick={() => props.edit({ kind: "issue", parent_id: i.id })}
                 >

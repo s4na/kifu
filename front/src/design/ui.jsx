@@ -1,7 +1,8 @@
 import { TabsList, TabsTab } from "@ui-sdk/solid/tabs";
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/solid/checkbox";
 import "./tokens.css";
-import "./components.css";
+import "./base.css";
+import styles from "./components.module.css";
 
 const paths = {
   list: "M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11",
@@ -39,7 +40,7 @@ export function Action(props) {
   return (
     <button
       type="button"
-      class={props.variant || "quiet"}
+      class={props.class || (props.variant === "primary" ? styles.primary : styles.quiet)}
       disabled={props.disabled}
       onClick={props.onClick}
       aria-label={props.label}
@@ -52,7 +53,7 @@ export function Action(props) {
 }
 export function ViewTabs(props) {
   return (
-    <TabsList class="view-tabs" aria-label="ビュー">
+    <TabsList class={styles.viewTabs} aria-label="ビュー">
       {props.items.map((v) => (
         <TabsTab value={v.key}>
           <Icon name={v.key === props.selected ? props.mode : v.mode} />
@@ -66,7 +67,7 @@ export function Tag(props) {
   return (
     <button
       type="button"
-      class="tag"
+      class={styles.tag}
       aria-label={"タグで絞り込み " + props.name}
       onClick={props.onClick}
     >
@@ -77,7 +78,7 @@ export function Tag(props) {
 export function Check(props) {
   return (
     <Checkbox
-      class="check"
+      class={styles.check}
       aria-label={props.label}
       checked={props.checked}
       disabled={props.pending}

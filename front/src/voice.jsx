@@ -1,3 +1,5 @@
+import ui from "./design/components.module.css";
+import voice from "./voice.module.css";
 import { createSignal } from "solid-js";
 import { Action, Icon } from "./design/ui";
 
@@ -117,12 +119,17 @@ export function Voice(props) {
   }
   return (
     <>
-      <Action icon="mic" variant="microphone" label={props.label + "を音声入力"} onClick={start} />
+      <Action
+        icon="mic"
+        class={voice.microphone}
+        label={props.label + "を音声入力"}
+        onClick={start}
+      />
       <dialog
         ref={(el) => {
           popup = el;
         }}
-        class="voice"
+        class={voice.voice}
         aria-label="音声入力"
         onCancel={(e) => {
           e.preventDefault();
@@ -158,7 +165,7 @@ export function Voice(props) {
           }}
         />
         <small>停止後、音声を Codex に送信します。最長60秒。</small>
-        <div class="bar">
+        <div class={ui.bar}>
           <Action onClick={cancel}>キャンセル</Action>
           {phase() === "record" && (
             <Action variant="primary" onClick={stop}>

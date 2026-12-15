@@ -1,9 +1,11 @@
+import ui from "./components.module.css";
+import styles from "./catalog.module.css";
 import { watchReload } from "../reload";
 import { render } from "@solidjs/web";
 import { createSignal } from "solid-js";
 import { Tabs, TabsPanel } from "@ui-sdk/solid/tabs";
 import { Action, Check, Tag, ViewTabs } from "./ui";
-import "./catalog.css";
+const bar = `${ui.bar} ${styles.bar}`;
 function Catalog() {
   const [tab, setTab] = createSignal("list"),
     [checked, setChecked] = createSignal(true);
@@ -13,32 +15,32 @@ function Catalog() {
     { key: "schedule", title: "今週" },
   ].map((v) => ({ ...v, mode: v.key }));
   return (
-    <main>
+    <main class={styles.catalog}>
       <a href="/">← 棋譜</a>
       <h1>デザインシステム</h1>
       <h2>色</h2>
-      <div class="bar">
+      <div class={bar}>
         {["paper", "canvas", "line", "muted", "ink", "focus", "warning", "success", "danger"].map(
           (t) => (
             <div>
-              <div class="sample" style={{ background: "var(--" + t + ")" }} />
+              <div class={styles.sample} style={{ background: "var(--" + t + ")" }} />
               <small>{t}</small>
             </div>
           ),
         )}
       </div>
       <h2>文字と余白</h2>
-      <div class="bar">
+      <div class={bar}>
         <h2>見出し</h2>本文 <small>補足 12px</small>
         {[1, 2, 3, 4, 5, 6, 8].map((n) => (
           <div>
-            <div class="scale" style={{ width: "var(--s" + n + ")" }} />
+            <div class={styles.scale} style={{ width: "var(--s" + n + ")" }} />
             {n * 4}
           </div>
         ))}
       </div>
       <h2>操作</h2>
-      <div class="bar">
+      <div class={bar}>
         <Action variant="primary" icon="plus" onClick={() => setChecked(true)}>
           追加
         </Action>

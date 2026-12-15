@@ -1,7 +1,8 @@
 // The server can disappear briefly while Docker rebinds the same port.
 export function watchReload(beforeReload = () => {}) {
   let generation = "";
-  const editing = () => Boolean(document.querySelector("dialog[open], .popover input, .moving"));
+  const editing = () =>
+    Boolean(document.querySelector("dialog[open], [data-view-options] input, [data-dragging]"));
   function notifyEdit() {
     if (editing()) {
       void fetch("/api/reload", { method: "POST" }).catch(() => {});

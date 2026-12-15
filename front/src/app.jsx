@@ -1,3 +1,6 @@
+import ui from "./design/components.module.css";
+import voice from "./voice.module.css";
+import styles from "./app.module.css";
 import { watchReload } from "./reload";
 import { Comments } from "./comments";
 import { Action, Icon, Tag, ViewTabs } from "./design/ui";
@@ -11,7 +14,6 @@ import { render } from "@solidjs/web";
 import { Board } from "./board";
 import { Textarea } from "@ui-sdk/solid/textarea";
 import { createSignal, For } from "solid-js";
-import "./style.css";
 
 const statuses = {
   backlog: "いつかやる",
@@ -29,6 +31,7 @@ const kinds = {
 };
 const options = (obj) =>
   Object.entries(obj).map(([value, name]) => <option value={value}>{name}</option>);
+const bar = `${ui.bar} ${styles.bar}`;
 function timestamp(value) {
   return value ? <time datetime={value}>{new Date(value).toLocaleString("ja-JP")}</time> : "不明";
 }
@@ -137,7 +140,9 @@ function App() {
   function addTodo() {
     setTodos((items) => [...items, { title: "", done: false }]);
     requestAnimationFrame(() => {
-      const field = dialog().querySelector(".todo-editor .todo-row:last-of-type input[type=text]");
+      const field = dialog().querySelector(
+        `.${styles.todoEditor} .${styles.todoRow}:last-of-type input[type=text]`,
+      );
       if (field instanceof HTMLInputElement) field.focus();
     });
   }
@@ -174,7 +179,7 @@ function App() {
   }
   const active = (kind) => all().filter((x) => x.kind === kind && !x.archived_at);
   const metadata = (i) => (
-    <div class="metadata">
+    <div class={styles.metadata}>
       {i.tags?.map((tag) => (
         <Tag name={tag} onClick={() => select("#" + tag, "tag:" + tag, mode())} />
       ))}
@@ -183,7 +188,7 @@ function App() {
   );
   const card = (i, depth = 0) => (
     <article style={{ "margin-left": depth * 20 + "px" }}>
-      <button class="title" onClick={() => edit(i)}>
+      <button class={styles.title} onClick={() => edit(i)}>
         <small>#{i.id}</small> {i.title}
       </button>
       {metadata(i)}
@@ -220,7 +225,7 @@ function App() {
     if (mode() === "list") return tree(rows).map(({ item, depth }) => card(item, depth));
     const keys = [...new Set(rows.map((i) => i.due || "期限なし"))].sort();
     return (
-      <div class={mode()}>
+      <div class={styles.schedule}>
         {keys.map((key) => {
           const group = rows.filter((i) => (i.due || "期限なし") === key);
           return (
@@ -262,9 +267,9 @@ function App() {
             {kinds[i.kind]}
             {i.id ? " #" + i.id : "を追加"}
           </h2>
-          <div class="field">
+          <div class={styles.field}>
             <label for="item-title">タイトル</label>
-            <div class="speech-field">
+            <div class={voice.speechField}>
               <input id="item-title" type="text" name="title" required value={i.title || ""} />
               <Voice label="タイトル" />
             </div>
@@ -305,9 +310,9 @@ function App() {
                 期限
                 <input type="date" name="due" value={i.due || ""} />
               </label>
-              <div class="field">
+              <div class={styles.field}>
                 <label for="body">本文</label>
-                <div class="speech-field">
+                <div class={voice.speechField}>
                   <Textarea
                     id="body"
                     name="body"
@@ -318,11 +323,11 @@ function App() {
                   <Voice label="本文" />
                 </div>
               </div>
-              <fieldset class="todo-editor">
+              <fieldset class={styles.todoEditor}>
                 <legend>Todo</legend>
                 <For each={todos()}>
                   {(todo, n) => (
-                    <div class="todo-row">
+                    <div class={styles.todoRow}>
                       <input
                         type="checkbox"
                         aria-label={"Todo " + (n() + 1) + " を完了"}
@@ -358,7 +363,7 @@ function App() {
                 </button>
               </fieldset>
               {i.id && (
-                <dl class="timestamps">
+                <dl class={styles.timestamps}>
                   <dt>作成日時</dt>
                   <dd>{timestamp(i.created_at)}</dd>
                   <dt>完了日時</dt>
@@ -382,7 +387,7 @@ function App() {
             </>
           )}
           <p role="alert">{error()}</p>
-          <div class="bar">
+          <div class={bar}>
             {i.id && (
               <button
                 type="button"
@@ -401,7 +406,7 @@ function App() {
             >
               取消
             </button>
-            <button class="primary">保存</button>
+            <button class={ui.primary}>保存</button>
           </div>
         </form>
         {i.id && i.kind !== "view" && <Comments itemId={i.id} />}
@@ -409,16 +414,16 @@ function App() {
     );
   }
   return (
-    <>
-      <aside class={nav() ? "expanded" : ""}>
+    <div class={styles.app}>
+      <aside class={nav() ? styles.expanded : ""}>
         <h1>
-          <span class="crest">
+          <span class={styles.crest}>
             <Icon name="brand" size={22} />
           </span>
           棋譜 <small>{config().mode}</small>
           <Action
             icon="menu"
-            variant="nav-toggle"
+            class={styles.navToggle}
             label="ナビゲーション"
             onClick={() => setNav(!nav())}
           />
@@ -446,9 +451,9 @@ function App() {
               </button>
             </h3>
             {active(kind).map((i) => (
-              <div class="bar">
+              <div class={bar}>
                 <button
-                  class="title"
+                  class={styles.title}
                   aria-current={tab() === "base" && name() === i.title ? "page" : undefined}
                   onClick={() => select(i.title, "under:" + i.id)}
                 >
@@ -464,12 +469,12 @@ function App() {
         ))}
       </aside>
       <main>
-        <div class="bar">
+        <div class={bar}>
           <h2>
             イシュー <small>{issues().length}</small>
           </h2>
           <button
-            class="primary"
+            class={ui.primary}
             onClick={() =>
               edit({
                 kind: "issue",
@@ -481,7 +486,7 @@ function App() {
           </button>
         </div>
         <Tabs value={tab()} onValueChange={(v) => v && switchTab(v)}>
-          <div class="view-bar">
+          <div class={styles.viewBar}>
             <ViewTabs
               selected={tab()}
               mode={mode()}
@@ -495,13 +500,13 @@ function App() {
               label="ビューを保存"
               onClick={() => edit({ kind: "view", mode: mode(), query: query() })}
             />
-            <div class="tools">
+            <div class={styles.tools}>
               <Popover open={filterOpen()} onOpenChange={setFilterOpen}>
-                <PopoverTrigger class="tool" title={query() || "絞り込み"}>
+                <PopoverTrigger class={styles.tool} title={query() || "絞り込み"}>
                   <Icon name="filter" />
-                  絞り込み{query() && <span class="applied" />}
+                  絞り込み{query() && <span class={styles.applied} />}
                 </PopoverTrigger>
-                <PopoverContent class="popover" align="end">
+                <PopoverContent data-view-options="" class={ui.popover} align="end">
                   <PopoverTitle>絞り込み</PopoverTitle>
                   <form
                     onSubmit={(e) => {
@@ -519,7 +524,7 @@ function App() {
                       placeholder="キーワード、タグ、ステータス"
                     />
                     <small>status:todo　tag:UI　under:1</small>
-                    <div class="bar">
+                    <div class={bar}>
                       <Action
                         onClick={() => {
                           setQuery("");
@@ -529,20 +534,20 @@ function App() {
                       >
                         クリア
                       </Action>
-                      <button class="primary">適用</button>
+                      <button class={ui.primary}>適用</button>
                     </div>
                   </form>
                 </PopoverContent>
               </Popover>
               <Popover open={settingsOpen()} onOpenChange={setSettingsOpen}>
-                <PopoverTrigger class="tool">
+                <PopoverTrigger class={styles.tool}>
                   <Icon name="settings" />
                   表示
                 </PopoverTrigger>
-                <PopoverContent class="popover" align="end">
+                <PopoverContent data-view-options="" class={ui.popover} align="end">
                   <PopoverTitle>表示モード</PopoverTitle>
                   <SegmentedControl
-                    class="modes"
+                    class={ui.modes}
                     aria-label="表示モード"
                     value={mode()}
                     onValueChange={(v) => {
@@ -573,20 +578,16 @@ function App() {
               </Popover>
             </div>
           </div>
-          <TabsPanel class="view-panel" value="base">
-            {panel()}
-          </TabsPanel>
+          <TabsPanel value="base">{panel()}</TabsPanel>
           {views().map((v) => (
-            <TabsPanel class="view-panel" value={String(v.id)}>
-              {panel()}
-            </TabsPanel>
+            <TabsPanel value={String(v.id)}>{panel()}</TabsPanel>
           ))}
         </Tabs>
       </main>
       <dialog aria-label="項目を編集" onClose={() => setDraft(null)}>
         {editor()}
       </dialog>
-    </>
+    </div>
   );
 }
 render(() => <App />, document.getElementById("app"));

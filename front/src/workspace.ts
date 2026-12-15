@@ -1,0 +1,149 @@
+import { createSignal } from "solid-js";
+import { api, message, type SaveItem } from "./api";
+import type { Item, Kind, Mode, Archive } from "./bindings";
+import { watchReload } from "./reload";
+type Page = Pick<Item, "title" | "mode" | "query">;
+export type Draft = Partial<Item> & Pick<Item, "kind">;
+export type Workspace = ReturnType<typeof createWorkspace>;
+export function createWorkspace() {
+  const [all, setAll] = createSignal<Item[]>([]),
+    [issues, setIssues] = createSignal<Item[]>([]);
+  const [mode, setMode] = createSignal<Mode>("list"),
+    [query, setQuery] = createSignal("");
+  const [name, setName] = createSignal("すべてのイシュー"),
+    [error, setError] = createSignal("");
+  const [config, setConfig] = createSignal({ mode: "", query: "" }),
+    [draft, setDraft] = createSignal<Draft | null>(null);
+  const [nav, setNav] = createSignal(false);
+  const [views, setViews] = createSignal<Item[]>([]);
+  const [tab, setTab] = createSignal("base");
+  const [base, setBase] = createSignal<Page>({
+    title: "すべてのイシュー",
+    query: "",
+    mode: "list",
+  });
+  const currentView = () => views().find((v) => String(v.id) === tab());
+  let revision = 0;
+  let editor: HTMLDialogElement;
+  function bindEditor(element: HTMLDialogElement) {
+    editor = element;
+  }
+  function closeEditor() {
+    editor.close();
+    setDraft(null);
+    setError("");
+  }
+  async function refresh(filter = query()): Promise<void> {
+    const current = ++revision;
+    try {
+      const [a, i] = await Promise.all([
+        api("list", { query: "archived:all" }),
+        api("list", { kind: "issue", query: filter }),
+      ]);
+      if (current === revision) {
+        const next = a.filter((i) => i.kind === "view" && !i.archived_at);
+        const previous = currentView();
+        if (JSON.stringify(next) !== JSON.stringify(views())) setViews(next);
+        setAll(a);
+        const selected = next.find((v) => String(v.id) === tab());
+        if (tab() !== "base" && !selected) return switchTab("base");
+        if (selected && previous && JSON.stringify(selected) !== JSON.stringify(previous))
+          return switchTab(tab(), selected);
+        setIssues(i);
+        setError("");
+      }
+    } catch (e) {
+      setError(message(e));
+    }
+  }
+  function select(title: string, q: string, m: Mode = "list") {
+    setNav(false);
+    const page = { title, query: q, mode: m };
+    setBase(page);
+    switchTab("base", page);
+  }
+  function switchTab(
+    value: string,
+    view = value === "base" ? base() : views().find((v) => String(v.id) === value),
+  ) {
+    if (!view) return;
+    setTab(value);
+    setName(view.title);
+    setQuery(view.query || "");
+    setMode(view.mode ?? "list");
+    setIssues([]);
+    return refresh(view.query || "");
+  }
+  api("config")
+    .then((c) => {
+      setConfig(c);
+      const previous = history.state?.kifuReload;
+      if (previous) {
+        history.replaceState(null, "");
+        setBase(previous.base);
+        switchTab(previous.tab, previous.view);
+      } else select("すべてのイシュー", c.query);
+      watchReload(() => {
+        history.replaceState(
+          {
+            kifuReload: {
+              base: base(),
+              tab: tab(),
+              view: { title: name(), query: query(), mode: mode() },
+            },
+          },
+          "",
+        );
+      });
+    })
+    .catch((e) => setError(message(e)));
+  window.addEventListener("focus", () => {
+    if (!editor.open) refresh();
+  });
+  function edit(item: Draft) {
+    setError("");
+    setDraft({ ...item });
+    editor.showModal();
+  }
+  async function mutate(...[path, data]: ["save", SaveItem] | ["archive", Archive]) {
+    try {
+      const saved = await api(path, data);
+      editor.close();
+      setDraft(null);
+      await refresh();
+      if ("kind" in saved && saved.kind === "view") await switchTab(String(saved.id), saved);
+    } catch (e) {
+      setError(message(e));
+    }
+  }
+  const active = (kind: Kind) => all().filter((x) => x.kind === kind && !x.archived_at);
+
+  return {
+    active,
+    all,
+    issues,
+    mode,
+    setMode,
+    query,
+    setQuery,
+    config,
+    nav,
+    setNav,
+    name,
+    error,
+    setError,
+    edit,
+    draft,
+    setDraft,
+    bindEditor,
+    closeEditor,
+    mutate,
+    refresh,
+    select,
+    tab,
+    base,
+    views,
+    currentView,
+    switchTab,
+  };
+}

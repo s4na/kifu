@@ -54,7 +54,7 @@ Mac の `bin/voice.py` が録音ごとに一時セッションを作ります。
 起動中の棋譜の `/design`（[本番](http://127.0.0.1:7410/design)・[開発](http://127.0.0.1:7411/design)・[デモ](http://127.0.0.1:7413/design)）で、アプリと同じ部品を操作できます。
 
 - [色・文字・余白](front/src/design/tokens.css) は白黒を基本に、進行中・待機・完了とフォーカス、エラーに色を使います。本文14px、補足12px、見出し21px、余白の基本単位は4pxです。
-- [部品](front/src/design/ui.jsx)と[スタイル](front/src/design/components.module.css)は画面間で共有します。スタイルは CSS Modules を使い、共通変数と[基本スタイル](front/src/design/base.css)だけを全体に適用します。アイコンと見た目は棋譜で定義し、タブなどの操作に UI SDK を使います。かんばんのステータスは列見出しに表示します。
+- [部品](front/src/design/ui.tsx)と[スタイル](front/src/design/components.module.css)は画面間で共有します。スタイルは CSS Modules を使い、共通変数と[基本スタイル](front/src/design/base.css)だけを全体に適用します。アイコンと見た目は棋譜で定義し、タブなどの操作に UI SDK を使います。かんばんのステータスは列見出しに表示します。
 
 ## 起動
 
@@ -177,7 +177,9 @@ MCPクライアントには選択した環境のデータを読み書きする�
 
 ## 開発時のチェック
 
-- `front/` にSolidの画面とnpmの設定があります。ビルド先は `backend/dist/` です。
+- `front/` に Solid の画面と npm の設定があります。
+  - `src/app.tsx` で画面を組み立て、`src/workspace.ts` で選択中のビューとデータの読み書きを管理します。
+  - `src/navigation/`、`src/views/`、`src/issues/`、`src/editor/` に、機能ごとに TSX と CSS Modules をまとめます。複数の画面で使う部品は `src/design/` に置きます。ビルド先は `backend/dist/` です。
 - `backend/` の main は起動処理を担当します。`internal/item` に項目のルール、`internal/store` に SQLite とマイグレーション、`internal/web` に HTTP、`internal/mcpserver` に MCP とスキルを置きます。
 - `bindings/` にRustの型生成プログラムがあります。
 

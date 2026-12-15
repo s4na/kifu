@@ -1,10 +1,11 @@
+import type { JSX } from "@solidjs/web";
 import { TabsList, TabsTab } from "@ui-sdk/solid/tabs";
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/solid/checkbox";
 import "./tokens.css";
 import "./base.css";
 import styles from "./components.module.css";
 
-const paths = {
+const paths: Record<string, string> = {
   list: "M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11",
   kanban: "M3 4h4v12H3zM10 4h4v16h-4zM17 4h4v8h-4z",
   schedule: "M4 5h16v15H4zM8 3v4m8-4v4M4 10h16M8 14h2m4 0h2",
@@ -19,7 +20,7 @@ const paths = {
   brand: "M12 2 5 5 3 21h18L19 5zM9 9h6m-7 4h8m-4-4v8",
   menu: "M3 6h18M3 12h18M3 18h18",
 };
-export function Icon(props) {
+export function Icon(props: { name: string; size?: number }) {
   return (
     <svg
       width={props.size || 16}
@@ -36,7 +37,15 @@ export function Icon(props) {
     </svg>
   );
 }
-export function Action(props) {
+export function Action(props: {
+  icon?: string;
+  class?: string;
+  variant?: "primary";
+  label?: string;
+  disabled?: boolean;
+  onClick?: (e: MouseEvent & { currentTarget: HTMLButtonElement }) => void;
+  children?: JSX.Element;
+}) {
   return (
     <button
       type="button"
@@ -51,19 +60,23 @@ export function Action(props) {
     </button>
   );
 }
-export function ViewTabs(props) {
+export function ViewTabs(props: {
+  items: { key: string; mode?: string; title: string }[];
+  selected: string;
+  mode: string;
+}) {
   return (
     <TabsList class={styles.viewTabs} aria-label="ビュー">
       {props.items.map((v) => (
         <TabsTab value={v.key}>
-          <Icon name={v.key === props.selected ? props.mode : v.mode} />
+          <Icon name={v.key === props.selected ? props.mode : (v.mode ?? "list")} />
           {v.title}
         </TabsTab>
       ))}
     </TabsList>
   );
 }
-export function Tag(props) {
+export function Tag(props: { name: string; onClick: () => void }) {
   return (
     <button
       type="button"
@@ -75,7 +88,12 @@ export function Tag(props) {
     </button>
   );
 }
-export function Check(props) {
+export function Check(props: {
+  label: string;
+  checked: boolean;
+  pending?: boolean;
+  change: (done: boolean) => void;
+}) {
   return (
     <Checkbox
       class={styles.check}

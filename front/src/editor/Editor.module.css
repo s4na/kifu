@@ -1,0 +1,82 @@
+.todoEditor {
+  padding: 0;
+  border: 0;
+  margin: 0;
+  min-width: 0;
+}
+.todoRow {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 6px 0;
+}
+.todoRow input[type="checkbox"] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  accent-color: #171717;
+}
+.todoEditor > button {
+  font-size: 14px;
+  background: #f3f3f3;
+}
+.timestamps {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.timestamps dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+dialog:where(.editor):has(.todoEditor) {
+  width: min(660px, 95vw);
+}
+dialog:where(.editor) form > .bar {
+  position: sticky;
+  bottom: -28px;
+  padding: 12px 0;
+  background: var(--paper);
+}
+dialog:where(.editor) form:has(.todoEditor) > :is(label, .field) {
+  margin: 0;
+}
+dialog:where(.editor) form:has(.todoEditor) {
+  display: grid;
+  gap: 14px;
+}
+dialog:where(.editor) form:has(.todoEditor) > * {
+  min-width: 0;
+}
+dialog:where(.editor) form:has(.todoEditor) > p:empty {
+  display: none;
+}
+@media (min-width: 650px) {
+  dialog:where(.editor) form:has(.todoEditor) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  dialog:where(.editor) form:has(.todoEditor) > * {
+    grid-column: 1/-1;
+  }
+  dialog:where(.editor) form:has(.todoEditor) > :is(label, .field):has(select),
+  dialog:where(.editor)
+    form:has(.todoEditor)
+    > :is(label, .field):has([name="tags"], [name="due"]) {
+    grid-column: auto;
+  }
+  .timestamps {
+    margin: 0;
+    grid-template-columns: auto 1fr auto 1fr;
+  }
+}
+dialog:where(.editor) label,
+:where(.editor) legend {
+  font-size: 13px;
+  color: #424240;
+}
+.field > label {
+  display: block;
+  margin: 0 0 4px;
+}

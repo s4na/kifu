@@ -1,0 +1,126 @@
+.kanban {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(202px, 1fr));
+  gap: var(--s3);
+  overflow: auto;
+}
+.kanban section {
+  background: var(--canvas);
+  border-radius: var(--s3);
+  padding: 10px;
+  min-height: 56vh;
+}
+.kanban h3 {
+  margin: 6px 4px 15px;
+  color: #262626;
+  justify-content: flex-start;
+  gap: 7px;
+}
+.kanban h3:before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--dot, #a3a3a3);
+}
+.kanban h3 small {
+  margin-left: auto;
+}
+.kanban article {
+  position: relative;
+  display: block;
+  background: var(--paper);
+  padding: var(--s3);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  margin-bottom: 10px;
+  box-shadow: var(--shadow);
+  cursor: grab;
+}
+.kanban .title {
+  padding: 0;
+  display: block;
+  line-height: 1.65;
+  text-align: left;
+  justify-content: flex-start;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  font-weight: 600;
+  min-width: 0;
+  max-width: 100%;
+}
+.kanban .title:hover {
+  background: transparent;
+  text-decoration: underline;
+}
+.kanban .metadata {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.kanban .metadata:has(button, small:not(:empty)) {
+  margin-top: var(--s3);
+}
+.kanban .metadata small {
+  margin-left: auto;
+  font-size: 11px;
+}
+.kanban .metadata small:empty {
+  display: none;
+}
+.kanban [data-dragging] {
+  opacity: 0.45;
+}
+.kanban [data-target] {
+  box-shadow: inset 0 0 0 2px var(--focus);
+}
+.kanban [data-before]:before {
+  content: "";
+  position: absolute;
+  top: -7px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--focus);
+}
+.kanban .subissue {
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  background: var(--paper);
+  padding: 2px 6px;
+  opacity: 0;
+}
+.kanban article:hover .subissue,
+.kanban .subissue:focus-visible {
+  opacity: 1;
+}
+.kanban article:hover .metadata {
+  padding-right: 18px;
+}
+@media (max-width: 720px) {
+  .kanban {
+    grid-template-columns: repeat(5, minmax(76vw, 1fr));
+  }
+}
+@media (hover: none) {
+  .kanban .subissue {
+    opacity: 1;
+  }
+  .kanban .metadata {
+    padding-right: 22px;
+  }
+}
+.kanban [data-column="todo"] {
+  --dot: var(--ink);
+}
+.kanban [data-column="in_progress"] {
+  --dot: var(--focus);
+}
+.kanban [data-column="waiting"] {
+  --dot: var(--warning);
+}
+.kanban [data-column="done"] {
+  --dot: var(--success);
+}

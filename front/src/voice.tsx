@@ -3,8 +3,17 @@ import voice from "./voice.module.css";
 import { createSignal } from "solid-js";
 import { Action, Icon } from "./design/ui";
 
+type Recording = {
+  controller: AbortController;
+  stream: MediaStream | null;
+  context: AudioContext | null;
+  recorder: MediaRecorder | null;
+  limit: number;
+  timer: number;
+};
+type Field = HTMLInputElement | HTMLTextAreaElement;
 // Decode browser-specific containers locally and send mono PCM16 only.
-async function pcm(blob) {
+async function pcm(blob: Blob) {
   const audio = await new OfflineAudioContext(1, 1, 24000).decodeAudioData(
     await blob.arrayBuffer(),
   );
@@ -12,10 +21,15 @@ async function pcm(blob) {
   return Int16Array.from(samples, (x) => Math.round(Math.max(-1, Math.min(1, x)) * 32767));
 }
 
-export function Voice(props) {
-  const [phase, setPhase] = createSignal(""),
+export function Voice(props: { label: string }) {
+  const [phase, setPhase] = createSignal<
+      "" | "permission" | "record" | "busy" | "review" | "error"
+    >(""),
     [error, setError] = createSignal("");
-  let popup, preview, target, session;
+  let popup: HTMLDialogElement,
+    preview: HTMLTextAreaElement,
+    target: Field,
+    session: Recording | null = null;
   function cleanup() {
     if (!session) return;
     const s = session;
@@ -32,15 +46,15 @@ export function Voice(props) {
     setPhase("");
     target?.focus();
   }
-  function fail(s, message) {
+  function fail(s: Recording, message: string) {
     if (session !== s) return;
     cleanup();
     setError(message);
     setPhase("error");
   }
-  async function transcribe(s, blob) {
+  async function transcribe(s: Recording, blob: Blob) {
     if (session !== s) return;
-    s.stream.getTracks().forEach((track) => track.stop());
+    s.stream?.getTracks().forEach((track) => track.stop());
     clearTimeout(s.limit);
     clearInterval(s.timer);
     setPhase("busy");
@@ -69,9 +83,11 @@ export function Voice(props) {
   function stop() {
     if (session?.recorder?.state === "recording") session.recorder.stop();
   }
-  async function start(e) {
-    target = e.currentTarget.parentElement.querySelector("input[type=text],textarea");
-    const s = {
+  async function start(e: MouseEvent & { currentTarget: HTMLButtonElement }) {
+    const field = e.currentTarget.parentElement?.querySelector<Field>("input[type=text],textarea");
+    if (!field) return;
+    target = field;
+    const s: Recording = {
       controller: new AbortController(),
       stream: null,
       context: null,
@@ -113,7 +129,7 @@ export function Voice(props) {
   }
   function accept() {
     if (!preview.value.trim()) return;
-    target.setRangeText(preview.value, target.selectionStart, target.selectionEnd, "end");
+    target.setRangeText(preview.value, target.selectionStart ?? 0, target.selectionEnd ?? 0, "end");
     target.dispatchEvent(new Event("input", { bubbles: true }));
     cancel();
   }
@@ -142,6 +158,7 @@ export function Voice(props) {
         <p role="status">
           {
             {
+              "": "",
               permission: "マイクを準備中…",
               record: "録音中 · 話し終わると自動で停止します",
               busy: "Codex で文字起こし中…",

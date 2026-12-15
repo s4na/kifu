@@ -1,0 +1,57 @@
+:where(.row) [data-status] {
+  border: 0;
+  background: var(--canvas);
+  padding-left: 10px;
+}
+:where(.row) [data-status="waiting"] {
+  color: #834507;
+  background: #fff2dc;
+}
+:where(.row) [data-status="in_progress"] {
+  color: #1748a4;
+  background: #eaf1ff;
+}
+:where(.row) [data-status="done"] {
+  color: #156444;
+  background: #e4f6ee;
+}
+article:where(.row) {
+  flex-wrap: wrap;
+}
+article:where(.row) .title {
+  min-width: 120px;
+}
+.metadata {
+  display: contents;
+}
+.title {
+  flex: 1;
+  text-align: left;
+  justify-content: flex-start;
+  overflow-wrap: anywhere;
+}
+article:where(.row) {
+  display: flex;
+  gap: var(--s2);
+  align-items: center;
+  padding: var(--s2) 0;
+  border-bottom: 1px solid var(--line);
+}
+article:where(.row) select {
+  font-size: 13px;
+}
+article:where(.row) .title small {
+  min-width: 32px;
+}
+.schedule h3 {
+  justify-content: flex-start;
+  margin-top: var(--s6);
+  background: var(--canvas);
+  padding: var(--s2) var(--s3);
+  border-radius: var(--radius);
+}
+@media (max-width: 720px) {
+  article:where(.row) .title {
+    flex-basis: 100%;
+  }
+}

@@ -1,6 +1,9 @@
 import type { Comment, TodoCheck, Move, AppConfig, Item, Filter, Archive } from "./bindings";
 
-type SaveItem = Omit<Item, "id" | "board_order" | "created_at" | "completed_at" | "archived_at"> & {
+export type SaveItem = Omit<
+  Item,
+  "id" | "board_order" | "created_at" | "completed_at" | "archived_at"
+> & {
   id?: number;
 };
 export function api(path: "comments", body: { item_id: number }): Promise<{ comments: Comment[] }>;
@@ -25,4 +28,8 @@ export async function api(path: string, body?: unknown) {
   );
   if (!res.ok) throw Error(await res.text());
   return res.json();
+}
+
+export function message(error: unknown) {
+  return error instanceof Error ? error.message : String(error);
 }

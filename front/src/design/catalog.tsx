@@ -59,6 +59,6 @@ function Catalog() {
     </main>
   );
 }
-render(() => <Catalog />, document.getElementById("catalog"));
+render(() => <Catalog />, document.getElementById("catalog")!);
 
 watchReload();

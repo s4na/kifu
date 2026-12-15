@@ -1,13 +1,14 @@
+import type { Comment } from "./bindings";
 import styles from "./comments.module.css";
 import ui from "./design/components.module.css";
 import voice from "./voice.module.css";
 import { createSignal, For } from "solid-js";
-import { api } from "./api";
+import { api, message } from "./api";
 import { Action } from "./design/ui";
 import { Voice } from "./voice";
 
 const date = new Intl.DateTimeFormat("ja-JP", { dateStyle: "short", timeStyle: "short" });
-function Message(props) {
+function Message(props: { comment: Comment }) {
   return (
     <div class={styles.message}>
       <time datetime={props.comment.created_at}>
@@ -18,31 +19,31 @@ function Message(props) {
   );
 }
 
-export function Comments(props) {
+export function Comments(props: { itemId: number }) {
   const item_id = props.itemId;
-  const [comments, setComments] = createSignal([]);
-  const [reply, setReply] = createSignal(null);
+  const [comments, setComments] = createSignal<Comment[]>([]);
+  const [reply, setReply] = createSignal<Comment | null>(null);
   const [error, setError] = createSignal("");
   const [loading, setLoading] = createSignal(true);
   const [sending, setSending] = createSignal(false);
-  let field, list;
+  let field: HTMLTextAreaElement, list: HTMLDivElement;
   async function load() {
     setLoading(true);
     setError("");
     try {
       setComments((await api("comments", { item_id })).comments);
     } catch (e) {
-      setError(e.message);
+      setError(message(e));
     } finally {
       setLoading(false);
     }
   }
   load();
-  function choose(root) {
+  function choose(root: Comment | null) {
     setReply(root);
     field.focus();
   }
-  async function submit(e) {
+  async function submit(e: SubmitEvent) {
     e.preventDefault();
     const body = field.value.trim();
     if (!body || sending() || loading()) return;
@@ -59,7 +60,7 @@ export function Comments(props) {
           ?.scrollIntoView({ block: "nearest" });
       });
     } catch (e) {
-      setError(e.message);
+      setError(message(e));
     } finally {
       setSending(false);
     }
@@ -105,7 +106,7 @@ export function Comments(props) {
       <form onSubmit={submit}>
         {reply() && (
           <div class={styles.replying}>
-            <span>返信先 · {reply().body}</span>
+            <span>返信先 · {reply()?.body}</span>
             <Action disabled={sending()} label="返信をやめる" onClick={() => choose(null)}>
               ×
             </Action>
@@ -124,7 +125,7 @@ export function Comments(props) {
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.isComposing && (e.metaKey || e.ctrlKey)) {
                   e.preventDefault();
-                  e.currentTarget.form.requestSubmit();
+                  e.currentTarget.form?.requestSubmit();
                 }
               }}
             />

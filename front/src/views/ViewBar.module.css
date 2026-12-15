@@ -1,0 +1,41 @@
+.viewBar,
+.tools {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.viewBar {
+  box-shadow: inset 0 -1px var(--line);
+  margin-bottom: var(--s5);
+}
+.viewBar > button {
+  padding: 6px;
+  flex: none;
+  color: var(--muted);
+}
+.tools {
+  margin-left: auto;
+  flex: none;
+  gap: 0;
+}
+.tool {
+  font-size: 13px;
+  padding: 6px 8px;
+  color: #41413f;
+}
+.applied {
+  width: 5px;
+  height: 5px;
+  background: var(--ink);
+  border-radius: 50%;
+}
+@media (max-width: 1000px) {
+  .viewBar {
+    flex-wrap: wrap;
+  }
+  .tools {
+    order: -1;
+    width: 100%;
+    justify-content: end;
+  }
+}

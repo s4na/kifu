@@ -1,0 +1,184 @@
+:root {
+  font:
+    15px/1.6 -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  color: #243632;
+  background: #fcfcf9;
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+h3 {
+  margin: 0;
+}
+#app {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  min-height: 100vh;
+}
+aside {
+  background: #eef1ea;
+  border-right: 1px solid #dde3da;
+  padding: 28px 18px;
+}
+aside > button {
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+main {
+  padding: 36px 4vw;
+  min-width: 0;
+}
+h1 {
+  font:
+    700 27px Georgia,
+    serif;
+  letter-spacing: 0.12em;
+  margin: 4px 8px 38px;
+}
+h2 {
+  font-size: 22px;
+  flex: 1;
+}
+h3 {
+  font-size: 13px;
+  color: #557165;
+  margin: 22px 8px 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+small {
+  color: #697a70;
+  font:
+    12px ui-monospace,
+    monospace;
+  letter-spacing: 0;
+}
+button,
+input,
+select {
+  border-radius: 7px;
+  font: inherit;
+  color: inherit;
+  padding: 7px 10px;
+}
+button {
+  border: 0;
+  cursor: pointer;
+  background: none;
+}
+button:hover,
+.selected {
+  background: #dfe8df;
+}
+input,
+select {
+  border: 1px solid #dce2de;
+  background: white;
+  min-width: 0;
+}
+input,
+.title {
+  flex: 1;
+}
+.title {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.primary {
+  background: #176657;
+  color: white;
+}
+.primary:hover {
+  background: #124639;
+}
+.bar,
+article {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+main > .bar {
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+article {
+  padding: 9px 0;
+  border-bottom: 1px solid #e4e9e3;
+}
+article select {
+  font-size: 13px;
+}
+.kanban {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(190px, 1fr));
+  gap: 12px;
+  overflow: auto;
+}
+.kanban section {
+  background: #f0f3ee;
+  border-radius: 12px;
+  padding: 10px;
+}
+.kanban h3 {
+  margin: 5px 4px 12px;
+}
+.kanban article {
+  background: white;
+  padding: 8px;
+  flex-wrap: wrap;
+  border-radius: 8px;
+  margin-bottom: 9px;
+}
+.kanban .title {
+  flex-basis: 100%;
+}
+dialog {
+  width: min(440px, 95vw);
+  border: 0;
+  border-radius: 15px;
+  padding: 28px;
+  color: inherit;
+}
+dialog::backdrop {
+  background: #10281e55;
+}
+label {
+  display: grid;
+  margin: 16px 0;
+  gap: 4px;
+}
+dialog .bar {
+  justify-content: flex-end;
+}
+[role="alert"] {
+  color: #ac3428;
+}
+@media (max-width: 720px) {
+  #app {
+    display: block;
+  }
+  aside,
+  main {
+    padding: 16px;
+  }
+  h1 {
+    margin: 0 0 12px;
+  }
+  aside > button {
+    display: inline;
+    width: auto;
+  }
+  h3 {
+    margin: 6px;
+  }
+  article {
+    flex-wrap: wrap;
+  }
+}

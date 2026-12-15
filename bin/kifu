@@ -1,0 +1,42 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mode=${KIFU_ENV:-development}
+if [[ ${1:-} == --mode ]]; then mode=${2:?missing mode}; shift 2; fi
+case "$mode" in
+ production) port=7410 ;;
+ development) port=7411 ;;
+ test) port=7412 ;;
+ *) echo 'Expected production, development or test' >&2; exit 2 ;;
+esac
+command=${1:-serve}
+case "$command" in
+ serve|mcp|build) ;;
+ *) echo 'Usage: kifu [--mode production|development|test] [serve|mcp|build]' >&2; exit 2 ;;
+esac
+export LC_ALL=C
+digest=$(shasum -a 256 Dockerfile .dockerignore go.mod go.sum *.go package*.json vite.config.js index.html src/* | shasum -a 256 | cut -c1-20)
+image="kifu:release-$digest"
+labels=(--label "kifu.source=$digest")
+if [[ -d .git || -f .git ]]; then
+ branch=$(git branch --show-current)
+ slug=$(echo "$branch" | tr -cs 'a-zA-Z0-9_.' '-' | sed 's/-$//')
+ labels+=(--label ghq.managed=branch --label ghq.purpose=development --label ghq.repo=s4na/kifu --label "ghq.branch=$branch")
+ image=$(docker images --filter "label=kifu.source=$digest" --filter "label=ghq.branch=$branch" --format '{{.Repository}}:{{.Tag}}' kifu | sed -n '1p')
+ image=${image:-kifu:dev-$slug-$(date -u +%Y%m%dT%H%M%S)}
+fi
+if ! docker image inspect "$image" >/dev/null 2>&1; then
+ docker build "${labels[@]}" -t "$image" . >&2
+fi
+[[ $command != build ]] || exit 0
+umask 077
+data="$HOME/.kifu/$mode"
+mkdir -p "$data"
+args=(--user "$(id -u):$(id -g)" -v "$data:/data" -e "KIFU_ENV=$mode" -e "PORT=$port")
+if [[ -f "$HOME/kifu.yaml" ]]; then args+=(-v "$HOME/kifu.yaml:/kifu.yaml:ro"); fi
+if [[ $command == serve ]]; then
+ args+=(-p "127.0.0.1:$port:$port")
+else
+ args+=(-i --network none)
+fi
+exec docker run "${labels[@]}" "${args[@]}" "$image" "$command"

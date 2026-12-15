@@ -1,8 +1,27 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+help_text() {
+  cat <<'HELP'
+kifu [--mode production|prd|development|dev|test|demo] [--web] [serve|mcp|build]
+kifu [--mode MODE] config
+kifu [--mode MODE] {initiative|project|issue|view} 操作 [ID] [オプション]
+
+  list [--query 条件]          一覧・検索
+  show ID                      詳細
+  create --title タイトル      新規作成
+  edit ID [--version 版番号]   指定した項目だけ更新
+  archive ID / restore ID      アーカイブ・復元
+  comments ID / comment ID --body 本文 [--reply-to コメントID]  コメント（ビューを除く）
+  issue check ID --index 番号 --title Todo名                    0 から数えてチェック（解除は uncheck）
+  view run ID                  保存した条件でイシューを検索
+
+例: kifu --mode test issue create --title '配色を確認する' --status todo
+各操作のオプションは kifu issue create --help のように確認できます。
+HELP
+}
 usage() {
-  echo 'Usage: kifu [--mode production|prd|development|dev|test|demo] [--web] [serve|mcp|build]' >&2
+  help_text >&2
   exit 2
 }
 
@@ -12,6 +31,12 @@ command=
 while (( $# )); do
   case "$1" in
     --version) cat VERSION; exit 0 ;;
+    -h|--help|help) help_text; exit 0 ;;
+    initiative|project|issue|view|config)
+      [[ -z $command && $web == false ]] || usage
+      if [[ ${2:-} == --help || ${2:-} == -h ]]; then help_text; exit 0; fi
+      command=cli
+      break ;;
     --mode) (( $# >= 2 )) || usage; mode=$2; shift ;;
     --web) web=true ;;
     serve|mcp|build) [[ -z $command ]] || usage; command=$1 ;;
@@ -97,6 +122,8 @@ args=(--user "$(id -u):$(id -g)" -v "$data:$mount" -e "KIFU_ENV=$mode" -e "PORT=
 if [[ -f "$HOME/kifu.yaml" ]]; then args+=(-v "$HOME/kifu.yaml:/kifu.yaml:ro"); fi
 if [[ $command == serve ]]; then
  args+=(-p "127.0.0.1:$port:$port")
+elif [[ $command == cli ]]; then
+ args+=(--rm --network none --log-driver=none)
 else
  args+=(-i --network none)
 fi
@@ -108,4 +135,4 @@ fi
 if [[ $command == serve && -x /usr/bin/python3 ]] && xcode-select -p >/dev/null 2>&1; then
   exec /usr/bin/python3 -I bin/voice.py "${labels[@]}" "${args[@]}" "$image" serve
 fi
-exec docker run "${labels[@]}" "${args[@]}" "$image" "$command"
+exec docker run "${labels[@]}" "${args[@]}" "$image" "$command" "$@"

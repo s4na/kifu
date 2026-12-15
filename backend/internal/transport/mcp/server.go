@@ -24,6 +24,9 @@ func New(s app.Services, version string) (*mcp.Server, error) {
 	if err := registerSkills(server); err != nil {
 		return nil, err
 	}
+	tool(server, "get_config", "Read the active database mode and the default Web query. Searches do not implicitly use that query.", func(struct{}) (app.Config, error) { return s.Config, nil })
+	tool(server, "run_view", "Read a saved view by ID and list the issues matching its query.", s.RunView)
+	tool(server, "check_todo", "Set done for one Todo using its zero-based index, exact title, issue ID and current version. This does not change issue status.", s.Board.CheckTodo)
 	tool(server, "list_items", "Read initiatives, projects, issues and views. Use query archived:all to include archived items.", func(f item.Filter) (Results, error) { rows, err := s.Items.List(f); return Results{rows}, err })
 	tool(server, "save_item", "Create without id or version. To replace an item, pass its id and version from list_items and preserve unchanged fields. On conflict, re-read and reapply only intended changes. Archive state is separate.", s.Items.Save)
 	tool(server, "archive_item", "Archive or restore one item without changing its status or children.", s.Items.Archive)

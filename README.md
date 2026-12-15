@@ -2,13 +2,14 @@
 
 [![CI](https://github.com/s4na/kifu/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/s4na/kifu/actions/workflows/ci.yml)
 
-棋譜は、**ブラウザと AI アシスタントで同じタスクを管理できる** Mac 向けのアプリです。データは Mac 上の SQLite に保存されます。
+棋譜は、**ブラウザ、CLI、AI アシスタントで同じタスクを管理できる** Mac 向けのアプリです。データは Mac 上の SQLite に保存されます。
 
 **目次**
 
 - [クイックスタート](#クイックスタート)
 - [デモを試す](#デモを試す)
 - [イシューを作る](#イシューを作る)
+- [コマンドライン](#コマンドライン)
 - [MCP 連携](#mcp-連携)
 - [ドキュメント](#ドキュメント)
 
@@ -44,7 +45,7 @@ kifu --mode demo --web
 3. カードを「完了」列にドラッグします。「公開スケジュール」に切り替えると、同じイシューのステータスが「完了」になっています。
 
 > [!NOTE]
-> デモ専用のデータは起動のたびに初期化されます。起動中に `kifu --mode demo --web` をもう一度実行しても初期化されます。ブラウザでページを再読み込みするだけなら変更は残ります。
+> デモのデータは Web または MCP の起動時に初期化されます。CLI のコマンドを続けて実行すると、変更は残ります。起動中に `kifu --mode demo --web` をもう一度実行しても初期化されます。ブラウザでページを再読み込みするだけなら変更は残ります。
 
 ## イシューを作る
 
@@ -62,6 +63,17 @@ Homebrew 版では、環境変数 `KIFU_ENV` が未設定なら `kifu --web` で
 
 [イシューの詳細画面](docs/screenshots/issue.png) · [リスト](docs/screenshots/list.png) · [スケジュール](docs/screenshots/schedule.png)
 
+## コマンドライン
+
+Web サーバーを起動せずに、ターミナルからイシューを作成・検索できます。次の例では、普段の作業とは別の `test` モードを使います。
+
+```sh
+kifu --mode test issue create --title '配色を確認する' --status todo
+kifu --mode test issue list --query 'status:todo'
+```
+
+[CLI ガイド](docs/cli.md)では、イニシアチブやプロジェクトの作成、イシューの更新、コメント、保存ビューの使い方を紹介します。
+
 ## MCP 連携
 
 MCP（Model Context Protocol）に対応したクライアントから、たとえば「『まってる』のイシューを、期限が近い順に教えて」と依頼できます。Web サーバーを起動しなくても使えます。
@@ -74,5 +86,6 @@ MCP（Model Context Protocol）に対応したクライアントから、たと�
 | --- | --- |
 | [使い方](docs/usage.md) | [絞り込み](docs/usage.md#絞り込み)、保存したビュー、コメント、[同時編集](docs/usage.md#同時に編集したとき)、音声入力 |
 | [起動と設定](docs/setup.md) | [モードと保存先](docs/setup.md#モードと保存先)、起動時の絞り込み、自動リロード、アップデート |
-| [MCP 連携](docs/mcp.md) | クライアントの設定、5 つのツール、[既存の項目の更新](docs/mcp.md#既存の項目を更新する) |
+| [コマンドライン](docs/cli.md) | [操作一覧](docs/cli.md#操作一覧)、親子関係、Todo、検索と保存ビュー |
+| [MCP 連携](docs/mcp.md) | クライアントの設定、[ツール一覧](docs/mcp.md#ツール一覧)、[既存の項目の更新](docs/mcp.md#既存の項目を更新する) |
 | [開発ガイド](docs/development.md) | 構成、開発環境、[OpenAPI と型生成](docs/development.md#api-の型を更新する)、テスト、リリース |

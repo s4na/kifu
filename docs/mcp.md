@@ -8,6 +8,8 @@
 - [ツール一覧](#ツール一覧)
 - [作成と検索](#イシューを作成して検索する)
 - [更新](#既存の項目を更新する)
+- [Todo](#todo-をチェックする)
+- [保存ビュー](#保存ビューを使う)
 - [コメント](#コメントと返信)
 - [アーカイブ](#アーカイブと復元)
 - [Skills over MCP](#skills-over-mcp)
@@ -42,8 +44,11 @@
 
 | ツール | 用途 | 主な引数 |
 | --- | --- | --- |
+| `get_config` | 接続中のモードと Web の初期検索条件を確認 | なし |
 | `list_items` | 項目の検索 | `kind`、`id`、`query` |
 | `save_item` | 項目の新規作成・更新 | `kind`、`title`、更新時は `id` と `version` を含む編集内容全体 |
+| `check_todo` | Todo のチェック・解除 | `id`、`version`、`index`、`title`、`done` |
+| `run_view` | 保存した条件でイシューを検索 | ビューの `id` |
 | `archive_item` | アーカイブ・復元 | `id`、`archived` |
 | `list_comments` | コメントを投稿順に取得 | `item_id` |
 | `add_comment` | スレッドの作成・返信 | `item_id`、`body`、返信時は `thread_id` |
@@ -81,6 +86,26 @@
 
 コメントやアーカイブ状態は専用のツールで変更します。通常の保存では変更されません。
 
+## Todo をチェックする
+
+`check_todo` にイシューの ID と版番号、0 から数えた Todo の位置、現在のタイトル、チェック後の状態を指定します。
+
+```json
+{ "id": 7, "version": 1, "index": 0, "title": "金額を確認する", "done": true }
+```
+
+対象の Todo だけが更新され、イシューの版番号が上がります。解除するには最新の `version` と `"done": false` を指定します。Todo の追加や削除には `save_item` を使います。
+
+## 保存ビューを使う
+
+`save_item` で保存したビューの ID を `run_view` に渡すと、設定と該当するイシューをまとめて取得できます。
+
+```json
+{ "kind": "view", "title": "見積の確認", "mode": "list", "query": "tag:見積 status:todo" }
+```
+
+たとえば `run_view` に `{"id":8}` を渡すと、ID 8 の設定が `view` に、検索結果が ID 順で `items` に返されます。`get_config` で確認できる Web の初期検索条件は、自動では適用されません。
+
 ## コメントと返信
 
 イニシアチブ、プロジェクト、イシューにコメントできます。
@@ -95,4 +120,4 @@
 
 ## Skills over MCP
 
-[Skills 拡張](https://github.com/modelcontextprotocol/ext-skills/blob/main/specification/beta/skills.mdx)に対応したクライアントでは、`skills/list` と `skills/get` で棋譜のスキルを検出し、`resources/read` で `skill://kifu/SKILL.md` を取得できます。[操作手順](../backend/internal/transport/mcp/skills/kifu/SKILL.md)はサーバーに同梱しています。拡張に対応していないクライアントでも、上記の 5 つのツールを使えます。
+[Skills 拡張](https://github.com/modelcontextprotocol/ext-skills/blob/main/specification/beta/skills.mdx)に対応したクライアントでは、`skills/list` と `skills/get` で棋譜のスキルを検出し、`resources/read` で `skill://kifu/SKILL.md` を取得できます。[操作手順](../backend/internal/transport/mcp/skills/kifu/SKILL.md)はサーバーに同梱しています。拡張に対応していないクライアントでも、上記のツールを使えます。

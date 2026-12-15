@@ -10,10 +10,7 @@ import (
 	"github.com/s4na/kifu/internal/domain/item"
 )
 
-type Config struct {
-	Mode  string `json:"mode"`
-	Query string `json:"query"`
-}
+type Config = app.Config
 
 type JSONRoute struct {
 	Method, Path  string

@@ -15,7 +15,28 @@ import (
 //go:embed demo.yaml
 var demoYAML []byte
 
+// CLI commands start a new process for each operation. Check and seed
+// under the same write lock so a second command never replaces edits.
+func (s DB) SeedDemoIfEmpty() error {
+	return s.loadDemo(demoYAML, false)
+}
+
 func (s DB) resetDemo(data []byte) error {
+	return s.loadDemo(data, true)
+}
+
+func (s DB) loadDemo(data []byte, reset bool) error {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if !reset {
+		var populated bool
+		if err := tx.QueryRow("SELECT EXISTS(SELECT 1 FROM items)").Scan(&populated); err != nil || populated {
+			return err
+		}
+	}
 	var seed struct {
 		CreatedAt time.Time            `yaml:"created_at"`
 		Comments  []comment.NewComment `yaml:"comments"`
@@ -29,13 +50,10 @@ func (s DB) resetDemo(data []byte) error {
 	if len(seed.Items) == 0 || seed.CreatedAt.IsZero() {
 		return errors.New("demo.yaml requires created_at and items")
 	}
-	tx, err := s.db.Begin()
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	if _, err := tx.Exec("DELETE FROM comments; DELETE FROM issue_tags; DELETE FROM items"); err != nil {
-		return err
+	if reset {
+		if _, err := tx.Exec("DELETE FROM comments; DELETE FROM issue_tags; DELETE FROM items"); err != nil {
+			return err
+		}
 	}
 	for n, record := range seed.Items {
 		if record.ID != int64(n+1) {

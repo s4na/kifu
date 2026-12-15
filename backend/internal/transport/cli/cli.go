@@ -1,0 +1,189 @@
+// Package cli exposes the same task operations as the Web and MCP transports.
+package cli
+
+import (
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"strconv"
+	"strings"
+
+	"github.com/s4na/kifu/internal/app"
+	"github.com/s4na/kifu/internal/domain/comment"
+	"github.com/s4na/kifu/internal/domain/issue"
+	"github.com/s4na/kifu/internal/domain/item"
+)
+
+var errUsage = errors.New("コマンドを確認してください。使い方は kifu --help で確認できます")
+
+func Run(s app.Services, args []string) (any, error) {
+	if len(args) == 1 && args[0] == "config" {
+		return s.Config, nil
+	}
+	if len(args) < 2 {
+		return nil, errUsage
+	}
+	kind, action := args[0], args[1]
+	switch kind {
+	case "issue", "project", "initiative", "view":
+	default:
+		return nil, errUsage
+	}
+	args = args[2:]
+	fs := flag.NewFlagSet("kifu "+kind+" "+action, flag.ContinueOnError)
+	switch action {
+	case "list":
+		query := fs.String("query", "", "絞り込み条件")
+		if err := parse(fs, args); err != nil {
+			return nil, err
+		}
+		return s.Items.List(item.Filter{Kind: kind, Query: *query})
+	case "create":
+		return save(s.Items, item.Item{Kind: kind}, fs, args)
+	}
+	if len(args) == 0 {
+		return nil, errUsage
+	}
+	id, err := strconv.ParseInt(args[0], 10, 64)
+	if err != nil || id <= 0 {
+		return nil, errors.New("操作の後に正の整数で ID を指定してください")
+	}
+	args = args[1:]
+	if kind == "view" && action == "run" && len(args) == 0 {
+		return s.RunView(app.SavedView{ID: id})
+	}
+	// Check the kind even for actions whose service accepts only an ID.
+	i, err := s.Items.Get(kind, id)
+	if err != nil {
+		return nil, err
+	}
+	switch action {
+	case "edit":
+		return save(s.Items, i, fs, args)
+	case "comment":
+		if kind == "view" {
+			return nil, errUsage
+		}
+		body := fs.String("body", "", "コメント本文")
+		var thread int64
+		decimalFlag(fs, &thread, "reply-to", "返信先のスレッドの先頭コメント ID")
+		if err := parse(fs, args); err != nil {
+			return nil, err
+		}
+		return s.Comments.Add(comment.NewComment{ItemID: id, Body: *body, ThreadID: thread})
+	case "check", "uncheck":
+		if kind != "issue" {
+			return nil, errUsage
+		}
+		c := issue.TodoCheck{ID: id, Version: i.Version, Index: -1, Done: action == "check"}
+		decimalFlag(fs, &c.Index, "index", "Todo の位置（0 から数える）")
+		fs.StringVar(&c.Title, "title", "", "対象の Todo のタイトル")
+		decimalFlag(fs, &c.Version, "version", "取得時の版番号")
+		if err := parse(fs, args); err != nil {
+			return nil, err
+		}
+		if c.Version != i.Version {
+			return nil, item.ErrConflict
+		}
+		return s.Board.CheckTodo(c)
+	}
+	if len(args) != 0 {
+		return nil, errUsage
+	}
+	switch action {
+	case "show":
+		return i, nil
+	case "archive", "restore":
+		return s.Items.Archive(item.Archive{ID: id, Archived: action == "archive"})
+	case "comments":
+		if kind != "view" {
+			return s.Comments.List(comment.CommentTarget{ItemID: id})
+		}
+	}
+	return nil, errUsage
+}
+
+// Bind flags to the current values so omitted fields survive an edit.
+// Save compares the version with SQLite, including when no --version was given.
+func save(s item.Service, i item.Item, fs *flag.FlagSet, args []string) (item.Item, error) {
+	fs.StringVar(&i.Title, "title", i.Title, "タイトル")
+	expected := i.Version
+	if i.ID != 0 {
+		decimalFlag(fs, &expected, "version", "取得時の版番号")
+	}
+	if i.Kind == "issue" || i.Kind == "project" {
+		decimalFlag(fs, &i.Parent, "parent", "親の ID（0 で解除）")
+	}
+	switch i.Kind {
+	case "issue":
+		fs.StringVar(&i.Body, "body", i.Body, "本文")
+		fs.StringVar(&i.Status, "status", i.Status, strings.Join(issue.Statuses(), ", "))
+		fs.StringVar(&i.Due, "due", i.Due, "期限（YYYY-MM-DD、空文字で解除）")
+		fs.Func("tags", "カンマ区切りのタグ（空文字で解除）", func(v string) error {
+			i.Tags = nil
+			if v != "" {
+				for tag := range strings.SplitSeq(v, ",") {
+					i.Tags = append(i.Tags, strings.TrimSpace(tag))
+				}
+			}
+			return nil
+		})
+		fs.Func("todos", "Todo 全体の JSON 配列（[] で解除）", func(v string) error {
+			var todos []issue.Todo
+			dec := json.NewDecoder(strings.NewReader(v))
+			dec.DisallowUnknownFields()
+			if !json.Valid([]byte(v)) || dec.Decode(&todos) != nil || todos == nil {
+				return errors.New("title と done を持つ Todo の配列を指定してください")
+			}
+			i.Todos = todos
+			return nil
+		})
+	case "view":
+		if i.ID == 0 {
+			i.Mode = "list"
+		}
+		fs.StringVar(&i.Mode, "display", i.Mode, "list, kanban, schedule")
+		fs.StringVar(&i.Query, "query", i.Query, "絞り込み条件")
+	}
+	// Help and parse errors must not print the existing title, body or query.
+	fs.VisitAll(func(f *flag.Flag) { f.DefValue = "" })
+	if err := parse(fs, args); err != nil {
+		return item.Item{}, err
+	}
+	if expected != i.Version {
+		return item.Item{}, item.ErrConflict
+	}
+	changed := false
+	fs.Visit(func(f *flag.Flag) {
+		if f.Name != "version" {
+			changed = true
+		}
+	})
+	if !changed {
+		return item.Item{}, errors.New("作成または更新する項目を指定してください")
+	}
+	return s.Save(i)
+}
+
+// The default integer flags interpret zero-padded IDs as octal.
+func decimalFlag[T int | int64](fs *flag.FlagSet, dst *T, name, usage string) {
+	fs.Func(name, usage, func(raw string) error {
+		n, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil || n < 0 || int64(T(n)) != n {
+			return errors.New("0 以上の 10 進数を指定してください")
+		}
+		*dst = T(n)
+		return nil
+	})
+}
+
+func parse(fs *flag.FlagSet, args []string) error {
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if fs.NArg() != 0 {
+		return fmt.Errorf("余分な引数があります: %q", fs.Arg(0))
+	}
+	return nil
+}

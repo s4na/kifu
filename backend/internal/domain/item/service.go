@@ -11,6 +11,21 @@ type Service struct{ Repo Repository }
 
 func (s Service) List(f Filter) ([]Item, error) { return s.Repo.ListItems(search(f)) }
 
+// Get also finds archived items, but never treats a missing ID as a list request.
+func (s Service) Get(kind string, id int64) (Item, error) {
+	if id <= 0 {
+		return Item{}, ErrInvalid
+	}
+	rows, err := s.List(Filter{Kind: kind, ID: id, Query: "archived:all"})
+	if err != nil {
+		return Item{}, err
+	}
+	if len(rows) != 1 {
+		return Item{}, errors.New("指定した種類と ID の項目が見つかりません")
+	}
+	return rows[0], nil
+}
+
 func (s Service) Archive(a Archive) (Archive, error) {
 	return a, s.Repo.SetArchive(a, time.Now().UTC().Format(time.RFC3339Nano))
 }

@@ -29,3 +29,25 @@ func TestVoicePipe(t *testing.T) {
 		}
 	}
 }
+
+func TestVoiceCommandMode(t *testing.T) {
+	for _, tc := range []struct {
+		query string
+		code  int
+		line  string
+	}{
+		{"mode=command", 200, "command:YWI=\n"},
+		{"mode=command&mode=command", 400, ""},
+		{"mode=other", 400, ""},
+	} {
+		var out bytes.Buffer
+		req := httptest.NewRequest("POST", "http://localhost/api/voice?"+tc.query, strings.NewReader("ab"))
+		req.Header.Set("Content-Type", "audio/pcm")
+		req.Header.Set("Origin", "http://localhost")
+		w := httptest.NewRecorder()
+		voiceHandler(strings.NewReader("{\"text\":\"ok\",\"call\":null}\n"), &out)(w, req)
+		if w.Code != tc.code || out.String() != tc.line {
+			t.Errorf("%s: status %d, command %q", tc.query, w.Code, out.String())
+		}
+	}
+}

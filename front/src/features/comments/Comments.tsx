@@ -19,7 +19,7 @@ function Message(props: { comment: Comment }) {
   );
 }
 
-export function Comments(props: { itemId: number }) {
+export function Comments(props: { itemId: number; onDraft?: (value: string) => void }) {
   const item_id = props.itemId;
   const [comments, setComments] = createSignal<Comment[]>([]);
   const [reply, setReply] = createSignal<Comment | null>(null);
@@ -55,6 +55,7 @@ export function Comments(props: { itemId: number }) {
         .then(unwrap);
       setComments((old) => [...old, saved]);
       field.value = "";
+      props.onDraft?.("");
       setReply(null);
       requestAnimationFrame(() => {
         list
@@ -118,6 +119,7 @@ export function Comments(props: { itemId: number }) {
           <div class={voice.speechField}>
             <textarea
               aria-label="コメント本文"
+              onInput={(e) => props.onDraft?.(e.currentTarget.value)}
               ref={(el) => {
                 field = el;
               }}

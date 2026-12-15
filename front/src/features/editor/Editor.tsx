@@ -1,6 +1,7 @@
 import ui from "../../design/components.module.css";
 import voice from "../voice/Voice.module.css";
 import { Comments } from "../comments/Comments";
+import { command } from "../voice/commands";
 import { Voice } from "../voice/Voice";
 import { Input } from "@ui-sdk/solid/input";
 import { Textarea } from "@ui-sdk/solid/textarea";
@@ -14,13 +15,7 @@ function timestamp(value?: string) {
   return value ? <time datetime={value}>{new Date(value).toLocaleString("ja-JP")}</time> : "不明";
 }
 
-type EditorState = Pick<
-  Workspace,
-  "closeEditor" | "error" | "mutate" | "all" | "pending" | "openReviews"
->;
-export function EditorDialog(props: {
-  workspace: EditorState & Pick<Workspace, "draft" | "editorClosed" | "bindEditor">;
-}) {
+export function EditorDialog(props: { workspace: Workspace }) {
   const { draft, editorClosed, bindEditor } = props.workspace;
   return (
     <dialog ref={bindEditor} class={styles.editor} aria-label="項目を編集" onClose={editorClosed}>
@@ -28,12 +23,17 @@ export function EditorDialog(props: {
     </dialog>
   );
 }
-function Editor(props: { item: Draft; workspace: EditorState }) {
+function Editor(props: { item: Draft; workspace: Workspace }) {
   const { closeEditor, error, mutate, all } = props.workspace;
   let todoEditor: HTMLFieldSetElement;
   const i = props.item;
   const [todos, setTodos] = createSignal<Todo[]>((i.todos ?? []).map((todo) => ({ ...todo })));
+  const current = all().find((row) => row.id === i.id);
+  let dirty =
+    i.kind === "view" && (i.mode !== current?.mode || (i.query ?? "") !== (current?.query ?? ""));
+  let comment = "";
   function addTodo() {
+    dirty = true;
     setTodos((items) => [...items, { title: "", done: false }]);
     requestAnimationFrame(() => {
       const field = todoEditor.querySelector(`.${styles.todoRow}:last-of-type input[type=text]`);
@@ -57,12 +57,35 @@ function Editor(props: { item: Draft; workspace: EditorState }) {
   const parents = i.kind === "project" ? ["initiative"] : ["project", "issue"];
   return (
     <>
-      <form onSubmit={save}>
+      <form
+        onSubmit={save}
+        onInput={(event) => {
+          if (event.target.closest("dialog") === event.currentTarget.closest("dialog"))
+            dirty = true;
+        }}
+      >
         <div class={styles.heading}>
           <h2>
             {kinds[i.kind]}
             {i.id ? " #" + i.id : "を追加"}
           </h2>
+          {current && (
+            <Voice
+              label="この項目を音声で操作"
+              onConflict={props.workspace.handleWriteError}
+              command={async (call) => {
+                const plan = await command(props.workspace, call, current);
+                if (plan.kind === "change" && (dirty || comment))
+                  throw new Error("編集中の内容を保存してから、もう一度お試しください。");
+                return plan;
+              }}
+              changed={() => {
+                closeEditor();
+                props.workspace.refresh();
+                props.workspace.refreshReviews();
+              }}
+            />
+          )}
           {i.kind === "issue" && i.id && (
             <button type="button" onClick={() => props.workspace.openReviews(i.id)}>
               確認事項 <small>未確認 {props.workspace.pending(i.id)}</small>
@@ -158,7 +181,10 @@ function Editor(props: { item: Draft; workspace: EditorState }) {
                     <button
                       type="button"
                       aria-label={"Todo " + (n() + 1) + " を削除"}
-                      onClick={() => setTodos((items) => items.filter((t) => t !== todo))}
+                      onClick={() => {
+                        dirty = true;
+                        setTodos((items) => items.filter((t) => t !== todo));
+                      }}
                     >
                       ×
                     </button>
@@ -209,7 +235,14 @@ function Editor(props: { item: Draft; workspace: EditorState }) {
           <button class={ui.primary}>保存</button>
         </div>
       </form>
-      {i.id && i.kind !== "view" && <Comments itemId={i.id} />}
+      {i.id && i.kind !== "view" && (
+        <Comments
+          itemId={i.id}
+          onDraft={(value) => {
+            comment = value;
+          }}
+        />
+      )}
     </>
   );
 }

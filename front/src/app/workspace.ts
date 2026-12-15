@@ -25,9 +25,13 @@ export function createWorkspace() {
   });
   const currentView = () => views().find((v) => String(v.id) === tab());
   const [reviewScope, setReviewScope] = createSignal<number>();
+  const [reviewHistory, setReviewHistory] = createSignal(false);
+  const [reviewId, setReviewId] = createSignal<number>();
   const [pending, setPending] = createSignal(new Map<number, number>());
   let reviewDialog: HTMLDialogElement;
-  function openReviews(issueId = 0) {
+  function openReviews(issueId = 0, history = false, id?: number) {
+    setReviewHistory(history);
+    setReviewId(id);
     setNav(false);
     setReviewScope(issueId);
     reviewDialog.showModal();
@@ -169,6 +173,9 @@ export function createWorkspace() {
 
   return {
     reviewScope,
+    reviewHistory,
+    reviewId,
+    refreshReviews,
     openReviews,
     pending: (id?: number) =>
       id ? (pending().get(id) ?? 0) : [...pending().values()].reduce((sum, n) => sum + n, 0),

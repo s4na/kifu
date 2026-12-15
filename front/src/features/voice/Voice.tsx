@@ -1,6 +1,8 @@
 import ui from "../../design/components.module.css";
 import voice from "./Voice.module.css";
-import { createSignal } from "solid-js";
+import { ConflictError, message } from "../../api/client";
+import { parseCall, type Call, type Plan } from "./call";
+import { createSignal, onCleanup } from "solid-js";
 import { Action, Icon } from "../../design/ui";
 
 type Recording = {
@@ -21,15 +23,25 @@ async function pcm(blob: Blob) {
   return Int16Array.from(samples, (x) => Math.round(Math.max(-1, Math.min(1, x)) * 32767));
 }
 
-export function Voice(props: { label: string }) {
+type Change = Extract<Plan, { kind: "change" }>;
+export function Voice(props: {
+  label: string;
+  command?: (call: Call) => Plan | Promise<Plan>;
+  disabled?: boolean;
+  changed?: () => void;
+  onConflict?: (error: ConflictError) => void;
+}) {
+  const [proposal, setProposal] = createSignal<Change>();
+  const [transcript, setTranscript] = createSignal("");
   const [phase, setPhase] = createSignal<
-      "" | "permission" | "record" | "busy" | "review" | "error"
+      "" | "permission" | "record" | "busy" | "review" | "confirm" | "applying" | "error"
     >(""),
     [error, setError] = createSignal("");
   let popup: HTMLDialogElement,
     preview: HTMLTextAreaElement,
-    target: Field,
-    session: Recording | null = null;
+    target: Field | undefined,
+    session: Recording | null = null,
+    applying = false;
   function cleanup() {
     if (!session) return;
     const s = session;
@@ -40,7 +52,11 @@ export function Voice(props: { label: string }) {
     s.stream?.getTracks().forEach((track) => track.stop());
     s.context?.close();
   }
+  onCleanup(cleanup);
   function cancel() {
+    if (applying) return;
+    setProposal(undefined);
+    setTranscript("");
     cleanup();
     popup.close();
     setPhase("");
@@ -61,7 +77,7 @@ export function Voice(props: { label: string }) {
     try {
       const body = await pcm(blob);
       if (session !== s) return;
-      const response = await fetch("/api/voice", {
+      const response = await fetch(props.command ? "/api/voice?mode=command" : "/api/voice", {
         method: "POST",
         headers: { "Content-Type": "audio/pcm" },
         body,
@@ -71,22 +87,60 @@ export function Voice(props: { label: string }) {
       if (!response.ok) return fail(s, await response.text());
       const result = await response.json();
       if (session !== s) return;
-      if (!result.text) return fail(s, result.error || "音声を聞き取れませんでした。");
+      if (typeof result.text !== "string" || !result.text.trim())
+        return fail(s, result.error || "音声を聞き取れませんでした。");
+      if (props.command) {
+        setTranscript(result.text);
+        const plan = await props.command(parseCall(result.call));
+        if (session !== s) return;
+        if (plan.kind === "display") {
+          cancel();
+          plan.show();
+          return;
+        }
+        cleanup();
+        setProposal(plan);
+        setPhase("confirm");
+        return;
+      }
       cleanup();
       setPhase("review");
       preview.value = result.text;
       requestAnimationFrame(() => preview.focus());
-    } catch {
-      fail(s, "文字起こしに失敗しました。");
+    } catch (e) {
+      fail(s, props.command ? message(e) : "文字起こしに失敗しました。");
     }
+  }
+  async function apply() {
+    const plan = proposal();
+    if (!plan || applying || phase() !== "confirm") return;
+    applying = true;
+    setProposal(undefined);
+    setPhase("applying");
+    try {
+      await plan.apply();
+    } catch (e) {
+      if (e instanceof ConflictError) props.onConflict?.(e);
+      setError(message(e));
+      setPhase("error");
+      return;
+    } finally {
+      applying = false;
+    }
+    cancel();
+    props.changed?.();
   }
   function stop() {
     if (session?.recorder?.state === "recording") session.recorder.stop();
   }
   async function start(e: MouseEvent & { currentTarget: HTMLButtonElement }) {
-    const field = e.currentTarget.parentElement?.querySelector<Field>("input[type=text],textarea");
-    if (!field) return;
-    target = field;
+    if (!props.command) {
+      const field = e.currentTarget.parentElement?.querySelector<Field>(
+        "input[type=text],textarea",
+      );
+      if (!field) return;
+      target = field;
+    }
     const s: Recording = {
       controller: new AbortController(),
       stream: null,
@@ -128,7 +182,7 @@ export function Voice(props: { label: string }) {
     }
   }
   function accept() {
-    if (!preview.value.trim()) return;
+    if (!target || !preview.value.trim()) return;
     target.setRangeText(preview.value, target.selectionStart ?? 0, target.selectionEnd ?? 0, "end");
     target.dispatchEvent(new Event("input", { bubbles: true }));
     cancel();
@@ -137,23 +191,26 @@ export function Voice(props: { label: string }) {
     <>
       <Action
         icon="mic"
-        class={voice.microphone}
-        label={props.label + "を音声入力"}
+        class={props.command ? voice.command : voice.microphone}
+        disabled={props.disabled}
+        label={props.command ? props.label : props.label + "を音声入力"}
         onClick={start}
-      />
+      >
+        {props.command && <span>音声操作</span>}
+      </Action>
       <dialog
         ref={(el) => {
           popup = el;
         }}
         class={voice.voice}
-        aria-label="音声入力"
+        aria-label={props.command ? "音声操作" : "音声入力"}
         onCancel={(e) => {
           e.preventDefault();
           cancel();
         }}
       >
         <h2>
-          <Icon name="mic" size={20} /> 音声入力
+          <Icon name="mic" size={20} /> {props.command ? "音声操作" : "音声入力"}
         </h2>
         <p role="status">
           {
@@ -161,12 +218,23 @@ export function Voice(props: { label: string }) {
               "": "",
               permission: "マイクを準備しています…",
               record: "録音中です。話し終わると録音が自動で止まります。",
-              busy: "Codex で文字起こし中…",
+              busy: props.command ? "Codex で操作を読み取り中…" : "Codex で文字起こし中…",
+              confirm: "対象と変更内容を確認してください。",
+              applying: "変更を保存しています…",
               review: "内容を確認し、Enter キーで入力欄に反映してください。",
               error: error(),
             }[phase()]
           }
         </p>
+        {transcript() && <p class={voice.transcript}>「{transcript()}」</p>}
+        {proposal() && (
+          <div class={voice.proposal}>
+            <strong>{proposal()!.title}</strong>
+            {proposal()!.details.map((detail) => (
+              <div>{detail}</div>
+            ))}
+          </div>
+        )}
         <textarea
           aria-label="文字起こし"
           ref={(el) => {
@@ -181,9 +249,19 @@ export function Voice(props: { label: string }) {
             }
           }}
         />
+        {(phase() === "permission" || phase() === "record") && props.command && (
+          <p>表示と検索はすぐに実行されます。変更する場合は、先に内容が表示されます。</p>
+        )}
         <small>録音は最長60秒です。録音後に音声が Codex に送信されます。</small>
         <div class={ui.bar}>
-          <Action onClick={cancel}>キャンセル</Action>
+          <Action disabled={phase() === "applying"} onClick={cancel}>
+            キャンセル
+          </Action>
+          {phase() === "confirm" && (
+            <Action variant="primary" onClick={apply}>
+              実行する
+            </Action>
+          )}
           {phase() === "record" && (
             <Action variant="primary" onClick={stop}>
               録音を停止

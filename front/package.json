@@ -7,9 +7,10 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
-    "lint": "oxlint src vite.config.js",
-    "fmt": "cd .. && oxfmt --write front/src front/vite.config.js front/index.html front/design.html front/package.json front/bindings/package.json front/tsconfig.json .github/workflows",
-    "fmt:check": "cd .. && oxfmt --check front/src front/vite.config.js front/index.html front/design.html front/package.json front/bindings/package.json front/tsconfig.json .github/workflows",
+    "test": "node --test tests/*.test.mjs",
+    "lint": "oxlint src tests vite.config.js",
+    "fmt": "cd .. && oxfmt --write front/src front/tests front/vite.config.js front/index.html front/design.html front/package.json front/bindings/package.json front/tsconfig.json .github/workflows",
+    "fmt:check": "cd .. && oxfmt --check front/src front/tests front/vite.config.js front/index.html front/design.html front/package.json front/bindings/package.json front/tsconfig.json .github/workflows",
     "bindings": "npm run openapi && npm run generate --workspace=kifu-bindings && oxfmt --write src/generated/bindings.ts",
     "typecheck": "tsc --noEmit",
     "openapi": "go -C ../backend run ./cmd/openapi > bindings/openapi.json"

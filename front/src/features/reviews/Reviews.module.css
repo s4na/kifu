@@ -215,6 +215,12 @@ dialog.dialog {
   grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
+.field {
+  display: grid;
+  gap: 4px;
+  margin: 16px 0;
+}
+.field > label,
 .fields label {
   min-width: 0;
   margin: 0;

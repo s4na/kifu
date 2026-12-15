@@ -1,19 +1,21 @@
-package main
+package store
 
 import (
 	"path/filepath"
 	"reflect"
 	"testing"
+
+	"github.com/s4na/kifu/internal/item"
 )
 
 func TestDemoReset(t *testing.T) {
-	s, err := openStore(filepath.Join(t.TempDir(), "demo.db"))
+	s, err := Open(filepath.Join(t.TempDir(), "demo.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer s.Close()
-	snapshot := func() []Item {
-		items, err := s.list(Filter{Query: "archived:all"})
+	snapshot := func() []item.Item {
+		items, err := s.Items.List(item.Filter{Query: "archived:all"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -26,10 +28,10 @@ func TestDemoReset(t *testing.T) {
 	if len(initial) == 0 {
 		t.Fatal("missing demo items")
 	}
-	if _, err := s.save(Item{Title: "追加", Kind: "issue", Tags: []string{"追加"}}); err != nil {
+	if _, err := s.Items.Save(item.Item{Title: "追加", Kind: "issue", Tags: []string{"追加"}}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.archive(Archive{initial[0].ID, true}); err != nil {
+	if _, err := s.Items.Archive(item.Archive{ID: initial[0].ID, Archived: true}); err != nil {
 		t.Fatal(err)
 	}
 	modified := snapshot()

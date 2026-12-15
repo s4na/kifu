@@ -1,10 +1,12 @@
-package main
+package store
 
 import (
 	"errors"
 	"fmt"
 	"slices"
 	"time"
+
+	"github.com/s4na/kifu/internal/item"
 )
 
 type Move struct {
@@ -12,6 +14,7 @@ type Move struct {
 	Status string `json:"status"`
 	Before int64  `json:"before_id,omitempty"`
 }
+
 type TodoCheck struct {
 	ID    int64  `json:"id"`
 	Index int    `json:"index"`
@@ -19,30 +22,22 @@ type TodoCheck struct {
 	Done  bool   `json:"done"`
 }
 
-func validStatus(status string) bool {
-	switch status {
-	case "backlog", "todo", "in_progress", "waiting", "done":
-		return true
-	}
-	return false
-}
-
-func (s Store) checkTodo(c TodoCheck) (TodoCheck, error) {
+func (s Board) CheckTodo(c TodoCheck) (TodoCheck, error) {
 	if c.Index < 0 || c.Title == "" {
 		return c, errors.New("Todoが見つかりません")
 	}
 	path := fmt.Sprintf("$[%d]", c.Index)
-	err := s.QueryRow(`UPDATE items SET todos=json_set(todos,?,json(?))
+	err := s.db.QueryRow(`UPDATE items SET todos=json_set(todos,?,json(?))
  WHERE id=? AND kind='issue' AND json_extract(todos,?)=? RETURNING id`,
 		path+".done", fmt.Sprint(c.Done), c.ID, path+".title", c.Title).Scan(&c.ID)
 	return c, err
 }
 
-func (s Store) move(m Move) (Move, error) {
-	if !validStatus(m.Status) || m.ID <= 0 || m.Before == m.ID {
+func (s Board) Move(m Move) (Move, error) {
+	if !item.ValidStatus(m.Status) || m.ID <= 0 || m.Before == m.ID {
 		return m, errors.New("移動先が正しくありません")
 	}
-	tx, err := s.Begin()
+	tx, err := s.db.Begin()
 	if err != nil {
 		return m, err
 	}

@@ -111,7 +111,7 @@ testのデータも終了後に残ります。
 
 `kifu --mode demo --web` で[デモ画面](http://127.0.0.1:7413)を開き、「今週のボード」タブを選ぶとサンプルのかんばんを操作できます。
 
-**デモでの変更は次の起動時に破棄されます。** WebサーバーやMCPの起動時と、起動中のデモを `--web` で再度開いたときに、[同梱のYAML](backend/demo.yaml)からデモ専用DBを復元します。ブラウザの再読み込みだけではリセットされません。変更を残すには `test` など他のモードを使ってください。
+**デモでの変更は次の起動時に破棄されます。** WebサーバーやMCPの起動時と、起動中のデモを `--web` で再度開いたときに、[同梱のYAML](backend/internal/store/demo.yaml)からデモ専用DBを復元します。ブラウザの再読み込みだけではリセットされません。変更を残すには `test` など他のモードを使ってください。
 
 ### 設定
 
@@ -173,12 +173,12 @@ MCPクライアントには選択した環境のデータを読み書きする�
 
 ### Skills over MCP
 
-[Skills拡張](https://github.com/modelcontextprotocol/ext-skills/blob/main/specification/beta/skills.mdx)に対応したクライアントは、`skills/list` と `skills/get` で棋譜のスキルを検出し、`resources/read` で `skill://kifu/SKILL.md` を取得できます。[操作手順](backend/skills/kifu/SKILL.md)はサーバーに同梱しています。拡張に対応していないクライアントでも上記のツールを使えます。
+[Skills拡張](https://github.com/modelcontextprotocol/ext-skills/blob/main/specification/beta/skills.mdx)に対応したクライアントは、`skills/list` と `skills/get` で棋譜のスキルを検出し、`resources/read` で `skill://kifu/SKILL.md` を取得できます。[操作手順](backend/internal/mcpserver/skills/kifu/SKILL.md)はサーバーに同梱しています。拡張に対応していないクライアントでも上記のツールを使えます。
 
 ## 開発時のチェック
 
 - `front/` にSolidの画面とnpmの設定があります。ビルド先は `backend/dist/` です。
-- `backend/` にGoのHTTP・MCPサーバー、SQLiteの処理、スキルがあります。
+- `backend/` の main は起動処理を担当します。`internal/item` に項目のルール、`internal/store` に SQLite とマイグレーション、`internal/web` に HTTP、`internal/mcpserver` に MCP とスキルを置きます。
 - `bindings/` にRustの型生成プログラムがあります。
 
 APIの型を変更したら、Goの構造体と `bindings/src/main.rs` のRust定義を合わせて更新し、`front/` で `npm run bindings` を実行して `front/src/bindings.ts` を再生成してコミットしてください。Rustとts-rsは型生成時にのみ必要です。
@@ -187,7 +187,7 @@ GitHub Actionsはmainへのpush、バージョンタグのpush、プルリクエ
 
 - フロントエンドは `front/` で `npm ci` 後に `npm run lint`（Oxlint）、`npm run fmt:check`（Oxfmt）、型の再生成差分、`npm run typecheck`、`npm run build` を確認します。整形には `npm run fmt` を使います。
 - Rustは `bindings/` で `cargo fmt --check` と `cargo clippy --locked -- -D warnings` を実行します。
-- Goは画面のビルド後に `backend/` で `gofmt -l *.go` の出力が空であること、`go vet ./...` と `go test ./...` の成功を確認します。
+- Goは画面のビルド後に `backend/` で `gofmt -l .` の出力が空であること、`go vet ./...` と `go test ./...` の成功を確認します。
 
 ## 依存関係の自動更新
 
@@ -199,7 +199,7 @@ npm は [front/.npmrc](front/.npmrc) でも `min-release-age=7` を指定して�
 
 ## データベースの更新
 
-WebとMCPの起動時に、選択した環境のSQLiteに対して `backend/migrations/` の未適用のSQLを番号順に実行します。適用した番号と日時は `schema_migrations` に記録します。旧版の `user_version = 1` は初期スキーマ適用済みとして扱います。
+WebとMCPの起動時に、選択した環境のSQLiteに対して `backend/internal/store/migrations/` の未適用のSQLを番号順に実行します。適用した番号と日時は `schema_migrations` に記録します。旧版の `user_version = 1` は初期スキーマ適用済みとして扱います。
 
 スキーマ変更は次の連番で `004_add_example.sql` のようなファイルを追加します。適用済みのファイルは変更せず、修正も新しいファイルにします。起動時に未適用の変更をまとめてトランザクションで処理するため、SQLにはトランザクション制御を含めないでください。失敗するとその起動での変更を取り消し、起動を中止します。
 

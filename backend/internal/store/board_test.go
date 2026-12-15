@@ -1,4 +1,4 @@
-package main
+package store
 
 import (
 	"database/sql"
@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 	"testing/fstest"
+
+	"github.com/s4na/kifu/internal/item"
 )
 
 func TestMigrationUpgradeAndRollback(t *testing.T) {
@@ -29,7 +31,7 @@ func TestMigrationUpgradeAndRollback(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	rows, err := (Store{db}).list(Filter{})
+	rows, err := (Items{db}).List(item.Filter{})
 	if err != nil || len(rows) != 1 || rows[0].Title != "既存" || len(rows[0].Todos) != 0 || rows[0].Body != "" {
 		t.Fatal(rows, err)
 	}
@@ -61,44 +63,44 @@ func TestMigrationUpgradeAndRollback(t *testing.T) {
 
 func TestTodoAndBoardMove(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "board.db")
-	s, err := openStore(path)
+	s, err := Open(path)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer s.Close()
-	item := Item{Kind: "issue", Status: "todo", Title: "作業", Body: "一行目\n二行目", Todos: []Todo{{Title: "確認"}}}
-	a, err := s.save(item)
+	record := item.Item{Kind: "issue", Status: "todo", Title: "作業", Body: "一行目\n二行目", Todos: []item.Todo{{Title: "確認"}}}
+	a, err := s.Items.Save(record)
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := s.save(item)
+	b, err := s.Items.Save(record)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.checkTodo(TodoCheck{a.ID, 0, "古い項目", true}); err == nil {
+	if _, err := s.Board.CheckTodo(TodoCheck{a.ID, 0, "古い項目", true}); err == nil {
 		t.Fatal("stale check accepted")
 	}
-	if _, err := s.checkTodo(TodoCheck{a.ID, 0, "確認", true}); err != nil {
+	if _, err := s.Board.CheckTodo(TodoCheck{a.ID, 0, "確認", true}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.move(Move{b.ID, "todo", a.ID}); err != nil {
+	if _, err := s.Board.Move(Move{b.ID, "todo", a.ID}); err != nil {
 		t.Fatal(err)
 	}
-	rows, err := s.list(Filter{})
+	rows, err := s.Items.List(item.Filter{})
 	if err != nil || len(rows) != 2 || rows[0].BoardOrder <= rows[1].BoardOrder || !rows[0].Todos[0].Done || rows[0].Status != "todo" {
 		t.Fatal(rows, err)
 	}
-	if _, err := s.move(Move{a.ID, "done", 0}); err != nil {
+	if _, err := s.Board.Move(Move{a.ID, "done", 0}); err != nil {
 		t.Fatal(err)
 	}
-	rows, err = s.list(Filter{ID: a.ID})
-	if err != nil || len(rows) != 1 || rows[0].CompletedAt == "" || rows[0].Status != "done" || rows[0].Body != item.Body || !rows[0].Todos[0].Done {
+	rows, err = s.Items.List(item.Filter{ID: a.ID})
+	if err != nil || len(rows) != 1 || rows[0].CompletedAt == "" || rows[0].Status != "done" || rows[0].Body != record.Body || !rows[0].Todos[0].Done {
 		t.Fatal(rows, err)
 	}
-	if _, err := s.move(Move{a.ID, "todo", 0}); err != nil {
+	if _, err := s.Board.Move(Move{a.ID, "todo", 0}); err != nil {
 		t.Fatal(err)
 	}
-	rows, err = s.list(Filter{ID: a.ID})
+	rows, err = s.Items.List(item.Filter{ID: a.ID})
 	if err != nil || len(rows) != 1 || rows[0].CompletedAt != "" {
 		t.Fatal(rows, err)
 	}

@@ -1,4 +1,4 @@
-package main
+package store
 
 import (
 	"database/sql"
@@ -10,11 +10,13 @@ import (
 type CommentTarget struct {
 	ItemID int64 `json:"item_id"`
 }
+
 type NewComment struct {
 	ItemID   int64  `json:"item_id" yaml:"item_id"`
 	ThreadID int64  `json:"thread_id,omitempty" yaml:"thread_id" jsonschema:"Root comment ID on this item. Omit to start a thread."`
 	Body     string `json:"body"`
 }
+
 type Comment struct {
 	ID        int64  `json:"id"`
 	ItemID    int64  `json:"item_id"`
@@ -22,13 +24,14 @@ type Comment struct {
 	Body      string `json:"body"`
 	CreatedAt string `json:"created_at"`
 }
+
 type CommentList struct {
 	Comments []Comment `json:"comments"`
 }
 
-func (s Store) comments(target CommentTarget) (CommentList, error) {
+func (s Comments) List(target CommentTarget) (CommentList, error) {
 	result := CommentList{Comments: []Comment{}}
-	rows, err := s.Query("SELECT id,item_id,coalesce(thread_id,0),body,created_at FROM comments WHERE item_id=? ORDER BY id", target.ItemID)
+	rows, err := s.db.Query("SELECT id,item_id,coalesce(thread_id,0),body,created_at FROM comments WHERE item_id=? ORDER BY id", target.ItemID)
 	if err != nil {
 		return result, err
 	}
@@ -43,8 +46,8 @@ func (s Store) comments(target CommentTarget) (CommentList, error) {
 	return result, rows.Err()
 }
 
-func (s Store) addComment(input NewComment) (Comment, error) {
-	return insertComment(s.DB, input, time.Now())
+func (s Comments) Add(input NewComment) (Comment, error) {
+	return insertComment(s.db, input, time.Now())
 }
 
 // A single conditional insert validates both ownership and thread depth.

@@ -1,4 +1,4 @@
-package main
+package store
 
 import (
 	"bytes"
@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/s4na/kifu/internal/item"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -17,7 +18,7 @@ func (s Store) resetDemo(data []byte) error {
 	var seed struct {
 		CreatedAt time.Time    `yaml:"created_at"`
 		Comments  []NewComment `yaml:"comments"`
-		Items     []Item       `yaml:"items"`
+		Items     []item.Item  `yaml:"items"`
 	}
 	decoder := yaml.NewDecoder(bytes.NewReader(data))
 	decoder.KnownFields(true)
@@ -27,7 +28,7 @@ func (s Store) resetDemo(data []byte) error {
 	if len(seed.Items) == 0 || seed.CreatedAt.IsZero() {
 		return errors.New("demo.yaml requires created_at and items")
 	}
-	tx, err := s.Begin()
+	tx, err := s.db.Begin()
 	if err != nil {
 		return err
 	}
@@ -55,3 +56,5 @@ func (s Store) resetDemo(data []byte) error {
 	}
 	return tx.Commit()
 }
+
+func (s Store) ResetDemo() error { return s.resetDemo(demoYAML) }

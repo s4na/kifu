@@ -1,0 +1,33 @@
+package mcpserver
+
+import (
+	"context"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/s4na/kifu/internal/item"
+	"github.com/s4na/kifu/internal/store"
+)
+
+func tool[I, O any](server *mcp.Server, name, description string, fn func(I) (O, error)) {
+	mcp.AddTool(server, &mcp.Tool{Name: name, Description: description}, func(_ context.Context, _ *mcp.CallToolRequest, in I) (*mcp.CallToolResult, O, error) {
+		out, err := fn(in)
+		return nil, out, err
+	})
+}
+
+type Results struct {
+	Items []item.Item `json:"items"`
+}
+
+func New(s store.Store, version string) (*mcp.Server, error) {
+	server := mcp.NewServer(&mcp.Implementation{Name: "kifu", Version: version}, &mcp.ServerOptions{Capabilities: &mcp.ServerCapabilities{Extensions: map[string]any{skillsExtension: map[string]any{}}}})
+	if err := registerSkills(server); err != nil {
+		return nil, err
+	}
+	tool(server, "list_items", "Read initiatives, projects, issues and views. Use query archived:all to include archived items.", func(f item.Filter) (Results, error) { rows, err := s.Items.List(f); return Results{rows}, err })
+	tool(server, "save_item", "Create without id or fully replace an existing item by id. Read first and preserve unchanged fields. Archive state is separate.", s.Items.Save)
+	tool(server, "archive_item", "Archive or restore one item without changing its status or children.", s.Items.Archive)
+	tool(server, "list_comments", "Read comments in posting order. Replies reference the root comment via thread_id.", s.Comments.List)
+	tool(server, "add_comment", "Start a thread on an initiative, project or issue, or reply to a root comment.", s.Comments.Add)
+	return server, nil
+}

@@ -1,96 +1,98 @@
-package main
+package store
 
 import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/s4na/kifu/internal/item"
 )
 
 func TestTreeAndArchive(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "kifu.sqlite3")
-	a, err := openStore(path)
+	a, err := Open(path)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer a.Close()
-	b, err := openStore(path)
+	b, err := Open(path)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer b.Close()
-	save := func(item Item) Item {
-		i, err := a.save(item)
+	save := func(record item.Item) item.Item {
+		i, err := a.Items.Save(record)
 		if err != nil {
 			t.Fatal(err)
 		}
 		return i
 	}
-	goal := save(Item{Kind: "initiative", Title: "施策"})
-	project := save(Item{Kind: "project", Title: "計画", Parent: goal.ID})
-	parent := save(Item{Kind: "issue", Title: "親", Parent: project.ID})
-	child := save(Item{Kind: "issue", Title: "子", Status: "waiting", Parent: parent.ID})
+	goal := save(item.Item{Kind: "initiative", Title: "施策"})
+	project := save(item.Item{Kind: "project", Title: "計画", Parent: goal.ID})
+	parent := save(item.Item{Kind: "issue", Title: "親", Parent: project.ID})
+	child := save(item.Item{Kind: "issue", Title: "子", Status: "waiting", Parent: parent.ID})
 	parent.Parent = child.ID
-	if _, err := a.save(parent); err == nil {
+	if _, err := a.Items.Save(parent); err == nil {
 		t.Fatal("cycle accepted")
 	}
-	view := save(Item{Kind: "view", Title: "待ち", Mode: "list", Query: "under:1 status:waiting"})
+	view := save(item.Item{Kind: "view", Title: "待ち", Mode: "list", Query: "under:1 status:waiting"})
 	check := func(q string, n int) {
-		rows, err := b.list(Filter{Query: q})
+		rows, err := b.Items.List(item.Filter{Query: q})
 		if err != nil || len(rows) != n || n == 1 && (rows[0].ID != child.ID || rows[0].Status != "waiting") {
 			t.Fatal(rows, err)
 		}
 	}
 	check(view.Query, 1)
-	if _, err := a.archive(Archive{child.ID, true}); err != nil {
+	if _, err := a.Items.Archive(item.Archive{ID: child.ID, Archived: true}); err != nil {
 		t.Fatal(err)
 	}
 	check(view.Query, 0)
 	check("archived:true", 1)
-	if _, err := a.archive(Archive{child.ID, false}); err != nil {
+	if _, err := a.Items.Archive(item.Archive{ID: child.ID, Archived: false}); err != nil {
 		t.Fatal(err)
 	}
 	check(view.Query, 1)
 }
 
 func TestTags(t *testing.T) {
-	s, err := openStore(filepath.Join(t.TempDir(), "tags.db"))
+	s, err := Open(filepath.Join(t.TempDir(), "tags.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer s.Close()
-	i, err := s.save(Item{Kind: "issue", Title: "検索", Tags: []string{"UI", "検索", "UI"}})
+	i, err := s.Items.Save(item.Item{Kind: "issue", Title: "検索", Tags: []string{"UI", "検索", "UI"}})
 	if err != nil || len(i.Tags) != 2 {
 		t.Fatal(i, err)
 	}
-	rows, err := s.list(Filter{Query: "tag:検索 tag:UI"})
+	rows, err := s.Items.List(item.Filter{Query: "tag:検索 tag:UI"})
 	if err != nil || len(rows) != 1 {
 		t.Fatal(rows, err)
 	}
 	i.Tags = nil
-	if _, err := s.save(i); err != nil {
+	if _, err := s.Items.Save(i); err != nil {
 		t.Fatal(err)
 	}
-	if rows, err := s.list(Filter{Query: "tag:UI"}); err != nil || len(rows) != 0 {
+	if rows, err := s.Items.List(item.Filter{Query: "tag:UI"}); err != nil || len(rows) != 0 {
 		t.Fatal(rows, err)
 	}
 }
 
 func TestIssueTimestamps(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "timestamps.db")
-	s, err := openStore(path)
+	s, err := Open(path)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer s.Close()
-	save := func(i Item) Item {
+	save := func(i item.Item) item.Item {
 		t.Helper()
-		saved, err := s.save(i)
+		saved, err := s.Items.Save(i)
 		if err != nil {
 			t.Fatal(err)
 		}
 		return saved
 	}
-	i := save(Item{Kind: "issue", Title: "作業", CreatedAt: "fake", CompletedAt: "fake"})
+	i := save(item.Item{Kind: "issue", Title: "作業", CreatedAt: "fake", CompletedAt: "fake"})
 	created := i.CreatedAt
 	if _, err := time.Parse(time.RFC3339Nano, created); err != nil || i.CompletedAt != "" {
 		t.Fatal(i, err)
@@ -108,10 +110,10 @@ func TestIssueTimestamps(t *testing.T) {
 	if i.CompletedAt != completed {
 		t.Fatal(i)
 	}
-	if _, err := s.archive(Archive{i.ID, true}); err != nil {
+	if _, err := s.Items.Archive(item.Archive{ID: i.ID, Archived: true}); err != nil {
 		t.Fatal(err)
 	}
-	rows, err := s.list(Filter{ID: i.ID, Query: "archived:true"})
+	rows, err := s.Items.List(item.Filter{ID: i.ID, Query: "archived:true"})
 	if err != nil || len(rows) != 1 || rows[0].CreatedAt != created || rows[0].CompletedAt != completed {
 		t.Fatal(rows, err)
 	}
@@ -125,7 +127,7 @@ func TestIssueTimestamps(t *testing.T) {
 	if i.CompletedAt == "" || i.CreatedAt != created {
 		t.Fatal(i)
 	}
-	done := save(Item{Kind: "issue", Title: "完了済み", Status: "done"})
+	done := save(item.Item{Kind: "issue", Title: "完了済み", Status: "done"})
 	if done.CreatedAt == "" || done.CreatedAt != done.CompletedAt {
 		t.Fatal(done)
 	}

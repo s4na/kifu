@@ -1,4 +1,4 @@
-package main
+package mcpserver
 
 import (
 	"context"
@@ -29,11 +29,13 @@ type skillEntry struct {
 	Frontmatter map[string]string `json:"frontmatter"`
 	Resources   []skillFile       `json:"resources"`
 }
+
 type skillFile struct {
 	URI    string `json:"uri"`
 	Digest string `json:"digest"`
 	Size   int    `json:"size"`
 }
+
 type skillResult struct {
 	mcp.ResultBase
 	ResultType string       `json:"resultType"`

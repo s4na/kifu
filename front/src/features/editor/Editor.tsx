@@ -177,7 +177,7 @@ function Editor(props: { item: Draft; workspace: EditorState }) {
         {i.kind === "view" && (
           <>
             <label>
-              モード
+              表示モード
               <select name="mode" value={i.mode}>
                 {options(modes)}
               </select>
@@ -199,7 +199,7 @@ function Editor(props: { item: Draft; workspace: EditorState }) {
             </button>
           )}
           <button type="button" onClick={closeEditor}>
-            取消
+            キャンセル
           </button>
           <button class={ui.primary}>保存</button>
         </div>

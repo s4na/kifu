@@ -20,13 +20,13 @@ func voiceHandler(in io.Reader, out io.Writer) http.HandlerFunc {
 			return
 		}
 		if !busy.TryLock() {
-			http.Error(w, "音声入力を処理中です。", 429)
+			http.Error(w, "別の音声を処理しています。しばらく待ってからもう一度お試しください。", 429)
 			return
 		}
 		defer busy.Unlock()
 		pcm, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 24000*2*60))
 		if err != nil || len(pcm) == 0 || len(pcm)%2 != 0 {
-			http.Error(w, "音声は60秒以内で録音してください。", 400)
+			http.Error(w, "音声を受け付けられませんでした。60秒以内で録音し直してください。", 400)
 			return
 		}
 		if _, err = fmt.Fprintln(out, base64.StdEncoding.EncodeToString(pcm)); err != nil {

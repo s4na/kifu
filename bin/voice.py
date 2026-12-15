@@ -65,11 +65,11 @@ async def dictate(server, pcm):
     await rpc(None, "initialized")
     account = (await rpc(2, "account/read")).get("account") or {}
     if account.get("type") != "chatgpt":
-        raise Unavailable("Codex に ChatGPT でログインしてください。")
+        raise Unavailable("ChatGPT アカウントで Codex にログインしてください。")
     models = (await rpc(3, "model/list"))["data"]
     model = next((m["model"] for m in models if "audio" in m["inputModalities"]), None)
     if not model:
-        raise Unavailable("この Codex では音声対応モデルを利用できません。")
+        raise Unavailable("Codex で音声入力に対応したモデルが見つかりませんでした。")
     thread = await rpc(4, "thread/start", model=model, ephemeral=True,
                        sandbox="read-only", approvalPolicy="never", environments=[],
                        baseInstructions=INSTRUCTIONS,
@@ -101,7 +101,8 @@ async def transcribe(pcm):
         raise Unavailable("Codex CLI が必要です。")
     auth = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")) / "auth.json"
     if not auth.is_file():
-        raise Unavailable("Codex のファイル認証で ChatGPT にログインしてください。")
+        raise Unavailable("Codex の認証ファイル（auth.json）が見つかりません。"
+                          "認証情報をファイルに保存する設定にしてから、ChatGPT アカウントで Codex にログインしてください。")
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp).resolve()
         (root / "auth.json").symlink_to(auth.resolve())
@@ -143,7 +144,7 @@ async def bridge(args):
         except Unavailable as e:
             result = {"error": str(e)}
         except Exception:
-            result = {"error": "Codex で文字起こしできませんでした。ログインと接続を確認してください。"}
+            result = {"error": "Codex で文字起こしができませんでした。ログイン状態とネットワーク接続を確認してください。"}
         docker.stdin.write(json.dumps(result).encode() + b"\n")
         await docker.stdin.drain()
 

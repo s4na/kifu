@@ -1,6 +1,10 @@
-import type { AppConfig, Item, Filter, Archive } from "./bindings";
+import type { TodoCheck, Move, AppConfig, Item, Filter, Archive } from "./bindings";
 
-type SaveItem = Omit<Item, "id" | "created_at" | "completed_at" | "archived_at"> & { id?: number };
+type SaveItem = Omit<Item, "id" | "board_order" | "created_at" | "completed_at" | "archived_at"> & {
+  id?: number;
+};
+export function api(path: "check", body: TodoCheck): Promise<TodoCheck>;
+export function api(path: "move", body: Move): Promise<Move>;
 export function api(path: "config"): Promise<AppConfig>;
 export function api(path: "list", body: Filter): Promise<Item[]>;
 export function api(path: "save", body: SaveItem): Promise<Item>;

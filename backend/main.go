@@ -102,6 +102,8 @@ func main() {
 	mux.HandleFunc("POST /api/list", endpoint(s.list))
 	mux.HandleFunc("POST /api/save", endpoint(s.save))
 	mux.HandleFunc("POST /api/archive", endpoint(s.archive))
+	mux.HandleFunc("POST /api/move", endpoint(s.move))
+	mux.HandleFunc("POST /api/check", endpoint(s.checkTodo))
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Host != "127.0.0.1:"+port && r.Host != "localhost:"+port {
 			http.Error(w, "Invalid host", 403)

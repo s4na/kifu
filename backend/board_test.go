@@ -1,0 +1,105 @@
+package main
+
+import (
+	"database/sql"
+	"fmt"
+	"path/filepath"
+	"testing"
+	"testing/fstest"
+)
+
+func TestMigrationUpgradeAndRollback(t *testing.T) {
+	db, err := sql.Open("sqlite3", filepath.Join(t.TempDir(), "legacy.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	initial, err := migrations.ReadFile("migrations/001_initial.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(string(initial)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO items(kind,title,parent_id,status,due,mode,query) VALUES('issue','既存',0,'todo','','','')`); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err := migrate(db, migrations); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rows, err := (Store{db}).list(Filter{})
+	if err != nil || len(rows) != 1 || rows[0].Title != "既存" || len(rows[0].Todos) != 0 || rows[0].Body != "" {
+		t.Fatal(rows, err)
+	}
+	files := fstest.MapFS{}
+	entries, err := migrations.ReadDir("migrations")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		path := "migrations/" + e.Name()
+		data, err := migrations.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		files[path] = &fstest.MapFile{Data: data}
+	}
+	files[fmt.Sprintf("migrations/%03d_fail.sql", len(entries)+1)] = &fstest.MapFile{Data: []byte("ALTER TABLE items ADD COLUMN transient TEXT; SELECT * FROM missing_table;")}
+	if err := migrate(db, files); err == nil {
+		t.Fatal("invalid SQL accepted")
+	}
+	var count int
+	if err := db.QueryRow("SELECT count(*) FROM pragma_table_info('items') WHERE name='transient'").Scan(&count); err != nil || count != 0 {
+		t.Fatal("partial migration", count, err)
+	}
+	if err := migrate(db, migrations); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestTodoAndBoardMove(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "board.db")
+	s, err := openStore(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	item := Item{Kind: "issue", Status: "todo", Title: "作業", Body: "一行目\n二行目", Todos: []Todo{{Title: "確認"}}}
+	a, err := s.save(item)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := s.save(item)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.checkTodo(TodoCheck{a.ID, 0, "古い項目", true}); err == nil {
+		t.Fatal("stale check accepted")
+	}
+	if _, err := s.checkTodo(TodoCheck{a.ID, 0, "確認", true}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.move(Move{b.ID, "todo", a.ID}); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := s.list(Filter{})
+	if err != nil || len(rows) != 2 || rows[0].BoardOrder <= rows[1].BoardOrder || !rows[0].Todos[0].Done || rows[0].Status != "todo" {
+		t.Fatal(rows, err)
+	}
+	if _, err := s.move(Move{a.ID, "done", 0}); err != nil {
+		t.Fatal(err)
+	}
+	rows, err = s.list(Filter{ID: a.ID})
+	if err != nil || len(rows) != 1 || rows[0].CompletedAt == "" || rows[0].Status != "done" || rows[0].Body != item.Body || !rows[0].Todos[0].Done {
+		t.Fatal(rows, err)
+	}
+	if _, err := s.move(Move{a.ID, "todo", 0}); err != nil {
+		t.Fatal(err)
+	}
+	rows, err = s.list(Filter{ID: a.ID})
+	if err != nil || len(rows) != 1 || rows[0].CompletedAt != "" {
+		t.Fatal(rows, err)
+	}
+}

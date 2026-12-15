@@ -28,8 +28,33 @@ pub enum Mode {
 }
 
 #[derive(TS)]
+pub struct Todo {
+    pub title: String,
+    pub done: bool,
+}
+
+#[derive(TS)]
+pub struct TodoCheck {
+    pub id: i64,
+    pub index: u32,
+    pub title: String,
+    pub done: bool,
+}
+
+#[derive(TS)]
+#[ts(optional_fields)]
+pub struct Move {
+    pub id: i64,
+    pub status: Status,
+    pub before_id: Option<i64>,
+}
+
+#[derive(TS)]
 #[ts(optional_fields)]
 pub struct Item {
+    pub body: Option<String>,
+    pub todos: Option<Vec<Todo>>,
+    pub board_order: Option<u32>,
     pub id: i64,
     pub kind: Kind,
     pub title: String,
@@ -71,6 +96,9 @@ fn main() {
         Kind::decl(&cfg),
         Status::decl(&cfg),
         Mode::decl(&cfg),
+        Todo::decl(&cfg),
+        TodoCheck::decl(&cfg),
+        Move::decl(&cfg),
         Item::decl(&cfg),
         Filter::decl(&cfg),
         Archive::decl(&cfg),

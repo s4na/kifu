@@ -2,7 +2,13 @@
 export type Kind = "initiative" | "project" | "issue" | "view";
 export type Status = "backlog" | "todo" | "in_progress" | "waiting" | "done";
 export type Mode = "list" | "kanban" | "schedule";
+export type Todo = { title: string; done: boolean };
+export type TodoCheck = { id: number; index: number; title: string; done: boolean };
+export type Move = { id: number; status: Status; before_id?: number };
 export type Item = {
+  body?: string;
+  todos?: Array<Todo>;
+  board_order?: number;
   id: number;
   kind: Kind;
   title: string;

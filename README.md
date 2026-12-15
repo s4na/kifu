@@ -1,1 +1,76 @@
-# kifu
+# 棋譜 / Kifu
+
+Macで使うローカルのタスク管理アプリ。Solid 2の画面とMCPサーバーが、Goの同じ処理を通じてSQLiteを読み書きします。どちらもDockerで動きます。
+
+## 起動
+
+Docker Desktopなど、MacのホームディレクトリをマウントできるローカルのDocker環境を起動してください。
+
+```sh
+brew tap s4na/kifu https://github.com/s4na/kifu.git
+brew install s4na/kifu/kifu
+kifu
+```
+
+[本番の画面](http://127.0.0.1:7410)を開きます。初回はDockerイメージのビルドにネット接続と時間が必要です。先に `kifu build` で準備できます。サーバーは Ctrl+C で停止します。
+
+リポジトリからは `bin/kifu` で[開発用の画面](http://127.0.0.1:7411)を起動します。ソース変更後は再起動してください。ビルド時にGoのテストも実行します。
+
+## 環境の切り替え
+
+| モード | ポート | データベース |
+| --- | --- | --- |
+| production（Homebrewの既定） | 7410 | `~/.kifu/production/kifu.sqlite3` |
+| development（リポジトリの既定） | 7411 | `~/.kifu/development/kifu.sqlite3` |
+| test | 7412 | `~/.kifu/test/kifu.sqlite3` |
+
+`--mode`、環境変数 `KIFU_ENV`、起動方法の既定値の順に優先します。
+`bin/kifu --mode production` と `kifu` は同じデータを開きます。同じモードのWebサーバーは一つだけ起動してください。MCPは同時に使えます。
+testのデータも終了後に残ります。
+
+設定ファイル `~/kifu.yaml` は任意です。起動時の絞り込みを環境別に設定できます。
+
+```yaml
+production:
+  default_query: ""
+development:
+  default_query: "status:todo"
+test:
+  default_query: ""
+```
+
+## 使い方
+
+- サイドバーの「＋」でイニシアチブとプロジェクトを作成します。親は任意です。
+- プロジェクトを選び「＋ イシュー」で追加します。行の「＋」でサブイシューを作成できます。
+- タイトルをクリックすると、編集・アーカイブ・復元ができます。アーカイブは対象の `archived_at` だけを変更し、ステータスと子要素を保持します。
+- リスト、かんばん、スケジュール（期限日順）から表示方法を選び、絞り込んで「ビューを保存」を押します。
+- クエリは空白区切りのAND検索です。例として `under:12 status:waiting 見積` は、ID 12の配下でタイトルに「見積」を含む「まってる」イシューを表示します。
+
+| 条件 | 指定方法 |
+| --- | --- |
+| ステータス | `status:backlog`（いつかやる）、`status:todo`（やる）、`status:in_progress`（やってる）、`status:waiting`（まってる）、`status:done`（完了） |
+| 期限 | `due:2026-12-15` |
+| 親以下の全階層 | `under:12` |
+| アーカイブ | 既定は非表示、`archived:true` で保管分のみ、`archived:all` で両方 |
+
+## MCP
+
+stdio対応クライアントの設定例です。Webサーバーの起動は不要です。クライアントからDockerとkifuを実行できるようにしてください。
+
+```json
+{
+  "mcpServers": {
+    "kifu": {
+      "command": "kifu",
+      "args": ["--mode", "production", "mcp"]
+    }
+  }
+}
+```
+
+- `list_items` は `kind`、`id`、`query` で検索します。種類は `initiative`、`project`、`issue`、`view` です。
+- `save_item` は新規作成または全項目の置き換えです。作成例は `{"kind":"issue","title":"見積を確認","status":"todo"}` です。更新時は最新の項目を読み、IDと維持したい値も含めて送信してください。
+- `archive_item` は `{"id":1,"archived":true}` でアーカイブし、`false` で復元します。
+
+MCPクライアントには選択した環境のデータを読み書きする権限があります。試すときは `test` を指定してください。

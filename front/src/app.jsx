@@ -3,7 +3,9 @@ import { api } from "./api";
 import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/solid/segmented-control";
 import { Input } from "@ui-sdk/solid/input";
 import { render } from "@solidjs/web";
-import { createSignal } from "solid-js";
+import { Board } from "./board";
+import { Textarea } from "@ui-sdk/solid/textarea";
+import { createSignal, For } from "solid-js";
 import "./style.css";
 
 const statuses = {
@@ -105,7 +107,16 @@ function App() {
   window.addEventListener("focus", () => {
     if (!dialog().open) refresh();
   });
+  const [todos, setTodos] = createSignal([]);
+  function addTodo() {
+    setTodos((items) => [...items, { title: "", done: false }]);
+    requestAnimationFrame(() => {
+      const field = dialog().querySelector(".todo-editor .todo-row:last-of-type input[type=text]");
+      if (field instanceof HTMLInputElement) field.focus();
+    });
+  }
   function edit(item) {
+    setTodos((item.todos || []).map((todo) => ({ ...todo })));
     setError("");
     setDraft({ ...item });
     dialog().showModal();
@@ -127,6 +138,7 @@ function App() {
     const { tags, parent_id, ...data } = Object.fromEntries(new FormData(e.currentTarget));
     mutate("save", {
       ...draft(),
+      ...(draft().kind === "issue" && { todos: todos().filter((t) => t.title.trim()) }),
       ...data,
       ...(typeof tags === "string" && {
         tags: tags.split(/[\s,、，]+/u).filter(Boolean),
@@ -135,23 +147,26 @@ function App() {
     });
   }
   const active = (kind) => all().filter((x) => x.kind === kind && !x.archived_at);
+  const metadata = (i) => (
+    <div class="metadata">
+      {i.tags?.map((tag) => (
+        <button
+          class="tag"
+          aria-label={"タグで絞り込み " + tag}
+          onClick={() => select("#" + tag, "tag:" + tag, mode())}
+        >
+          #{tag}
+        </button>
+      ))}
+      <small>{i.due}</small>
+    </div>
+  );
   const card = (i, depth = 0) => (
     <article style={{ "margin-left": depth * 20 + "px" }}>
       <button class="title" onClick={() => edit(i)}>
         <small>#{i.id}</small> {i.title}
       </button>
-      <div class="metadata">
-        {i.tags?.map((tag) => (
-          <button
-            class="tag"
-            aria-label={"タグで絞り込み " + tag}
-            onClick={() => select("#" + tag, "tag:" + tag, mode())}
-          >
-            #{tag}
-          </button>
-        ))}
-        <small>{i.due}</small>
-      </div>
+      {metadata(i)}
       <select
         aria-label={i.title + " のステータス"}
         data-status={i.status}
@@ -170,20 +185,28 @@ function App() {
   );
   function board() {
     const rows = issues();
+    if (mode() === "kanban")
+      return (
+        <Board
+          rows={rows}
+          statuses={statuses}
+          edit={edit}
+          refresh={refresh}
+          onError={setError}
+          metadata={metadata}
+        />
+      );
     if (!rows.length) return <p>該当するイシューはありません。</p>;
     if (mode() === "list") return tree(rows).map(({ item, depth }) => card(item, depth));
-    const kanban = mode() === "kanban";
-    const keys = kanban
-      ? Object.keys(statuses)
-      : [...new Set(rows.map((i) => i.due || "期限なし"))].sort();
+    const keys = [...new Set(rows.map((i) => i.due || "期限なし"))].sort();
     return (
       <div class={mode()}>
         {keys.map((key) => {
-          const group = rows.filter((i) => (kanban ? i.status : i.due || "期限なし") === key);
+          const group = rows.filter((i) => (i.due || "期限なし") === key);
           return (
             <section>
               <h3>
-                {statuses[key] || key} · {group.length}
+                {key} · {group.length}
               </h3>
               {group.map((i) => card(i))}
             </section>
@@ -293,6 +316,53 @@ function App() {
               期限
               <input type="date" name="due" value={i.due || ""} />
             </label>
+            <label>
+              本文
+              <Textarea
+                name="body"
+                rows={3}
+                defaultValue={i.body || ""}
+                placeholder="内容やメモを入力"
+              />
+            </label>
+            <fieldset class="todo-editor">
+              <legend>Todo</legend>
+              <For each={todos()}>
+                {(todo, n) => (
+                  <div class="todo-row">
+                    <input
+                      type="checkbox"
+                      aria-label={"Todo " + (n() + 1) + " を完了"}
+                      checked={todo.done}
+                      onChange={(e) => (todo.done = e.currentTarget.checked)}
+                    />
+                    <input
+                      type="text"
+                      aria-label={"Todo " + (n() + 1)}
+                      value={todo.title}
+                      placeholder="やることを入力"
+                      onInput={(e) => (todo.title = e.currentTarget.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && !e.isComposing) {
+                          e.preventDefault();
+                          addTodo();
+                        }
+                      }}
+                    />
+                    <button
+                      type="button"
+                      aria-label={"Todo " + (n() + 1) + " を削除"}
+                      onClick={() => setTodos((items) => items.filter((t) => t !== todo))}
+                    >
+                      ×
+                    </button>
+                  </div>
+                )}
+              </For>
+              <button type="button" onClick={addTodo}>
+                ＋ Todoを追加
+              </button>
+            </fieldset>
             {i.id && (
               <dl class="timestamps">
                 <dt>作成日時</dt>

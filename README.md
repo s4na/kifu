@@ -1,10 +1,16 @@
 # 棋譜 / Kifu
 
-[![CI](https://github.com/s4na/kifu/workflows/CI/badge.svg?branch=main)](https://github.com/s4na/kifu/actions/workflows/ci.yml)
+[![CI](https://github.com/s4na/kifu/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/s4na/kifu/actions/workflows/ci.yml)
 
 棋譜は、**ブラウザと AI アシスタントで同じタスクを管理できる** Mac 向けのアプリです。データは Mac 上の SQLite に保存されます。
 
-**目次**　[クイックスタート](#クイックスタート) · [デモを試す](#デモを試す) · [イシューを作る](#イシューを作る) · [MCP 連携](#mcp-連携) · [ドキュメント](#ドキュメント)
+**目次**
+
+- [クイックスタート](#クイックスタート)
+- [デモを試す](#デモを試す)
+- [イシューを作る](#イシューを作る)
+- [MCP 連携](#mcp-連携)
+- [ドキュメント](#ドキュメント)
 
 ![棋譜のかんばん。「いつかやる」から「完了」までの5列に、期限と Todo の進捗が付いたカードが並んでいる](docs/screenshots/kanban.png)
 

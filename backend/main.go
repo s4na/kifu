@@ -3,6 +3,9 @@ package main
 import (
 	"context"
 	"embed"
+	"encoding/json"
+	"errors"
+	"flag"
 	"io/fs"
 	"log"
 	"os"
@@ -10,6 +13,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/s4na/kifu/internal/app"
 	"github.com/s4na/kifu/internal/persistence/sqlite"
+	"github.com/s4na/kifu/internal/transport/cli"
 	web "github.com/s4na/kifu/internal/transport/http"
 	mcpserver "github.com/s4na/kifu/internal/transport/mcp"
 	"go.yaml.in/yaml/v3"
@@ -46,6 +50,28 @@ func main() {
 	}
 	defer db.Close()
 	s := app.New(db)
+	s.Config = app.Config{Mode: mode, Query: cfg[mode].Query}
+	if len(os.Args) > 1 && os.Args[1] == "cli" {
+		log.SetFlags(0)
+		if mode == "demo" {
+			if err := db.SeedDemoIfEmpty(); err != nil {
+				log.Fatal(err)
+			}
+		}
+		out, err := cli.Run(s, os.Args[2:])
+		if errors.Is(err, flag.ErrHelp) {
+			return
+		}
+		if err != nil {
+			log.Fatal(err)
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(out); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	if mode == "demo" {
 		if err := s.ResetDemo(); err != nil {
 			log.Fatal(err)

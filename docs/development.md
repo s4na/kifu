@@ -30,14 +30,16 @@ bin/kifu --mode development --web
 
 ## 構成
 
-Web と MCP は別々のコンテナで動きます。[Go の共通サービス](../backend/internal/app/)を呼び出し、同じモードの SQLite ファイルを読み書きします。
+Web、CLI、MCP は別々のコンテナで動きます。[Go の共通サービス](../backend/internal/app/)を呼び出し、同じモードの SQLite ファイルを読み書きします。
 
 ```mermaid
 flowchart TD
     ui["ブラウザ（Solid 2）"] -->|HTTP / JSON| web["Web サーバー"]
     agent["AI クライアント"] -->|標準入出力| mcp["MCP サーバー"]
+    shell["ターミナル"] --> cli["CLI"]
     web --> logic["共通の処理（Go）"]
     mcp --> logic
+    cli --> logic
     logic --> repo["Repository"]
     repo --> db[("環境別の SQLite")]
 ```
@@ -48,7 +50,7 @@ flowchart TD
 | 機能ごとの画面と CSS Modules | [front/src/features](../front/src/features/) |
 | API 通信と生成済みの型 | [API クライアント](../front/src/api/) と [生成済みの型](../front/src/generated/) |
 | 起動、設定、SQLite 接続 | [backend/main.go](../backend/main.go) |
-| リクエストの受付 | [HTTP](../backend/internal/transport/http/) と [MCP](../backend/internal/transport/mcp/) |
+| リクエストの受付 | [HTTP](../backend/internal/transport/http/)、[CLI](../backend/internal/transport/cli/)、[MCP](../backend/internal/transport/mcp/) |
 | 保存、検索、アーカイブ、コメント | [ドメイン層](../backend/internal/domain/) |
 | SQL、マイグレーション、デモデータ | [SQLite の実装](../backend/internal/persistence/sqlite/) |
 
@@ -64,7 +66,7 @@ npm --prefix front run bindings
 npm --prefix front run typecheck
 ```
 
-[Go の生成コマンド](../backend/cmd/openapi/main.go)で OpenAPI 3.1 の仕様が出力され、`openapi-typescript` で型が生成されます。Solid では `openapi-fetch` を通じて、URL と HTTP メソッドに対応する型が使われます。音声入力、再読み込み、デモの初期化、MCP は生成対象外です。
+[Go の生成コマンド](../backend/cmd/openapi/main.go)で OpenAPI 3.1 の仕様が出力され、`openapi-typescript` で型が生成されます。Solid では `openapi-fetch` を通じて、URL と HTTP メソッドに対応する型が使われます。音声入力、再読み込み、デモの初期化、CLI、MCP は生成対象外です。
 
 生成用の TypeScript 5 は [front/bindings](../front/bindings/package.json) の npm ワークスペースに分け、画面の型チェックには TypeScript 7 を使います。
 
@@ -122,7 +124,7 @@ go -C backend test ./...
 
 ## データベースの変更
 
-Web と MCP の起動時に、選択したモードの SQLite に対して[未適用の SQL](../backend/internal/persistence/sqlite/migrations/) が番号順に実行されます。適用した番号と日時は `schema_migrations` に記録されます。旧版の `user_version = 1` は初期スキーマを適用済みとして扱います。
+Web、CLI、MCP の起動時に、選択したモードの SQLite に対して[未適用の SQL](../backend/internal/persistence/sqlite/migrations/) が番号順に実行されます。適用した番号と日時は `schema_migrations` に記録されます。旧版の `user_version = 1` は初期スキーマを適用済みとして扱います。
 
 変更するには、`006_add_example.sql` のように次の連番で始まるファイルを追加します。適用済みのファイルに修正が必要な場合も新しいファイルに書いてください。未適用の変更は 1 つのトランザクションで処理されるため、SQL にトランザクション制御を含めないでください。失敗すると、その起動での変更はすべて取り消され、起動が中止されます。
 

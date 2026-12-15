@@ -21,7 +21,7 @@ func TestDemoReset(t *testing.T) {
 		}
 		return items
 	}
-	if err := s.resetDemo(demoYAML); err != nil {
+	if err := s.SeedDemoIfEmpty(); err != nil {
 		t.Fatal(err)
 	}
 	initial := snapshot()
@@ -37,6 +37,9 @@ func TestDemoReset(t *testing.T) {
 	modified := snapshot()
 	if reflect.DeepEqual(initial, modified) {
 		t.Fatal("missing edits")
+	}
+	if err := s.SeedDemoIfEmpty(); err != nil || !reflect.DeepEqual(snapshot(), modified) {
+		t.Fatal("CLI startup overwrote existing demo items", err)
 	}
 	bad := []byte("created_at: 2026-01-01T00:00:00Z\nitems:\n  - {id: 1, kind: issue, title: bad, parent_id: 99}\n")
 	if err := s.resetDemo(bad); err == nil || !reflect.DeepEqual(snapshot(), modified) {

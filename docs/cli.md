@@ -1,0 +1,114 @@
+# コマンドライン
+
+[README](../README.md) / コマンドライン
+
+**目次**
+
+- [最初のイシュー](#最初のイシューを作る)
+- [操作一覧](#操作一覧)
+- [親子関係](#親子関係を作る)
+- [更新と同時編集](#一部だけを更新する)
+- [Todo](#todo-を編集する)
+- [コメント](#コメントと返信)
+- [検索と保存ビュー](#検索と保存ビュー)
+- [アーカイブ](#アーカイブと復元)
+
+## 最初のイシューを作る
+
+[棋譜をインストール](../README.md#クイックスタート)して Docker を起動します。Web サーバーを起動する必要はありません。まずは普段の作業と別のデータベースを使う `test` で試します。
+
+```sh
+kifu --mode test config
+kifu --mode test issue create --title '配色を確認する' --status todo --tags UI,デザイン
+kifu --mode test issue list --query 'status:todo tag:UI'
+```
+
+成功すると結果が標準出力に JSON で返されます。一覧は配列です。失敗すると標準エラー出力に理由が表示され、終了コードは 0 以外になります。以下の例では、ID と版番号を実際に返された `id` と `version` に置き換えてください。
+
+`--mode` は対象の種類より前に指定します。[モード](setup.md#モードと保存先)が同じなら、Web、CLI、MCP で同じデータを使います。Homebrew 版の既定は `production`、リポジトリの `bin/kifu` は `development` です。`config` で現在のモードと Web の初期検索条件を確認できます。
+
+## 操作一覧
+
+`kifu [--mode モード] 種類 操作 [ID] [オプション]` の順に指定します。種類は `initiative`、`project`、`issue`、`view` です。`kifu --help` で概要を、`kifu issue create --help` で作成時のオプションを確認できます。
+
+| 操作 | 対象 | 用途 |
+| --- | --- | --- |
+| `list [--query 条件]` | 全種類 | 一覧・検索 |
+| `show ID` | 全種類 | アーカイブ済みを含む 1 件の詳細 |
+| `create --title タイトル` | 全種類 | 新規作成 |
+| `edit ID` | 全種類 | 指定した項目だけ更新 |
+| `archive ID` / `restore ID` | 全種類 | アーカイブ・復元 |
+| `comments ID` / `comment ID` | ビュー以外 | コメントの閲覧・投稿・返信 |
+| `check ID` / `uncheck ID` | イシュー | Todo のチェック・解除 |
+| `run ID` | ビュー | 保存した条件でイシューを検索 |
+
+## 親子関係を作る
+
+`--parent` に親の ID を指定します。イシューの親に別のイシューを指定すると、サブイシューになります。
+
+```sh
+kifu --mode test initiative create --title '読書体験を改善する'
+kifu --mode test project create --title '本棚のリニューアル' --parent 2
+kifu --mode test issue create --title '検索を追加する' --parent 3
+kifu --mode test issue create --title '検索欄を作る' --parent 4
+```
+
+## 一部だけを更新する
+
+`edit` では指定しなかった値が保持されます。イシューではタイトル、親、本文、[ステータス](usage.md#絞り込み)、期限、タグ、Todo を変更できます。
+
+```sh
+kifu --mode test issue show 4
+kifu --mode test issue edit 4 --version 1 --status in_progress --due 2027-01-15
+kifu --mode test issue edit 4 --body 'タイトルと著者で検索する' --tags UI,検索
+kifu --mode test issue edit 4 --status done
+```
+
+`--version` を指定すると、確認した版から変わっていない場合だけ保存されます。省略時はコマンド実行時に読み取った版が使われます。競合したら `show` で最新の内容を確認し、必要な変更だけを反映してください。
+
+親を外すには `--parent 0`、期限やタグを消すには `--due ''` や `--tags ''` を指定します。タグを指定すると一覧全体が置き換わります。
+
+## Todo を編集する
+
+`--todos` には順番どおりに全件を JSON 配列で渡します。追加・削除・並べ替えをするときは、`show` で確認したチェック状態と版番号を使います。すべて削除するときは `--todos '[]'` を指定します。
+
+```sh
+kifu --mode test issue edit 5 --version 1 --todos '[{"title":"表示を確認","done":false}]'
+kifu --mode test issue check 5 --index 0 --title '表示を確認'
+kifu --mode test issue uncheck 5 --index 0 --title '表示を確認'
+```
+
+`--index` は 0 から数えます。位置とタイトルが一致した Todo だけが更新されます。`check` と `uncheck` にも `--version` を指定できます。
+
+## コメントと返信
+
+```sh
+kifu --mode test project comment 3 --body '検索対象を確認します'
+kifu --mode test project comments 3
+kifu --mode test project comment 3 --reply-to 1 --body 'タイトルと著者が対象です'
+```
+
+`--reply-to` には同じ項目でスレッドを開始したコメントの ID を指定します。
+
+## 検索と保存ビュー
+
+Web と同じ[絞り込み条件](usage.md#絞り込み)を使えます。Web の初期検索条件は自動では適用されません。
+
+```sh
+kifu --mode test issue list --query 'under:3 tag:UI'
+kifu --mode test view create --title '今週の作業' --display schedule --query 'under:3'
+kifu --mode test view edit 6 --query 'under:3 status:backlog'
+kifu --mode test view run 6
+```
+
+`--display` は Web で開いたときの表示方法です。`list`（既定）、`kanban`、`schedule` から選びます。`view run` ではビューの設定と、条件に一致するイシューが ID 順で返されます。
+
+## アーカイブと復元
+
+```sh
+kifu --mode test issue archive 4
+kifu --mode test issue list --query 'archived:true'
+kifu --mode test issue restore 4
+```
+
+アーカイブしても子の状態やコメントは変わりません。アーカイブ済みと未アーカイブをまとめて検索するには `archived:all` を使います。

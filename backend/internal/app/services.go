@@ -6,7 +6,13 @@ import (
 	"github.com/s4na/kifu/internal/domain/item"
 )
 
+type Config struct {
+	Mode  string `json:"mode"`
+	Query string `json:"query"`
+}
+
 type Services struct {
+	Config    Config
 	Items     item.Service
 	Board     issue.Service
 	Comments  comment.Service

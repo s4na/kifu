@@ -52,9 +52,29 @@ if [[ $web == true ]]; then
     open_web
     exit 0
   fi
+  # exec keeps this PID, so the opener stops if Docker exits before startup.
+  server_pid=$$
+  (
+    until web_ready; do
+      kill -0 "$server_pid" 2>/dev/null || exit 0
+      sleep 0.25
+    done
+    open_web
+  ) &
+fi
+if [[ $command == serve && $mode != test && ${KIFU_PREPARE:-} != 1 &&
+      -x /usr/bin/python3 ]] && xcode-select -p >/dev/null 2>&1; then
+  exec /usr/bin/python3 -I bin/watch.py "$mode" "$port"
 fi
 export LC_ALL=C
-digest=$(shasum -a 256 VERSION Dockerfile .dockerignore backend/demo.yaml backend/go.mod backend/go.sum backend/*.go backend/migrations/*.sql backend/skills/kifu/SKILL.md front/package*.json front/vite.config.js front/*.html front/src/*.* front/src/design/*.* | shasum -a 256 | cut -c1-20)
+digest=$(
+  {
+    shasum -a 256 VERSION Dockerfile .dockerignore
+    find backend front \
+      \( -name node_modules -o -name dist -o -name .DS_Store \) -prune -o \
+      -type f -exec shasum -a 256 {} + | sort
+  } | shasum -a 256 | cut -c1-20
+)
 image="kifu:release-$digest"
 labels=(--label "kifu.source=$digest")
 if [[ -d .git || -f .git ]]; then
@@ -80,16 +100,10 @@ if [[ $command == serve ]]; then
 else
  args+=(-i --network none)
 fi
-if [[ $web == true ]]; then
-  # exec keeps this PID, so the opener stops if Docker exits before startup.
-  server_pid=$$
-  (
-    until web_ready; do
-      kill -0 "$server_pid" 2>/dev/null || exit 0
-      sleep 0.25
-    done
-    open_web
-  ) &
+if [[ $command == serve && ${KIFU_PREPARE:-} == 1 ]]; then
+  # Pass only the launch arguments to the watcher, without shell evaluation.
+  printf '%s\0' "${labels[@]}" "${args[@]}" "$image" serve
+  exit 0
 fi
 if [[ $command == serve && -x /usr/bin/python3 ]] && xcode-select -p >/dev/null 2>&1; then
   exec /usr/bin/python3 -I bin/voice.py "${labels[@]}" "${args[@]}" "$image" serve

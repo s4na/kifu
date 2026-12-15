@@ -1,3 +1,4 @@
+import { watchReload } from "../reload";
 import { render } from "@solidjs/web";
 import { createSignal } from "solid-js";
 import { Tabs, TabsPanel } from "@ui-sdk/solid/tabs";
@@ -57,3 +58,5 @@ function Catalog() {
   );
 }
 render(() => <Catalog />, document.getElementById("catalog"));
+
+watchReload();

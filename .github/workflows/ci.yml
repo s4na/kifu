@@ -31,6 +31,7 @@ jobs:
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
+      - run: bash -n bin/kifu && python3 -B -m unittest discover -s tests
       - run: npm --prefix front ci
       - run: npm --prefix front run lint
       - run: npm --prefix front run fmt:check

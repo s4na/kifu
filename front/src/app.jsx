@@ -1,3 +1,4 @@
+import { watchReload } from "./reload";
 import { Comments } from "./comments";
 import { Action, Icon, Tag, ViewTabs } from "./design/ui";
 import { Voice } from "./voice";
@@ -109,7 +110,24 @@ function App() {
   api("config")
     .then((c) => {
       setConfig(c);
-      select("すべてのイシュー", c.query);
+      const previous = history.state?.kifuReload;
+      if (previous) {
+        history.replaceState(null, "");
+        setBase(previous.base);
+        switchTab(previous.tab, previous.view);
+      } else select("すべてのイシュー", c.query);
+      watchReload(() => {
+        history.replaceState(
+          {
+            kifuReload: {
+              base: base(),
+              tab: tab(),
+              view: { title: name(), query: query(), mode: mode() },
+            },
+          },
+          "",
+        );
+      });
     })
     .catch((e) => setError(e.message));
   window.addEventListener("focus", () => {

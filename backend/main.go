@@ -104,6 +104,9 @@ func main() {
 		log.Fatal(err)
 	}
 	mux := http.NewServeMux()
+	reload := reloadHandler(os.Getenv("KIFU_GENERATION"))
+	mux.Handle("GET /api/reload", reload)
+	mux.Handle("POST /api/reload", reload)
 	mux.Handle("GET /", http.FileServerFS(files))
 	mux.HandleFunc("GET /design", func(w http.ResponseWriter, r *http.Request) {
 		http.ServeFileFS(w, r, files, "design.html")
@@ -144,5 +147,7 @@ func main() {
 	})
 	log.Printf("棋譜 (%s) http://127.0.0.1:%s", mode, port)
 	server := http.Server{Addr: ":" + port, Handler: http.NewCrossOriginProtection().Handler(handler), ReadHeaderTimeout: 5 * time.Second}
-	log.Fatal(server.ListenAndServe())
+	if err := serve(&server); err != nil {
+		log.Fatal(err)
+	}
 }

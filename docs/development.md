@@ -1,0 +1,131 @@
+# 開発ガイド
+
+[README](../README.md) / 開発ガイド
+
+[起動](#開発環境を起動する) · [構成](#構成) · [API の型](#api-の型を更新する) · [テスト](#変更を確認する) · [デザイン](#デザインシステム) · [音声入力](#音声入力の処理) · [データベース](#データベースの変更) · [リリース](#リリース)
+
+## 開発環境を起動する
+
+Mac で Docker を起動し、リポジトリを取得します。以降のコマンドはリポジトリのルートで実行します。
+
+```sh
+git clone https://github.com/s4na/kifu.git
+cd kifu
+bin/kifu --mode development --web
+```
+
+初回は Docker イメージのビルド時に Go のテストも実行されます。起動したら [開発環境](http://127.0.0.1:7411/) を開きます。Homebrew 版とリポジトリ版では[既定のモードとデータの保存先](setup.md#モードと保存先)が異なります。
+
+サンプルデータで試すには `bin/kifu --mode demo --web` を実行します。デモ環境では[自動リロード](setup.md#自動リロード)でもデータが初期化されます。
+
+## 構成
+
+Web と MCP は別々のコンテナで動きます。[Go の共通サービス](../backend/internal/app/)を呼び出し、同じモードの SQLite ファイルを読み書きします。
+
+```mermaid
+flowchart TD
+    ui["ブラウザ（Solid 2）"] -->|HTTP / JSON| web["Web サーバー"]
+    agent["AI クライアント"] -->|標準入出力| mcp["MCP サーバー"]
+    web --> logic["共通の処理（Go）"]
+    mcp --> logic
+    logic --> repo["Repository"]
+    repo --> db[("環境別の SQLite")]
+```
+
+| 変更したい箇所 | コードの入口 |
+| --- | --- |
+| 画面の状態、選択中のビュー | [front/src/app](../front/src/app/) |
+| 機能ごとの画面と CSS Modules | [front/src/features](../front/src/features/) |
+| API 通信と生成済みの型 | [API クライアント](../front/src/api/) と [生成済みの型](../front/src/generated/) |
+| 起動、設定、SQLite 接続 | [backend/main.go](../backend/main.go) |
+| リクエストの受付 | [HTTP](../backend/internal/transport/http/) と [MCP](../backend/internal/transport/mcp/) |
+| 保存、検索、アーカイブ、コメント | [ドメイン層](../backend/internal/domain/) |
+| SQL、マイグレーション、デモデータ | [SQLite の実装](../backend/internal/persistence/sqlite/) |
+
+`item` が項目の保存、検索、アーカイブを担当します。種類別のルールは `initiative`、`project`、`issue`、`view` に、コメントと返信は `comment` にあります。通常の保存とかんばん移動のどちらでも、`issue.State.CompletionTime` で完了日時が決まります。各サービスが必要とする操作は `Repository` インターフェースで定義し、SQLite 側で実装します。
+
+## API の型を更新する
+
+Solid から呼ぶ 8 本の JSON API は、Go の [JSONRoutes](../backend/internal/transport/http/json.go) でルートと入出力型を管理します。ルートや構造体を変更したら次のコマンドを実行し、生成された [bindings.ts](../front/src/generated/bindings.ts) もコミットしてください。
+
+```sh
+npm --prefix front ci
+npm --prefix front run bindings
+npm --prefix front run typecheck
+```
+
+[Go の生成コマンド](../backend/cmd/openapi/main.go)で OpenAPI 3.1 の仕様が出力され、`openapi-typescript` で型が生成されます。Solid では `openapi-fetch` を通じて、URL と HTTP メソッドに対応する型が使われます。音声入力、再読み込み、デモの初期化、MCP は生成対象外です。
+
+生成用の TypeScript 5 は [front/bindings](../front/bindings/package.json) の npm ワークスペースに分け、画面の型チェックには TypeScript 7 を使います。
+
+### Swagger UI で仕様を確認する
+
+次のコマンドで [Swagger UI](http://127.0.0.1:8081/) を起動します。API の実行と外部サービスによる検証は無効にしています。
+
+```sh
+npm --prefix front run openapi
+docker run --rm -p 127.0.0.1:8081:8080 \
+  -v "$PWD/front/bindings/openapi.json:/spec/openapi.json:ro" \
+  -e SWAGGER_JSON=/spec/openapi.json -e VALIDATOR_URL=none \
+  -e SUPPORTED_SUBMIT_METHODS='[]' docker.swagger.io/swaggerapi/swagger-ui
+```
+
+`/api/save` の入力例で新規作成と更新を切り替えられます。新規作成では `id` と `version` を省略し、更新では取得した両方の値を渡します。既存の項目に対する `/api/save`、`/api/move`、`/api/check` では、版番号がないか古いと HTTP 409 が返されます。コメント、アーカイブ、復元には版番号は不要です。
+
+## 変更を確認する
+
+ローカルで [CI](../.github/workflows/ci.yml) と同じ検査を実行するには、Node.js 24、npm、[go.mod](../backend/go.mod) に対応する Go、C コンパイラ、Python 3 が必要です。Go のバイナリには画面が埋め込まれるため、先にフロントエンドをビルドします。
+
+```sh
+bash -n bin/kifu
+python3 -B -m unittest discover -s tests
+npm --prefix front ci
+npm --prefix front run lint
+npm --prefix front run fmt:check
+npm --prefix front run bindings
+git diff --exit-code -- front/src/generated/bindings.ts
+npm --prefix front run typecheck
+npm --prefix front run build
+gofmt -l backend
+go -C backend vet ./...
+go -C backend test ./...
+```
+
+`lint` には Oxlint、`fmt:check` には Oxfmt を使います。整形するには `npm --prefix front run fmt` を実行します。型を変更した場合は、再生成後の差分を確認してステージに追加し、もう一度生成して差分が出ないか確認します。`gofmt -l backend` の出力は空なら正常です。
+
+画面を変更したら、[開発ルール](../AGENTS.md)に従い、架空のデータで該当する画面を撮影して、画像と説明を一緒に更新してください。
+
+## デザインシステム
+
+棋譜の起動中に `/design`（[本番](http://127.0.0.1:7410/design)・[開発](http://127.0.0.1:7411/design)・[デモ](http://127.0.0.1:7413/design)）を開くと、アプリと同じ部品を操作できます。
+
+![デザインシステムで配色、文字、余白、共通部品を確認する画面](screenshots/design.png)
+
+- [配色と寸法](../front/src/design/tokens.css)は白黒を基本とし、進行中・待機・完了の区別や、フォーカスとエラーの表示に色を使います。本文は 14px、補足は 12px、見出しは 21px、余白の基本単位は 4px です。
+- [部品](../front/src/design/ui.tsx)と[共通スタイル](../front/src/design/components.module.css)を画面間で共有します。共通変数と[基本スタイル](../front/src/design/base.css)だけを全体に適用します。アイコンと外観は棋譜で定義し、タブなどの操作には [UI SDK](https://ui-sdk.dev/) を使います。
+
+## 音声入力の処理
+
+[音声入力](usage.md#音声入力)では録音ごとに Mac 上の [bin/voice.py](../bin/voice.py) で一時セッションが作成され、[Codex App Server](https://developers.openai.com/codex/app-server) に音声が送信されます。音声を扱うコンテナではログの保存が無効です。認証ファイルは Docker に渡されません。
+
+ブラウザから任意の RPC は指定できません。文字起こしのセッションでは、利用者の MCP 設定やプロジェクトは読み込まれず、ツール実行要求は拒否されます。macOS のサンドボックスで子プロセスの起動と一時領域外への書き込みが制限されます。サンドボックスを起動できない場合は音声入力が中止されます。
+
+## データベースの変更
+
+Web と MCP の起動時に、選択したモードの SQLite に対して[未適用の SQL](../backend/internal/persistence/sqlite/migrations/) が番号順に実行されます。適用した番号と日時は `schema_migrations` に記録されます。旧版の `user_version = 1` は初期スキーマを適用済みとして扱います。
+
+変更するには、`006_add_example.sql` のように次の連番で始まるファイルを追加します。適用済みのファイルに修正が必要な場合も新しいファイルに書いてください。未適用の変更は 1 つのトランザクションで処理されるため、SQL にトランザクション制御を含めないでください。失敗すると、その起動での変更はすべて取り消され、起動が中止されます。
+
+## 依存関係の自動更新
+
+[Dependabot](../.github/dependabot.yml) で依存関係が毎日チェックされます。npm と Go Modules は公開から 7 日後、GitHub Actions と Docker は公開から 1 日後に更新対象になります。セキュリティ更新には待機期間がありません。[front/.npmrc](../front/.npmrc) でも `min-release-age=7` を指定しています。Go の待機設定は手動の `go get` には適用されません。
+
+[CI](../.github/workflows/ci.yml) では通常の検査と並行して、zizmor でワークフローと Dependabot 設定が検査されます。両方が成功すると、このリポジトリから `main` に向けた Dependabot の通常の PR は、検査したコミットに限って自動で squash マージされます。メジャー更新も対象です。マージ後に `main` の CI が明示的に起動されます。
+
+## リリース
+
+[VERSION](../VERSION) は `MAJOR.MINOR.PATCH` 形式です。互換性が失われる変更ではメジャー、機能追加ではマイナー、修正ではパッチの番号を上げます。手元の版は `bin/kifu --version` で確認できます。
+
+`main` への push や PR のマージ後に CI が成功すると、[リリース処理](../.github/release.py)でパッチ番号が上がり、Homebrew Formula と Git タグがまとめて更新されます。連続した push では最新の `main` が対象です。
+
+機能追加などで `VERSION` を公開済みの番号より大きくしておくと、その番号が使われます。手動で番号を上げるときは、GitHub Actions の CI で「Run workflow」から `main` と `minor` などを選びます。自動更新の push には `GITHUB_TOKEN` が使われるため、そのコミットやタグから新たな CI は起動しません。

@@ -1,3 +1,5 @@
+import { Voice } from "../features/voice/Voice";
+import { command } from "../features/voice/commands";
 import { Reviews } from "../features/reviews/Reviews";
 import reviews from "../features/reviews/Reviews.module.css";
 import ui from "../design/components.module.css";
@@ -14,6 +16,10 @@ import { IssuePanel } from "../features/issues/IssuePanel";
 const bar = `${ui.bar} ${styles.bar}`;
 function App() {
   const workspace = createWorkspace();
+  function reload() {
+    workspace.refresh();
+    workspace.refreshReviews();
+  }
   const { issues, edit, active, query, tab, switchTab, views } = workspace;
   return (
     <div class={styles.app}>
@@ -23,17 +29,25 @@ function App() {
           <h2>
             イシュー <small>{issues().length}</small>
           </h2>
-          <button
-            class={ui.primary}
-            onClick={() =>
-              edit({
-                kind: "issue",
-                parent_id: active("project").find((p) => query() === "under:" + p.id)?.id || 0,
-              })
-            }
-          >
-            <Icon name="plus" /> イシューを追加
-          </button>
+          <div class={ui.bar}>
+            <Voice
+              label="音声で操作"
+              command={(call) => command(workspace, call)}
+              changed={reload}
+              onConflict={reload}
+            />
+            <button
+              class={ui.primary}
+              onClick={() =>
+                edit({
+                  kind: "issue",
+                  parent_id: active("project").find((p) => query() === "under:" + p.id)?.id || 0,
+                })
+              }
+            >
+              <Icon name="plus" /> イシューを追加
+            </button>
+          </div>
         </div>
         <Tabs value={tab()} onValueChange={(v) => v && switchTab(v)}>
           <ViewBar workspace={workspace} />
@@ -58,6 +72,8 @@ function App() {
           <Reviews
             issues={workspace.all().filter((i) => i.kind === "issue")}
             issueId={workspace.reviewScope()!}
+            history={workspace.reviewHistory()}
+            selected={workspace.reviewId()}
             close={workspace.closeReviews}
           />
         )}

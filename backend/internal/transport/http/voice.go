@@ -19,6 +19,15 @@ func voiceHandler(in io.Reader, out io.Writer) http.HandlerFunc {
 			http.Error(w, "音声入力は棋譜の画面から利用してください。", 403)
 			return
 		}
+		var prefix string
+		switch r.URL.RawQuery {
+		case "": // Dictation
+		case "mode=command":
+			prefix = "command:"
+		default:
+			http.Error(w, "音声入力のモードが不正です。", http.StatusBadRequest)
+			return
+		}
 		if !busy.TryLock() {
 			http.Error(w, "別の音声を処理しています。しばらく待ってからもう一度お試しください。", 429)
 			return
@@ -29,7 +38,7 @@ func voiceHandler(in io.Reader, out io.Writer) http.HandlerFunc {
 			http.Error(w, "音声を受け付けられませんでした。60秒以内で録音し直してください。", 400)
 			return
 		}
-		if _, err = fmt.Fprintln(out, base64.StdEncoding.EncodeToString(pcm)); err != nil {
+		if _, err = fmt.Fprintln(out, prefix+base64.StdEncoding.EncodeToString(pcm)); err != nil {
 			http.Error(w, "音声入力が利用できません。", 503)
 			return
 		}

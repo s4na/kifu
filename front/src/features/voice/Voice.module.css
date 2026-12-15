@@ -30,3 +30,33 @@
 .voice textarea:not([hidden]) {
   display: block;
 }
+.command {
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+.command:hover {
+  background: var(--hover);
+}
+.voice {
+  overflow-wrap: anywhere;
+}
+.transcript {
+  color: var(--muted);
+  font-size: 14px;
+}
+.proposal {
+  margin-block: 16px;
+  padding: 16px;
+  display: grid;
+  gap: 6px;
+  background: var(--canvas);
+  border-radius: 10px;
+  white-space: pre-wrap;
+}
+@media (max-width: 720px) {
+  .command span {
+    display: none;
+  }
+}

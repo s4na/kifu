@@ -4,6 +4,8 @@ import type { Item, Review } from "../../generated/bindings";
 import { Action } from "../../design/ui";
 import { Decision, methods, RequestForm } from "./Forms";
 import { staticHTML } from "./material";
+import { Voice } from "../voice/Voice";
+import { reviewCommand } from "../voice/commands";
 import styles from "./Reviews.module.css";
 
 const date = new Intl.DateTimeFormat("ja-JP", {
@@ -13,15 +15,21 @@ const date = new Intl.DateTimeFormat("ja-JP", {
   minute: "2-digit",
 });
 
-export function Reviews(props: { issues: Item[]; issueId: number; close: () => void }) {
+export function Reviews(props: {
+  issues: Item[];
+  issueId: number;
+  history: boolean;
+  selected?: number;
+  close: () => void;
+}) {
   const [rows, setRows] = createSignal<Review[]>([]);
   const [loading, setLoading] = createSignal(true);
   const [sending, setSending] = createSignal(false);
   const busy = () => loading() || sending();
   const [notice, setNotice] = createSignal("");
   const [error, setError] = createSignal("");
-  const [history, setHistory] = createSignal(false);
-  const [selected, setSelected] = createSignal<number>();
+  const [history, setHistory] = createSignal(props.history);
+  const [selected, setSelected] = createSignal(props.selected);
   const [request, setRequest] = createSignal<Review | "new">();
   const pending = createMemo(() =>
     rows()
@@ -34,7 +42,10 @@ export function Reviews(props: { issues: Item[]; issueId: number; close: () => v
       .sort((a, b) => Date.parse(b.answered_at!) - Date.parse(a.answered_at!)),
   );
   const visible = () => (history() ? answered() : pending());
-  const current = createMemo(() => visible().find((r) => r.id === selected()) ?? visible()[0]);
+  let detail: HTMLElement | undefined;
+  const current = createMemo(() =>
+    selected() === undefined ? visible()[0] : visible().find((r) => r.id === selected()),
+  );
   const groups = createMemo(() => {
     const result = new Map<number, Review[]>();
     for (const row of visible()) {
@@ -57,8 +68,11 @@ export function Reviews(props: { issues: Item[]; issueId: number; close: () => v
         .POST("/api/reviews", { body: { issue_id: props.issueId || undefined, state: "all" } })
         .then(unwrap);
       setRows(result.reviews);
-      if (!result.reviews.some((r) => r.id === selected() && !!r.answered_at === history()))
-        setSelected(undefined);
+      if (selected() !== undefined) {
+        const row = result.reviews.find((r) => r.id === selected());
+        if (row) setHistory(!!row.answered_at);
+        else setError("指定した確認事項が見つかりません。");
+      }
     } catch (e) {
       setError(message(e));
     } finally {
@@ -79,6 +93,12 @@ export function Reviews(props: { issues: Item[]; issueId: number; close: () => v
     setSelected(row.answered_at ? undefined : row.id);
     setNotice(row.answered_at ? "回答を記録しました。" : "未確認に追加しました。");
   }
+  function conflict(row: Review) {
+    setNotice("ほかの操作で回答されました。回答履歴を確認してください。");
+    setHistory(true);
+    setSelected(row.id);
+    load();
+  }
   function tab(value: boolean) {
     setHistory(value);
     select();
@@ -89,6 +109,22 @@ export function Reviews(props: { issues: Item[]; issueId: number; close: () => v
         <h2>{props.issueId ? title(props.issueId) : "確認事項"}</h2>
         {!request() && (
           <>
+            <Voice
+              label="確認事項を音声で操作"
+              disabled={busy()}
+              command={(call) =>
+                reviewCommand(call, {
+                  rows: [...groups().values()].flat(),
+                  current: detail?.getClientRects().length ? current() : undefined,
+                  drafts,
+                  conflict,
+                  title,
+                  select,
+                  saved,
+                  tab,
+                })
+              }
+            />
             <Action disabled={busy()} onClick={load} label="確認事項を更新">
               更新
             </Action>
@@ -119,7 +155,11 @@ export function Reviews(props: { issues: Item[]; issueId: number; close: () => v
           cancel={() => setRequest(undefined)}
         />
       ) : (
-        <div class={styles.inbox} inert={busy()} data-detail={selected() ? "true" : "false"}>
+        <div
+          class={styles.inbox}
+          inert={busy()}
+          data-detail={selected() && current() ? "true" : "false"}
+        >
           <div class={styles.queue}>
             <nav>
               <button aria-pressed={history() ? "false" : "true"} onClick={() => tab(false)}>
@@ -162,7 +202,12 @@ export function Reviews(props: { issues: Item[]; issueId: number; close: () => v
               const previous = rows().find((x) => x.id === r.previous_id);
               const next = rows().find((x) => x.previous_id === r.id);
               return (
-                <article class={styles.detail}>
+                <article
+                  class={styles.detail}
+                  ref={(el) => {
+                    detail = el;
+                  }}
+                >
                   <button class={styles.back} onClick={() => select()}>
                     ← 一覧に戻る
                   </button>
@@ -191,12 +236,7 @@ export function Reviews(props: { issues: Item[]; issueId: number; close: () => v
                     sending={sending()}
                     setSending={setSending}
                     saved={saved}
-                    reload={() => {
-                      setNotice("ほかの操作で回答されました。回答履歴を確認してください。");
-                      setHistory(true);
-                      setSelected(r.id);
-                      load();
-                    }}
+                    reload={() => conflict(r)}
                     later={
                       pending().length > 1
                         ? () => select(pending()[(pending().indexOf(r) + 1) % pending().length])

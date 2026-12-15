@@ -1,0 +1,72 @@
+{
+  "search": {
+    "description": "イシューを検索する。query は空文字で全件。parent で親を絞る。",
+    "required": ["query"],
+    "optional": ["parent", "mode"]
+  },
+  "set_mode": {
+    "description": "表示だけを切り替える。保存したビューの設定は変えない。",
+    "required": ["mode"],
+    "optional": []
+  },
+  "open_item": {
+    "description": "項目を開く。ビューはそのタブを表示する。",
+    "required": ["target"],
+    "optional": []
+  },
+  "list_reviews": {
+    "description": "未確認一覧を開く。回答履歴なら state=answered。target はイシュー。",
+    "required": [],
+    "optional": ["target", "state"]
+  },
+  "open_review": {
+    "description": "確認画面で質問を選ぶ。",
+    "required": ["target"],
+    "optional": []
+  },
+  "create_item": {
+    "description": "項目を追加する。kind は initiative, project, issue, view。",
+    "required": ["kind", "title"],
+    "optional": ["parent", "status", "due", "body", "tags", "mode", "query"]
+  },
+  "update_item": {
+    "description": "指定した項目の属性を置き換える。変更する属性だけを渡す。",
+    "required": ["target"],
+    "optional": ["title", "parent", "status", "due", "body", "tags", "mode", "query"]
+  },
+  "archive_item": {
+    "description": "項目をアーカイブする。",
+    "required": ["target"],
+    "optional": []
+  },
+  "restore_item": {
+    "description": "アーカイブした項目を復元する。",
+    "required": ["target"],
+    "optional": []
+  },
+  "add_todo": {
+    "description": "イシューに Todo を追加する。",
+    "required": ["target", "title"],
+    "optional": []
+  },
+  "check_todo": {
+    "description": "イシュー内の Todo の状態を変える。todo は名称か @順番。done は true または false の文字列。",
+    "required": ["target", "todo", "done"],
+    "optional": []
+  },
+  "add_comment": {
+    "description": "コメントを追加する。返信なら thread に親コメントの番号を渡す。",
+    "required": ["target", "body"],
+    "optional": ["thread"]
+  },
+  "create_review": {
+    "description": "イシューに確認事項を追加する。kind は approval（承認）、choice（選択）、text（自由記述）。options は選択肢を改行で区切る。",
+    "required": ["target", "question", "kind"],
+    "optional": ["body", "options"]
+  },
+  "answer_review": {
+    "description": "確認事項に回答する。target は確認番号、質問、current または @順番。answer は承認なら approve、差し戻しなら return、選択なら選択肢か @順番。それ以外は回答の原文。",
+    "required": ["target", "answer"],
+    "optional": ["reason"]
+  }
+}

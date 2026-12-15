@@ -3,6 +3,8 @@ import { api, message, unwrap, ConflictError } from "../../api/client";
 import { options } from "../../app/items";
 import type { Item, NewReview, Review } from "../../generated/bindings";
 import ui from "../../design/components.module.css";
+import { Voice } from "../voice/Voice";
+import voice from "../voice/Voice.module.css";
 import styles from "./Reviews.module.css";
 
 export const methods = { approval: "承認・差し戻し", choice: "選択式", text: "自由記述" };
@@ -70,10 +72,19 @@ export function RequestForm(props: {
           ))}
         </select>
       </label>
-      <label>
-        質問
-        <input required name="question" defaultValue={prev?.question ?? ""} />
-      </label>
+      <div class={styles.field}>
+        <label for="review-question">質問</label>
+        <div class={voice.speechField}>
+          <input
+            id="review-question"
+            type="text"
+            required
+            name="question"
+            defaultValue={prev?.question ?? ""}
+          />
+          <Voice label="質問" />
+        </div>
+      </div>
       <div class={styles.fields}>
         <label>
           資料の形式
@@ -94,13 +105,24 @@ export function RequestForm(props: {
           </select>
         </label>
       </div>
-      <label>
-        確認してほしい内容
-        <textarea name="body" rows={5} defaultValue={prev?.body ?? ""} />
+      <div class={styles.field}>
+        <label for="review-body">確認してほしい内容</label>
+        <div class={format() === "text" ? voice.speechField : undefined}>
+          <textarea
+            id="review-body"
+            name="body"
+            rows={5}
+            defaultValue={prev?.body ?? ""}
+            aria-describedby={format() === "html" ? "review-html-help" : undefined}
+          />
+          {format() === "text" && <Voice label="確認してほしい内容" />}
+        </div>
         {format() === "html" && (
-          <small>表示専用です。スクリプト、画像、外部リンク、フォームは使えません。</small>
+          <small id="review-html-help">
+            表示専用です。スクリプト、画像、外部リンク、フォームは使えません。
+          </small>
         )}
-      </label>
+      </div>
       <div hidden={kind() !== "choice"}>
         <label>
           選択肢（1行に1件、2件以上）
@@ -195,25 +217,33 @@ export function Decision(props: {
           ))}
         </fieldset>
       ) : (
-        <label>
-          回答
-          <textarea
-            name="answer"
-            defaultValue={String(draft?.get("answer") ?? "")}
-            rows={3}
-            required
-          />
-        </label>
+        <div class={styles.field}>
+          <label for="review-answer">回答</label>
+          <div class={voice.speechField}>
+            <textarea
+              id="review-answer"
+              name="answer"
+              defaultValue={String(draft?.get("answer") ?? "")}
+              rows={3}
+              required
+            />
+            <Voice label="回答" />
+          </div>
+        </div>
       )}
-      <label>
-        理由（任意）
-        <textarea
-          name="reason"
-          defaultValue={String(draft?.get("reason") ?? "")}
-          rows={2}
-          placeholder="判断の理由や修正してほしい点を残せます"
-        />
-      </label>
+      <div class={styles.field}>
+        <label for="review-reason">理由（任意）</label>
+        <div class={voice.speechField}>
+          <textarea
+            id="review-reason"
+            name="reason"
+            defaultValue={String(draft?.get("reason") ?? "")}
+            rows={2}
+            placeholder="判断の理由や修正してほしい点を残せます"
+          />
+          <Voice label="理由" />
+        </div>
+      </div>
       <p role="alert">{error()}</p>
       <footer>
         {props.later && (

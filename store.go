@@ -4,26 +4,28 @@ import (
 	"database/sql"
 	"errors"
 	_ "github.com/mattn/go-sqlite3"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 )
 
 type Item struct {
-	ID       int64  `json:"id,omitempty"`
-	Kind     string `json:"kind" jsonschema:"initiative, project, issue or view"`
-	Title    string `json:"title"`
-	Parent   int64  `json:"parent_id,omitempty" jsonschema:"Project belongs to initiative. Issue belongs to project or issue. 0 for root."`
-	Status   string `json:"status,omitempty" jsonschema:"backlog, todo, in_progress, waiting or done"`
-	Due      string `json:"due,omitempty" jsonschema:"YYYY-MM-DD or empty"`
-	Mode     string `json:"mode,omitempty" jsonschema:"list, kanban or schedule for views"`
-	Query    string `json:"query,omitempty" jsonschema:"Space separated title terms, status:todo, under:ID, due:YYYY-MM-DD, archived:true for views"`
-	Archived string `json:"archived_at,omitempty"`
+	ID       int64    `json:"id,omitempty"`
+	Kind     string   `json:"kind" jsonschema:"initiative, project, issue or view"`
+	Title    string   `json:"title"`
+	Parent   int64    `json:"parent_id,omitempty" jsonschema:"Project belongs to initiative. Issue belongs to project or issue. 0 for root."`
+	Tags     []string `json:"tags,omitempty" jsonschema:"Issue tags without whitespace or commas"`
+	Status   string   `json:"status,omitempty" jsonschema:"backlog, todo, in_progress, waiting or done"`
+	Due      string   `json:"due,omitempty" jsonschema:"YYYY-MM-DD or empty"`
+	Mode     string   `json:"mode,omitempty" jsonschema:"list, kanban or schedule for views"`
+	Query    string   `json:"query,omitempty" jsonschema:"Space separated title terms, status:todo, tag:design, under:ID, due:YYYY-MM-DD, archived:true for views"`
+	Archived string   `json:"archived_at,omitempty"`
 }
 type Filter struct {
 	Kind  string `json:"kind,omitempty"`
 	ID    int64  `json:"id,omitempty"`
-	Query string `json:"query,omitempty" jsonschema:"Space separated title terms, status:todo, under:ID, due:YYYY-MM-DD, archived:true or archived:all. Default active."`
+	Query string `json:"query,omitempty" jsonschema:"Space separated title terms, status:todo, tag:design, under:ID, due:YYYY-MM-DD, archived:true or archived:all. Default active."`
 }
 type Archive struct {
 	ID       int64 `json:"id"`
@@ -40,11 +42,14 @@ func openStore(path string) (Store, error) {
 	_, err = db.Exec(`CREATE TABLE IF NOT EXISTS items (
  id INTEGER PRIMARY KEY, kind TEXT NOT NULL, title TEXT NOT NULL,
  parent_id INTEGER NOT NULL, status TEXT NOT NULL, due TEXT NOT NULL,
- mode TEXT NOT NULL, query TEXT NOT NULL, archived_at TEXT)`)
+ mode TEXT NOT NULL, query TEXT NOT NULL, archived_at TEXT);
+ CREATE TABLE IF NOT EXISTS issue_tags (
+ issue_id INTEGER NOT NULL REFERENCES items(id), tag TEXT NOT NULL,
+ PRIMARY KEY(issue_id,tag))`)
 	return Store{db}, err
 }
 func (s Store) list(f Filter) ([]Item, error) {
-	rows, err := s.Query("SELECT id,kind,title,parent_id,status,due,mode,query,coalesce(archived_at,'') FROM items ORDER BY id")
+	rows, err := s.Query("SELECT id,kind,title,parent_id,status,due,mode,query,coalesce(archived_at,''),coalesce((SELECT group_concat(tag,' ') FROM issue_tags WHERE issue_id=items.id),'') FROM items ORDER BY id")
 	if err != nil {
 		return nil, err
 	}
@@ -53,9 +58,11 @@ func (s Store) list(f Filter) ([]Item, error) {
 	parents := map[int64]int64{}
 	for rows.Next() {
 		var i Item
-		if err := rows.Scan(&i.ID, &i.Kind, &i.Title, &i.Parent, &i.Status, &i.Due, &i.Mode, &i.Query, &i.Archived); err != nil {
+		var tags string
+		if err := rows.Scan(&i.ID, &i.Kind, &i.Title, &i.Parent, &i.Status, &i.Due, &i.Mode, &i.Query, &i.Archived, &tags); err != nil {
 			return nil, err
 		}
+		i.Tags = strings.Fields(tags)
 		parents[i.ID] = i.Parent
 		all = append(all, i)
 	}
@@ -76,6 +83,10 @@ func matches(i Item, parents map[int64]int64, q string) bool {
 			archived = v
 		case "status":
 			if i.Status != v {
+				return false
+			}
+		case "tag":
+			if !slices.Contains(i.Tags, v) {
 				return false
 			}
 		case "due":
@@ -134,6 +145,16 @@ func (s Store) save(i Item) (Item, error) {
 	if i.Kind != "issue" && (i.Status != "" || i.Due != "") || i.Kind != "view" && (i.Mode != "" || i.Query != "") {
 		return Item{}, invalid
 	}
+	if len(i.Tags) > 0 && i.Kind != "issue" {
+		return Item{}, invalid
+	}
+	for _, tag := range i.Tags {
+		if tag == "" || strings.ContainsAny(tag, ",、，\x00") || strings.Join(strings.Fields(tag), "") != tag {
+			return Item{}, errors.New("タグには空白やカンマを使えません")
+		}
+	}
+	slices.Sort(i.Tags)
+	i.Tags = slices.Compact(i.Tags)
 	tx, err := s.Begin()
 	if err != nil {
 		return Item{}, err
@@ -161,6 +182,16 @@ func (s Store) save(i Item) (Item, error) {
 	}
 	if err != nil {
 		return Item{}, err
+	}
+	if i.Kind == "issue" {
+		if _, err := tx.Exec("DELETE FROM issue_tags WHERE issue_id=?", i.ID); err != nil {
+			return Item{}, err
+		}
+		for _, tag := range i.Tags {
+			if _, err := tx.Exec("INSERT INTO issue_tags(issue_id,tag) VALUES(?,?)", i.ID, tag); err != nil {
+				return Item{}, err
+			}
+		}
 	}
 	return i, tx.Commit()
 }

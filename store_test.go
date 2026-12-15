@@ -50,3 +50,26 @@ func TestTreeAndArchive(t *testing.T) {
 	}
 	check(view.Query, 1)
 }
+
+func TestTags(t *testing.T) {
+	s, err := openStore(filepath.Join(t.TempDir(), "tags.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	i, err := s.save(Item{Kind: "issue", Title: "検索", Tags: []string{"UI", "検索", "UI"}})
+	if err != nil || len(i.Tags) != 2 {
+		t.Fatal(i, err)
+	}
+	rows, err := s.list(Filter{Query: "tag:検索 tag:UI"})
+	if err != nil || len(rows) != 1 {
+		t.Fatal(rows, err)
+	}
+	i.Tags = nil
+	if _, err := s.save(i); err != nil {
+		t.Fatal(err)
+	}
+	if rows, err := s.list(Filter{Query: "tag:UI"}); err != nil || len(rows) != 0 {
+		t.Fatal(rows, err)
+	}
+}

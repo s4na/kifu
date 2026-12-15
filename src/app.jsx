@@ -1,3 +1,8 @@
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "@ui-sdk/solid/segmented-control";
+import { Input } from "@ui-sdk/solid/input";
 import { render } from "@solidjs/web";
 import { createSignal } from "solid-js";
 import "./style.css";
@@ -57,10 +62,10 @@ function App() {
     [query, setQuery] = createSignal("");
   const [name, setName] = createSignal("すべてのイシュー"),
     [error, setError] = createSignal("");
-  const [config, setConfig] = createSignal({}),
+  const [config, setConfig] = createSignal({ mode: "", query: "" }),
     [draft, setDraft] = createSignal(null);
-  let dialog,
-    revision = 0;
+  let revision = 0;
+  const dialog = () => document.querySelector("dialog");
   async function refresh() {
     const current = ++revision;
     try {
@@ -90,17 +95,17 @@ function App() {
     })
     .catch((e) => setError(e.message));
   window.addEventListener("focus", () => {
-    if (!dialog.open) refresh();
+    if (!dialog().open) refresh();
   });
   function edit(item) {
     setError("");
     setDraft({ ...item });
-    dialog.showModal();
+    dialog().showModal();
   }
   async function mutate(path, data) {
     try {
       await api(path, data);
-      dialog.close();
+      dialog().close();
       setDraft(null);
       await refresh();
     } catch (e) {
@@ -109,9 +114,17 @@ function App() {
   }
   function save(e) {
     e.preventDefault();
-    const data = Object.fromEntries(new FormData(e.currentTarget));
-    if (data.parent_id) data.parent_id = Number(data.parent_id);
-    mutate("save", { ...draft(), ...data });
+    const { tags, parent_id, ...data } = Object.fromEntries(
+      new FormData(e.currentTarget),
+    );
+    mutate("save", {
+      ...draft(),
+      ...data,
+      ...(typeof tags === "string" && {
+        tags: tags.split(/[\s,、，]+/u).filter(Boolean),
+      }),
+      ...(parent_id && { parent_id: Number(parent_id) }),
+    });
   }
   const active = (kind) =>
     all().filter((x) => x.kind === kind && !x.archived_at);
@@ -120,16 +133,28 @@ function App() {
       <button class="title" onClick={() => edit(i)}>
         <small>#{i.id}</small> {i.title}
       </button>
-      <small>{i.due}</small>
+      <div class="metadata">
+        {i.tags?.map((tag) => (
+          <button
+            class="tag"
+            aria-label={"タグで絞り込み " + tag}
+            onClick={() => select("#" + tag, "tag:" + tag, mode())}
+          >
+            #{tag}
+          </button>
+        ))}
+        <small>{i.due}</small>
+      </div>
       <select
-        aria-label="ステータス"
+        aria-label={i.title + " のステータス"}
+        data-status={i.status}
         value={i.status}
         onChange={(e) => mutate("save", { ...i, status: e.target.value })}
       >
         {options(statuses)}
       </select>
       <button
-        title="サブイシュー"
+        aria-label={i.title + " にサブイシューを追加"}
         onClick={() => edit({ kind: "issue", parent_id: i.id })}
       >
         ＋
@@ -202,6 +227,15 @@ function App() {
               </select>
             </label>
             <label>
+              タグ（空白・カンマ区切り）
+              <Input
+                name="tags"
+                aria-label="タグ"
+                defaultValue={i.tags?.join(" ") || ""}
+                placeholder="UI, デザイン"
+              />
+            </label>
+            <label>
               期限
               <input type="date" name="due" value={i.due || ""} />
             </label>
@@ -236,7 +270,7 @@ function App() {
           <button
             type="button"
             onClick={() => {
-              dialog.close();
+              dialog().close();
               setDraft(null);
               setError("");
             }}
@@ -265,6 +299,7 @@ function App() {
             <h3>
               {kinds[kind]}{" "}
               <button
+                aria-label={kinds[kind] + "を追加"}
                 onClick={() =>
                   edit(
                     kind === "view"
@@ -280,6 +315,7 @@ function App() {
               <div class="bar">
                 <button
                   class="title"
+                  aria-current={name() === i.title ? "page" : undefined}
                   onClick={() =>
                     select(
                       i.title,
@@ -290,7 +326,10 @@ function App() {
                 >
                   {i.title}
                 </button>
-                <button title="編集" onClick={() => edit(i)}>
+                <button
+                  aria-label={i.title + " を編集"}
+                  onClick={() => edit(i)}
+                >
                   …
                 </button>
               </div>
@@ -316,14 +355,16 @@ function App() {
           </button>
         </div>
         <div class="bar">
-          {Object.keys(modes).map((m) => (
-            <button
-              class={mode() === m ? "selected" : ""}
-              onClick={() => setMode(m)}
-            >
-              {modes[m]}
-            </button>
-          ))}
+          <SegmentedControl
+            class="modes"
+            aria-label="表示モード"
+            value={mode()}
+            onValueChange={(v) => v && setMode(v)}
+          >
+            {Object.keys(modes).map((m) => (
+              <SegmentedControlItem value={m}>{modes[m]}</SegmentedControlItem>
+            ))}
+          </SegmentedControl>
           <button
             onClick={() => edit({ kind: "view", mode: mode(), query: query() })}
           >
@@ -337,11 +378,11 @@ function App() {
             refresh();
           }}
         >
-          <input
+          <Input
             aria-label="クエリ"
-            placeholder="キーワード  status:todo  under:1  due:2026-12-01"
+            placeholder="キーワード  status:todo  tag:UI  under:1"
             value={query()}
-            onInput={(e) => setQuery(e.target.value)}
+            onValueChange={(v) => setQuery(v)}
           />
           <button>絞り込み</button>
         </form>
@@ -356,7 +397,7 @@ function App() {
             ))}
         {board()}
       </main>
-      <dialog ref={dialog}>{editor()}</dialog>
+      <dialog aria-label="項目を編集">{editor()}</dialog>
     </>
   );
 }

@@ -63,8 +63,11 @@ func endpoint[I, O any](fn func(I) (O, error)) http.HandlerFunc {
 }
 func main() {
 	mode, port := os.Getenv("KIFU_ENV"), os.Getenv("PORT")
+	path := "/data/kifu.sqlite3"
 	switch mode {
 	case "production", "development", "test":
+	case "demo":
+		path = "/demo/kifu.sqlite3"
 	default:
 		log.Fatal("Use bin/kifu")
 	}
@@ -78,11 +81,16 @@ func main() {
 	} else if !os.IsNotExist(err) {
 		log.Fatal(err)
 	}
-	s, err := openStore("/data/kifu.sqlite3")
+	s, err := openStore(path)
 	if err != nil {
 		log.Fatal(err)
 	}
 	defer s.Close()
+	if mode == "demo" {
+		if err := s.resetDemo(demoYAML); err != nil {
+			log.Fatal(err)
+		}
+	}
 	if len(os.Args) > 1 && os.Args[1] == "mcp" {
 		if err := s.mcpServer().Run(context.Background(), &mcp.StdioTransport{}); err != nil {
 			log.Fatal(err)
@@ -99,6 +107,11 @@ func main() {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]string{"mode": mode, "query": cfg[mode].Query})
 	})
+	if mode == "demo" {
+		mux.HandleFunc("POST /api/demo/reset", endpoint(func(struct{}) (struct{}, error) {
+			return struct{}{}, s.resetDemo(demoYAML)
+		}))
+	}
 	mux.HandleFunc("POST /api/list", endpoint(s.list))
 	mux.HandleFunc("POST /api/save", endpoint(s.save))
 	mux.HandleFunc("POST /api/archive", endpoint(s.archive))

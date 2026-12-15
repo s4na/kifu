@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 usage() {
-  echo 'Usage: kifu [--mode production|prd|development|dev|test] [--web] [serve|mcp|build]' >&2
+  echo 'Usage: kifu [--mode production|prd|development|dev|test|demo] [--web] [serve|mcp|build]' >&2
   exit 2
 }
 
@@ -24,7 +24,8 @@ case "$mode" in
   production|prd) mode=production; port=7410 ;;
   development|dev) mode=development; port=7411 ;;
   test) port=7412 ;;
-  *) echo 'Expected production (prd), development (dev) or test' >&2; exit 2 ;;
+  demo) port=7413 ;;
+  *) echo 'Expected production (prd), development (dev), test or demo' >&2; exit 2 ;;
 esac
 
 url="http://127.0.0.1:$port/"
@@ -44,12 +45,16 @@ open_web() {
 if [[ $web == true ]]; then
   [[ $command == serve ]] || usage
   if web_ready; then
+    if [[ $mode == demo ]]; then
+      curl --noproxy '*' -fsS --max-time 15 -H 'Content-Type: application/json' \
+        -d '{}' "${url}api/demo/reset" >/dev/null
+    fi
     open_web
     exit 0
   fi
 fi
 export LC_ALL=C
-digest=$(shasum -a 256 VERSION Dockerfile .dockerignore backend/go.mod backend/go.sum backend/*.go backend/migrations/*.sql backend/skills/kifu/SKILL.md front/package*.json front/vite.config.js front/index.html front/src/* | shasum -a 256 | cut -c1-20)
+digest=$(shasum -a 256 VERSION Dockerfile .dockerignore backend/demo.yaml backend/go.mod backend/go.sum backend/*.go backend/migrations/*.sql backend/skills/kifu/SKILL.md front/package*.json front/vite.config.js front/index.html front/src/* | shasum -a 256 | cut -c1-20)
 image="kifu:release-$digest"
 labels=(--label "kifu.source=$digest")
 if [[ -d .git || -f .git ]]; then
@@ -66,7 +71,9 @@ fi
 umask 077
 data="$HOME/.kifu/$mode"
 mkdir -p "$data"
-args=(--user "$(id -u):$(id -g)" -v "$data:/data" -e "KIFU_ENV=$mode" -e "PORT=$port")
+mount=/data
+if [[ $mode == demo ]]; then mount=/demo; fi
+args=(--user "$(id -u):$(id -g)" -v "$data:$mount" -e "KIFU_ENV=$mode" -e "PORT=$port")
 if [[ -f "$HOME/kifu.yaml" ]]; then args+=(-v "$HOME/kifu.yaml:/kifu.yaml:ro"); fi
 if [[ $command == serve ]]; then
  args+=(-p "127.0.0.1:$port:$port")

@@ -34,6 +34,7 @@ kifu --web
 `--web` でサーバーを起動し、応答を確認すると[本番の画面](http://127.0.0.1:7410)をChromeで開きます。Chromeが使えない場合は既定のブラウザで開きます。すでに同じモードで起動していればページだけを開きます。`kifu` のみならサーバーだけを起動します。
 
 ```sh
+kifu --mode demo --web
 kifu --mode test --web
 kifu --mode dev --web
 kifu --mode prd --web
@@ -55,10 +56,19 @@ kifu --mode prd --web
 | production / prd（Homebrewの既定） | 7410 | `~/.kifu/production/kifu.sqlite3` |
 | development / dev（リポジトリの既定） | 7411 | `~/.kifu/development/kifu.sqlite3` |
 | test | 7412 | `~/.kifu/test/kifu.sqlite3` |
+| demo | 7413 | `~/.kifu/demo/kifu.sqlite3` |
 
 `--mode`、環境変数 `KIFU_ENV`、起動方法の既定値の順に優先します。
 `bin/kifu --mode production` と `kifu` は同じデータを開きます。同じモードのWebサーバーは一つだけ起動してください。MCPは同時に使えます。
 testのデータも終了後に残ります。
+
+### デモを試す
+
+`kifu --mode demo --web` で[デモ画面](http://127.0.0.1:7413)を開き、「今週のボード」タブを選ぶとサンプルのかんばんを操作できます。
+
+**デモでの変更は次の起動時に破棄されます。** WebサーバーやMCPの起動時と、起動中のデモを `--web` で再度開いたときに、[同梱のYAML](backend/demo.yaml)からデモ専用DBを復元します。ブラウザの再読み込みだけではリセットされません。変更を残すには `test` など他のモードを使ってください。
+
+### 設定
 
 設定ファイル `~/kifu.yaml` は任意です。起動時の絞り込みを環境別に設定できます。
 

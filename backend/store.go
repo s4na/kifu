@@ -22,7 +22,7 @@ type Item struct {
 	ID          int64    `json:"id,omitempty"`
 	Kind        string   `json:"kind" jsonschema:"initiative, project, issue or view"`
 	Title       string   `json:"title"`
-	Parent      int64    `json:"parent_id,omitempty" jsonschema:"Project belongs to initiative. Issue belongs to project or issue. 0 for root."`
+	Parent      int64    `yaml:"parent_id" json:"parent_id,omitempty" jsonschema:"Project belongs to initiative. Issue belongs to project or issue. 0 for root."`
 	Tags        []string `json:"tags,omitempty" jsonschema:"Issue tags without whitespace or commas"`
 	Status      string   `json:"status,omitempty" jsonschema:"backlog, todo, in_progress, waiting or done"`
 	Due         string   `json:"due,omitempty" jsonschema:"YYYY-MM-DD or empty"`
@@ -126,6 +126,18 @@ func matches(i Item, parents map[int64]int64, q string) bool {
 	return archived == "all" || archived == strconv.FormatBool(i.Archived != "")
 }
 func (s Store) save(i Item) (Item, error) {
+	tx, err := s.Begin()
+	if err != nil {
+		return Item{}, err
+	}
+	defer tx.Rollback()
+	saved, err := saveItem(tx, i, time.Now().UTC())
+	if err != nil {
+		return Item{}, err
+	}
+	return saved, tx.Commit()
+}
+func saveItem(tx *sql.Tx, i Item, at time.Time) (Item, error) {
 	i.Title = strings.TrimSpace(i.Title)
 	invalid := errors.New("種類、タイトル、親、ステータス、日付、表示モードを確認してください")
 	if i.Title == "" || i.ID < 0 || i.Parent < 0 {
@@ -179,11 +191,7 @@ func (s Store) save(i Item) (Item, error) {
 	}
 	slices.Sort(i.Tags)
 	i.Tags = slices.Compact(i.Tags)
-	tx, err := s.Begin()
-	if err != nil {
-		return Item{}, err
-	}
-	defer tx.Rollback()
+	var err error
 	for p := i.Parent; p != 0; {
 		if p == i.ID {
 			return Item{}, errors.New("親子関係が循環します")
@@ -198,7 +206,7 @@ func (s Store) save(i Item) (Item, error) {
 		}
 		p = next
 	}
-	now := time.Now().UTC().Format(time.RFC3339Nano)
+	now := at.UTC().Format(time.RFC3339Nano)
 	if i.ID == 0 {
 		i.BoardOrder = 0
 		i.Archived, i.CreatedAt, i.CompletedAt = "", "", ""
@@ -229,7 +237,7 @@ func (s Store) save(i Item) (Item, error) {
 			}
 		}
 	}
-	return i, tx.Commit()
+	return i, nil
 }
 func (s Store) archive(a Archive) (Archive, error) {
 	err := s.QueryRow("UPDATE items SET archived_at=CASE WHEN ? THEN coalesce(archived_at,?) END WHERE id=? RETURNING id", a.Archived, time.Now().UTC().Format(time.RFC3339Nano), a.ID).Scan(&a.ID)

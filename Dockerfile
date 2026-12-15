@@ -11,7 +11,7 @@ RUN apk add --no-cache build-base
 WORKDIR /app
 COPY go.mod go.sum ./
 RUN go mod download
-COPY *.go ./
+COPY VERSION *.go ./
 COPY --from=ui /ui/dist dist
 RUN --mount=type=cache,target=/root/.cache/go-build go test ./... && go build -o /kifu .
 

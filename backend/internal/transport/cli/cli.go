@@ -13,6 +13,7 @@ import (
 	"github.com/s4na/kifu/internal/domain/comment"
 	"github.com/s4na/kifu/internal/domain/issue"
 	"github.com/s4na/kifu/internal/domain/item"
+	"github.com/s4na/kifu/internal/domain/review"
 )
 
 var errUsage = errors.New("コマンドを確認してください。使い方は kifu --help で確認できます")
@@ -25,13 +26,15 @@ func Run(s app.Services, args []string) (any, error) {
 		return nil, errUsage
 	}
 	kind, action := args[0], args[1]
+	args = args[2:]
+	fs := flag.NewFlagSet("kifu "+kind+" "+action, flag.ContinueOnError)
 	switch kind {
+	case "review":
+		return runReview(s.Reviews, action, fs, args)
 	case "issue", "project", "initiative", "view":
 	default:
 		return nil, errUsage
 	}
-	args = args[2:]
-	fs := flag.NewFlagSet("kifu "+kind+" "+action, flag.ContinueOnError)
 	switch action {
 	case "list":
 		query := fs.String("query", "", "絞り込み条件")
@@ -42,12 +45,9 @@ func Run(s app.Services, args []string) (any, error) {
 	case "create":
 		return save(s.Items, item.Item{Kind: kind}, fs, args)
 	}
-	if len(args) == 0 {
-		return nil, errUsage
-	}
-	id, err := strconv.ParseInt(args[0], 10, 64)
-	if err != nil || id <= 0 {
-		return nil, errors.New("操作の後に正の整数で ID を指定してください")
+	id, err := targetID(args)
+	if err != nil {
+		return nil, err
 	}
 	args = args[1:]
 	if kind == "view" && action == "run" && len(args) == 0 {
@@ -102,6 +102,65 @@ func Run(s app.Services, args []string) (any, error) {
 		}
 	}
 	return nil, errUsage
+}
+
+func runReview(s review.Service, action string, fs *flag.FlagSet, args []string) (any, error) {
+	switch action {
+	case "list":
+		var f review.ReviewFilter
+		decimalFlag(fs, &f.IssueID, "issue", "イシュー ID")
+		decimalFlag(fs, &f.ID, "id", "確認事項の ID")
+		fs.StringVar(&f.State, "state", "", "pending（既定）, answered, all")
+		if err := parse(fs, args); err != nil {
+			return nil, err
+		}
+		return s.List(f)
+	case "create":
+		var r review.NewReview
+		decimalFlag(fs, &r.IssueID, "issue", "イシュー ID")
+		fs.StringVar(&r.Question, "question", "", "質問")
+		fs.StringVar(&r.Body, "body", "", "判断に使う資料")
+		fs.StringVar(&r.Format, "format", "", "text（既定）, html")
+		fs.StringVar(&r.Kind, "kind", "", "approval（既定）, choice, text")
+		fs.Func("option", "choice の選択肢（選択肢ごとに指定）", func(v string) error {
+			r.Options = append(r.Options, v)
+			return nil
+		})
+		decimalFlag(fs, &r.PreviousID, "previous", "再確認する回答済みの確認事項の ID")
+		if err := parse(fs, args); err != nil {
+			return nil, err
+		}
+		return s.Create(r)
+	case "answer":
+		var a review.AnswerReview
+		fs.StringVar(&a.Answer, "answer", "", "回答（approve または return、選択肢、自由記述）")
+		fs.StringVar(&a.Reason, "reason", "", "理由")
+		if len(args) == 1 && (args[0] == "--help" || args[0] == "-h") {
+			return nil, fs.Parse(args)
+		}
+		id, err := targetID(args)
+		if err != nil {
+			return nil, err
+		}
+		a.ID = id
+		if err := parse(fs, args[1:]); err != nil {
+			return nil, err
+		}
+		return s.Answer(a)
+	default:
+		return nil, errUsage
+	}
+}
+
+func targetID(args []string) (int64, error) {
+	if len(args) == 0 {
+		return 0, errUsage
+	}
+	id, err := strconv.ParseInt(args[0], 10, 64)
+	if err != nil || id <= 0 {
+		return 0, errors.New("操作の後に正の整数で ID を指定してください")
+	}
+	return id, nil
 }
 
 // Bind flags to the current values so omitted fields survive an edit.

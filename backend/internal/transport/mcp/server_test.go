@@ -8,6 +8,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/s4na/kifu/internal/app"
 	"github.com/s4na/kifu/internal/domain/item"
+	"github.com/s4na/kifu/internal/domain/review"
 	"github.com/s4na/kifu/internal/persistence/sqlite"
 )
 
@@ -89,5 +90,14 @@ func TestTaskTools(t *testing.T) {
 	decode(call("run_view", map[string]any{"id": view.ID}), &found)
 	if found.View.ID != view.ID || len(found.Items) != 1 || found.Items[0].ID != task.ID || !found.Items[0].Todos[0].Done || found.Items[0].Version != 2 {
 		t.Fatal(found)
+	}
+	var question review.Review
+	decode(call("create_review", map[string]any{
+		"issue_id": task.ID, "question": "表示順は？", "kind": "choice", "options": []string{"新着順", "書名順"},
+	}), &question)
+	var pending review.ReviewList
+	decode(call("list_reviews", map[string]any{}), &pending)
+	if len(pending.Reviews) != 1 || pending.Reviews[0].ID != question.ID || pending.Reviews[0].IssueID != task.ID || len(pending.Reviews[0].Options) != 2 {
+		t.Fatal(pending)
 	}
 }

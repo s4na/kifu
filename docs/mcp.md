@@ -9,6 +9,7 @@
 - [作成と検索](#イシューを作成して検索する)
 - [更新](#既存の項目を更新する)
 - [Todo](#todo-をチェックする)
+- [確認事項](#確認事項を追加して回答を読む)
 - [保存ビュー](#保存ビューを使う)
 - [コメント](#コメントと返信)
 - [アーカイブ](#アーカイブと復元)
@@ -52,8 +53,10 @@
 | `archive_item` | アーカイブ・復元 | `id`、`archived` |
 | `list_comments` | コメントを投稿順に取得 | `item_id` |
 | `add_comment` | スレッドの作成・返信 | `item_id`、`body`、返信時は `thread_id` |
+| `list_reviews` | 未確認の質問や回答の取得 | `issue_id`、`id`、`state` |
+| `create_review` | イシューに確認事項を追加 | `issue_id`、`question`、`body`、`format`、`kind`、`options`、`previous_id` |
 
-`kind` には `initiative`、`project`、`issue`、`view` を指定できます。以下の JSON は各ツールに渡す引数です。例の ID と版番号は、実際に取得した値に置き換えてください。
+項目の `kind` には `initiative`、`project`、`issue`、`view` を指定できます。以下の JSON は各ツールに渡す引数です。例の ID と版番号は、実際に取得した値に置き換えてください。
 
 ## イシューを作成して検索する
 
@@ -95,6 +98,27 @@
 ```
 
 対象の Todo だけが更新され、イシューの版番号が上がります。解除するには最新の `version` と `"done": false` を指定します。Todo の追加や削除には `save_item` を使います。
+
+## 確認事項を追加して回答を読む
+
+`create_review` で同じイシューに複数の質問を追加できます。回答は人が Web または [CLI](cli.md#確認事項と回答) で記録します。MCP に回答用のツールはありません。
+
+```json
+{
+  "issue_id": 7,
+  "question": "見積に送料を含めますか？",
+  "body": "<p>送料は一律 500 円です。</p>",
+  "format": "html",
+  "kind": "choice",
+  "options": ["含める", "別に記載する"]
+}
+```
+
+資料の `body` は任意です。`format` は `text`（既定）か `html`、回答形式の `kind` は `approval`（既定、承認・差し戻し）、`choice`（選択式）、`text`（自由記述）から選びます。選択式のときだけ `options` に異なる選択肢を 2 件以上渡します。
+
+- `list_reviews` に `{}` を渡すと、アーカイブ済みを含む全イシューの未確認の質問が `reviews` 配列に返されます。
+- `{"issue_id":7,"state":"all"}` でイシュー内の全件を、`{"id":2,"state":"answered"}` で確認事項 ID 2 の回答を取得できます。回答済みの質問には回答 `answer` と回答日時 `answered_at`、入力されていれば理由 `reason` が含まれます。
+- 再確認するには、同じイシューで `create_review` に回答済みの確認事項の ID を `previous_id` として渡します。元の回答 1 件につき 1 件だけ再確認できます。
 
 ## 保存ビューを使う
 

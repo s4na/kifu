@@ -9,6 +9,7 @@ import (
 
 	"github.com/s4na/kifu/internal/domain/comment"
 	"github.com/s4na/kifu/internal/domain/item"
+	"github.com/s4na/kifu/internal/domain/review"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -38,6 +39,7 @@ func (s DB) loadDemo(data []byte, reset bool) error {
 		}
 	}
 	var seed struct {
+		Reviews   []review.NewReview   `yaml:"reviews"`
 		CreatedAt time.Time            `yaml:"created_at"`
 		Comments  []comment.NewComment `yaml:"comments"`
 		Items     []item.Item          `yaml:"items"`
@@ -51,7 +53,7 @@ func (s DB) loadDemo(data []byte, reset bool) error {
 		return errors.New("demo.yaml requires created_at and items")
 	}
 	if reset {
-		if _, err := tx.Exec("DELETE FROM comments; DELETE FROM issue_tags; DELETE FROM items"); err != nil {
+		if _, err := tx.Exec("DELETE FROM reviews; DELETE FROM comments; DELETE FROM issue_tags; DELETE FROM items"); err != nil {
 			return err
 		}
 	}
@@ -75,6 +77,15 @@ func (s DB) loadDemo(data []byte, reset bool) error {
 		}
 		if err != nil {
 			return fmt.Errorf("demo.yaml comment %d: %w", n+1, err)
+		}
+	}
+	for n, input := range seed.Reviews {
+		prepared, err := review.Prepare(input, seed.CreatedAt.Add(time.Duration(n+1)*time.Hour))
+		if err == nil {
+			_, err = insertReview(tx, prepared)
+		}
+		if err != nil {
+			return fmt.Errorf("demo.yaml review %d: %w", n+1, err)
 		}
 	}
 	return tx.Commit()

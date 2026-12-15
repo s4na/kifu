@@ -146,3 +146,43 @@ comments:
     body: まずは本棚の一覧から確認しましょう。
   - item_id: 1
     body: 読みたい本をすぐに見つけられることを重視します。
+reviews:
+  - issue_id: 7
+    question: 本棚の初期表示はどちらにしますか？
+    format: html
+    kind: choice
+    options: [A　表紙を並べる, B　リストで表示]
+    body: |-
+      <style>
+        body { margin: 0; display: grid; grid-template-columns: 1fr 1fr; }
+        section { padding: 16px; }
+        section + section { border-left: 1px solid #dededb; }
+        .covers { display: flex; justify-content: center; gap: 10%; align-items: center; height: 165px; }
+        i { display: block; font: 15px serif; text-align: center; background: radial-gradient(circle at 70% 72%, #d9bb76 8%, transparent 9%), repeating-radial-gradient(circle at 0 90%, #204838 0 8px, #b6b789 9px 10px); color: white; box-shadow: 1px 2px 4px #0002; border-radius: 1px 4px 4px 1px; }
+        .covers i { width: min(42%, 90px); aspect-ratio: 2/3; padding-top: 12%; }
+        .summer { background: radial-gradient(circle at 80% 95%, #da7040 41%, transparent 42%), #f2e6ca; color: #873913; }
+        .sea { background: linear-gradient(155deg, #8daeb6 51%, #f0efe6 52% 56%, #294257 57%); }
+        p { display: flex; align-items: center; gap: 12px; margin: 11px 0 0; }
+        p i { width: 28px; height: 42px; }
+        small { color: #656560; }
+        @media (max-width: 420px) { section { padding: 10px; } .covers i { font-size: 12px; } }
+      </style>
+      <section><b>A　表紙を並べる</b>
+        <div class="covers"><i>森の声</i><i class="summer">夏の旅</i></div>
+        <small>表紙の絵から本を探せます。</small>
+      </section>
+      <section><b>B　リストで表示</b>
+        <p><i></i>森の声</p><p><i class="summer"></i>夏の旅</p><p><i class="sea"></i>水の街</p>
+      </section>
+  - issue_id: 7
+    question: 本がないときの案内文はこれでよいですか？
+    body: |-
+      初めて本棚を開いた人に、次の案内を表示します。
+
+      「まだ本がありません。気になる本を検索して、本棚に追加しましょう。」
+
+      ボタンの文言は「本を探す」にします。
+  - issue_id: 11
+    question: 検索履歴は何件まで残しますか？
+    kind: text
+    body: 検索欄を開くと、直近の検索語が新しい順に表示されます。スマートフォンではスクロールせずに5件まで表示できます。

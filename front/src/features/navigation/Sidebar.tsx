@@ -6,7 +6,16 @@ import styles from "./Sidebar.module.css";
 export function Sidebar(props: {
   workspace: Pick<
     Workspace,
-    "active" | "config" | "nav" | "setNav" | "name" | "select" | "edit" | "tab"
+    | "active"
+    | "config"
+    | "nav"
+    | "setNav"
+    | "name"
+    | "select"
+    | "edit"
+    | "tab"
+    | "openReviews"
+    | "pending"
   >;
 }) {
   const { active, config, nav, setNav, name, select, edit, tab } = props.workspace;
@@ -31,6 +40,9 @@ export function Sidebar(props: {
       >
         <Icon name="issue" />
         すべてのイシュー
+      </button>
+      <button onClick={() => props.workspace.openReviews()}>
+        <Icon name="review" /> 未確認 <small>{props.workspace.pending()}</small>
       </button>
       <button
         aria-current={tab() === "base" && name() === "アーカイブ" ? "page" : undefined}

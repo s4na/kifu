@@ -15,6 +15,7 @@ const paths: Record<string, string> = {
   project: "M3 5h7l2 3h9v11H3z",
   initiative: "M5 21V4c5-4 9 4 15 0v10c-6 4-10-4-15 0",
   issue: "M21 12a9 9 0 1 1-9-9m-4 9 4 4 9-12",
+  review: "M3 13l3-9h12l3 9v7H3zM3 13h5l2 3h4l2-3h5",
   archive: "M3 4h18v4H3zM5 8v12h14V8m-9 4h4",
   mic: "M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 10v1a7 7 0 0 0 14 0v-1m-7 8v3m-3 0h6",
   brand: "M12 2 5 5 3 21h18L19 5zM9 9h6m-7 4h8m-4-4v8",

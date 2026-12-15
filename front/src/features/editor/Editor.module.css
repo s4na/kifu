@@ -85,3 +85,17 @@ dialog:where(.editor) label,
   display: block;
   margin: 0 0 4px;
 }
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  flex-wrap: wrap;
+}
+.heading button {
+  background: var(--canvas);
+  border: 1px solid var(--line);
+}
+.heading button:hover {
+  background: var(--hover);
+}

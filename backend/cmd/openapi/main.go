@@ -14,6 +14,7 @@ import (
 	"github.com/s4na/kifu/internal/domain/comment"
 	"github.com/s4na/kifu/internal/domain/issue"
 	"github.com/s4na/kifu/internal/domain/item"
+	"github.com/s4na/kifu/internal/domain/review"
 	"github.com/s4na/kifu/internal/domain/view"
 	web "github.com/s4na/kifu/internal/transport/http"
 )
@@ -34,6 +35,9 @@ func main() {
 			"200": object{"description": "OK", "content": content("application/json", types.model(route.Output))},
 			"403": failure(http.StatusForbidden),
 		}
+		if route.Output == reflect.TypeFor[[]review.PendingCount]() {
+			responses["500"] = failure(http.StatusInternalServerError)
+		}
 		op := object{"responses": responses}
 		if route.Input != nil {
 			body := object{"schema": types.model(route.Input)}
@@ -47,7 +51,7 @@ func main() {
 			op["requestBody"] = object{"required": true, "content": object{"application/json": body}}
 			responses["400"] = failure(http.StatusBadRequest)
 			responses["415"] = failure(http.StatusUnsupportedMediaType)
-			if model := types[route.Input.Name()]; model != nil && model.Properties["version"] != nil {
+			if model := types[route.Input.Name()]; route.Input == reflect.TypeFor[review.AnswerReview]() || (model != nil && model.Properties["version"] != nil) {
 				responses["409"] = failure(http.StatusConflict)
 			}
 		}
@@ -97,6 +101,14 @@ func (types schemas) model(t reflect.Type) *schema {
 	types[t.Name()] = s
 	fields := s.Properties
 	switch t {
+	case reflect.TypeFor[review.ReviewList]():
+		fields["reviews"] = types.model(reflect.TypeFor[[]review.Review]())
+	case reflect.TypeFor[review.NewReview](), reflect.TypeFor[review.Review]():
+		fields["options"] = &schema{Type: "array", Items: &schema{Type: "string"}}
+		fields["format"] = enum("text", "html")
+		fields["kind"] = enum("approval", "choice", "text")
+	case reflect.TypeFor[review.ReviewFilter]():
+		fields["state"] = enum("pending", "answered", "all")
 	case reflect.TypeFor[comment.CommentList]():
 		fields["comments"] = types.model(reflect.TypeFor[[]comment.Comment]())
 	case reflect.TypeFor[issue.Move]():

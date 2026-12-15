@@ -130,7 +130,7 @@ Web と MCP の起動時に、選択したモードの SQLite に対して[未�
 
 [Dependabot](../.github/dependabot.yml) で依存関係が毎日チェックされます。npm と Go Modules は公開から 7 日後、GitHub Actions と Docker は公開から 1 日後に更新対象になります。セキュリティ更新には待機期間がありません。[front/.npmrc](../front/.npmrc) でも `min-release-age=7` を指定しています。Go の待機設定は手動の `go get` には適用されません。
 
-[CI](../.github/workflows/ci.yml) では通常の検査と並行して、zizmor でワークフローと Dependabot 設定が検査されます。両方が成功すると、このリポジトリから `main` に向けた Dependabot の通常の PR は、検査したコミットに限って自動で squash マージされます。メジャー更新も対象です。マージ後に `main` の CI が明示的に起動されます。
+[CI](../.github/workflows/ci.yml) では、フロントエンド、バックエンド、起動スクリプト、ワークフローと Dependabot 設定（zizmor）の 4 つの検査が並列に実行されます。すべて成功すると、このリポジトリから `main` に向けた Dependabot の通常の PR は、検査したコミットに限って自動で squash マージされます。メジャー更新も対象です。マージ後に `main` の CI が明示的に起動されます。
 
 ## リリース
 

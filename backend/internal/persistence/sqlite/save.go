@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 
+	"github.com/s4na/kifu/internal/domain/activity"
 	"github.com/s4na/kifu/internal/domain/item"
 )
 
@@ -23,7 +24,10 @@ func (tx writer) Parent(id int64) (string, int64, error) {
 }
 
 func (tx writer) Persist(i item.Item) (item.Item, error) {
-	var err error
+	before, err := tx.snapshot(i.ID)
+	if err != nil {
+		return item.Item{}, err
+	}
 	todos := "[]"
 	if len(i.Todos) > 0 {
 		encoded, err := json.Marshal(i.Todos)
@@ -56,9 +60,25 @@ func (tx writer) Persist(i item.Item) (item.Item, error) {
 			}
 		}
 	}
-	return i, nil
+	return i, tx.changed(i.ID, before)
 }
 
 func (s DB) SetArchive(a item.Archive, now string) error {
-	return s.db.QueryRow("UPDATE items SET archived_at=CASE WHEN ? THEN coalesce(archived_at,?) END WHERE id=? RETURNING id", a.Archived, now, a.ID).Scan(&a.ID)
+	return s.write(func(tx writer) error {
+		var archived bool
+		if err := tx.QueryRow("SELECT archived_at IS NOT NULL FROM items WHERE id=?", a.ID).Scan(&archived); err != nil {
+			return err
+		}
+		if a.Archived == archived {
+			return nil
+		}
+		action := "restore"
+		if a.Archived {
+			action = "archive"
+		}
+		if _, err := tx.Exec("UPDATE items SET archived_at=CASE WHEN ? THEN ? END WHERE id=?", a.Archived, now, a.ID); err != nil {
+			return err
+		}
+		return tx.record(activity.Activity{ItemID: a.ID, Action: action})
+	})
 }

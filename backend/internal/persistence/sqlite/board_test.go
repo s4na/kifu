@@ -34,7 +34,7 @@ func TestMigrationUpgradeAndRollback(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	rows, err := (DB{db}).ListItems(item.Search{Query: view.Parse("")})
+	rows, err := (DB{db: db}).ListItems(item.Search{Query: view.Parse("")})
 	if err != nil || len(rows) != 1 || rows[0].Title != "既存" || rows[0].Version != 1 || len(rows[0].Todos) != 0 || rows[0].Body != "" {
 		t.Fatal(rows, err)
 	}

@@ -3,16 +3,31 @@ package sqlite
 import (
 	"fmt"
 
+	"github.com/s4na/kifu/internal/domain/activity"
 	"github.com/s4na/kifu/internal/domain/issue"
 )
 
 func (s DB) UpdateTodo(c issue.TodoCheck) (int64, error) {
 	var version int64
 	path := fmt.Sprintf("$[%d]", c.Index)
-	err := s.db.QueryRow(`UPDATE items SET todos=json_set(todos,?,json(?)),version=version+1
+	err := s.write(func(tx writer) error {
+		var wasDone bool
+		if err := tx.QueryRow("SELECT coalesce(json_extract(todos,?),0) FROM items WHERE id=?", path+".done", c.ID).Scan(&wasDone); err != nil {
+			return updateError(err)
+		}
+		err := tx.QueryRow(`UPDATE items SET todos=json_set(todos,?,json(?)),version=version+1
  WHERE id=? AND kind='issue' AND version=? AND json_extract(todos,?)=? RETURNING version`,
-		path+".done", fmt.Sprint(c.Done), c.ID, c.Version, path+".title", c.Title).Scan(&version)
-	return version, updateError(err)
+			path+".done", fmt.Sprint(c.Done), c.ID, c.Version, path+".title", c.Title).Scan(&version)
+		if err != nil || wasDone == c.Done {
+			return updateError(err)
+		}
+		action := "uncheck"
+		if c.Done {
+			action = "check"
+		}
+		return tx.record(activity.Activity{ItemID: c.ID, Action: action, RelatedID: int64(c.Index + 1)})
+	})
+	return version, err
 }
 
 func (tx writer) Column(status string, exclude int64) ([]int64, error) {
@@ -39,7 +54,11 @@ func (tx writer) Column(status string, exclude int64) ([]int64, error) {
 
 func (tx writer) SetPosition(m issue.Move, completed string, ids []int64) (int64, error) {
 	var version int64
-	err := tx.QueryRow(`UPDATE items SET status=?,completed_at=nullif(?,''),version=version+1
+	prev, err := tx.IssueState(m.ID)
+	if err != nil {
+		return 0, err
+	}
+	err = tx.QueryRow(`UPDATE items SET status=?,completed_at=nullif(?,''),version=version+1
  WHERE kind='issue' AND id=? AND version=? RETURNING version`, m.Status, completed, m.ID, m.Version).Scan(&version)
 	if err != nil {
 		return 0, updateError(err)
@@ -55,5 +74,10 @@ func (tx writer) SetPosition(m issue.Move, completed string, ids []int64) (int64
 			return 0, err
 		}
 	}
-	return version, nil
+	a := activity.Activity{ItemID: m.ID, Action: "move"}
+	if prev.Status != m.Status {
+		a.FromStatus = prev.Status
+		a.ToStatus = m.Status
+	}
+	return version, tx.record(a)
 }

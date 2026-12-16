@@ -44,6 +44,7 @@ func JSONRoutes(s app.Services, config Config) []JSONRoute {
 			},
 		},
 		post("/api/sprints", s.Sprints.Save),
+		post("/api/activity", s.Activity.List),
 		post("/api/reviews", s.Reviews.List),
 		{
 			Method: http.MethodGet, Path: "/api/reviews/counts", Output: reflect.TypeFor[[]review.PendingCount](),

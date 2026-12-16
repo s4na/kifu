@@ -96,6 +96,8 @@ Homebrew 版では、環境変数 `KIFU_ENV` が未設定なら `kifu --web` で
 
 ![未確認一覧と、本棚の表示案を見比べて回答する画面](docs/screenshots/reviews.png)
 
+「未確認」で質問や回答、理由を検索できます。例えば `platform:github path:example/books state:answered` で特定のリポジトリの回答を振り返れます。サイドバーの[アクティビティ](docs/usage.md#アクティビティ)では、Web・CLI・MCP のどこから何を変更したかを確認できます。
+
 [再確認と回答履歴](docs/usage.md#確認事項と回答履歴) · [CLI からの回答](docs/cli.md#確認事項と回答) · [MCP からの依頼](docs/mcp.md#確認事項を追加して回答を読む)
 
 ## 音声で操作する

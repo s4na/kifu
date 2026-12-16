@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/s4na/kifu/internal/app"
+	"github.com/s4na/kifu/internal/domain/activity"
 	"github.com/s4na/kifu/internal/domain/comment"
 	"github.com/s4na/kifu/internal/domain/issue"
 	"github.com/s4na/kifu/internal/domain/item"
@@ -29,6 +30,18 @@ func Run(s app.Services, args []string) (any, error) {
 	args = args[2:]
 	fs := flag.NewFlagSet("kifu "+kind+" "+action, flag.ContinueOnError)
 	switch kind {
+	case "activity":
+		if action != "list" {
+			return nil, errUsage
+		}
+		var f activity.ActivityFilter
+		decimalFlag(fs, &f.ItemID, "item", "項目 ID")
+		decimalFlag(fs, &f.Before, "before", "この履歴 ID より前")
+		fs.StringVar(&f.Source, "source", "", "web, cli, mcp")
+		if err := parse(fs, args); err != nil {
+			return nil, err
+		}
+		return s.Activity.List(f)
 	case "review":
 		return runReview(s.Reviews, action, fs, args)
 	case "issue", "project", "initiative", "view":
@@ -110,6 +123,7 @@ func runReview(s review.Service, action string, fs *flag.FlagSet, args []string)
 		var f review.ReviewFilter
 		decimalFlag(fs, &f.IssueID, "issue", "イシュー ID")
 		decimalFlag(fs, &f.ID, "id", "確認事項の ID")
+		fs.StringVar(&f.Query, "query", "", "キーワード、platform:、path:、state:、answered: で検索")
 		fs.StringVar(&f.State, "state", "", "pending（既定）, answered, all")
 		if err := parse(fs, args); err != nil {
 			return nil, err

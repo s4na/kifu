@@ -283,3 +283,18 @@ dialog.dialog {
   font-size: var(--small);
   color: var(--muted);
 }
+.queue .search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+  padding: var(--s3) 0;
+  margin: 0;
+}
+.search small {
+  flex-basis: 100%;
+  line-height: 1.6;
+}
+.search button {
+  border: 1px solid var(--control);
+  background: var(--paper);
+}

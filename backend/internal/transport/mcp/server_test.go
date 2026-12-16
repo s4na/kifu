@@ -7,6 +7,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/s4na/kifu/internal/app"
+	"github.com/s4na/kifu/internal/domain/activity"
 	"github.com/s4na/kifu/internal/domain/item"
 	"github.com/s4na/kifu/internal/domain/review"
 	"github.com/s4na/kifu/internal/persistence/sqlite"
@@ -19,7 +20,7 @@ func TestTaskTools(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	services := app.New(db)
+	services := app.New(db.WithSource("mcp"))
 	if err := services.Configure("test", []byte(`test:
   default_query: status:done
 review_platforms:
@@ -107,7 +108,12 @@ review_platforms:
 		t.Fatal(question)
 	}
 	var pending review.ReviewList
-	decode(call("list_reviews", map[string]any{}), &pending)
+	decode(call("list_reviews", map[string]any{"query": "platform:jira 表示順"}), &pending)
+	var events activity.ActivityList
+	decode(call("list_activity", map[string]any{"source": "mcp", "item_id": task.ID}), &events)
+	if len(events.Activities) != 3 || events.Activities[0].Action != "review" || events.Activities[1].Action != "check" {
+		t.Fatal(events)
+	}
 	if len(pending.Reviews) != 1 || pending.Reviews[0].ID != question.ID || pending.Reviews[0].IssueID != task.ID || len(pending.Reviews[0].Options) != 2 {
 		t.Fatal(pending)
 	}

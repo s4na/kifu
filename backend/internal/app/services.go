@@ -1,6 +1,7 @@
 package app
 
 import (
+	"github.com/s4na/kifu/internal/domain/activity"
 	"github.com/s4na/kifu/internal/domain/comment"
 	"github.com/s4na/kifu/internal/domain/issue"
 	"github.com/s4na/kifu/internal/domain/item"
@@ -15,6 +16,7 @@ type Config struct {
 }
 
 type Services struct {
+	Activity  activity.Service
 	Sprints   sprint.Service
 	Config    Config
 	Items     item.Service
@@ -25,6 +27,7 @@ type Services struct {
 }
 
 type Repositories interface {
+	activity.Repository
 	sprint.Repository
 	item.Repository
 	issue.Repository
@@ -35,6 +38,7 @@ type Repositories interface {
 
 func New(db Repositories) Services {
 	return Services{
+		Activity:  activity.Service{Repo: db},
 		Sprints:   sprint.Service{Repo: db},
 		Items:     item.Service{Repo: db},
 		Board:     issue.Service{Repo: db},

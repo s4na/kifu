@@ -43,7 +43,11 @@ func main() {
 		log.Fatal(err)
 	}
 	defer db.Close()
-	s := app.New(db)
+	source := "web"
+	if len(os.Args) > 1 && (os.Args[1] == "cli" || os.Args[1] == "mcp") {
+		source = os.Args[1]
+	}
+	s := app.New(db.WithSource(source))
 	if err := s.Configure(mode, data); err != nil {
 		log.Fatal(err)
 	}

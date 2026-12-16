@@ -88,6 +88,22 @@ func TestReviewHistory(t *testing.T) {
 	if err != nil || len(got.Reviews) != 1 || got.Reviews[0].PreviousID != first.ID {
 		t.Fatal(got, err)
 	}
+	for _, q := range []string{"platform:github path:example/books state:answered", "公開日 水曜 確保", "answered:" + answered.AnsweredAt[:7]} {
+		found, err := b.Reviews.List(review.ReviewFilter{Query: q})
+		if err != nil || len(found.Reviews) != 1 || found.Reviews[0].ID != first.ID || found.Reviews[0].NextID != retry.ID {
+			t.Fatal(q, found, err)
+		}
+	}
+	for _, q := range []string{"path:example/book", "state:pending 水曜", "platform:notion", "%"} {
+		found, err := b.Reviews.List(review.ReviewFilter{Query: q})
+		if err != nil || len(found.Reviews) != 0 {
+			t.Fatal(q, found, err)
+		}
+	}
+	if _, err := b.Reviews.List(review.ReviewFilter{Query: "answered:2026-13"}); err == nil {
+		t.Fatal("invalid month")
+	}
+	answered.NextID = retry.ID
 	history, err := b.Reviews.List(review.ReviewFilter{IssueID: issue.ID, State: "answered"})
 	if err != nil || !reflect.DeepEqual(history.Reviews, []review.Review{answered}) {
 		t.Fatal(history, err)

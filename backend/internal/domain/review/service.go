@@ -12,7 +12,7 @@ var ErrAnswered = errors.New("すでに回答されています。履歴を確�
 
 type Repository interface {
 	PendingCounts() ([]PendingCount, error)
-	ListReviews(ReviewFilter) (ReviewList, error)
+	ListReviews(Search) (ReviewList, error)
 	InsertReview(Review) (Review, error)
 	RecordAnswer(Review) error
 }
@@ -23,11 +23,14 @@ type Service struct {
 }
 
 func (s Service) List(f ReviewFilter) (ReviewList, error) {
-	f.State = cmp.Or(f.State, "pending")
-	if f.ID < 0 || f.IssueID < 0 || !slices.Contains([]string{"pending", "answered", "all"}, f.State) {
+	q, err := parseSearch(f)
+	if err != nil {
+		return ReviewList{}, err
+	}
+	if f.ID < 0 || f.IssueID < 0 {
 		return ReviewList{}, errors.New("確認事項の ID または絞り込み条件を確認してください")
 	}
-	return s.Repo.ListReviews(f)
+	return s.Repo.ListReviews(q)
 }
 
 func (s Service) Create(input NewReview) (Review, error) {

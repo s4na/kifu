@@ -1,0 +1,51 @@
+dialog.dialog {
+  width: min(640px, 94vw);
+  padding: 0;
+}
+.dialog header,
+.controls,
+.meta {
+  display: flex;
+  gap: var(--s2);
+  align-items: center;
+  justify-content: space-between;
+}
+.dialog header {
+  padding: var(--s4) var(--s5) var(--s2);
+}
+.dialog h2 {
+  font-size: 17px;
+}
+.controls {
+  padding: var(--s2) var(--s5) var(--s4);
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.controls button:last-child {
+  margin-left: auto;
+}
+.dialog section {
+  padding: 0 var(--s5) var(--s4);
+  height: min(60dvh, 580px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.dialog article {
+  padding: var(--s4) 0;
+  border-bottom: 1px solid var(--line);
+}
+.meta {
+  color: var(--muted);
+  font-size: var(--small);
+  font-variant-numeric: tabular-nums;
+}
+.target {
+  font-weight: 600;
+  text-align: left;
+  padding: var(--s1) 0;
+}
+.link {
+  font-size: var(--small);
+  text-decoration: underline;
+  padding: 2px;
+}

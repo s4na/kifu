@@ -77,15 +77,25 @@ export function Reviews(props: {
     return "#" + id + " " + (issue?.title ?? "") + (issue?.archived_at ? "（アーカイブ）" : "");
   }
   const drafts = new Map<number, FormData>();
-  async function load() {
+  const [query, setQuery] = createSignal("");
+  let input: HTMLInputElement | undefined;
+  async function load(term = query(), search = false) {
     setLoading(true);
     setError("");
     try {
       const result = await api
-        .POST("/api/reviews", { body: { issue_id: props.issueId || undefined, state: "all" } })
+        .POST("/api/reviews", {
+          body: { issue_id: props.issueId || undefined, state: "all", query: term },
+        })
         .then(unwrap);
       setRows(result.reviews);
-      if (selected() !== undefined) {
+      setQuery(term);
+      if (search) {
+        select();
+        const hasPending = result.reviews.some((r) => !r.answered_at);
+        const hasAnswers = result.reviews.some((r) => r.answered_at);
+        if (hasPending !== hasAnswers) setHistory(hasAnswers);
+      } else if (selected() !== undefined) {
         const row = result.reviews.find((r) => r.id === selected());
         if (row) setHistory(!!row.answered_at);
         else setError("指定した確認事項が見つかりません。");
@@ -102,19 +112,41 @@ export function Reviews(props: {
     setSelected(row?.id);
     if (row) setHistory(!!row.answered_at);
   }
+  function related(id: number) {
+    const row = rows().find((r) => r.id === id);
+    if (row) {
+      select(row);
+      return;
+    }
+    if (input) input.value = "";
+    setSelected(id);
+    setQuery("");
+    load("");
+  }
   function saved(row: Review) {
     drafts.delete(row.id);
     setRequest(undefined);
-    setRows((old) => [row, ...old.filter((r) => r.id !== row.id)]);
+    setRows((old) => [
+      row,
+      ...old
+        .filter((r) => r.id !== row.id)
+        .map((r) => (r.id === row.previous_id ? { ...r, next_id: row.id } : r)),
+    ]);
     setHistory(false);
     setSelected(row.answered_at ? undefined : row.id);
+    if (query()) {
+      if (input) input.value = "";
+      setQuery("");
+      load("");
+    }
     setNotice(row.answered_at ? "回答を記録しました。" : "未確認に追加しました。");
   }
   function conflict(row: Review) {
     setNotice("ほかの操作で回答されました。回答履歴を確認してください。");
     setHistory(true);
     setSelected(row.id);
-    load();
+    if (input) input.value = "";
+    load("");
   }
   function tab(value: boolean) {
     setHistory(value);
@@ -142,7 +174,11 @@ export function Reviews(props: {
                 })
               }
             />
-            <Action disabled={busy()} onClick={load} label="確認事項を更新">
+            <Action
+              disabled={busy()}
+              onClick={() => load(input?.value.trim() ?? query(), input?.value.trim() !== query())}
+              label="確認事項を更新"
+            >
               更新
             </Action>
             <Action
@@ -179,6 +215,32 @@ export function Reviews(props: {
           data-detail={selected() && current() ? "true" : "false"}
         >
           <div class={styles.queue}>
+            <form
+              class={styles.search}
+              onSubmit={(e) => {
+                e.preventDefault();
+                load(input?.value.trim() ?? "", true);
+              }}
+            >
+              <input
+                type="search"
+                aria-label="確認事項を検索"
+                ref={(el) => {
+                  input = el;
+                }}
+                defaultValue={query()}
+                placeholder="質問・回答・理由を検索"
+                onInput={(e) => {
+                  if (!e.currentTarget.value && query()) load("", true);
+                }}
+              />
+              <button type="submit">検索</button>
+              <small>
+                例　platform:github　path:org/repo
+                <br />
+                state:answered　answered:2026-12
+              </small>
+            </form>
             <nav>
               <button aria-pressed={history() ? "false" : "true"} onClick={() => tab(false)}>
                 未確認 <small>{pending().length}</small>
@@ -208,18 +270,20 @@ export function Reviews(props: {
             ))}
             {!loading() && !error() && !visible().length && (
               <p>
-                {!props.issues.length
-                  ? "イシューを作ると確認事項を追加できます。"
-                  : history()
-                    ? "まだ回答はありません。"
-                    : "未確認はありません。"}
+                {query()
+                  ? "検索条件に一致する確認事項はありません。"
+                  : !props.issues.length
+                    ? "イシューを作ると確認事項を追加できます。"
+                    : history()
+                      ? "まだ回答はありません。"
+                      : "未確認はありません。"}
               </p>
             )}
           </div>
           <For each={current() ? [current()!] : []}>
             {(r) => {
-              const previous = rows().find((x) => x.id === r.previous_id);
-              const next = rows().find((x) => x.previous_id === r.id);
+              const previous = r.previous_id;
+              const next = r.next_id;
               return (
                 <article
                   class={styles.detail}
@@ -238,7 +302,7 @@ export function Reviews(props: {
                   <small>
                     確認 #{r.id} · {new Date(r.created_at).toLocaleString("ja-JP")} に依頼
                   </small>
-                  {previous && <Action onClick={() => select(previous)}>前回の回答を見る</Action>}
+                  {previous && <Action onClick={() => related(previous)}>前回の回答を見る</Action>}
                   {r.body &&
                     (r.format === "html" ? (
                       <iframe
@@ -266,7 +330,7 @@ export function Reviews(props: {
                   {r.answered_at && (
                     <footer>
                       {next ? (
-                        <Action onClick={() => select(next)}>再確認の内容を見る</Action>
+                        <Action onClick={() => related(next)}>再確認の内容を見る</Action>
                       ) : (
                         <Action onClick={() => setRequest(r)}>再確認を依頼</Action>
                       )}

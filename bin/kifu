@@ -5,6 +5,7 @@ help_text() {
   cat <<'HELP'
 kifu [--mode production|prd|development|dev|test|demo] [--web] [serve|mcp|build]
 kifu [--mode MODE] config
+kifu [--mode MODE] activity list [--item ID] [--source web|cli|mcp] [--before ID]
 kifu [--mode MODE] {initiative|project|issue|view} 操作 [ID] [オプション]
 kifu [--mode MODE] review 操作 [ID] [オプション]
 
@@ -16,7 +17,7 @@ kifu [--mode MODE] review 操作 [ID] [オプション]
   comments ID / comment ID --body 本文 [--reply-to コメントID]  コメント（ビューを除く）
   issue check ID --index 番号 --title Todo名                    0 から数えてチェック（解除は uncheck）
   view run ID                  保存した条件でイシューを検索
-  review list [--issue ID] [--state pending|answered|all]  確認事項の一覧（既定は未確認）
+  review list [--query 条件] [--issue ID] [--state pending|answered|all]  確認事項の一覧（既定は未確認）
   review create --issue ID --question 質問                 イシューに確認事項を追加
   review answer 確認事項ID --answer 回答 [--reason 理由]   回答を記録
 
@@ -36,7 +37,7 @@ while (( $# )); do
   case "$1" in
     --version) cat VERSION; exit 0 ;;
     -h|--help|help) help_text; exit 0 ;;
-    initiative|project|issue|view|review|config)
+    initiative|project|issue|view|review|activity|config)
       [[ -z $command && $web == false ]] || usage
       if [[ ${2:-} == --help || ${2:-} == -h ]]; then help_text; exit 0; fi
       command=cli

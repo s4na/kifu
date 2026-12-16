@@ -1,3 +1,4 @@
+import { Activity } from "../features/activity/Activity";
 import { Settings } from "../features/sprints/Settings";
 import { Voice } from "../features/voice/Voice";
 import { command } from "../features/voice/commands";
@@ -17,6 +18,7 @@ import { ViewBar } from "../features/views/ViewBar";
 import { IssuePanel } from "../features/issues/IssuePanel";
 const bar = `${ui.bar} ${styles.bar}`;
 function App() {
+  let openActivity: () => void;
   let openSettings: () => void;
   const workspace = createWorkspace();
   function reload() {
@@ -26,7 +28,20 @@ function App() {
   const { initiativeId, projects, issues, edit, active, query, tab, switchTab, views } = workspace;
   return (
     <div class={styles.app}>
-      <Sidebar workspace={workspace} openSettings={() => openSettings()} />
+      <Activity
+        bind={(open) => {
+          openActivity = open;
+        }}
+        review={(item, id) => workspace.openReviews(item, false, id)}
+      />
+      <Sidebar
+        openActivity={() => {
+          workspace.setNav(false);
+          openActivity();
+        }}
+        workspace={workspace}
+        openSettings={() => openSettings()}
+      />
       <Settings
         bind={(open) => {
           openSettings = open;

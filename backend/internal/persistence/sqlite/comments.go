@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 
+	"github.com/s4na/kifu/internal/domain/activity"
 	"github.com/s4na/kifu/internal/domain/comment"
 )
 
@@ -24,7 +25,17 @@ func (s DB) ListComments(target comment.CommentTarget) (comment.CommentList, err
 	return result, rows.Err()
 }
 
-func (s DB) InsertComment(c comment.Comment) (comment.Comment, error) { return insertComment(s.db, c) }
+func (s DB) InsertComment(c comment.Comment) (comment.Comment, error) {
+	err := s.write(func(tx writer) error {
+		var err error
+		c, err = insertComment(tx, c)
+		if err != nil {
+			return err
+		}
+		return tx.record(activity.Activity{ItemID: c.ItemID, Action: "comment", RelatedID: c.ID})
+	})
+	return c, err
+}
 
 // Check ownership and thread depth atomically with the insert.
 func insertComment(db interface{ QueryRow(string, ...any) *sql.Row }, c comment.Comment) (comment.Comment, error) {

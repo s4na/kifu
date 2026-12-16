@@ -53,7 +53,8 @@
 | `archive_item` | アーカイブ・復元 | `id`、`archived` |
 | `list_comments` | コメントを投稿順に取得 | `item_id` |
 | `add_comment` | スレッドの作成・返信 | `item_id`、`body`、返信時は `thread_id` |
-| `list_reviews` | 未確認の質問や回答の取得 | `issue_id`、`id`、`state` |
+| `list_activity` | 変更履歴の取得 | `item_id`、`source`、`before` |
+| `list_reviews` | 未確認の質問や回答の検索 | `issue_id`、`id`、`state`、`query` |
 | `create_review` | イシューに確認事項を追加 | `issue_id`、`question`、`platform`、`path`、`body`、`format`、`kind`、`options`、`previous_id` |
 
 項目の `kind` には `initiative`、`project`、`issue`、`view` を指定できます。以下の JSON は各ツールに渡す引数です。例の ID と版番号は、実際に取得した値に置き換えてください。
@@ -118,6 +119,8 @@
 
 資料の `body` は任意です。`format` は `text`（既定）か `html`、回答形式の `kind` は `approval`（既定、承認・差し戻し）、`choice`（選択式）、`text`（自由記述）から選びます。選択式のときだけ `options` に異なる選択肢を 2 件以上渡します。
 
+- `list_activity` に `{"source":"mcp"}` を渡すと MCP からの変更が新しい順に 50 件まで返ります。続きは `next` の値を `before` に渡します。
+- `list_reviews` の `query` では [Web と同じ条件](usage.md#確認事項と回答履歴)で検索できます。検索時は状態を指定しなければ未確認と回答済みの両方が対象です。
 - `list_reviews` に `{}` を渡すと、アーカイブ済みを含む全イシューの未確認の質問が `reviews` 配列に返されます。
 - `{"issue_id":7,"state":"all"}` でイシュー内の全件を、`{"id":2,"state":"answered"}` で確認事項 ID 2 の回答を取得できます。回答済みの質問には回答 `answer` と回答日時 `answered_at`、入力されていれば理由 `reason` が含まれます。
 - 再確認するには、同じイシューで `create_review` に回答済みの確認事項の ID を `previous_id` として渡します。元の回答 1 件につき 1 件だけ再確認できます。

@@ -14,6 +14,7 @@ type NewReview struct {
 }
 
 type Review struct {
+	NextID int64 `json:"next_id,omitempty" jsonschema:"Follow-up review ID when present."`
 	NewReview
 	ID         int64  `json:"id"`
 	CreatedAt  string `json:"created_at"`
@@ -29,6 +30,7 @@ type AnswerReview struct {
 }
 
 type ReviewFilter struct {
+	Query   string `json:"query,omitempty" jsonschema:"Space separated keywords, platform:github, path:owner/repo, state:answered, answered:YYYY-MM (UTC). Searches default to all states."`
 	ID      int64  `json:"id,omitempty"`
 	IssueID int64  `json:"issue_id,omitempty"`
 	State   string `json:"state,omitempty" jsonschema:"pending (default), answered or all"`

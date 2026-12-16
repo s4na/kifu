@@ -8,6 +8,7 @@ import type { Workspace } from "../../app/workspace";
 import styles from "./Sidebar.module.css";
 export function Sidebar(props: {
   openSettings: () => void;
+  openActivity: () => void;
   workspace: Pick<
     Workspace,
     | "active"
@@ -88,6 +89,10 @@ export function Sidebar(props: {
       >
         <Icon name="archive" />
         アーカイブ
+      </button>
+      <button onClick={props.openActivity}>
+        <Icon name="activity" />
+        アクティビティ
       </button>
       <button onClick={props.openSettings}>
         <Icon name="schedule" />

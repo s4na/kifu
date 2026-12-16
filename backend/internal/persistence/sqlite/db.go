@@ -8,8 +8,14 @@ import (
 	"github.com/s4na/kifu/internal/domain/item"
 )
 
-type DB struct{ db *sql.DB }
-type writer struct{ *sql.Tx }
+type DB struct {
+	db     *sql.DB
+	source string
+}
+type writer struct {
+	*sql.Tx
+	source string
+}
 
 func (s DB) Close() error { return s.db.Close() }
 
@@ -23,7 +29,7 @@ func Open(path string) (DB, error) {
 		db.Close()
 		return DB{}, err
 	}
-	return DB{db: db}, nil
+	return DB{db: db, source: "web"}, nil
 }
 
 func (s DB) write(fn func(writer) error) error {
@@ -32,7 +38,7 @@ func (s DB) write(fn func(writer) error) error {
 		return err
 	}
 	defer tx.Rollback()
-	if err := fn(writer{tx}); err != nil {
+	if err := fn(writer{tx, s.source}); err != nil {
 		return err
 	}
 	return tx.Commit()

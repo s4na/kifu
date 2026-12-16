@@ -1,7 +1,7 @@
 import ui from "../../design/components.module.css";
 import { Popover, PopoverTrigger, PopoverContent, PopoverTitle } from "@ui-sdk/solid/popover";
 import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/solid/segmented-control";
-import { Input } from "@ui-sdk/solid/input";
+import { QueryField } from "../selection/QueryField";
 import { Action, Icon, ViewTabs } from "../../design/ui";
 import { createSignal } from "solid-js";
 import { modes } from "../../app/items";
@@ -59,12 +59,7 @@ export function ViewBar(props: {
                     setFilterOpen(false);
                   }}
                 >
-                  <Input
-                    aria-label="クエリ"
-                    name="query"
-                    defaultValue={query()}
-                    placeholder="キーワード、タグ、ステータス"
-                  />
+                  <QueryField initial={query()} field="filter-scope" />
                   <small>status:todo　tag:UI　under:1</small>
                   <div class={ui.bar}>
                     <Action

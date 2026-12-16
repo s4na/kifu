@@ -7,7 +7,7 @@ import (
 )
 
 type Repository interface {
-	FindParents(context.Context, ParentQuery) ([]ParentOption, error)
+	FindOptions(context.Context, OptionQuery) ([]ItemOption, error)
 	ListItems(Search) ([]Item, error)
 	WriteItem(func(Writer) error) error
 	SetArchive(Archive, string) error

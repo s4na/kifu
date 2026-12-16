@@ -32,7 +32,7 @@ func TestParentSearch(t *testing.T) {
 	if _, err := db.Items.Archive(item.Archive{ID: child, Archived: true}); err != nil {
 		t.Fatal(err)
 	}
-	find := func(kind, query string, id int64) []item.ParentOption {
+	find := func(kind, query string, id int64) []item.ItemOption {
 		t.Helper()
 		rows, err := db.Items.Parents(t.Context(), item.ParentQuery{Kind: kind, ID: id, Query: query})
 		if err != nil {
@@ -65,5 +65,39 @@ func TestParentSearch(t *testing.T) {
 	cancel()
 	if _, err := db.Items.Parents(ctx, item.ParentQuery{Kind: "issue", Query: "本"}); !errors.Is(err, context.Canceled) {
 		t.Fatal(err)
+	}
+}
+
+func TestItemOptions(t *testing.T) {
+	db, err := openTest(filepath.Join(t.TempDir(), "options.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	for _, kind := range []string{"initiative", "project", "issue", "issue", "view"} {
+		i := item.Item{Title: "共通", Kind: kind}
+		if kind == "view" {
+			i.Mode = "gantt"
+		}
+		if _, err := db.Items.Save(i); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := db.Items.Archive(item.Archive{ID: 4, Archived: true}); err != nil {
+		t.Fatal(err)
+	}
+	for scope, n := range map[string]int{"all": 3, "review": 2, "issue": 1, "initiative": 1, "project": 1} {
+		rows, err := db.Items.Options(t.Context(), item.OptionQuery{Scope: scope, Query: "共通"})
+		if err != nil || len(rows) != n {
+			t.Fatal(scope, rows, err)
+		}
+		for _, row := range rows {
+			if scope == "review" && row.Kind != "issue" || scope != "review" && row.ArchivedAt != "" || row.Kind == "view" {
+				t.Fatal(row)
+			}
+		}
+	}
+	if _, err := db.Items.Options(t.Context(), item.OptionQuery{Scope: "unexpected", Query: "共通"}); err == nil {
+		t.Fatal("invalid scope accepted")
 	}
 }

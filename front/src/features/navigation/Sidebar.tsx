@@ -1,3 +1,6 @@
+import { ItemPicker } from "../selection/ItemPicker";
+import type { ItemOption } from "../../generated/bindings";
+import { createSignal } from "solid-js";
 import ui from "../../design/components.module.css";
 import { Action, Icon } from "../../design/ui";
 import { kinds } from "../../app/items";
@@ -8,6 +11,7 @@ export function Sidebar(props: {
   workspace: Pick<
     Workspace,
     | "active"
+    | "all"
     | "config"
     | "nav"
     | "setNav"
@@ -23,6 +27,26 @@ export function Sidebar(props: {
 }) {
   const { active, config, nav, setNav, name, select, edit, tab } = props.workspace;
   const bar = `${ui.bar} ${styles.bar}`;
+  const [recent, setRecent] = createSignal<number>();
+  function navigate(option?: ItemOption) {
+    if (!option) return;
+    const row = props.workspace.all().find((i) => i.id === option.id);
+    if (!row) return;
+    setNav(false);
+    if (row.kind === "issue") {
+      edit(row);
+      return;
+    }
+    setRecent(row.id);
+    if (row.kind === "initiative") props.workspace.openInitiative(row);
+    else select(row.title, "under:" + row.id);
+  }
+  function shortcuts(kind: "initiative" | "project") {
+    const rows = active(kind);
+    const picked = rows.find((i) => i.id === recent());
+    const first = rows.slice(0, 6);
+    return picked && !first.includes(picked) ? [picked, ...first.slice(0, 5)] : first;
+  }
   return (
     <aside class={nav() ? styles.sidebar + " " + styles.expanded : styles.sidebar}>
       <h1>
@@ -37,6 +61,17 @@ export function Sidebar(props: {
           onClick={() => setNav(!nav())}
         />
       </h1>
+      <div class={styles.search}>
+        <ItemPicker
+          field="jump"
+          scope="all"
+          label="項目を検索"
+          placeholder="項目名・ID で検索"
+          action
+          compact
+          changed={navigate}
+        />
+      </div>
       <button
         aria-current={tab() === "base" && name() === "すべてのイシュー" ? "page" : undefined}
         onClick={() => select("すべてのイシュー", config().query)}
@@ -66,7 +101,7 @@ export function Sidebar(props: {
               ＋
             </button>
           </h3>
-          {active(kind).map((i) => (
+          {shortcuts(kind).map((i) => (
             <div class={bar}>
               <button
                 class={styles.title}

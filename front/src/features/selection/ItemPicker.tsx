@@ -1,17 +1,25 @@
 import { createSignal, onCleanup } from "solid-js";
 import { api, unwrap } from "../../api/client";
-import type { ParentOption, Kind } from "../../generated/bindings";
+import type { ItemOption, Kind } from "../../generated/bindings";
 import { kinds } from "../../app/items";
-import styles from "./ParentPicker.module.css";
+import styles from "./ItemPicker.module.css";
 
-export function ParentPicker(props: {
-  kind: Kind;
-  id?: number;
-  initial?: ParentOption;
-  changed: () => void;
+export function ItemPicker(props: {
+  field: string;
+  name?: string;
+  label: string;
+  placeholder: string;
+  scope: "all" | "review" | "issue_parent" | "project_parent" | "issue" | "project" | "initiative";
+  exclude?: number;
+  initial?: ItemOption;
+  required?: boolean;
+  action?: boolean;
+  compact?: boolean;
+  changed: (row?: ItemOption) => void;
 }) {
+  const prefix = props.field;
   const [selected, setSelected] = createSignal(props.initial);
-  const [options, setOptions] = createSignal<ParentOption[]>([]);
+  const [options, setOptions] = createSignal<ItemOption[]>([]);
   const [active, setActive] = createSignal(-1);
   const [notice, setNotice] = createSignal("");
   let input: HTMLInputElement;
@@ -34,11 +42,12 @@ export function ParentPicker(props: {
     dismiss();
     input.value = display();
   }
-  function choose(parent?: ParentOption) {
-    if (parent?.id !== selected()?.id) props.changed();
-    setSelected(parent);
+  function choose(row?: ItemOption) {
+    const previous = selected();
+    if (!props.action) setSelected(row);
     dismiss();
-    input.value = parent ? "#" + parent.id + " " + parent.title : "";
+    input.value = row && !props.action ? "#" + row.id + " " + row.title : "";
+    if (row?.id !== previous?.id) props.changed(row);
   }
   function search() {
     dismiss();
@@ -50,8 +59,8 @@ export function ParentPicker(props: {
     timer = window.setTimeout(async () => {
       try {
         const rows = await api
-          .POST("/api/parents", {
-            body: { kind: props.kind, id: props.id, query },
+          .POST("/api/item-options", {
+            body: { scope: props.scope, id: props.exclude, query },
             signal: request.signal,
           })
           .then(unwrap);
@@ -83,15 +92,19 @@ export function ParentPicker(props: {
     e.preventDefault();
     const n = (active() + (e.key === "ArrowDown" ? 1 : -1) + length) % length;
     setActive(n);
-    document.getElementById("parent-option-" + n)?.scrollIntoView({ block: "nearest" });
+    document.getElementById(prefix + "-option-" + n)?.scrollIntoView({ block: "nearest" });
   }
   return (
     <div class={styles.picker}>
-      <label for="parent-search">親</label>
+      {!props.compact && <label for={prefix + "-search"}>{props.label}</label>}
       <div class={styles.controls}>
-        <input type="hidden" name="parent_id" value={selected()?.id ?? 0} />
+        {!props.action && (
+          <input type="hidden" name={props.name ?? prefix} value={selected()?.id ?? 0} />
+        )}
         <input
-          id="parent-search"
+          id={prefix + "-search"}
+          aria-label={props.label}
+          required={props.required}
           ref={(el) => {
             input = el;
             el.value = display();
@@ -101,13 +114,9 @@ export function ParentPicker(props: {
           autocomplete="off"
           aria-autocomplete="list"
           aria-expanded={options().length ? "true" : "false"}
-          aria-controls="parent-options"
-          aria-activedescendant={active() >= 0 ? "parent-option-" + active() : undefined}
-          placeholder={
-            props.kind === "project"
-              ? "イニシアチブ名・ID で検索"
-              : "プロジェクト名・イシュー名・ID で検索"
-          }
+          aria-controls={prefix + "-options"}
+          aria-activedescendant={active() >= 0 ? prefix + "-option-" + active() : undefined}
+          placeholder={props.placeholder}
           onFocus={(e) => e.currentTarget.select()}
           onCompositionStart={() => {
             composing = true;
@@ -129,7 +138,7 @@ export function ParentPicker(props: {
         {selected() && (
           <button
             type="button"
-            aria-label="親を解除"
+            aria-label={props.label + "を解除"}
             onClick={() => {
               choose();
               input.focus();
@@ -141,10 +150,10 @@ export function ParentPicker(props: {
       </div>
       <div class={styles.menu} hidden={!options().length && !notice()}>
         <div role="status">{notice()}</div>
-        <div id="parent-options" role="listbox" aria-label="親の候補">
+        <div id={prefix + "-options"} role="listbox" aria-label={props.label + "の候補"}>
           {options().map((row, n) => (
             <div
-              id={"parent-option-" + n}
+              id={prefix + "-option-" + n}
               role="option"
               aria-selected={active() === n ? "true" : "false"}
               onMouseDown={(e) => e.preventDefault()}
@@ -154,6 +163,7 @@ export function ParentPicker(props: {
                 {kinds[row.kind as Kind]} #{row.id}
               </span>
               {row.title}
+              {row.archived_at && "（アーカイブ）"}
             </div>
           ))}
         </div>

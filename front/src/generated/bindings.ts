@@ -321,6 +321,72 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/item-options": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["OptionQuery"];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ItemOption"][];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Unsupported Media Type */
+        415: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/list": {
     parameters: {
       query?: never;
@@ -490,7 +556,7 @@ export interface paths {
             [name: string]: unknown;
           };
           content: {
-            "application/json": components["schemas"]["ParentOption"][];
+            "application/json": components["schemas"]["ItemOption"][];
           };
         };
         /** @description Bad Request */
@@ -1033,6 +1099,12 @@ export interface components {
       completed_at?: string;
       archived_at?: string;
     };
+    ItemOption: {
+      archived_at?: string;
+      id: number;
+      kind: string;
+      title: string;
+    };
     /** @enum {string} */
     Kind: "initiative" | "project" | "issue" | "view";
     /** @enum {string} */
@@ -1062,10 +1134,12 @@ export interface components {
       /** @description Answered review on this issue to follow up. One successor per review. */
       previous_id?: number;
     };
-    ParentOption: {
-      id: number;
-      kind: string;
-      title: string;
+    OptionQuery: {
+      /** @description all, initiative, project, issue, review, issue_parent or project_parent */
+      scope: string;
+      /** @description Exclude this subtree when choosing a parent issue */
+      id?: number;
+      query: string;
     };
     ParentQuery: {
       /** @description Kind of the child being edited (issue or project) */
@@ -1185,12 +1259,13 @@ export type CommentTarget = components["schemas"]["CommentTarget"];
 export type Config = components["schemas"]["Config"];
 export type Filter = components["schemas"]["Filter"];
 export type Item = components["schemas"]["Item"];
+export type ItemOption = components["schemas"]["ItemOption"];
 export type Kind = components["schemas"]["Kind"];
 export type Mode = components["schemas"]["Mode"];
 export type Move = components["schemas"]["Move"];
 export type NewComment = components["schemas"]["NewComment"];
 export type NewReview = components["schemas"]["NewReview"];
-export type ParentOption = components["schemas"]["ParentOption"];
+export type OptionQuery = components["schemas"]["OptionQuery"];
 export type ParentQuery = components["schemas"]["ParentQuery"];
 export type PendingCount = components["schemas"]["PendingCount"];
 export type Review = components["schemas"]["Review"];

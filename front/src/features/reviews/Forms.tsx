@@ -1,7 +1,8 @@
+import { ItemPicker } from "../selection/ItemPicker";
 import { createSignal } from "solid-js";
 import { api, message, unwrap, ConflictError } from "../../api/client";
 import { options } from "../../app/items";
-import type { Item, NewReview, Review } from "../../generated/bindings";
+import type { NewReview, Review } from "../../generated/bindings";
 import ui from "../../design/components.module.css";
 import { Voice } from "../voice/Voice";
 import voice from "../voice/Voice.module.css";
@@ -14,14 +15,12 @@ function answerName(row: Review, value: string) {
 }
 
 export function RequestForm(props: {
-  issues: Item[];
+  title: (id: number) => string;
   issueId: number;
   previous?: Review;
   cancel: () => void;
   saved: (row: Review) => void;
 }) {
-  // Keep the original options while focus refreshes the workspace behind the dialog.
-  const issues = props.issues;
   const prev = props.previous;
   const [kind, setKind] = createSignal(prev?.kind ?? "approval");
   const [format, setFormat] = createSignal(prev?.format ?? "text");
@@ -32,6 +31,10 @@ export function RequestForm(props: {
     event.preventDefault();
     if (saving()) return;
     const data = new FormData(event.currentTarget);
+    if (!fixed && !Number(data.get("issue"))) {
+      setError("検索候補からイシューを選んでください。");
+      return;
+    }
     const request: NewReview = {
       issue_id: fixed || Number(data.get("issue")),
       previous_id: prev?.id,
@@ -58,20 +61,21 @@ export function RequestForm(props: {
   return (
     <form class={styles.create} onSubmit={create}>
       <h2>{prev ? "再確認を依頼" : "確認事項を追加"}</h2>
-      <label>
-        イシュー
-        <select name="issue" required disabled={!!fixed} value={fixed || ""}>
-          <option value="" disabled>
-            イシューを選択
-          </option>
-          {issues.map((i) => (
-            <option value={i.id}>
-              #{i.id} {i.title}
-              {i.archived_at && "（アーカイブ）"}
-            </option>
-          ))}
-        </select>
-      </label>
+      {fixed ? (
+        <label>
+          イシュー
+          <input value={props.title(fixed)} readonly />
+        </label>
+      ) : (
+        <ItemPicker
+          field="issue"
+          scope="review"
+          label="イシュー"
+          placeholder="イシュー名・ID で検索"
+          required
+          changed={() => setError("")}
+        />
+      )}
       <div class={styles.field}>
         <label for="review-question">質問</label>
         <div class={voice.speechField}>

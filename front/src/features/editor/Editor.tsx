@@ -1,4 +1,5 @@
-import { ParentPicker } from "./ParentPicker";
+import { QueryField } from "../selection/QueryField";
+import { ItemPicker } from "../selection/ItemPicker";
 import { Period } from "../sprints/Period";
 import ui from "../../design/components.module.css";
 import voice from "../voice/Voice.module.css";
@@ -152,9 +153,17 @@ function Editor(props: {
           </div>
         </div>
         {["project", "issue"].includes(i.kind) && (
-          <ParentPicker
-            id={i.id}
-            kind={i.kind}
+          <ItemPicker
+            field="parent"
+            name="parent_id"
+            label="親"
+            exclude={i.id}
+            scope={i.kind === "project" ? "project_parent" : "issue_parent"}
+            placeholder={
+              i.kind === "project"
+                ? "イニシアチブ名・ID で検索"
+                : "プロジェクト名・イシュー名・ID で検索"
+            }
             initial={i.parent_id ? all().find((row) => row.id === i.parent_id) : undefined}
             changed={() => {
               dirty = true;
@@ -269,10 +278,7 @@ function Editor(props: {
                 {options(modes)}
               </select>
             </label>
-            <label>
-              クエリ
-              <input name="query" value={i.query || ""} />
-            </label>
+            <QueryField initial={i.query || ""} field="view-scope" />
           </>
         )}
         <footer class={styles.actions}>

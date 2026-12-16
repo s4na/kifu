@@ -61,16 +61,18 @@ func JSONRoutes(s app.Services, config Config) []JSONRoute {
 		post("/api/review/answer", s.Reviews.Answer),
 		post("/api/comments", s.Comments.List),
 		post("/api/comment", s.Comments.Add),
-		{
-			Method: http.MethodPost, Path: "/api/parents", Handler: contextEndpoint(s.Items.Parents),
-			Input: reflect.TypeFor[item.ParentQuery](), Output: reflect.TypeFor[[]item.ParentOption](),
-		},
+		postContext("/api/parents", s.Items.Parents),
+		postContext("/api/item-options", s.Items.Options),
 		post("/api/list", s.Items.List),
 		post("/api/save", s.Items.Save),
 		post("/api/archive", s.Items.Archive),
 		post("/api/move", s.Board.Move),
 		post("/api/check", s.Board.CheckTodo),
 	}
+}
+
+func postContext[I, O any](path string, fn func(context.Context, I) (O, error)) JSONRoute {
+	return JSONRoute{Method: http.MethodPost, Path: path, Handler: contextEndpoint(fn), Input: reflect.TypeFor[I](), Output: reflect.TypeFor[O]()}
 }
 
 func post[I, O any](path string, fn func(I) (O, error)) JSONRoute {

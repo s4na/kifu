@@ -148,7 +148,7 @@ export function Reviews(props: {
       </div>
       {request() ? (
         <RequestForm
-          issues={props.issues}
+          title={title}
           issueId={props.issueId}
           previous={request() === "new" ? undefined : (request() as Review)}
           saved={saved}

@@ -1,5 +1,5 @@
 import { createSignal, onCleanup } from "solid-js";
-import { api, unwrap } from "../../api/client";
+import { api, lookup, unwrap } from "../../api/client";
 import type { ItemOption, Kind } from "../../generated/bindings";
 import { kinds } from "../../app/items";
 import styles from "./ItemPicker.module.css";
@@ -12,13 +12,17 @@ export function ItemPicker(props: {
   scope: "all" | "review" | "issue_parent" | "project_parent" | "issue" | "project" | "initiative";
   exclude?: number;
   initial?: ItemOption;
+  initialId?: number;
   required?: boolean;
   action?: boolean;
   compact?: boolean;
   changed: (row?: ItemOption) => void;
 }) {
   const prefix = props.field;
-  const [selected, setSelected] = createSignal(props.initial);
+  // Preserve the parent even if it is outside the loaded page or the lookup fails.
+  const initial =
+    props.initial ?? (props.initialId ? { id: props.initialId, title: "親", kind: "" } : undefined);
+  const [selected, setSelected] = createSignal<ItemOption | undefined>(initial);
   const [options, setOptions] = createSignal<ItemOption[]>([]);
   const [active, setActive] = createSignal(-1);
   const [notice, setNotice] = createSignal("");
@@ -27,6 +31,16 @@ export function ItemPicker(props: {
   let timer: number | undefined;
   let composing = false;
   const display = (row?: ItemOption) => (row ? row.title + "（ID " + row.id + "）" : "");
+  if (!props.initial && initial) {
+    lookup([initial.id])
+      .then(([row]) => {
+        if (row && selected() === initial) {
+          setSelected(row);
+          if (input.value === display(initial)) input.value = display(row);
+        }
+      })
+      .catch(() => setNotice("親のタイトルを取得できませんでした。"));
+  }
   function stop() {
     window.clearTimeout(timer);
     controller?.abort();

@@ -1,7 +1,7 @@
 import { IssueText } from "../issues/IssueText";
 import { createSignal, createMemo, For } from "solid-js";
-import { api, message, unwrap } from "../../api/client";
-import type { Config, Item, Review } from "../../generated/bindings";
+import { api, message, unwrap, lookup } from "../../api/client";
+import type { Config, ItemOption, Review } from "../../generated/bindings";
 import { Action } from "../../design/ui";
 import { Decision, methods, RequestForm } from "./Forms";
 import { staticHTML } from "./material";
@@ -19,7 +19,6 @@ const date = new Intl.DateTimeFormat("ja-JP", {
 export function Reviews(props: {
   titles: ReadonlyMap<number, string>;
   platforms: NonNullable<Config["review_platforms"]>;
-  issues: Item[];
   issueId: number;
   history: boolean;
   selected?: number;
@@ -74,8 +73,9 @@ export function Reviews(props: {
     }
     return result;
   });
+  const [issues, setIssues] = createSignal(new Map<number, ItemOption>());
   function title(id: number) {
-    const issue = props.issues.find((i) => i.id === id);
+    const issue = issues().get(id);
     return (
       (issue?.title ?? "イシュー") +
       "（ID " +
@@ -100,6 +100,13 @@ export function Reviews(props: {
           body: { issue_id: props.issueId || undefined, state: "all", query: term },
         })
         .then(unwrap);
+      const ids = result.reviews.map((r) => r.issue_id);
+      if (props.issueId) ids.push(props.issueId);
+      const options = await lookup(ids).catch(() => {
+        setError("イシュー名を取得できませんでした。");
+        return [];
+      });
+      setIssues(new Map(options.map((i) => [i.id, i])));
       setRows(result.reviews);
       setQuery(term);
       if (search) {
@@ -148,6 +155,13 @@ export function Reviews(props: {
   }
   function saved(row: Review) {
     reviewAddress(row.answered_at ? "/reviews" : "/reviews/" + row.id, "");
+    if (!issues().has(row.issue_id)) {
+      void lookup([row.issue_id])
+        .then(([option]) => {
+          if (option) setIssues((old) => new Map(old).set(option.id, option));
+        })
+        .catch(() => setError("イシュー名を取得できませんでした。"));
+    }
     drafts.delete(row.id);
     setRequest(undefined);
     setRows((old) => [
@@ -207,7 +221,7 @@ export function Reviews(props: {
               更新
             </Action>
             <Action
-              disabled={busy() || !props.issues.length}
+              disabled={busy()}
               variant="primary"
               icon="plus"
               onClick={() => setRequest("new")}
@@ -295,11 +309,9 @@ export function Reviews(props: {
               <p>
                 {query()
                   ? "検索条件に一致する確認事項はありません。"
-                  : !props.issues.length
-                    ? "イシューを作ると確認事項を追加できます。"
-                    : history()
-                      ? "まだ回答はありません。"
-                      : "未確認はありません。"}
+                  : history()
+                    ? "まだ回答はありません。"
+                    : "未確認はありません。"}
               </p>
             )}
           </div>

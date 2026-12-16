@@ -1,3 +1,5 @@
+import { LoadMore } from "./LoadMore";
+import type { Paging } from "../../app/listing";
 import type { JSX } from "@solidjs/web";
 import type { Item, Status } from "../../generated/bindings";
 import type { Draft } from "../../app/workspace";
@@ -10,6 +12,7 @@ import { api, unwrap } from "../../api/client";
 type ColumnEvent = DragEvent & { currentTarget: HTMLElement };
 export function Board(props: {
   rows: Item[];
+  paging: Paging;
   pending: (issueId: number) => number;
   openReviews: (issueId: number) => void;
   edit: (draft: Draft) => void;
@@ -47,7 +50,7 @@ export function Board(props: {
   async function drop(e: ColumnEvent, status: Status) {
     if (!dragged) return;
     const { id, version } = dragged;
-    const before_id = preview(e);
+    const before_id = preview(e) || props.paging.next(status);
     clear();
     try {
       await api.POST("/api/move", { body: { id, version, status, before_id } }).then(unwrap);
@@ -110,6 +113,7 @@ export function Board(props: {
               </article>
             )}
           </For>
+          <LoadMore paging={props.paging} column={status} />
         </section>
       ))}
     </div>

@@ -1,5 +1,9 @@
 type Part = string | { id: number; title: string };
-export function references(text: string, titles: ReadonlyMap<number, string>): Part[] {
+export function references(
+  text: string,
+  titles: ReadonlyMap<number, string>,
+  includeUnknown = false,
+): Part[] {
   // Plain text can contain code and URL fragments. Markdown code and links
   // are also excluded by the preview's DOM walker.
   const tokens =
@@ -9,8 +13,9 @@ export function references(text: string, titles: ReadonlyMap<number, string>): P
   for (const match of text.matchAll(tokens)) {
     if (!match[1]) continue;
     const id = Number(match[1]);
-    const title = Number.isSafeInteger(id) && titles.get(id);
-    if (!title) continue;
+    if (!Number.isSafeInteger(id)) continue;
+    const title = titles.get(id) ?? "";
+    if (!title && !includeUnknown) continue;
     if (match.index > offset) parts.push(text.slice(offset, match.index));
     parts.push({ id, title });
     offset = match.index + match[0].length;

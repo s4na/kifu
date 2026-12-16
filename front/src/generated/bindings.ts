@@ -136,6 +136,72 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/browse": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["Browse"];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Page"];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Unsupported Media Type */
+        415: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/check": {
     parameters: {
       query?: never;
@@ -482,6 +548,72 @@ export interface paths {
           };
           content: {
             "application/json": components["schemas"]["Item"][];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Unsupported Media Type */
+        415: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/lookup": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["Lookup"];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ItemOption"][];
           };
         };
         /** @description Bad Request */
@@ -1418,6 +1550,15 @@ export interface components {
       /** @description Nonnegative estimated hours for this user */
       hours: number;
     };
+    Browse: {
+      mode: string;
+      query?: string;
+      status?: string;
+      offset?: number;
+      limit?: number;
+      sort?: string;
+      desc?: boolean;
+    };
     Comment: {
       id: number;
       item_id: number;
@@ -1545,6 +1686,10 @@ export interface components {
     };
     /** @enum {string} */
     Kind: "initiative" | "project" | "issue" | "view";
+    Lookup: {
+      ids?: null | number[];
+      title?: string;
+    };
     /** @enum {string} */
     Mode: "list" | "kanban" | "schedule" | "gantt";
     Move: {
@@ -1589,6 +1734,11 @@ export interface components {
     };
     OverviewFilter: {
       query?: null | string;
+    };
+    Page: {
+      items: components["schemas"]["ItemSummary"][];
+      /** @description ID of the first omitted issue, also the insertion point after the last visible card. */
+      next?: number;
     };
     ParentQuery: {
       /** @description Kind of the child being edited (issue or project) */
@@ -1747,6 +1897,7 @@ export type ActivityList = components["schemas"]["ActivityList"];
 export type AnswerReview = components["schemas"]["AnswerReview"];
 export type Archive = components["schemas"]["Archive"];
 export type Assignment = components["schemas"]["Assignment"];
+export type Browse = components["schemas"]["Browse"];
 export type Comment = components["schemas"]["Comment"];
 export type CommentList = components["schemas"]["CommentList"];
 export type CommentTarget = components["schemas"]["CommentTarget"];
@@ -1758,6 +1909,7 @@ export type ItemSummary = components["schemas"]["ItemSummary"];
 export type ItemUpdate = components["schemas"]["ItemUpdate"];
 export type ItemVersion = components["schemas"]["ItemVersion"];
 export type Kind = components["schemas"]["Kind"];
+export type Lookup = components["schemas"]["Lookup"];
 export type Mode = components["schemas"]["Mode"];
 export type Move = components["schemas"]["Move"];
 export type NewComment = components["schemas"]["NewComment"];
@@ -1765,6 +1917,7 @@ export type NewReview = components["schemas"]["NewReview"];
 export type OptionQuery = components["schemas"]["OptionQuery"];
 export type Overview = components["schemas"]["Overview"];
 export type OverviewFilter = components["schemas"]["OverviewFilter"];
+export type Page = components["schemas"]["Page"];
 export type ParentQuery = components["schemas"]["ParentQuery"];
 export type PendingCount = components["schemas"]["PendingCount"];
 export type Review = components["schemas"]["Review"];

@@ -68,3 +68,12 @@ article:where(.row) .title small {
   color: var(--ink);
   border-left: 3px solid var(--ink);
 }
+.more:not([hidden]) {
+  display: block;
+  margin: var(--s3) auto;
+  color: var(--muted);
+  font-size: var(--small);
+}
+.more[hidden] {
+  display: none;
+}

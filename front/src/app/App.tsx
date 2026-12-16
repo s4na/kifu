@@ -102,7 +102,11 @@ function App(props: { page: Page; transfer?: Transfer }) {
               <div class={bar}>
                 <h2>
                   {initiativeId() ? "プロジェクト" : "イシュー"}{" "}
-                  <small>{initiativeId() ? projects().length : issues().length}</small>
+                  <small>
+                    {initiativeId()
+                      ? projects().length
+                      : issues().length + (workspace.hasMore() ? "+" : "")}
+                  </small>
                 </h2>
                 <div class={ui.bar}>
                   <button
@@ -159,7 +163,6 @@ function App(props: { page: Page; transfer?: Transfer }) {
           <Reviews
             titles={workspace.issueTitles()}
             platforms={workspace.config().review_platforms ?? []}
-            issues={workspace.all().filter((i) => i.kind === "issue")}
             issueId={workspace.reviewScope()!}
             history={workspace.reviewHistory()}
             selected={workspace.reviewId()}

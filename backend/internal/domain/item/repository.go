@@ -7,6 +7,8 @@ import (
 )
 
 type Repository interface {
+	Browse(context.Context, Search, Browse) (Page, error)
+	Lookup(context.Context, Lookup) ([]ItemOption, error)
 	FindOptions(context.Context, OptionQuery) ([]ItemOption, error)
 	ListItems(Search) ([]Item, error)
 	MatchingIDs(Search) ([]int64, error)

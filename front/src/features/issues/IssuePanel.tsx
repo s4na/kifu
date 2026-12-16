@@ -1,4 +1,5 @@
 import { update } from "../../api/client";
+import { LoadMore } from "./LoadMore";
 import { StatusPicker } from "./StatusPicker";
 import { breakdown } from "./effort";
 import { Schedule } from "./Schedule";
@@ -18,6 +19,7 @@ export function IssuePanel(props: {
     | "edit"
     | "pending"
     | "openReviews"
+    | "paging"
     | "sort"
     | "sortBy"
     | "issues"
@@ -75,11 +77,12 @@ export function IssuePanel(props: {
   );
   function board() {
     if (mode() === "gantt") return <Gantt rows={issues()} edit={edit} />;
-    const rows = issues();
+
     if (mode() === "kanban")
       return (
         <Board
-          rows={rows}
+          rows={issues()}
+          paging={props.workspace.paging}
           pending={props.workspace.pending}
           openReviews={props.workspace.openReviews}
           edit={edit}
@@ -88,21 +91,28 @@ export function IssuePanel(props: {
           metadata={metadata}
         />
       );
-    if (!rows.length && mode() !== "schedule") return <p>該当するイシューはありません。</p>;
+
     if (mode() === "list")
       return (
-        <IssueTable
-          sort={props.workspace.sort()}
-          sortBy={props.workspace.sortBy}
-          rows={rows}
-          edit={edit}
-          tags={tags}
-          status={status}
-          addChild={addChild}
-          rowClass={styles.row}
-        />
+        <>
+          {issues().length === 0 ? (
+            <p>該当するイシューはありません。</p>
+          ) : (
+            <IssueTable
+              sort={props.workspace.sort()}
+              sortBy={props.workspace.sortBy}
+              rows={issues()}
+              edit={edit}
+              tags={tags}
+              status={status}
+              addChild={addChild}
+              rowClass={styles.row}
+            />
+          )}
+          <LoadMore paging={props.workspace.paging} column="" />
+        </>
       );
-    return <Schedule rows={rows} card={card} />;
+    return <Schedule rows={issues()} card={card} />;
   }
   return (
     <>

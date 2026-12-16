@@ -1,8 +1,7 @@
-import { api, ConflictError, save, unwrap, update } from "../../api/client";
+import { api, ConflictError, save, unwrap, update, loadItem } from "../../api/client";
 import { kinds, modes, statuses } from "../../app/items";
 import type { Workspace } from "../../app/workspace";
 import type { Item, Review, SaveItem, ItemUpdate } from "../../generated/bindings";
-import { tree } from "../issues/tree";
 import { option, pick, reviewAnswer, type Call, type Plan } from "./call";
 
 const display = (show: () => void): Plan => ({ kind: "display", show });
@@ -70,7 +69,11 @@ export function reviewCommand({ name, args }: Call, screen: ReviewScreen): Plan 
   return answer(row, args, screen.title(row.issue_id), screen);
 }
 
-function itemSave(args: Call["args"], resolve: (ref: string) => Item, item?: Item): Plan {
+async function itemSave(
+  args: Call["args"],
+  resolve: (ref: string) => Promise<Item>,
+  item?: Item,
+): Promise<Plan> {
   const kind = item?.kind ?? option(kinds, args.kind);
   const data: SaveItem | ItemUpdate = item
     ? { id: item.id, version: item.version }
@@ -82,7 +85,7 @@ function itemSave(args: Call["args"], resolve: (ref: string) => Item, item?: Ite
     details.push("タイトル　" + data.title);
   }
   if (args.parent !== undefined) {
-    const parent = args.parent === "0" ? undefined : resolve(args.parent);
+    const parent = args.parent === "0" ? undefined : await resolve(args.parent);
     if (kind !== "project" && kind !== "issue") throw unsupported();
     data.parent_id = parent?.id ?? 0;
     details.push("親　" + (parent ? describe(parent) : "なし"));
@@ -183,21 +186,26 @@ function itemChange({ name, args }: Call, item: Item): Plan {
 // Only local code can choose a display action or create a deferred write.
 export async function command(ws: Workspace, call: Call, current?: Item): Promise<Plan> {
   const { name, args } = call;
-  const all = ws.all();
-  function resolve(ref: string): Item {
+  async function resolve(ref: string): Promise<Item> {
     if (/^@[1-9]\d*$/.test(ref)) {
-      if (current || ws.dashboard || ws.mode() !== "list")
+      if (current || ws.dashboard || ws.initiativeId() || ws.mode() !== "list")
         throw new Error("順番はリスト表示で指定してください。");
-      return pick(
-        ref,
-        tree(ws.issues()).map((r) => r.item),
-        (i) => i.title,
-      );
+      return pick(ref, ws.issues(), (i) => i.title);
     }
-    return pick(ref, all, (i) => i.title, current);
+    if (ref === "current") return pick(ref, [], (i: Item) => i.title, current);
+    if (/^#[1-9]\d*$/.test(ref)) {
+      const id = Number(ref.slice(1));
+      if (!Number.isSafeInteger(id)) throw unsupported();
+      const found = ws.all().find((i) => i.id === id);
+      return found ?? loadItem(id);
+    }
+    const local = ws.all().filter((i) => i.title === ref);
+    if (local.length > 1) throw new Error("同じ名前が複数あります。番号で指定してください。");
+    const options = await api.POST("/api/lookup", { body: { title: ref } }).then(unwrap);
+    return loadItem(pick(ref, options, (i) => i.title).id);
   }
   if (name === "list_reviews") {
-    const target = args.target ? resolve(args.target) : undefined;
+    const target = args.target ? await resolve(args.target) : undefined;
     if (target && target.kind !== "issue") throw unsupported();
     const history = showHistory(args.state);
     return display(() => ws.openReviews(target?.id, history));
@@ -209,7 +217,7 @@ export async function command(ws: Workspace, call: Call, current?: Item): Promis
     throw unsupported();
   switch (name) {
     case "search": {
-      const query = [args.query, args.parent && "under:" + resolve(args.parent).id]
+      const query = [args.query, args.parent && "under:" + (await resolve(args.parent)).id]
         .filter(Boolean)
         .join(" ");
       const mode = option(modes, args.mode ?? "list");
@@ -221,7 +229,7 @@ export async function command(ws: Workspace, call: Call, current?: Item): Promis
       return display(() => ws.setMode(mode));
     }
     case "open_item": {
-      const item = resolve(args.target);
+      const item = await resolve(args.target);
       return display(() =>
         item.kind === "view" && !item.archived_at ? ws.switchTab(String(item.id)) : ws.edit(item),
       );
@@ -235,12 +243,12 @@ export async function command(ws: Workspace, call: Call, current?: Item): Promis
         .then(unwrap);
       const row = pick(args.target, reviews, question);
       if (name === "open_review") return display(() => ws.openReviews(row.issue_id, false, row.id));
-      return answer(row, args, describe(resolve("#" + row.issue_id)));
+      return answer(row, args, describe(await resolve("#" + row.issue_id)));
     }
     case "create_item":
       return itemSave(args, resolve);
     default: {
-      const item = resolve(args.target);
+      const item = await resolve(args.target);
       if (current && item.id !== current.id) throw unsupported();
       const target = current ?? item;
       return name === "update_item" ? itemSave(args, resolve, target) : itemChange(call, target);

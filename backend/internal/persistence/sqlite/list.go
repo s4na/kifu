@@ -1,6 +1,7 @@
 package sqlite
 
 import (
+	"database/sql"
 	"encoding/json"
 	"strings"
 
@@ -14,12 +15,18 @@ func (s DB) ListItems(q item.Search) ([]item.Item, error) {
 		// Keep the scan order without reading either detail column.
 		details = "'',''"
 	}
-	rows, err := s.db.Query(`SELECT `+details+`,resume_date,release_date,assignments,planned_start,planned_end,todos,coalesce(board_order,0),id,version,kind,title,parent_id,status,due,mode,query,coalesce(archived_at,''),
- coalesce(created_at,''),coalesce(completed_at,''),
- coalesce((SELECT group_concat(tag,' ') FROM issue_tags WHERE issue_id=items.id),'') FROM items`+where+" ORDER BY id", args...)
+	rows, err := s.db.Query("SELECT "+details+","+summaryColumns+" FROM items"+where+" ORDER BY id", args...)
 	if err != nil {
 		return nil, err
 	}
+	return readItems(rows, q)
+}
+
+const summaryColumns = `resume_date,release_date,assignments,planned_start,planned_end,todos,coalesce(board_order,0),id,version,kind,title,parent_id,status,due,mode,query,coalesce(archived_at,''),
+ coalesce(created_at,''),coalesce(completed_at,''),
+ coalesce((SELECT group_concat(tag,' ') FROM issue_tags WHERE issue_id=items.id),'')`
+
+func readItems(rows *sql.Rows, q item.Search) ([]item.Item, error) {
 	defer rows.Close()
 	out := []item.Item{}
 	for rows.Next() {

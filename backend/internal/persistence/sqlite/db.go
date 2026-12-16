@@ -3,8 +3,9 @@ package sqlite
 import (
 	"database/sql"
 	"encoding/json"
+	"strings"
 
-	_ "github.com/mattn/go-sqlite3"
+	"github.com/mattn/go-sqlite3"
 	"github.com/s4na/kifu/internal/domain/issue"
 	"github.com/s4na/kifu/internal/domain/item"
 )
@@ -20,8 +21,18 @@ type writer struct {
 
 func (s DB) Close() error { return s.db.Close() }
 
+// Match view.Query's Unicode case folding before applying the page limit.
+func init() {
+	sql.Register("kifu-sqlite", &sqlite3.SQLiteDriver{ConnectHook: func(conn *sqlite3.SQLiteConn) error {
+		if err := conn.RegisterFunc("kifu_lower", strings.ToLower, true); err != nil {
+			return err
+		}
+		return conn.RegisterFunc("kifu_sort", sortKey, true)
+	}})
+}
+
 func Open(path string) (DB, error) {
-	db, err := sql.Open("sqlite3", path+"?_busy_timeout=5000&_txlock=immediate&_journal_mode=WAL")
+	db, err := sql.Open("kifu-sqlite", path+"?_busy_timeout=5000&_txlock=immediate&_journal_mode=WAL")
 	if err != nil {
 		return DB{}, err
 	}

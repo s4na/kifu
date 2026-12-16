@@ -1,4 +1,4 @@
-import { createSignal, createMemo } from "solid-js";
+import { createSignal, createMemo, onCleanup } from "solid-js";
 import { message } from "../../api/client";
 import type { SprintSettings } from "../../generated/bindings";
 import { choices, label, sprintAt, today } from "./calendar";
@@ -12,9 +12,13 @@ export function Period(props: { start?: string; end?: string; changed: () => voi
   const [end, setEnd] = createSignal(props.end || "");
   const now = today();
   const [expanded, setExpanded] = createSignal(false);
-  loadSettings()
-    .then((v) => setSettings(v))
-    .catch((e) => setError(message(e)));
+  const refresh = () =>
+    loadSettings()
+      .then((v) => setSettings(v))
+      .catch((e) => setError(message(e)));
+  refresh();
+  window.addEventListener("kifu:sprints", refresh);
+  onCleanup(() => window.removeEventListener("kifu:sprints", refresh));
   function update(a: string, b: string) {
     setStart(a);
     setEnd(b);

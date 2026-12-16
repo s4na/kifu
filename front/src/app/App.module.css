@@ -29,7 +29,11 @@
   justify-content: space-between;
   margin-bottom: var(--s5);
 }
-:where(.app) h2 small {
+:where(.app) main > .bar h2 small {
+  font-family: inherit;
+  font-weight: 500;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
   vertical-align: middle;
   padding: 3px 7px;
   background: var(--canvas);
@@ -55,13 +59,8 @@
     display: none;
   }
 }
-.app:not([data-screen="list"]) {
-  display: block;
-}
-.app:not([data-screen="list"], [data-screen="editor"]) > dialog[open]:not(:modal) {
-  position: relative;
-  margin: var(--s6) auto;
-  max-height: none;
-  box-shadow: none;
-  border: 1px solid var(--line);
+
+html:has(.app dialog:modal) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
 }

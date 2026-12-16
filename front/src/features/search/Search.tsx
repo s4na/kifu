@@ -1,6 +1,6 @@
+import { Action } from "../../design/ui";
 import { dismissBackdrop } from "../../design/dialog";
 import type { JSX } from "@solidjs/web";
-import { leave } from "../../app/pages";
 import { createSignal, For, onCleanup } from "solid-js";
 import { api, message, unwrap } from "../../api/client";
 import { kinds } from "../../app/items";
@@ -11,6 +11,7 @@ import styles from "./Search.module.css";
 type Hit = NonNullable<SearchResults["hits"]>[number];
 export function Search(props: {
   workspace: Workspace;
+  close: () => void;
   floating: () => JSX.Element;
   bind: (open: () => void) => void;
 }) {
@@ -45,7 +46,7 @@ export function Search(props: {
     setError("");
     const q = input.value.trim();
     setTerm(q);
-    if (!composing) {
+    if (!composing && location.pathname === "/search") {
       const url = new URL(location.href);
       if (q) url.searchParams.set("q", q);
       else url.searchParams.delete("q");
@@ -94,7 +95,7 @@ export function Search(props: {
       }}
       class={styles.dialog}
       aria-label="全文検索"
-      onClose={leave}
+      onClose={props.close}
       onClick={dismissBackdrop}
     >
       <header>
@@ -115,9 +116,7 @@ export function Search(props: {
           }}
           onInput={schedule}
         />
-        <button aria-label="閉じる" onClick={() => dialog.close()}>
-          ✕
-        </button>
+        <Action label="閉じる" icon="close" onClick={() => dialog.close()} />
       </header>
       <section>
         <p role="alert">{error()}</p>

@@ -71,6 +71,8 @@ dialog.dialog {
   color: var(--ink);
 }
 .queue nav small {
+  font: inherit;
+  font-variant-numeric: tabular-nums;
   border-radius: 6px;
   background: var(--hover);
   padding: 3px 6px;

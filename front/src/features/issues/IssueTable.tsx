@@ -64,7 +64,7 @@ export function IssueTable(props: {
                 </div>
               </th>
               <td class={styles.status}>{props.status(item)}</td>
-              <td>
+              <td class={styles.number}>
                 {item.todos?.length
                   ? item.todos.filter((t) => t.done).length + " / " + item.todos.length
                   : "—"}
@@ -76,13 +76,17 @@ export function IssueTable(props: {
                 {item.assignments?.length
                   ? item.assignments.map((row) => (
                       <div>
-                        {row.user} {row.hours}h
+                        {row.user} <span class={styles.number}>{row.hours}h</span>
                       </div>
                     ))
                   : "—"}
               </td>
-              <td>{item.assignments?.length ? totalHours(item.assignments) + "h" : "—"}</td>
-              <td>{item.due ? <time datetime={item.due}>{item.due}</time> : "—"}</td>
+              <td class={styles.number}>
+                {item.assignments?.length ? totalHours(item.assignments) + "h" : "—"}
+              </td>
+              <td class={styles.number}>
+                {item.due ? <time datetime={item.due}>{item.due}</time> : "—"}
+              </td>
               <td>{props.addChild(item)}</td>
             </tr>
           ))}

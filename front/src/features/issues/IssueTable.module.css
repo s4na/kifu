@@ -7,8 +7,9 @@
   min-width: 775px;
   border-collapse: collapse;
   text-align: left;
-  font-size: 13px;
-  color: var(--muted);
+  font-size: var(--body);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
 .table :is(th, td) {
   padding: var(--s2) var(--s3);
@@ -36,10 +37,14 @@
 .table tbody tr {
   cursor: pointer;
 }
+.table .number,
 .table .id {
-  font:
-    500 var(--body) ui-monospace,
-    monospace;
+  font-size: var(--numeric);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.table .id {
+  font-weight: 600;
   letter-spacing: 0;
 }
 .table tbody tr:hover {
@@ -57,9 +62,7 @@
 .table td:last-child {
   padding-inline: var(--s1);
 }
-.table select {
-  width: 100%;
-}
+
 .title {
   color: var(--ink);
   font-weight: 500;

@@ -54,8 +54,7 @@ export function createWorkspace(page: Page) {
     setReviewId(id);
     setNav(false);
     setReviewScope(issueId);
-    if (page.screen === "reviews") reviewDialog.show();
-    else reviewDialog.showModal();
+    reviewDialog.showModal();
   }
   let countRequest = 0;
   async function refreshReviews() {

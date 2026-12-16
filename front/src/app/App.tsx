@@ -1,3 +1,5 @@
+import { createSignal } from "solid-js";
+import { dismissBackdrop } from "../design/dialog";
 import { monitorVoice } from "../features/voice/availability";
 import { Activity } from "../features/activity/Activity";
 import { Search } from "../features/search/Search";
@@ -14,7 +16,7 @@ import { Icon } from "../design/ui";
 import { createWorkspace } from "./workspace";
 import { Sidebar } from "../features/navigation/Sidebar";
 import { takeTransfer, type Transfer } from "../features/editor/transfer";
-import { withReturn, type Page } from "./pages";
+import { leave, withReturn, type Page, type Overlay } from "./pages";
 import { EditorDialog, Detail } from "../features/editor/Editor";
 
 import { ProjectList } from "../features/initiatives/ProjectList";
@@ -23,8 +25,16 @@ import { IssuePanel } from "../features/issues/IssuePanel";
 const bar = `${ui.bar} ${styles.bar}`;
 function App(props: { page: Page; transfer?: Transfer }) {
   const page = props.page;
-  const list = page.screen !== "editor" && page.screen !== "reviews";
+  const detail = page.screen === "editor";
   const workspace = createWorkspace(page);
+  const [localOverlay, setLocalOverlay] = createSignal<Overlay>();
+  const overlay = () => localOverlay() ?? page.screen;
+  const closeOverlay = () => (detail ? setLocalOverlay(undefined) : leave());
+  function openOverlay(name: Overlay) {
+    workspace.setNav(false);
+    if (name === "reviews") workspace.openReviews();
+    else setLocalOverlay(name);
+  }
   const start = (open: () => void) => queueMicrotask(open);
   if (page.screen === "reviews")
     start(() =>
@@ -34,7 +44,7 @@ function App(props: { page: Page; transfer?: Transfer }) {
         page.reviewId,
       ),
     );
-  if (page.screen === "list")
+  if (page.screen === "list" || detail)
     window.addEventListener("keydown", (e) => {
       if (
         (e.metaKey || e.ctrlKey) &&
@@ -42,7 +52,8 @@ function App(props: { page: Page; transfer?: Transfer }) {
         !document.querySelector("dialog[open]")
       ) {
         e.preventDefault();
-        location.assign(withReturn("/search"));
+        if (detail) openOverlay("search");
+        else location.assign(withReturn("/search"));
       }
     });
   function reload() {
@@ -59,26 +70,29 @@ function App(props: { page: Page; transfer?: Transfer }) {
   );
   const { initiativeId, projects, issues, edit, active, query, tab, switchTab, views } = workspace;
   return (
-    <div class={styles.app} data-screen={list ? "list" : page.screen}>
+    <div class={styles.app}>
+      <Sidebar workspace={workspace} openOverlay={detail ? openOverlay : undefined} />
       {page.screen === "list" && <Floating />}
-      {page.screen === "activity" && (
+      {overlay() === "activity" && (
         <Activity
           changed={reload}
           bind={start}
+          close={closeOverlay}
           floating={Floating}
           review={(item, id) => workspace.openReviews(item, false, id)}
         />
       )}
-      {page.screen === "search" && (
-        <Search workspace={workspace} bind={start} floating={Floating} />
+      {overlay() === "search" && (
+        <Search workspace={workspace} bind={start} close={closeOverlay} floating={Floating} />
       )}
-      {page.screen === "settings" && <Settings bind={start} floating={Floating} />}
+      {overlay() === "settings" && (
+        <Settings bind={start} close={closeOverlay} floating={Floating} />
+      )}
       {page.screen === "editor" && page.editor && (
         <Detail workspace={workspace} item={page.editor} transfer={props.transfer} />
       )}
-      {list && (
+      {!detail && (
         <>
-          <Sidebar workspace={workspace} />
           <main>
             <div class={bar}>
               <h2>
@@ -131,6 +145,7 @@ function App(props: { page: Page; transfer?: Transfer }) {
       <dialog
         ref={workspace.bindReviews}
         class={reviews.dialog}
+        onClick={dismissBackdrop}
         onClose={workspace.reviewsClosed}
         aria-label="確認事項"
       >

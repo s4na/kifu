@@ -1,6 +1,5 @@
 import { dismissBackdrop } from "../../design/dialog";
 import type { JSX } from "@solidjs/web";
-import { leave } from "../../app/pages";
 import { createSignal, For } from "solid-js";
 import { api, unwrap, message } from "../../api/client";
 import { statuses, kinds } from "../../app/items";
@@ -53,6 +52,7 @@ function describe(row: EventRow) {
 
 export function Activity(props: {
   changed: () => void;
+  close: () => void;
   floating: () => JSX.Element;
   bind: (open: () => void) => void;
   review: (item: number, id: number) => void;
@@ -110,7 +110,7 @@ export function Activity(props: {
     <dialog
       aria-label="アクティビティ"
       class={styles.dialog}
-      onClose={leave}
+      onClose={props.close}
       onClick={dismissBackdrop}
       ref={(el) => {
         dialog = el;
@@ -118,9 +118,7 @@ export function Activity(props: {
     >
       <header>
         <h2>アクティビティ</h2>
-        <Action label="閉じる" onClick={() => dialog.close()}>
-          ✕
-        </Action>
+        <Action label="閉じる" icon="close" onClick={() => dialog.close()} />
       </header>
       <div class={styles.controls}>
         <select

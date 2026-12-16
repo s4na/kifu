@@ -31,7 +31,7 @@
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
-:where(.editor):has(.todoEditor) {
+dialog:where(.editor):has(.todoEditor) {
   width: min(660px, 95vw);
 }
 :where(.editor) form > .actions {
@@ -118,33 +118,86 @@
 }
 
 main.detail {
-  max-width: 1400px;
-  margin: auto;
-  width: 100%;
   padding-bottom: 90px;
 }
 .detail .editor {
-  border: 1px solid var(--line);
-  border-radius: var(--panel);
-  width: 100%;
+  display: grid;
+  gap: var(--s6);
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+.pageHeader {
+  grid-column: 1/-1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  border-bottom: 1px solid var(--line);
+  padding-bottom: var(--s4);
+}
+.pageHeader h2 {
+  margin-right: auto;
+}
+.back {
+  padding: 6px;
+  color: var(--muted);
+}
+.pageTitle input {
+  font-size: clamp(21px, 2vw, 28px);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  border: 0;
+  padding-left: 0;
+  box-shadow: none;
+}
+.pageTitle {
+  margin-bottom: var(--s2);
 }
 .detail .editor > form {
-  padding: var(--s6);
+  width: 100%;
   min-width: 0;
+  max-width: 920px;
 }
 .detail .editor textarea[name="body"] {
   min-height: 30vh;
 }
 .detail .editor form > .actions {
-  bottom: 0;
-}
-.back {
-  margin-bottom: var(--s4);
+  position: static;
   color: var(--muted);
 }
-@media (min-width: 851px) {
+@media (min-width: 1100px) {
   .detail .editor:has(> section) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(310px, 35%);
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 33%);
+    column-gap: var(--s8);
+  }
+}
+@media (max-width: 600px) {
+  .pageHeader h2 {
+    font-size: 17px;
+  }
+  .pageHeader {
+    gap: 4px;
+  }
+  .pageHeader button {
+    font-size: 13px;
+    padding: 6px;
+  }
+}
+
+.pageHeader small {
+  font: inherit;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 660px) {
+  .pageHeader > button span {
+    display: none;
+  }
+  .pageHeader > button {
+    padding-inline: 7px;
+  }
+  .pageHeader h2 {
+    min-width: 0;
+    white-space: nowrap;
   }
 }

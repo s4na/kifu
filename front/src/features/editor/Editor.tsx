@@ -81,17 +81,16 @@ export function EditorDialog(props: { workspace: Workspace }) {
 }
 export function Detail(props: { workspace: Workspace; item: Draft; transfer?: Transfer }) {
   let hasChanges = () => false;
+  function guard(e: BeforeUnloadEvent) {
+    if (hasChanges()) {
+      e.preventDefault();
+      e.returnValue = true;
+    }
+  }
+  window.addEventListener("beforeunload", guard);
+  onCleanup(() => window.removeEventListener("beforeunload", guard));
   return (
     <main class={styles.detail}>
-      <button
-        class={styles.back}
-        onClick={() => {
-          if (!hasChanges() || window.confirm("未保存の変更があります。元の画面に戻りますか？"))
-            leave();
-        }}
-      >
-        ← 一覧に戻る
-      </button>
       <div
         class={styles.editor}
         data-detail-editor=""
@@ -208,16 +207,87 @@ function Editor(props: {
         title: data.title!,
         todos: data.todos?.filter((t) => t.title.trim()),
       });
-      if (saved) local.clear();
+      if (saved) {
+        dirty = false;
+        local.clear();
+      }
     } catch (err) {
       if (form.isConnected) await props.workspace.handleWriteError(err);
     } finally {
       setBusy(false);
     }
   }
+  const heading = () => (
+    <header class={props.detail ? styles.pageHeader : styles.heading}>
+      {props.detail && (
+        <button class={styles.back} type="button" aria-label="戻る" onClick={leave}>
+          <Icon name="back" size={20} />
+        </button>
+      )}
+      <h2>
+        {kinds[i.kind]}
+        {i.id ? " #" + i.id : "を追加"}
+      </h2>
+      {i.kind === "issue" && i.id && (
+        <button
+          type="button"
+          onClick={copyLink}
+          aria-label={copied() ? "コピーしました" : "リンクをコピー"}
+          title="リンクをコピー"
+        >
+          {props.detail && <Icon name={copied() ? "check" : "link"} />}
+          <span>{copied() ? "コピーしました" : "リンクをコピー"}</span>
+        </button>
+      )}
+      {(current || !i.id) && (
+        <Voice
+          label="この項目を音声で操作"
+          onConflict={props.workspace.handleWriteError}
+          command={async (call) => {
+            const plan = await command(props.workspace, call, current);
+            if (plan.kind === "change" && (dirty || comment))
+              throw new Error("編集中の内容を保存してから、もう一度お試しください。");
+            return plan;
+          }}
+          changed={() => {
+            closeEditor();
+            props.workspace.refresh();
+            props.workspace.refreshReviews();
+          }}
+        />
+      )}
+      {i.kind === "issue" && i.id && (
+        <button
+          type="button"
+          onClick={() => props.workspace.openReviews(i.id)}
+          aria-label={"確認事項 未確認 " + props.workspace.pending(i.id)}
+          title="確認事項"
+        >
+          {props.detail && <Icon name="review" />}
+          <span>確認事項</span>{" "}
+          <small>
+            <span>未確認 </span>
+            {props.workspace.pending(i.id)}
+          </small>
+        </button>
+      )}
+      {!props.detail && (
+        <button type="button" aria-label="最大化" title="詳細ページで開く" onClick={expand}>
+          <Icon name="maximize" />
+        </button>
+      )}
+      {props.detail && (
+        <button class={ui.primary} type="submit" form="detail-form" disabled={busy()}>
+          保存
+        </button>
+      )}
+    </header>
+  );
   return (
     <>
+      {props.detail && heading()}
       <form
+        id={props.detail ? "detail-form" : undefined}
         ref={(el) => {
           formEl = el;
         }}
@@ -233,44 +303,7 @@ function Editor(props: {
             dirty = true;
         }}
       >
-        <div class={styles.heading}>
-          <h2>
-            {kinds[i.kind]}
-            {i.id ? " #" + i.id : "を追加"}
-          </h2>
-          {i.kind === "issue" && i.id && (
-            <button type="button" onClick={copyLink}>
-              {copied() ? "コピーしました" : "リンクをコピー"}
-            </button>
-          )}
-          {(current || !i.id) && (
-            <Voice
-              label="この項目を音声で操作"
-              onConflict={props.workspace.handleWriteError}
-              command={async (call) => {
-                const plan = await command(props.workspace, call, current);
-                if (plan.kind === "change" && (dirty || comment))
-                  throw new Error("編集中の内容を保存してから、もう一度お試しください。");
-                return plan;
-              }}
-              changed={() => {
-                closeEditor();
-                props.workspace.refresh();
-                props.workspace.refreshReviews();
-              }}
-            />
-          )}
-          {i.kind === "issue" && i.id && (
-            <button type="button" onClick={() => props.workspace.openReviews(i.id)}>
-              確認事項 <small>未確認 {props.workspace.pending(i.id)}</small>
-            </button>
-          )}
-          {!props.detail && (
-            <button type="button" aria-label="最大化" title="詳細ページで開く" onClick={expand}>
-              <Icon name="maximize" />
-            </button>
-          )}
-        </div>
+        {!props.detail && heading()}
         {expandError() && <p role="alert">{expandError()}</p>}
         <For each={local.previous()}>
           {(row) => (
@@ -292,10 +325,18 @@ function Editor(props: {
             </div>
           )}
         </For>
-        <div class={styles.field}>
-          <label for="item-title">タイトル</label>
+        <div class={props.detail ? styles.pageTitle : styles.field}>
+          {!props.detail && <label for="item-title">タイトル</label>}
           <div class={voice.speechField}>
-            <input id="item-title" type="text" name="title" required value={i.title || ""} />
+            <input
+              aria-label="タイトル"
+              placeholder="タイトル"
+              id="item-title"
+              type="text"
+              name="title"
+              required
+              value={i.title || ""}
+            />
             <Voice label="タイトル" />
           </div>
         </div>
@@ -438,21 +479,36 @@ function Editor(props: {
             {i.id && (
               <button
                 type="button"
-                onClick={() => mutate("archive", { id: i.id!, archived: !i.archived_at })}
+                onClick={async () => {
+                  if (
+                    props.detail &&
+                    (dirty || comment) &&
+                    !window.confirm("未保存の変更を破棄して続けますか？")
+                  )
+                    return;
+                  if (await mutate("archive", { id: i.id!, archived: !i.archived_at })) {
+                    dirty = false;
+                    comment = "";
+                  }
+                }}
               >
                 {i.archived_at ? "復元" : "アーカイブ"}
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => {
-                local.clear();
-                closeEditor();
-              }}
-            >
-              キャンセル
-            </button>
-            <button class={ui.primary}>保存</button>
+            {!props.detail && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    local.clear();
+                    closeEditor();
+                  }}
+                >
+                  キャンセル
+                </button>
+                <button class={ui.primary}>保存</button>
+              </>
+            )}
           </div>
         </footer>
       </form>

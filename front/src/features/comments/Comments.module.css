@@ -123,3 +123,24 @@ dialog:has(> .comments) > form > :last-child {
   outline-offset: -2px;
   border-radius: var(--radius);
 }
+
+[data-detail-editor] > .comments {
+  background: transparent;
+  padding: var(--s2) 0 var(--s6) var(--s6);
+  top: var(--s4);
+}
+[data-detail-editor] .thread {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  box-shadow: none;
+  padding: var(--s3) 0;
+  border-radius: 0;
+}
+@media (max-width: 1099px) {
+  [data-detail-editor] > .comments {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding: var(--s5) 0;
+    position: static;
+  }
+}

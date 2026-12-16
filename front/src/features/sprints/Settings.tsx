@@ -1,6 +1,5 @@
 import { dismissBackdrop } from "../../design/dialog";
 import type { JSX } from "@solidjs/web";
-import { leave } from "../../app/pages";
 import { createSignal } from "solid-js";
 import { api, message, unwrap } from "../../api/client";
 import ui from "../../design/components.module.css";
@@ -10,7 +9,11 @@ import styles from "./Sprint.module.css";
 
 export const loadSettings = () => api.GET("/api/sprints").then(unwrap);
 
-export function Settings(props: { floating: () => JSX.Element; bind: (open: () => void) => void }) {
+export function Settings(props: {
+  close: () => void;
+  floating: () => JSX.Element;
+  bind: (open: () => void) => void;
+}) {
   let dialog: HTMLDialogElement;
   const [settings, setSettings] = createSignal<SprintSettings>();
   const [error, setError] = createSignal("");
@@ -31,6 +34,7 @@ export function Settings(props: { floating: () => JSX.Element; bind: (open: () =
     setBusy(true);
     try {
       unwrap(await api.POST("/api/sprints", { body }));
+      window.dispatchEvent(new Event("kifu:sprints"));
       dialog.close();
     } catch (e) {
       setError(message(e));
@@ -45,7 +49,7 @@ export function Settings(props: { floating: () => JSX.Element; bind: (open: () =
       }}
       aria-label="スプリント設定"
       class={styles.settings}
-      onClose={leave}
+      onClose={props.close}
       onClick={dismissBackdrop}
     >
       <h2>スプリント設定</h2>

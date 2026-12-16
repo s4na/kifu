@@ -208,9 +208,7 @@ export function Reviews(props: {
             </Action>
           </>
         )}
-        <Action label="閉じる" onClick={props.close}>
-          ✕
-        </Action>
+        <Action label="閉じる" icon="close" onClick={props.close} />
       </header>
       <div class={styles.status}>
         <span role="status">{loading() ? "読み込み中…" : notice()}</span>

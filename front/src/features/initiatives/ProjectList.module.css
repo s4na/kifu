@@ -45,11 +45,15 @@
   width: 46px;
   padding-inline: var(--s1);
 }
+.projects tbody td {
+  font-size: var(--numeric);
+  font-variant-numeric: tabular-nums;
+}
 .progress {
   display: flex;
   align-items: center;
   gap: var(--s2);
-  font-size: 13px;
+  font-size: var(--numeric);
 }
 .progress span {
   min-width: 4ch;

@@ -187,7 +187,7 @@ func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
 			http.NotFound(w, r)
 			return
 		}
-		overlay := p.Screen == "settings" || p.Screen == "search" || p.Screen == "activity"
+		overlay := p.Screen != "list" && p.Screen != "editor"
 		if overlay {
 			if from, err := url.ParseRequestURI(r.URL.Query().Get("from")); err == nil {
 				if base, err := url.ParseRequestURI(from.Query().Get("base")); err == nil && !strings.HasPrefix(base.Path, "/views/") {

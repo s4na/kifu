@@ -1,4 +1,4 @@
-import { withReturn } from "../../app/pages";
+import { withReturn, type Overlay } from "../../app/pages";
 import { ItemPicker } from "../selection/ItemPicker";
 import type { ItemOption } from "../../generated/bindings";
 
@@ -8,6 +8,7 @@ import { kinds } from "../../app/items";
 import type { Workspace } from "../../app/workspace";
 import styles from "./Sidebar.module.css";
 export function Sidebar(props: {
+  openOverlay?: (name: Overlay) => void;
   workspace: Pick<
     Workspace,
     | "active"
@@ -21,13 +22,18 @@ export function Sidebar(props: {
     | "tab"
     | "openInitiative"
     | "initiativeId"
-    | "openReviews"
     | "pending"
   >;
 }) {
   const { active, config, nav, setNav, name, select, edit, tab } = props.workspace;
   const bar = `${ui.bar} ${styles.bar}`;
 
+  const open = (name: Overlay) => (e: MouseEvent) => {
+    if (props.openOverlay && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+      e.preventDefault();
+      props.openOverlay(name);
+    }
+  };
   function navigate(option?: ItemOption) {
     if (!option) return;
     const row = props.workspace.all().find((i) => i.id === option.id);
@@ -72,20 +78,24 @@ export function Sidebar(props: {
           changed={navigate}
         />
       </div>
-      <a href={withReturn("/search")}>
+      <a href={withReturn("/search")} onClick={open("search")}>
         <Icon name="search" />
         全文検索 <small>⌘K</small>
       </a>
       <a
         href="/issues"
-        aria-current={tab() === "base" && name() === "すべてのイシュー" ? "page" : undefined}
+        aria-current={
+          !props.openOverlay && tab() === "base" && name() === "すべてのイシュー"
+            ? "page"
+            : undefined
+        }
       >
         <Icon name="issue" />
         すべてのイシュー
       </a>
-      <a href="/reviews">
+      <a href={withReturn("/reviews")} onClick={open("reviews")}>
         <Icon name="review" />
-        未確認 <small>{props.workspace.pending()}</small>
+        未確認 <small class={styles.count}>{props.workspace.pending()}</small>
       </a>
       <a
         href="/archive"
@@ -94,11 +104,11 @@ export function Sidebar(props: {
         <Icon name="archive" />
         アーカイブ
       </a>
-      <a href={withReturn("/activity")}>
+      <a href={withReturn("/activity")} onClick={open("activity")}>
         <Icon name="activity" />
         アクティビティ
       </a>
-      <a href={withReturn("/settings/sprints")}>
+      <a href={withReturn("/settings/sprints")} onClick={open("settings")}>
         <Icon name="schedule" />
         スプリント設定
       </a>

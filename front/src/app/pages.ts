@@ -2,8 +2,9 @@ import type { Config, Item, Mode } from "../generated/bindings";
 import type { Draft } from "./workspace";
 
 type Section = { title: string; mode: Mode; query: string; initiativeId?: number };
+export type Overlay = "search" | "activity" | "settings" | "reviews";
 export type Page = {
-  screen: "list" | "editor" | "search" | "activity" | "settings" | "reviews";
+  screen: "list" | "editor" | Overlay;
   config: Config;
   items: Item[];
   issues: number[];
@@ -17,7 +18,7 @@ export const here = () => location.pathname + location.search;
 export function backTo(value: string | null) {
   if (
     value &&
-    /^\/(?:issues|archive|projects\/\d+|initiatives\/\d+|views\/\d+|activity|search|reviews(?:\/history|\/\d+)?)?(?:\?[^#]*)?$/.test(
+    /^\/(?:issues(?:\/(?:new|\d+))?|archive|(?:projects|initiatives|views)\/(?:new|\d+(?:\/edit)?)|activity|search|reviews(?:\/history|\/\d+)?)?(?:\?[^#]*)?$/.test(
       value,
     )
   )

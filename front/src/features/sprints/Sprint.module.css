@@ -72,7 +72,8 @@
   }
 }
 .dates {
-  font-size: var(--small);
+  font-size: var(--body);
+  font-variant-numeric: tabular-nums;
   font-weight: 400;
   color: var(--muted);
   margin-bottom: var(--s1);

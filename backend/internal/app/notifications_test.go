@@ -165,3 +165,38 @@ func TestNotificationFailureRollsBackComment(t *testing.T) {
 		t.Fatal(comments, err)
 	}
 }
+
+func TestRecurringAssignmentNotification(t *testing.T) {
+	db, roster := notificationDB(t)
+	author := member(db, "a", roster)
+	author.Items.Users = []string{"a", "google:2"}
+	assignee := member(db, "google:2", roster)
+	first, err := author.Items.Save(item.Item{
+		Kind: "issue", Title: "日報", Status: "todo", Due: "2028-02-28", Recurrence: "daily",
+		Assignments: []issue.Assignment{{User: "a"}, {User: "google:2"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := author.Items.Move(item.Move{ID: first.ID, Version: first.Version, Status: "done"}); err != nil {
+		t.Fatal(err)
+	}
+	pending, err := author.Items.List(item.Filter{Kind: "issue", Query: "status:todo"})
+	if err != nil || len(pending) != 1 || pending[0].ID == first.ID {
+		t.Fatal(pending, err)
+	}
+	inbox, err := assignee.Notifications.List(notification.NotificationFilter{})
+	if err != nil || inbox.Unread != 2 || len(inbox.Notifications) != 2 {
+		t.Fatal(inbox, err)
+	}
+	for n, id := range []int64{pending[0].ID, first.ID} {
+		msg := inbox.Notifications[n]
+		if msg.Kind != "assignment" || msg.ActorID != "a" || msg.ItemID != id {
+			t.Fatal(msg)
+		}
+	}
+	own, err := author.Notifications.List(notification.NotificationFilter{})
+	if err != nil || len(own.Notifications) != 0 {
+		t.Fatal(own, err)
+	}
+}

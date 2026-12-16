@@ -53,23 +53,25 @@ func routes(s app.Services, files fs.FS, mode, port, dataDir string) http.Handle
 	if s.Collaboration.Enabled {
 		mux.Handle("POST /api/collaboration", newBroker(s))
 	}
+	auth := newAuthenticator(s)
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		local := r.Host == "127.0.0.1:"+port || r.Host == "localhost:"+port
-		c := s.Collaboration
-		if !local && !(c.Enabled && c.Host != "" && r.Host == c.Host && (r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https")) {
+		host := s.Auth.Host
+		if !local && !(auth != nil && host != "" && r.Host == host && (r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https")) {
 			http.Error(w, "Invalid host", 403)
 			return
 		}
-		if c.Enabled {
+		if auth != nil && !(local && r.Method == http.MethodGet && r.URL.Path == "/api/reload") {
 			w.Header().Set("Cache-Control", "no-store")
-			name, token, ok := r.BasicAuth()
-			if !ok || !c.Authenticate(name, token) {
+			user, ok := auth(r)
+			if !ok {
 				w.Header().Set("WWW-Authenticate", `Basic realm="Kifu"`)
 				w.Header().Set("X-Kifu-Mode", mode)
 				http.Error(w, "Unauthorized", 401)
 				return
 			}
-			if c.Host != "" && (r.URL.Path == "/api/voice" || r.URL.Path == "/api/voice/status" || r.URL.Path == "/api/demo/reset") {
+			r = withUser(r, user)
+			if host != "" && (r.URL.Path == "/api/voice" || r.URL.Path == "/api/voice/status" || r.URL.Path == "/api/demo/reset") {
 				http.NotFound(w, r)
 				return
 			}

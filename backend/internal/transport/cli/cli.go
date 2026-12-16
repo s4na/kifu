@@ -6,6 +6,8 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
+	"os"
 	"strconv"
 	"strings"
 
@@ -21,6 +23,13 @@ import (
 var errUsage = errors.New("コマンドを確認してください。使い方は kifu --help で確認できます")
 
 func Run(s app.Services, args []string) (any, error) {
+	if len(args) == 3 && args[0] == "user" && args[1] == "password" {
+		b, err := io.ReadAll(io.LimitReader(os.Stdin, 1027))
+		if err != nil {
+			return nil, err
+		}
+		return s.Accounts.SetPassword(args[2], strings.TrimSuffix(strings.TrimSuffix(string(b), "\n"), "\r"))
+	}
 	if len(args) == 1 && args[0] == "config" {
 		return s.Config, nil
 	}

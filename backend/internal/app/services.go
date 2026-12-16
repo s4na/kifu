@@ -1,6 +1,7 @@
 package app
 
 import (
+	"github.com/s4na/kifu/internal/domain/account"
 	"github.com/s4na/kifu/internal/domain/activity"
 	"github.com/s4na/kifu/internal/domain/comment"
 	"github.com/s4na/kifu/internal/domain/issue"
@@ -19,6 +20,8 @@ type Config struct {
 }
 
 type Services struct {
+	Accounts      account.Service
+	Auth          Auth
 	Collaboration Collaboration `json:"-"`
 	Search        search.Service
 	Activity      activity.Service
@@ -32,6 +35,7 @@ type Services struct {
 }
 
 type Repositories interface {
+	account.Repository
 	search.Repository
 	activity.Repository
 	sprint.Repository
@@ -44,6 +48,7 @@ type Repositories interface {
 
 func New(db Repositories) Services {
 	return Services{
+		Accounts:  account.Service{Repo: db},
 		Search:    search.Service{Repo: db},
 		Activity:  activity.Service{Repo: db},
 		Sprints:   sprint.Service{Repo: db},

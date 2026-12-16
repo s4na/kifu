@@ -10,6 +10,7 @@ import (
 
 func (s *Services) Configure(mode string, data []byte) error {
 	var cfg struct {
+		Auth          Auth                       `yaml:"auth"`
 		Collaboration Collaboration              `yaml:"collaboration"`
 		Users         []string                   `yaml:"users"`
 		Platforms     map[string]review.Platform `yaml:"review_platforms"`
@@ -39,9 +40,20 @@ func (s *Services) Configure(mode string, data []byte) error {
 			seen[name] = true
 		}
 	}
-	if err := cfg.Collaboration.validate(); err != nil {
+	if cfg.Auth.Password && len(cfg.Collaboration.Members) > 0 {
+		return errors.New("auth.password と collaboration.members は併用できません")
+	}
+	if cfg.Auth.Host != "" {
+		if !cfg.Auth.Password || cfg.Collaboration.Host != "" {
+			return errors.New("auth.host は auth.password を有効にして単独で指定してください")
+		}
+	} else if cfg.Collaboration.Enabled {
+		cfg.Auth.Host = cfg.Collaboration.Host
+	}
+	if err := cfg.Auth.validate(cfg.Collaboration); err != nil {
 		return err
 	}
+	s.Auth = cfg.Auth
 	s.Collaboration = cfg.Collaboration
 	s.Items.Users = users
 	s.Config = Config{Collaboration: cfg.Collaboration.Enabled, Users: users, Mode: mode, Query: cfg.Modes[mode].Query, Platforms: platforms}

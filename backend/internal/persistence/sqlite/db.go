@@ -32,7 +32,7 @@ func init() {
 }
 
 func Open(path string) (DB, error) {
-	db, err := sql.Open("kifu-sqlite", path+"?_busy_timeout=5000&_txlock=immediate&_journal_mode=WAL")
+	db, err := sql.Open("kifu-sqlite", path+"?_foreign_keys=on&_busy_timeout=5000&_txlock=immediate&_journal_mode=WAL")
 	if err != nil {
 		return DB{}, err
 	}

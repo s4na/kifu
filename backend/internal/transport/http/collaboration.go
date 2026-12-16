@@ -25,10 +25,10 @@ type description struct {
 	SDP  string `json:"sdp"`
 }
 type participant struct {
-	id, member     string
-	issue, version int64
-	expires        time.Time
-	inbox          []description
+	id, member, handle string
+	issue, version     int64
+	expires            time.Time
+	inbox              []description
 }
 type roster struct {
 	Session  string            `json:"session"`
@@ -44,7 +44,12 @@ func newBroker(s app.Services) http.HandlerFunc {
 	var mu sync.Mutex
 	sessions := map[string]*participant{}
 	return func(w http.ResponseWriter, r *http.Request) {
-		member, _, _ := r.BasicAuth()
+		user, ok := currentUser(r)
+		if !ok {
+			http.Error(w, "Unauthorized", 401)
+			return
+		}
+		member := user.ID
 		var req signalRequest
 		decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 32<<10))
 		decoder.DisallowUnknownFields()
@@ -87,7 +92,7 @@ func newBroker(s app.Services) http.HandlerFunc {
 				return
 			}
 			session = rand.Text()
-			sessions[session] = &participant{id: rand.Text(), member: member, issue: req.Issue, version: req.Version}
+			sessions[session] = &participant{id: rand.Text(), member: member, handle: user.Handle, issue: req.Issue, version: req.Version}
 		}
 		me := sessions[session]
 		if !same(me) || me.member != member {
@@ -99,7 +104,7 @@ func newBroker(s app.Services) http.HandlerFunc {
 		var target *participant
 		for _, p := range sessions {
 			if same(p) && p != me {
-				out.Peers[p.id] = p.member
+				out.Peers[p.id] = p.handle
 				if p.id == req.To {
 					target = p
 				}

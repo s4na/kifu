@@ -5,6 +5,7 @@ help_text() {
   cat <<'HELP'
 kifu [--mode production|prd|development|dev|test|demo] [--web] [serve|mcp|build]
 kifu [--mode MODE] config
+kifu [--mode MODE] user password ID  (パスワードは標準入力)
 kifu [--mode MODE] search [--offset N] キーワード
 kifu [--mode MODE] backup create | list | restore ファイル名 --confirm
 kifu [--mode MODE] activity list [--item ID] [--source web|cli|mcp] [--before ID]
@@ -39,7 +40,7 @@ while (( $# )); do
   case "$1" in
     --version) cat VERSION; exit 0 ;;
     -h|--help|help) help_text; exit 0 ;;
-    initiative|project|issue|view|review|activity|search|backup|config)
+    initiative|project|issue|view|review|activity|search|backup|config|user)
       [[ -z $command && $web == false ]] || usage
       if [[ ${2:-} == --help || ${2:-} == -h ]]; then help_text; exit 0; fi
       command=cli
@@ -134,6 +135,15 @@ if [[ $command == serve ]]; then
  args+=(-p "127.0.0.1:$port:$port")
 elif [[ $command == cli ]]; then
  args+=(--rm --network none --log-driver=none)
+ if [[ ${1:-} == user && ${2:-} == password ]]; then
+   args+=(-i)
+   if [[ -t 0 ]]; then
+     IFS= read -rs -p 'パスワード: ' secret
+     printf '\n' >&2
+     printf '%s' "$secret" | docker run "${labels[@]}" "${args[@]}" "$image" "$command" "$@"
+     exit $?
+   fi
+ fi
 else
  args+=(-i --network none)
 fi

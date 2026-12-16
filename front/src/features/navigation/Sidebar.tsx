@@ -1,3 +1,4 @@
+import { goHome } from "../../app/navigation";
 import { withReturn, type Overlay } from "../../app/pages";
 import { ItemPicker } from "../selection/ItemPicker";
 import type { ItemOption } from "../../generated/bindings";
@@ -56,7 +57,7 @@ export function Sidebar(props: {
   return (
     <aside class={nav() ? styles.sidebar + " " + styles.expanded : styles.sidebar}>
       <h1>
-        <a href="/" class={styles.home} aria-label="棋譜 トップページ">
+        <a href="/" onClick={goHome} class={styles.home} aria-label="棋譜 トップページ">
           <span class={styles.crest}>
             <Icon name="brand" size={22} />
           </span>

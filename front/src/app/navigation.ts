@@ -35,6 +35,28 @@ export function confirmLeave(
 }
 
 let intercept: ((go: () => void) => void) | undefined;
+let lastHomeRequest = -Infinity;
+export function goHome(e: MouseEvent) {
+  if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+  e.preventDefault();
+  // Both unfiltered entry points already render the home list.
+  if (!location.search && (location.pathname === "/" || location.pathname === "/issues")) {
+    if (location.pathname !== "/" || location.hash) {
+      history.replaceState(history.state, "", "/");
+      document.title = "棋譜";
+    }
+    return;
+  }
+  const go = () => {
+    const now = performance.now();
+    if (now - lastHomeRequest < 1000) return;
+    lastHomeRequest = now;
+    location.assign("/");
+  };
+  if (intercept) intercept(go);
+  else go();
+}
+
 export function navigate(url: string | URL, replace = false) {
   const go = () => (replace ? location.replace(url) : location.assign(url));
   if (intercept) intercept(go);

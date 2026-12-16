@@ -159,10 +159,10 @@ func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
 	}
 	source := strings.Replace(string(layout), "<title>棋譜</title>", `<title>{{if ne .Path "/"}}{{.Title}} · {{end}}棋譜</title>`, 1)
 	source = strings.Replace(source, `<div id="app"></div>`, `<script type="application/json" id="page">{{.Document}}</script>
- <div id="app"><main><nav><a href="/issues">イシュー</a> · <a href="/reviews">確認事項</a> · <a href="/search">全文検索</a></nav>
+ <div id="app"><noscript><main><nav><a href="/issues">イシュー</a> · <a href="/reviews">確認事項</a> · <a href="/search">全文検索</a></nav>
  <h1>{{.Title}}</h1>
  {{if .Editor}}<p>{{.Editor.Body}}</p>{{else if eq .Screen "list"}}<ul>{{range .Rows}}<li><a href="/{{.Kind}}s/{{.ID}}">{{.Title}}</a></li>{{end}}</ul>{{end}}
- </main></div>`, 1)
+ </main></noscript></div>`, 1)
 	tmpl := template.Must(template.New("workspace").Parse(source))
 	serve := func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")

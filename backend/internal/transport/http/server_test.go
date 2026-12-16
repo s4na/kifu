@@ -91,7 +91,11 @@ func TestPageRoutes(t *testing.T) {
 		}
 		return w.Body.String()
 	}
-	if !strings.Contains(get("/", 200), `"items":[]`) {
+	home := get("/", 200)
+	if !strings.Contains(home, "<noscript><main>") || !strings.Contains(home, "</main></noscript>") {
+		t.Fatal("fallback markup would flash before the app loads")
+	}
+	if !strings.Contains(home, `"items":[]`) {
 		t.Fatal("empty list missing")
 	}
 	_, err = services.Items.Save(item.Item{Kind: "issue", Title: "</script><script>alert(1)</script>", Body: "<body>"})

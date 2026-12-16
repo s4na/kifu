@@ -9,6 +9,7 @@ import (
 type Repository interface {
 	FindOptions(context.Context, OptionQuery) ([]ItemOption, error)
 	ListItems(Search) ([]Item, error)
+	MatchingIDs(Search) ([]int64, error)
 	WriteItem(func(Writer) error) error
 	SetArchive(Archive, string) error
 }

@@ -182,7 +182,7 @@ func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
 			http.NotFound(w, r)
 			return
 		}
-		items, err := s.Items.List(item.Filter{Query: "archived:all"})
+		items, err := s.Items.Summaries()
 		if err != nil {
 			http.Error(w, "項目を取得できません", 500)
 			return
@@ -194,6 +194,15 @@ func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
 		if !p.resolve(r) {
 			http.NotFound(w, r)
 			return
+		}
+		if p.Editor != nil && p.Editor.Kind == "issue" && p.Editor.ID != 0 {
+			detail, err := s.Items.Get("issue", p.Editor.ID)
+			if err != nil {
+				http.Error(w, "イシューを取得できません", 500)
+				return
+			}
+			p.Editor = &detail
+			p.Title = detail.Title
 		}
 		overlay := p.Screen != "list" && p.Screen != "editor" && p.Screen != "dashboard"
 		if overlay {
@@ -215,21 +224,28 @@ func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
 				return
 			}
 		}
-		var rows []item.Item
+		var rows []*item.Item
 		if (p.Screen == "list" || overlay) && p.Current.Initiative != 0 {
-			for _, i := range items {
+			for n := range items {
+				i := &items[n]
 				if i.Kind == "project" && i.Parent == p.Current.Initiative && i.Archived == "" {
 					rows = append(rows, i)
 				}
 			}
 		} else if p.Screen == "list" || overlay {
-			rows, err = s.Items.List(item.Filter{Kind: "issue", Query: p.Current.Query})
+			p.Issues, err = s.Items.IssueIDs(p.Current.Query)
 			if err != nil {
 				http.Error(w, "イシューを取得できません", 500)
 				return
 			}
-			for _, i := range rows {
-				p.Issues = append(p.Issues, i.ID)
+			// Both lists are ordered by ID. Reuse the summaries for the noscript links.
+			for n := range items {
+				if len(rows) == len(p.Issues) {
+					break
+				}
+				if p.Issues[len(rows)] == items[n].ID {
+					rows = append(rows, &items[n])
+				}
 			}
 		}
 		// Include counts in the first render so badges never push cards or dashboard sections down.
@@ -242,7 +258,7 @@ func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
 			Editor   *item.Item
 			Screen   string
 			Path     string
-			Rows     []item.Item
+			Rows     []*item.Item
 		}{p, p.Title, p.Editor, p.Screen, r.URL.Path, rows}); err != nil {
 			http.Error(w, "画面を表示できません", 500)
 			return

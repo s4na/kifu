@@ -594,6 +594,72 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/overview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["OverviewFilter"];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Overview"];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Unsupported Media Type */
+        415: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/parents": {
     parameters: {
       query?: never;
@@ -1230,6 +1296,81 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/update": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["ItemUpdate"];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ItemVersion"];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Conflict */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Unsupported Media Type */
+        415: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1352,6 +1493,56 @@ export interface components {
       kind: string;
       title: string;
     };
+    ItemSummary: {
+      /** @description Optional planned date to resume an issue YYYY-MM-DD or empty. Does not change status. */
+      resume_date?: string;
+      /** @description Issue release date YYYY-MM-DD or empty */
+      release_date?: string;
+      assignments?: components["schemas"]["Assignment"][];
+      /** @description First planned day YYYY-MM-DD. Set or clear both planned dates together. */
+      planned_start?: string;
+      /** @description Last planned day inclusive YYYY-MM-DD */
+      planned_end?: string;
+      todos?: components["schemas"]["Todo"][];
+      /** @description Read-only kanban position */
+      board_order?: number;
+      id: number;
+      /** @description Required for updates. Pass the version read with this item. Omit for creates. */
+      version: number;
+      kind: components["schemas"]["Kind"];
+      title: string;
+      /** @description Project belongs to initiative. Issue belongs to project or issue. 0 for root. */
+      parent_id?: number;
+      tags?: string[];
+      status?: components["schemas"]["Status"];
+      /** @description YYYY-MM-DD or empty */
+      due?: string;
+      mode?: components["schemas"]["Mode"];
+      /** @description Space separated title terms, status:todo, tag:design, under:ID, due:YYYY-MM-DD, archived:true for views */
+      query?: string;
+      /** @description Read-only issue creation timestamp in UTC */
+      created_at?: string;
+      /** @description Read-only issue completion timestamp in UTC */
+      completed_at?: string;
+      archived_at?: string;
+    };
+    ItemUpdate: {
+      id: number;
+      version: number;
+      title?: null | string;
+      parent_id?: null | number;
+      status?: components["schemas"]["Status"];
+      due?: null | string;
+      body?: null | string;
+      tags?: string[];
+      mode?: components["schemas"]["Mode"];
+      query?: null | string;
+      add_todo?: null | string;
+    };
+    ItemVersion: {
+      id: number;
+      version: number;
+    };
     /** @enum {string} */
     Kind: "initiative" | "project" | "issue" | "view";
     /** @enum {string} */
@@ -1391,6 +1582,13 @@ export interface components {
       /** @description Exclude this subtree when choosing a parent issue */
       id?: number;
       query: string;
+    };
+    Overview: {
+      items: components["schemas"]["ItemSummary"][];
+      issues: number[];
+    };
+    OverviewFilter: {
+      query?: null | string;
     };
     ParentQuery: {
       /** @description Kind of the child being edited (issue or project) */
@@ -1556,12 +1754,17 @@ export type Config = components["schemas"]["Config"];
 export type Filter = components["schemas"]["Filter"];
 export type Item = components["schemas"]["Item"];
 export type ItemOption = components["schemas"]["ItemOption"];
+export type ItemSummary = components["schemas"]["ItemSummary"];
+export type ItemUpdate = components["schemas"]["ItemUpdate"];
+export type ItemVersion = components["schemas"]["ItemVersion"];
 export type Kind = components["schemas"]["Kind"];
 export type Mode = components["schemas"]["Mode"];
 export type Move = components["schemas"]["Move"];
 export type NewComment = components["schemas"]["NewComment"];
 export type NewReview = components["schemas"]["NewReview"];
 export type OptionQuery = components["schemas"]["OptionQuery"];
+export type Overview = components["schemas"]["Overview"];
+export type OverviewFilter = components["schemas"]["OverviewFilter"];
 export type ParentQuery = components["schemas"]["ParentQuery"];
 export type PendingCount = components["schemas"]["PendingCount"];
 export type Review = components["schemas"]["Review"];

@@ -46,9 +46,34 @@ test("検索は表示を変え、更新は確認した対象と版で一度だ�
   await plan.apply();
   assert.equal(post.mock.callCount(), 1);
   assert.deepEqual(post.mock.calls[0].arguments, [
-    "/api/save",
-    { body: { ...item, status: "done" } },
+    "/api/update",
+    { body: { id: 7, version: 2, status: "done" } },
   ]);
+});
+
+test("音声操作は明示した本文の消去とTodoの追加だけを送る", async (t) => {
+  const post = t.mock.method(api, "POST", async () => ({ data: {} }));
+  const current = { ...item, version: 3, body: "更新済み" };
+  const clear = await command(
+    ws,
+    parseCall({ name: "update_item", args: { target: "current", body: "" } }),
+    current,
+  );
+  const add = await command(
+    ws,
+    parseCall({ name: "add_todo", args: { target: "#7", title: "確認" } }),
+    current,
+  );
+  assert.equal(post.mock.callCount(), 0);
+  await clear.apply();
+  await add.apply();
+  assert.deepEqual(
+    post.mock.calls.map((call) => call.arguments),
+    [
+      ["/api/update", { body: { id: 7, version: 3, body: "" } }],
+      ["/api/update", { body: { id: 7, version: 3, add_todo: "確認" } }],
+    ],
+  );
 });
 
 test("表示順で確認事項を選び、選択肢の原文と理由を確認後に送る", async (t) => {

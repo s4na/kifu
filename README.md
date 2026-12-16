@@ -208,14 +208,16 @@ sequenceDiagram
     G-->>C: 保存結果
     C-->>B: 移動成功
     B->>W: refresh()
-    W->>C: 全項目と絞り込み後のイシューを取得
-    C->>G: POST /api/list（並行で 2 回）
-    G-->>C: 一覧データ
-    C-->>W: 全項目とイシュー
+    W->>C: 現在の絞り込み条件で一覧を取得
+    C->>G: POST /api/overview
+    G-->>C: 項目の概要と条件に合うイシューの ID
+    C-->>W: 一覧データ
     W-->>B: シグナルの更新で再描画
 ```
 
 [Board.tsx](front/src/features/issues/Board.tsx) はドラッグ中の挿入位置を表示します。ドロップ時に [API クライアント](front/src/api/client.ts) へカードの ID、バージョン、移動先のステータス、挿入位置を渡します。保存が成功すると、現在の絞り込み条件で一覧を読み直します。
+
+一覧にはイシューの本文と関連 URL を含めません。編集画面を開くと、そのイシューの詳細とコメントが取得されます。一覧からステータスを変えるときは、ID、バージョン、変更後のステータスだけが送信されます。
 
 [完了ペース](front/src/features/dashboard/Pace.tsx)は、[Web Worker](front/src/features/dashboard/pace.worker.ts) で日付ごとの完了件数を集計し、棒や目盛りを含む SVG を 1 枚の画像として表示します。集計に時間がかかるとグラフの位置に読み込みマークが表示され、その間も別の期間を選べます。
 

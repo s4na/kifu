@@ -138,7 +138,7 @@ function Editor(props: {
   const [assignments, setAssignments] = createSignal(i.assignments ?? []);
   const [status, setStatus] = createSignal(i.status ?? "backlog");
   const [todos, setTodos] = createSignal<Todo[]>((i.todos ?? []).map((todo) => ({ ...todo })));
-  const current = all().find((row) => row.id === i.id);
+  const current = i.id && i.kind === "issue" ? i : all().find((row) => row.id === i.id);
   let dirty =
     i.kind === "view" && (i.mode !== current?.mode || (i.query ?? "") !== (current?.query ?? ""));
   let comment = props.transfer?.comment ?? "";

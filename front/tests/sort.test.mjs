@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
-import { nextSort, sortedIssues } from "../src/features/issues/sort.ts";
-import { tree } from "../src/features/issues/tree.ts";
+import { after, test } from "node:test";
+import { createServer } from "vite";
+import { nextSort } from "../src/features/issues/sort.ts";
 
 test("列を変えると昇順から始まり、3 回目で元の順に戻る", () => {
   const asc = nextSort(undefined, "id");
@@ -12,50 +12,88 @@ test("列を変えると昇順から始まり、3 回目で元の順に戻る", 
   assert.deepEqual(nextSort(desc, "title"), { column: "title", direction: "ascending" });
 });
 
-test("数値順に並べても子は親の直後に残り、元の配列は変わらない", () => {
-  const rows = [{ id: 10 }, { id: 2 }, { id: 12, parent_id: 2 }, { id: 3, parent_id: 2 }];
-  const sorted = sortedIssues(rows, { column: "id", direction: "ascending" }, []);
-  assert.deepEqual(
-    tree(sorted).map(({ item }) => item.id),
-    [2, 3, 12, 10],
-  );
-  assert.deepEqual(
-    rows.map((row) => row.id),
-    [10, 2, 12, 3],
-  );
+const vite = await createServer({
+  server: { middlewareMode: true, hmr: false, ws: false, watch: null },
 });
+after(() => vite.close());
+const { createListing } = await vite.ssrLoadModule("/src/app/listing.ts");
+const { api } = await vite.ssrLoadModule("/src/api/client.ts");
 
-test("Todo は完了率、ステータスは列順で比較し、未設定の期限は降順でも末尾に置く", () => {
-  const rows = [
-    { id: 1, status: "todo", todos: [{ done: true }, { done: false }] },
-    { id: 2, status: "done", due: "2026-01-10" },
-    { id: 3, status: "todo", due: "2026-01-02", todos: [{ done: true }] },
-  ];
-  const ids = (column, direction) =>
-    sortedIssues(rows, { column, direction }, ["todo", "done"]).map((row) => row.id);
-  assert.deepEqual(ids("todos", "descending"), [3, 1, 2]);
-  assert.deepEqual(ids("due", "descending"), [2, 3, 1]);
-  assert.deepEqual(ids("status", "ascending"), [1, 3, 2]);
-});
-
-test("工数は担当者全員の合計で並べ、未割り当ては末尾に置く", () => {
-  const rows = [
-    {
-      id: 1,
-      assignments: [
-        { user: "アオ", hours: 2 },
-        { user: "ミドリ", hours: 1.5 },
-      ],
-    },
-    { id: 2 },
-    { id: 3, assignments: [{ user: "スミレ", hours: 3 }] },
-  ];
+const row = (id, status = "todo") => ({ id, status, title: String(id), kind: "issue", version: 1 });
+function listing(mode, items, next) {
+  return createListing(
+    { screen: "list", current: { mode, query: "tag:UI" }, items, next },
+    (message) => assert.equal(message, ""),
+  );
+}
+test("並べ替え前の遅い応答を破棄し、新しい順序で先頭から続きを取得する", async (t) => {
+  const slow = Promise.withResolvers();
+  const post = t.mock.method(api, "POST", async (_path, { body }) => {
+    assert.equal(body.query, "tag:UI");
+    if (!body.sort) return slow.promise;
+    assert.equal(body.sort, "title");
+    return body.offset === 0
+      ? { data: { items: [row(3)], next: 1 } }
+      : { data: { items: [row(1), row(2)] } };
+  });
+  const list = listing("list", [row(1)], { "": 2 });
+  const first = list.paging.more("");
+  await list.paging.more("");
+  assert.equal(post.mock.callCount(), 1);
+  await list.sortBy("title");
+  slow.resolve({ data: { items: [row(2)] } });
+  await first;
+  await list.paging.more("");
   assert.deepEqual(
-    sortedIssues(rows, { column: "hours", direction: "ascending" }, []).map((row) => row.id),
+    list.issues().map((i) => i.id),
     [3, 1, 2],
   );
+  assert.equal(list.hasMore(), false);
+});
+
+test("かんばんのエラーは列ごとに再試行でき、読み込み済みの行は重複しない", async (t) => {
+  let failed = false;
+  const post = t.mock.method(api, "POST", async (_path, { body }) => {
+    assert.equal(body.offset, 1);
+    if (body.status === "todo" && !failed) {
+      failed = true;
+      throw new Error("connection lost");
+    }
+    return { data: { items: [body.status === "todo" ? row(3) : row(4, "done")] } };
+  });
+  const board = listing("kanban", [row(1), row(2, "done")], { todo: 3, done: 4 });
+  await Promise.all([board.paging.more("todo"), board.paging.more("done")]);
+  assert.equal(board.paging.failed("todo"), true);
+  assert.equal(board.paging.next("todo"), 3);
+  await board.paging.more("todo");
+  await board.paging.more("done");
+  assert.equal(post.mock.callCount(), 3);
   assert.deepEqual(
-    sortedIssues(rows, { column: "hours", direction: "descending" }, []).map((row) => row.id),
-    [1, 3, 2],
+    board.issues().map((i) => i.id),
+    [1, 2, 4, 3],
   );
+  assert.equal(board.hasMore(), false);
+});
+
+test("続きに表示済みの行が含まれたら再取得し、失敗時は手動で再試行する", async (t) => {
+  let offline = true;
+  const reports = [];
+  const list = createListing(
+    { screen: "list", current: { mode: "list" }, items: [row(1)], next: { "": 2 } },
+    (message) => reports.push(message),
+  );
+  t.mock.method(api, "POST", async (_path, { body }) => {
+    if (body.offset === 1) return { data: { items: [row(2), row(1)] } };
+    if (offline) throw new Error("offline");
+    return { data: { items: [row(3)], next: 2 } };
+  });
+  await list.paging.more("");
+  assert.equal(list.paging.failed(""), true);
+  assert.deepEqual(list.issues(), [row(1)]);
+  offline = false;
+  await list.paging.more("");
+  assert.equal(list.paging.failed(""), false);
+  await list.paging.more("");
+  assert.deepEqual(list.issues(), [row(3), row(2), row(1)]);
+  assert.deepEqual(reports, ["offline", ""]);
 });

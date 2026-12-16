@@ -37,3 +37,14 @@ export function save(item: SaveItem & Partial<Item>) {
 export function message(error: unknown) {
   return error instanceof Error ? error.message : String(error);
 }
+
+export async function lookup(ids: number[]) {
+  const unique = [...new Set(ids)];
+  const rows = [];
+  for (let i = 0; i < unique.length; i += 500) {
+    rows.push(
+      ...(await api.POST("/api/lookup", { body: { ids: unique.slice(i, i + 500) } }).then(unwrap)),
+    );
+  }
+  return rows;
+}

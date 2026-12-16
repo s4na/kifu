@@ -20,6 +20,8 @@ export function Sidebar(props: {
     | "name"
     | "select"
     | "edit"
+    | "editById"
+    | "handleWriteError"
     | "tab"
     | "openInitiative"
     | "initiativeId"
@@ -37,13 +39,14 @@ export function Sidebar(props: {
   };
   function navigate(option?: ItemOption) {
     if (!option) return;
+    if (option.kind === "issue") {
+      setNav(false);
+      void props.workspace.editById(option.id).catch(props.workspace.handleWriteError);
+      return;
+    }
     const row = props.workspace.all().find((i) => i.id === option.id);
     if (!row) return;
     setNav(false);
-    if (row.kind === "issue") {
-      edit(row);
-      return;
-    }
 
     if (row.kind === "initiative") props.workspace.openInitiative(row);
     else select(row.title, "under:" + row.id);

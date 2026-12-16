@@ -2,6 +2,7 @@ package http
 
 import (
 	"bytes"
+	"context"
 	"html/template"
 	"io/fs"
 	"net/http"
@@ -10,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/s4na/kifu/internal/app"
+	"github.com/s4na/kifu/internal/domain/issue"
 	"github.com/s4na/kifu/internal/domain/item"
 	"github.com/s4na/kifu/internal/domain/review"
 	"github.com/s4na/kifu/internal/domain/view"
@@ -22,6 +24,7 @@ type document struct {
 	Config   app.Config            `json:"config"`
 	Items    []item.Item           `json:"items"`
 	Issues   []int64               `json:"issues"`
+	Next     map[string]int64      `json:"next,omitempty"`
 	Pending  []review.PendingCount `json:"pending"`
 	Base     section               `json:"base"`
 	Current  section               `json:"current"`
@@ -147,7 +150,9 @@ func (p *document) resolve(r *http.Request) bool {
 				p.Editor.Parent = parent
 			}
 		} else {
-			p.Editor = p.find(kind, id)
+			if p.Editor == nil {
+				p.Editor = p.find(kind, id)
+			}
 			if p.Editor == nil {
 				return false
 			}
@@ -156,6 +161,54 @@ func (p *document) resolve(r *http.Request) bool {
 
 	}
 	return true
+}
+
+func (p *document) load(ctx context.Context, svc item.Service) ([]item.Item, error) {
+	if p.Screen == "editor" {
+		return nil, nil
+	}
+	b := item.Browse{Mode: p.Current.Mode, Query: p.Current.Query}
+	if p.Screen == "dashboard" {
+		b = item.Browse{Mode: "dashboard", Query: "archived:all"}
+	} else if id := p.Current.Initiative; id != 0 {
+		b = item.Browse{Mode: "progress", Query: "archived:all under:" + strconv.FormatInt(id, 10)}
+	} else if b.Query == "archived:true" {
+		archived, err := svc.Browse(ctx, item.Browse{Mode: "navigation", Query: b.Query})
+		if err != nil {
+			return nil, err
+		}
+		p.Items = append(p.Items, archived.Items...)
+	}
+	columns := []string{""}
+	if b.Mode == "kanban" {
+		columns = issue.Statuses()
+	}
+	var rows []item.Item
+	for _, column := range columns {
+		b.Status = column
+		page, err := svc.Browse(ctx, b)
+		if err != nil {
+			return nil, err
+		}
+		if page.Next != 0 {
+			p.Next[column] = page.Next
+		}
+		p.Items = append(p.Items, page.Items...)
+		if b.Mode != "dashboard" && b.Mode != "progress" {
+			rows = append(rows, page.Items...)
+			for _, i := range page.Items {
+				p.Issues = append(p.Issues, i.ID)
+			}
+		}
+	}
+	if b.Mode == "progress" {
+		for _, i := range p.Items {
+			if i.Kind == "project" && i.Parent == p.Current.Initiative && i.Archived == "" {
+				rows = append(rows, i)
+			}
+		}
+	}
+	return rows, nil
 }
 
 func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
@@ -182,27 +235,26 @@ func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
 			http.NotFound(w, r)
 			return
 		}
-		items, err := s.Items.Summaries()
+		nav, err := s.Items.Browse(r.Context(), item.Browse{Mode: "navigation"})
 		if err != nil {
 			http.Error(w, "項目を取得できません", 500)
 			return
 		}
-		if items == nil {
-			items = []item.Item{}
+		p := document{Config: s.Config, Items: nav.Items, Issues: []int64{}, Next: map[string]int64{}}
+		// A direct link can point to an archived item or an issue outside any loaded page.
+		if id, err := strconv.ParseInt(r.PathValue("id"), 10, 64); err == nil && id > 0 && (strings.HasPrefix(r.URL.Path, "/issues/") || strings.HasSuffix(r.URL.Path, "/edit")) {
+			rows, err := s.Items.List(item.Filter{ID: id, Query: "archived:all"})
+			if err != nil {
+				http.Error(w, "項目を取得できません", 500)
+				return
+			}
+			if len(rows) > 0 && rows[0].Kind == strings.TrimSuffix(strings.Split(r.URL.Path, "/")[1], "s") {
+				p.Editor = &rows[0]
+			}
 		}
-		p := document{Config: s.Config, Items: items, Issues: []int64{}}
 		if !p.resolve(r) {
 			http.NotFound(w, r)
 			return
-		}
-		if p.Editor != nil && p.Editor.Kind == "issue" && p.Editor.ID != 0 {
-			detail, err := s.Items.Get("issue", p.Editor.ID)
-			if err != nil {
-				http.Error(w, "イシューを取得できません", 500)
-				return
-			}
-			p.Editor = &detail
-			p.Title = detail.Title
 		}
 		overlay := p.Screen != "list" && p.Screen != "editor" && p.Screen != "dashboard"
 		if overlay {
@@ -224,29 +276,10 @@ func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
 				return
 			}
 		}
-		var rows []*item.Item
-		if (p.Screen == "list" || overlay) && p.Current.Initiative != 0 {
-			for n := range items {
-				i := &items[n]
-				if i.Kind == "project" && i.Parent == p.Current.Initiative && i.Archived == "" {
-					rows = append(rows, i)
-				}
-			}
-		} else if p.Screen == "list" || overlay {
-			p.Issues, err = s.Items.IssueIDs(p.Current.Query)
-			if err != nil {
-				http.Error(w, "イシューを取得できません", 500)
-				return
-			}
-			// Both lists are ordered by ID. Reuse the summaries for the noscript links.
-			for n := range items {
-				if len(rows) == len(p.Issues) {
-					break
-				}
-				if p.Issues[len(rows)] == items[n].ID {
-					rows = append(rows, &items[n])
-				}
-			}
+		rows, err := p.load(r.Context(), s.Items)
+		if err != nil {
+			http.Error(w, "イシューを取得できません", 500)
+			return
 		}
 		// Include counts in the first render so badges never push cards or dashboard sections down.
 		// The client retries via the counts endpoint if this optional read fails.
@@ -258,7 +291,7 @@ func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
 			Editor   *item.Item
 			Screen   string
 			Path     string
-			Rows     []*item.Item
+			Rows     []item.Item
 		}{p, p.Title, p.Editor, p.Screen, r.URL.Path, rows}); err != nil {
 			http.Error(w, "画面を表示できません", 500)
 			return

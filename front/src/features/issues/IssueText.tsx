@@ -1,19 +1,45 @@
+import { lookup } from "../../api/client";
 import { references } from "./references";
 import styles from "./IssueText.module.css";
 
 type Titles = ReadonlyMap<number, string>;
 
+// Collect off-page references from the same render into a single lookup.
+const missing = new Map<number, HTMLSpanElement[]>();
+async function resolveReferences() {
+  const batch = new Map(missing);
+  missing.clear();
+  try {
+    const items = await lookup([...batch.keys()]);
+    for (const item of items) {
+      if (item.kind === "issue")
+        for (const span of batch.get(item.id) ?? [])
+          span.replaceChildren(issueLink(item.id, item.title));
+    }
+  } catch {
+    /* Keep the original #id if the lookup is unavailable. */
+  }
+}
+function issueLink(id: number, title: string) {
+  const link = document.createElement("a");
+  link.href = "/issues/" + id;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.title = "イシュー " + id + " を新しいタブで開く";
+  link.className = styles.reference;
+  link.textContent = title;
+  return link;
+}
 function linkedText(text: string, titles: Titles) {
-  return references(text, titles).map((part) => {
+  return references(text, titles, true).map((part) => {
     if (typeof part === "string") return part;
-    const link = document.createElement("a");
-    link.href = "/issues/" + part.id;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.title = "イシュー " + part.id + " を新しいタブで開く";
-    link.className = styles.reference;
-    link.textContent = part.title;
-    return link;
+    if (part.title) return issueLink(part.id, part.title);
+    const span = document.createElement("span");
+    span.textContent = "#" + part.id;
+    if (!missing.size) queueMicrotask(resolveReferences);
+    if (!missing.has(part.id)) missing.set(part.id, []);
+    missing.get(part.id)!.push(span);
+    return span;
   });
 }
 

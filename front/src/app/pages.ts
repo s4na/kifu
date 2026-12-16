@@ -7,6 +7,7 @@ export type Overlay = "search" | "activity" | "settings" | "reviews";
 export type Page = Overview & {
   screen: "dashboard" | "list" | "editor" | Overlay;
   config: Config;
+  next?: Record<string, number>;
   pending?: PendingCount[];
   base: Section;
   current: Section;

@@ -138,7 +138,11 @@ function Editor(props: {
   const [assignments, setAssignments] = createSignal(i.assignments ?? []);
   const [status, setStatus] = createSignal(i.status ?? "backlog");
   const [todos, setTodos] = createSignal<Todo[]>((i.todos ?? []).map((todo) => ({ ...todo })));
-  const current = i.id && i.kind === "issue" ? i : all().find((row) => row.id === i.id);
+  const current = i.id
+    ? i.kind === "issue"
+      ? i
+      : (all().find((row) => row.id === i.id) ?? i)
+    : undefined;
   let dirty =
     i.kind === "view" && (i.mode !== current?.mode || (i.query ?? "") !== (current?.query ?? ""));
   let comment = props.transfer?.comment ?? "";
@@ -369,6 +373,7 @@ function Editor(props: {
                 ? "イニシアチブ名・ID で検索"
                 : "プロジェクト名・イシュー名・ID で検索"
             }
+            initialId={i.parent_id}
             initial={i.parent_id ? all().find((row) => row.id === i.parent_id) : undefined}
             changed={() => {
               dirty = true;

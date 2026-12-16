@@ -193,4 +193,35 @@ func TestPageRoutes(t *testing.T) {
 	for _, path := range []string{"/issues/2", "/projects/1", "/reviews/2", "/views/0", "/issues/invalid"} {
 		get(path, 404)
 	}
+	for n := 0; n < 43; n++ {
+		if _, err := services.Items.Save(item.Item{Kind: "issue", Title: "追加", Status: "done", Body: "ページに含めない本文"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := services.Items.Archive(item.Archive{ID: 2, Archived: true}); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		url   string
+		count int
+		next  string
+		want  int64
+	}{
+		{"/issues", 40, "", 42},
+		{"/archive", 1, "", 0},
+		{"/issues?mode=kanban", 16, "done", 18},
+		{"/issues?q=status:done", 40, "", 43},
+	} {
+		html := get(tc.url, 200)
+		_, data, _ := strings.Cut(html, `id="page">`)
+		data, _, _ = strings.Cut(data, "</script>")
+		var page document
+		if err := json.Unmarshal([]byte(data), &page); err != nil || len(page.Items) != tc.count || page.Next[tc.next] != tc.want || strings.Contains(data, `"body":`) {
+			t.Errorf("%s: count %d, next %v, err %v", tc.url, len(page.Items), page.Next, err)
+		}
+	}
+	if !strings.Contains(get("/issues/44", 200), "ページに含めない本文") {
+		t.Fatal("detail unavailable beyond first page")
+	}
+
 }

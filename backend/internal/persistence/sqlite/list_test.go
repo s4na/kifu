@@ -39,6 +39,10 @@ func TestQueryWithArchivedAncestor(t *testing.T) {
 		if err != nil || len(rows) != tc.count {
 			t.Errorf("%q: got %v, %v", tc.query, rows, err)
 		}
+		page, err := s.Items.Browse(t.Context(), item.Browse{Mode: "list", Query: tc.query})
+		if err != nil || len(page.Items) != tc.count {
+			t.Errorf("page %q: %v, %v", tc.query, page, err)
+		}
 		ids, err := s.Items.IssueIDs(tc.query)
 		if err != nil || len(ids) != len(rows) {
 			t.Fatalf("%q: IDs %v, %v", tc.query, ids, err)

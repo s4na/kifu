@@ -3,7 +3,7 @@ import { PlannedDates } from "../sprints/PlannedDates";
 import { columns, type Column, type Sort } from "./sort";
 import type { JSX } from "@solidjs/web";
 import type { Item } from "../../generated/bindings";
-import { tree } from "./tree";
+import { For, createMemo } from "solid-js";
 import styles from "./IssueTable.module.css";
 
 type Cell = (item: Item) => JSX.Element;
@@ -17,6 +17,12 @@ export function IssueTable(props: {
   addChild: Cell;
   rowClass: string;
 }) {
+  // The server returns parents before children, even across page boundaries.
+  const depths = createMemo(() => {
+    const levels = new Map<number, number>();
+    for (const row of props.rows) levels.set(row.id, (levels.get(row.parent_id ?? 0) ?? -1) + 1);
+    return levels;
+  });
   return (
     <div class={styles.scroll} role="region" aria-label="イシュー一覧" tabindex={0}>
       <table class={styles.table} aria-label="イシュー">
@@ -40,61 +46,66 @@ export function IssueTable(props: {
           </tr>
         </thead>
         <tbody>
-          {tree(props.rows).map(({ item, depth }) => (
-            <tr
-              class={props.rowClass}
-              onClick={(event) => {
-                if (event.target.closest('button, select, [role="listbox"]')) return;
-                if (window.getSelection()?.type === "Range") return;
-                props.edit(item);
-              }}
-            >
-              <td class={styles.id}>{item.id}</td>
-              <th scope="row">
-                <button
-                  class={styles.title}
-                  style={{ "margin-inline-start": Math.min(depth, 6) * 16 + "px" }}
-                  onClick={() => props.edit(item)}
+          <For each={props.rows}>
+            {(item) => {
+              const depth = depths().get(item.id) ?? 0;
+              return (
+                <tr
+                  class={props.rowClass}
+                  onClick={(event) => {
+                    if (event.target.closest('button, select, [role="listbox"]')) return;
+                    if (window.getSelection()?.type === "Range") return;
+                    props.edit(item);
+                  }}
                 >
-                  {depth > 0 && <span aria-hidden="true" />}
-                  {item.title}
-                </button>
-                <div style={{ "margin-inline-start": Math.min(depth, 6) * 16 + "px" }}>
-                  <PlannedDates item={item} />
-                  {item.resume_date && (
-                    <small>
-                      再開予定 <time datetime={item.resume_date}>{item.resume_date}</time>
-                    </small>
-                  )}
-                </div>
-              </th>
-              <td class={styles.status}>{props.status(item)}</td>
-              <td class={styles.number}>
-                {item.todos?.length
-                  ? item.todos.filter((t) => t.done).length + " / " + item.todos.length
-                  : "—"}
-              </td>
-              <td>
-                <div class={styles.tags}>{item.tags?.length ? props.tags(item) : "—"}</div>
-              </td>
-              <td class={styles.people}>
-                {item.assignments?.length
-                  ? item.assignments.map((row) => (
-                      <div>
-                        {row.user} <span class={styles.number}>{row.hours}h</span>
-                      </div>
-                    ))
-                  : "—"}
-              </td>
-              <td class={styles.number}>
-                {item.assignments?.length ? totalHours(item.assignments) + "h" : "—"}
-              </td>
-              <td class={styles.number}>
-                {item.due ? <time datetime={item.due}>{item.due}</time> : "—"}
-              </td>
-              <td>{props.addChild(item)}</td>
-            </tr>
-          ))}
+                  <td class={styles.id}>{item.id}</td>
+                  <th scope="row">
+                    <button
+                      class={styles.title}
+                      style={{ "margin-inline-start": Math.min(depth, 6) * 16 + "px" }}
+                      onClick={() => props.edit(item)}
+                    >
+                      {depth > 0 && <span aria-hidden="true" />}
+                      {item.title}
+                    </button>
+                    <div style={{ "margin-inline-start": Math.min(depth, 6) * 16 + "px" }}>
+                      <PlannedDates item={item} />
+                      {item.resume_date && (
+                        <small>
+                          再開予定 <time datetime={item.resume_date}>{item.resume_date}</time>
+                        </small>
+                      )}
+                    </div>
+                  </th>
+                  <td class={styles.status}>{props.status(item)}</td>
+                  <td class={styles.number}>
+                    {item.todos?.length
+                      ? item.todos.filter((t) => t.done).length + " / " + item.todos.length
+                      : "—"}
+                  </td>
+                  <td>
+                    <div class={styles.tags}>{item.tags?.length ? props.tags(item) : "—"}</div>
+                  </td>
+                  <td class={styles.people}>
+                    {item.assignments?.length
+                      ? item.assignments.map((row) => (
+                          <div>
+                            {row.user} <span class={styles.number}>{row.hours}h</span>
+                          </div>
+                        ))
+                      : "—"}
+                  </td>
+                  <td class={styles.number}>
+                    {item.assignments?.length ? totalHours(item.assignments) + "h" : "—"}
+                  </td>
+                  <td class={styles.number}>
+                    {item.due ? <time datetime={item.due}>{item.due}</time> : "—"}
+                  </td>
+                  <td>{props.addChild(item)}</td>
+                </tr>
+              );
+            }}
+          </For>
         </tbody>
       </table>
     </div>

@@ -1,31 +1,19 @@
 import { navigate } from "./navigation";
-import { statuses } from "./items";
-import { nextSort, sortedIssues, type Column, type Sort } from "../features/issues/sort";
+import { browse, createListing } from "./listing";
 import { projectProgress } from "../features/initiatives/progress";
 import { createMemo, createSignal } from "solid-js";
 import { api, message, ConflictError, loadItem, save, unwrap } from "../api/client";
-import type {
-  Item,
-  ItemSummary,
-  Overview,
-  Kind,
-  Mode,
-  Archive,
-  SaveItem,
-} from "../generated/bindings";
+import type { Item, Kind, Mode, Archive, SaveItem } from "../generated/bindings";
 import { watchReload } from "../api/reload";
 import { changeListing, leave, itemURL, viewURL, withReturn, type Page } from "./pages";
 export type Draft = Item | (Partial<Item> & Pick<Item, "kind"> & { id?: never; version?: never });
 export type Workspace = ReturnType<typeof createWorkspace>;
-function matchingIssues({ items, issues }: Overview) {
-  const ids = new Set(issues);
-  return items.filter((i) => ids.has(i.id));
-}
-
 export function createWorkspace(page: Page) {
   const dashboard = page.screen === "dashboard";
-  const [all, setAll] = createSignal<ItemSummary[]>(page.items),
-    [rows, setIssues] = createSignal(matchingIssues(page));
+  const [error, setError] = createSignal("");
+  const [navigation, setNavigation] = createSignal(page.items.filter((i) => i.kind !== "issue"));
+  const listing = createListing(page, setError);
+  const all = createMemo(() => [...navigation(), ...listing.issues()]);
   const issueTitles = createMemo(
     () =>
       new Map(
@@ -39,13 +27,7 @@ export function createWorkspace(page: Page) {
   const setMode = (v: Mode) =>
     page.screen === "list" ? changeListing("mode", v) : navigate("/issues?mode=" + v);
   const setQuery = (q: string) => changeListing("q", q);
-  const [sort, setSort] = createSignal<Sort>();
-  const issues = createMemo(() => {
-    const order = sort();
-    return mode() === "list" && order ? sortedIssues(rows(), order, Object.keys(statuses)) : rows();
-  });
   const name = () => page.current.title;
-  const [error, setError] = createSignal("");
   const config = () => page.config;
   const [draft, setDraft] = createSignal<Draft | null>(null);
   const [nav, setNav] = createSignal(false);
@@ -111,40 +93,36 @@ export function createWorkspace(page: Page) {
     setDraft(null);
     setError("");
   }
-  async function refresh(filter = query(), overview = initiativeId()): Promise<void> {
+  async function refresh(): Promise<void> {
     const current = ++revision;
+    const overview = initiativeId();
+    if (page.screen === "editor") return;
     try {
-      const result = await api
-        .POST("/api/overview", {
-          body: overview || dashboard ? {} : { query: filter },
-        })
-        .then(unwrap);
-      if (current === revision) {
-        const { items } = result;
-        const next = items.filter((i) => i.kind === "view" && !i.archived_at);
-        const previous = currentView();
-        if (JSON.stringify(next) !== JSON.stringify(views())) setViews(next);
-        setAll(items);
-        if (
-          page.screen === "list" &&
-          ((overview && !items.some((i) => i.id === overview && !i.archived_at)) ||
-            (page.viewId && !next.some((i) => i.id === page.viewId)))
-        ) {
-          location.replace("/issues");
-          return;
-        }
-        if (
-          previous &&
-          JSON.stringify(next.find((i) => i.id === previous.id)) !== JSON.stringify(previous)
-        ) {
-          location.reload();
-          return;
-        }
-        setIssues(matchingIssues(result));
-        setError("");
+      const [nav] = await Promise.all([
+        browse({ mode: "navigation", query: query() === "archived:true" ? "archived:all" : "" }),
+        listing.refresh(),
+      ]);
+      if (current !== revision) return;
+      const a = nav.items;
+      const next = a.filter((i) => i.kind === "view" && !i.archived_at);
+      const previous = currentView();
+      if (JSON.stringify(next) !== JSON.stringify(views())) setViews(next);
+      setNavigation(a);
+      if (
+        page.screen === "list" &&
+        ((overview && !a.some((i) => i.id === overview && !i.archived_at)) ||
+          (page.viewId && !next.some((i) => i.id === page.viewId)))
+      ) {
+        location.replace("/issues");
+        return;
       }
+      if (
+        previous &&
+        JSON.stringify(next.find((i) => i.id === previous.id)) !== JSON.stringify(previous)
+      )
+        location.reload();
     } catch (e) {
-      setError(message(e));
+      if (current === revision) setError(message(e));
     }
   }
   function openInitiative(row: Item) {
@@ -266,9 +244,11 @@ export function createWorkspace(page: Page) {
     },
     active,
     all,
-    issues,
-    sort,
-    sortBy: (column: Column) => setSort((current) => nextSort(current, column)),
+    issues: listing.issues,
+    sort: listing.sort,
+    sortBy: listing.sortBy,
+    hasMore: listing.hasMore,
+    paging: listing.paging,
     mode,
     setMode,
     query,

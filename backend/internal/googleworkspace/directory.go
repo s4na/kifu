@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/s4na/kifu/internal/domain/directory"
+	"github.com/s4na/kifu/internal/directory"
 )
 
 type Options struct {

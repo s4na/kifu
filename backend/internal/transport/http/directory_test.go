@@ -12,7 +12,7 @@ import (
 	"testing/fstest"
 
 	"github.com/s4na/kifu/internal/app"
-	"github.com/s4na/kifu/internal/domain/directory"
+	"github.com/s4na/kifu/internal/directory"
 	"github.com/s4na/kifu/internal/persistence/sqlite"
 )
 

@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/s4na/kifu/internal/domain/account"
-	"github.com/s4na/kifu/internal/domain/directory"
+	"github.com/s4na/kifu/internal/account"
+	"github.com/s4na/kifu/internal/directory"
 	"github.com/s4na/kifu/internal/googleworkspace"
 	"github.com/s4na/kifu/internal/persistence/sqlite"
 )

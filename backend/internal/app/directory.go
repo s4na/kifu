@@ -6,8 +6,8 @@ import (
 	"os"
 	"slices"
 
-	"github.com/s4na/kifu/internal/domain/account"
-	"github.com/s4na/kifu/internal/domain/directory"
+	"github.com/s4na/kifu/internal/account"
+	"github.com/s4na/kifu/internal/directory"
 )
 
 // Imported identities are bound only by an explicit administrator mapping.
@@ -70,7 +70,7 @@ func (s Services) ForMember(id string) (Services, error) {
 	d := s.roster
 	if s.Auth.Password && s.logins == nil {
 		// Accounts can be added by the CLI while the server is running.
-		users, err := s.People.Repo.LocalUsers()
+		users, err := s.People.LocalUsers()
 		if err != nil {
 			return Services{}, err
 		}
@@ -84,7 +84,7 @@ func (s Services) ForMember(id string) (Services, error) {
 	if len(d.Users) == 0 {
 		return s, nil
 	}
-	names, groups, err := s.People.Repo.Preferences()
+	names, groups, err := s.People.Preferences()
 	if err != nil {
 		return Services{}, err
 	}
@@ -116,8 +116,6 @@ func (s Services) ForMember(id string) (Services, error) {
 	s.Config.Me = id
 	s.Config.ReadOnly = s.ReadOnly(id)
 	s.Config.Collaboration = s.Collaboration.Enabled && !s.Config.ReadOnly
-	s.bind(s.scoped(id, d))
-	s.People.Actor = id
-	s.People.Directory = d
+	s.bind(id, d)
 	return s, nil
 }

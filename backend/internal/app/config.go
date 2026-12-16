@@ -4,8 +4,8 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/s4na/kifu/internal/domain/directory"
-	"github.com/s4na/kifu/internal/domain/review"
+	"github.com/s4na/kifu/internal/directory"
+	"github.com/s4na/kifu/internal/review"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -86,10 +86,10 @@ func (s *Services) ConfigureAt(mode string, data []byte, dataDir, transport stri
 		workspace = "team"
 	}
 	s.Config = Config{Workspace: workspace, DirectorySource: cfg.Directory.Source, Collaboration: cfg.Collaboration.Enabled, Users: users, Mode: mode, Query: cfg.Modes[mode].Query, Platforms: platforms}
-	if s.scoped == nil {
+	if s.db.DB == nil {
 		return nil
 	}
-	s.bind(s.scoped("", directory.Directory{}))
+	s.bind("", directory.Directory{})
 	settings, err := cfg.Directory.load(dataDir, transport, s.Auth.Password || s.Collaboration.Enabled)
 	if err != nil {
 		return err

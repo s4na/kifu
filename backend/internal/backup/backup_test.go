@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/s4na/kifu/internal/app"
-	"github.com/s4na/kifu/internal/domain/item"
+	"github.com/s4na/kifu/internal/item"
 	"github.com/s4na/kifu/internal/persistence/sqlite"
 )
 

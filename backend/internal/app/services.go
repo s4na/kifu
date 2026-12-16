@@ -1,17 +1,20 @@
 package app
 
 import (
-	"github.com/s4na/kifu/internal/domain/account"
-	"github.com/s4na/kifu/internal/domain/activity"
-	"github.com/s4na/kifu/internal/domain/comment"
-	"github.com/s4na/kifu/internal/domain/directory"
-	"github.com/s4na/kifu/internal/domain/issue"
-	"github.com/s4na/kifu/internal/domain/item"
-	"github.com/s4na/kifu/internal/domain/notification"
-	"github.com/s4na/kifu/internal/domain/review"
-	"github.com/s4na/kifu/internal/domain/search"
-	"github.com/s4na/kifu/internal/domain/sprint"
-	"github.com/s4na/kifu/internal/domain/view"
+	"slices"
+
+	"github.com/s4na/kifu/internal/account"
+	"github.com/s4na/kifu/internal/activity"
+	"github.com/s4na/kifu/internal/calendar"
+	"github.com/s4na/kifu/internal/comment"
+	"github.com/s4na/kifu/internal/directory"
+	"github.com/s4na/kifu/internal/item"
+	"github.com/s4na/kifu/internal/notification"
+	"github.com/s4na/kifu/internal/persistence/sqlite"
+	"github.com/s4na/kifu/internal/review"
+	"github.com/s4na/kifu/internal/search"
+	"github.com/s4na/kifu/internal/sprint"
+	"github.com/s4na/kifu/internal/view"
 )
 
 type Config struct {
@@ -28,11 +31,11 @@ type Config struct {
 }
 
 type Services struct {
-	scoped        func(string, directory.Directory) Repositories
+	db            sqlite.DB
 	roster        directory.Directory
 	legacyUsers   []string
 	logins        map[string]string
-	Calendars     issue.CalendarRepository
+	Calendars     calendar.Service
 	People        directory.Service
 	Notifications notification.Service
 	ScopedViews   view.ScopedService
@@ -44,50 +47,41 @@ type Services struct {
 	Sprints       sprint.Service
 	Config        Config
 	Items         item.Service
-	Board         issue.Service
 	Comments      comment.Service
 	Reviews       review.Service
-	ResetDemo     func() error
 }
 
-type Repositories interface {
-	issue.CalendarRepository
-	directory.Repository
-	notification.Repository
-	view.ScopedRepository
-	account.Repository
-	search.Repository
-	activity.Repository
-	sprint.Repository
-	item.Repository
-	issue.Repository
-	comment.Repository
-	review.Repository
-	ResetDemo() error
-}
-
-func New[D interface {
-	Repositories
-	WithDirectory(string, directory.Directory) D
-}](db D) Services {
-	s := Services{scoped: func(actor string, d directory.Directory) Repositories { return db.WithDirectory(actor, d) }}
+func New(db sqlite.DB) Services {
+	s := Services{db: db}
 	s.Config.Users = []string{}
-	s.bind(db)
+	s.bind("", directory.Directory{})
 	return s
 }
 
-func (s *Services) bind(db Repositories) {
-	s.Calendars = db
-	s.People = directory.Service{Repo: db}
-	s.Notifications = notification.Service{Repo: db}
-	s.ScopedViews = view.ScopedService{Repo: db}
-	s.Accounts = account.Service{Repo: db}
-	s.Search = search.Service{Repo: db}
-	s.Activity = activity.Service{Repo: db}
-	s.Sprints = sprint.Service{Repo: db}
-	s.Items = item.Service{Repo: db, Users: s.Config.Users}
-	s.Board = issue.Service{Repo: db}
-	s.Comments = comment.Service{Repo: db}
-	s.Reviews = review.Service{Repo: db, Platforms: s.Config.Platforms}
-	s.ResetDemo = db.ResetDemo
+func (s *Services) bind(actor string, d directory.Directory) {
+	db := s.db
+	db.Actor = actor
+	var teams []string
+	members := map[string][]string{}
+	for _, team := range d.Teams {
+		if actor != "" && slices.Contains(team.Members, actor) {
+			teams = append(teams, team.ID)
+		}
+		members[team.ID] = team.Members
+	}
+	for _, group := range d.Groups {
+		members[group.ID] = group.Members
+	}
+
+	s.Calendars = calendar.Service{DB: db}
+	s.People = directory.Service{DB: db, Directory: d}
+	s.Notifications = notification.Service{DB: db}
+	s.ScopedViews = view.ScopedService{DB: db, Teams: teams}
+	s.Accounts = account.Service{DB: db}
+	s.Search = search.Service{DB: db}
+	s.Activity = activity.Service{DB: db}
+	s.Sprints = sprint.Service{DB: db}
+	s.Items = item.Service{DB: db, Users: s.Config.Users, Directory: d, Members: members}
+	s.Comments = comment.Service{DB: db, Directory: d}
+	s.Reviews = review.Service{DB: db, Platforms: s.Config.Platforms, Directory: d}
 }

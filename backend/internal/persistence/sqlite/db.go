@@ -2,31 +2,26 @@ package sqlite
 
 import (
 	"database/sql"
-	"encoding/json"
+	"fmt"
+	"regexp"
 	"strings"
 
 	"github.com/mattn/go-sqlite3"
-	"github.com/s4na/kifu/internal/domain/directory"
-	"github.com/s4na/kifu/internal/domain/issue"
-	"github.com/s4na/kifu/internal/domain/item"
 )
 
 type DB struct {
-	db        *sql.DB
-	teams     []string
-	members   map[string][]string
-	source    string
-	actor     string
-	directory directory.Directory
-}
-type writer struct {
-	*sql.Tx
-	source    string
-	actor     string
-	directory directory.Directory
+	*sql.DB
+	source string
+	Actor  string
 }
 
-func (s DB) Close() error { return s.db.Close() }
+type Tx struct {
+	*sql.Tx
+	Source string
+	Actor  string
+}
+
+func (s DB) WithSource(source string) DB { s.source = source; return s }
 
 // Match view.Query's Unicode case folding before applying the page limit.
 func init() {
@@ -48,35 +43,27 @@ func Open(path string) (DB, error) {
 		db.Close()
 		return DB{}, err
 	}
-	return DB{db: db, source: "web"}, nil
+	return DB{DB: db, source: "web"}, nil
 }
 
-func (s DB) write(fn func(writer) error) error {
-	tx, err := s.db.Begin()
+func (s DB) Write(fn func(Tx) error) error {
+	tx, err := s.Begin()
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
-	if err := fn(writer{Tx: tx, source: s.source, actor: s.actor, directory: s.directory}); err != nil {
+	if err := fn(Tx{Tx: tx, Source: s.source, Actor: s.Actor}); err != nil {
 		return err
 	}
 	return tx.Commit()
 }
 
-func (s DB) WriteItem(fn func(item.Writer) error) error {
-	return s.write(func(tx writer) error { return fn(tx) })
-}
+var digits = regexp.MustCompile(`[0-9]+`)
 
-func (s DB) WriteBoard(fn func(issue.BoardWriter) error) error {
-	return s.write(func(tx writer) error { return fn(tx) })
-}
-
-func (tx writer) IssueState(id int64) (issue.State, error) {
-	var state issue.State
-	var rows string
-	err := tx.QueryRow("SELECT assignments,status,coalesce(completed_at,'') FROM items WHERE id=? AND kind='issue'", id).Scan(&rows, &state.Status, &state.CompletedAt)
-	if err == nil {
-		err = json.Unmarshal([]byte(rows), &state.Assignments)
-	}
-	return state, err
+// Sort numbered titles such as 作業2 before 作業10 without converting long IDs to ints.
+func sortKey(value string) string {
+	return digits.ReplaceAllStringFunc(strings.ToLower(value), func(run string) string {
+		n := strings.TrimLeft(run, "0")
+		return fmt.Sprintf("%010d%s", len(n), n)
+	})
 }

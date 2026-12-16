@@ -6,11 +6,11 @@ import (
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/s4na/kifu/internal/activity"
 	"github.com/s4na/kifu/internal/app"
-	"github.com/s4na/kifu/internal/domain/activity"
-	"github.com/s4na/kifu/internal/domain/item"
-	"github.com/s4na/kifu/internal/domain/review"
+	"github.com/s4na/kifu/internal/item"
 	"github.com/s4na/kifu/internal/persistence/sqlite"
+	"github.com/s4na/kifu/internal/review"
 )
 
 func TestTaskTools(t *testing.T) {

@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/s4na/kifu/internal/domain/directory"
+	"github.com/s4na/kifu/internal/directory"
 	"github.com/s4na/kifu/internal/googleworkspace"
 	"go.yaml.in/yaml/v3"
 )

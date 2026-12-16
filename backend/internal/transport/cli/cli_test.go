@@ -9,10 +9,10 @@ import (
 	"testing"
 
 	"github.com/s4na/kifu/internal/app"
-	"github.com/s4na/kifu/internal/domain/comment"
-	"github.com/s4na/kifu/internal/domain/item"
-	"github.com/s4na/kifu/internal/domain/review"
+	"github.com/s4na/kifu/internal/comment"
+	"github.com/s4na/kifu/internal/item"
 	"github.com/s4na/kifu/internal/persistence/sqlite"
+	"github.com/s4na/kifu/internal/review"
 )
 
 func TestTaskCommands(t *testing.T) {

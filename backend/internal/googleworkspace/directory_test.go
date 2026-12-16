@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/s4na/kifu/internal/domain/directory"
+	"github.com/s4na/kifu/internal/directory"
 )
 
 type roundTrip func(*http.Request) (*http.Response, error)

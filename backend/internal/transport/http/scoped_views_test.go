@@ -8,10 +8,10 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/s4na/kifu/internal/account"
 	"github.com/s4na/kifu/internal/app"
-	"github.com/s4na/kifu/internal/domain/account"
-	"github.com/s4na/kifu/internal/domain/view"
 	"github.com/s4na/kifu/internal/persistence/sqlite"
+	"github.com/s4na/kifu/internal/view"
 )
 
 func TestPrivateViewPages(t *testing.T) {

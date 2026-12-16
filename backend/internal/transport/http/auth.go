@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/s4na/kifu/internal/account"
 	"github.com/s4na/kifu/internal/app"
-	"github.com/s4na/kifu/internal/domain/account"
 	"golang.org/x/time/rate"
 )
 
@@ -57,7 +57,7 @@ func passwordAuth(accounts account.Service) authenticator {
 		if !ok || len(name) > 48 || len(secret) > 1024 {
 			return account.User{}, false
 		}
-		user, password, err := accounts.Repo.LookupPassword(name)
+		user, password, err := accounts.LookupPassword(name)
 		mac := hmac.New(sha256.New, key)
 		mac.Write(password.Hash)
 		mac.Write([]byte(secret))

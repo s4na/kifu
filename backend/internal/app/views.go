@@ -1,6 +1,6 @@
 package app
 
-import "github.com/s4na/kifu/internal/domain/item"
+import "github.com/s4na/kifu/internal/item"
 
 type SavedView struct {
 	ID int64 `json:"id"`

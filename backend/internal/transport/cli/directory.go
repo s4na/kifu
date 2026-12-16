@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"syscall"
 
-	"github.com/s4na/kifu/internal/domain/directory"
+	"github.com/s4na/kifu/internal/directory"
 )
 
 // DirectoryCommand is available only to the local operator of a JSON workspace.

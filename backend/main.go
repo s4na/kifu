@@ -112,7 +112,7 @@ func main() {
 	if source == "cli" {
 		log.SetFlags(0)
 		if mode == "demo" {
-			if err := db.SeedDemoIfEmpty(); err != nil {
+			if err := s.SeedDemoIfEmpty(); err != nil {
 				log.Fatal(err)
 			}
 		}

@@ -8,8 +8,8 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/s4na/kifu/internal/account"
 	"github.com/s4na/kifu/internal/app"
-	"github.com/s4na/kifu/internal/domain/account"
 	"github.com/s4na/kifu/internal/persistence/sqlite"
 )
 
@@ -60,10 +60,10 @@ func TestPasswordAndExternalIdentities(t *testing.T) {
 	}
 	identities := []account.Identity{{Provider: "oidc", Issuer: "https://one.example.org", Subject: "123"}, {Provider: "oidc", Issuer: "https://two.example.org", Subject: "123"}, {Provider: "other", Issuer: "https://two.example.org", Subject: "123"}}
 	for _, identity := range identities {
-		if err := db.LinkIdentity(u.ID, identity); err != nil {
+		if err := s.Accounts.LinkIdentity(u.ID, identity); err != nil {
 			t.Fatal(err)
 		}
-		if err := db.LinkIdentity(another.ID, identity); err == nil {
+		if err := s.Accounts.LinkIdentity(another.ID, identity); err == nil {
 			t.Fatal("identity was reassigned")
 		}
 	}
@@ -75,7 +75,7 @@ func TestPasswordAndExternalIdentities(t *testing.T) {
 	check(external, secret, 401)
 	check(external, replacement, 200)
 	for _, identity := range identities {
-		if got, err := db.ResolveIdentity(identity); err != nil || got != u {
+		if got, err := s.Accounts.ResolveIdentity(identity); err != nil || got != u {
 			t.Fatal("lost linked identity", err)
 		}
 	}

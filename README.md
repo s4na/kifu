@@ -177,8 +177,7 @@ flowchart TD
     web --> services["Go の共通サービス<br/>項目・コメント・確認事項"]
     cli --> services
     mcp --> services
-    services -->|Repository| storage["SQLite の読み書き"]
-    storage --> db[("Mac 上の SQLite<br/>モードごとに保存")]
+    services --> db[("Mac 上の SQLite<br/>モードごとに保存")]
 ```
 
 イシューの完了日時や親子関係のルールは、どの操作方法でも共通です。CLI と MCP は Web サーバーを起動せずに使えます。データの保存先は `~/.kifu/<モード名>/kifu.sqlite3` です。
@@ -187,21 +186,23 @@ flowchart TD
 
 ### Go のバックエンド
 
-起動時に [main.go](backend/main.go) が SQLite を開き、[app.New](backend/internal/app/services.go) が各サービスに保存先を渡します。HTTP、CLI、MCP は、`app.Services` にまとめたサービスを呼び出します。点線は SQLite が実装するインターフェースを示します。
+起動時に [main.go](backend/main.go) が SQLite を開き、[app.New](backend/internal/app/services.go) が各サービスに保存先を渡します。HTTP、CLI、MCP は、`app.Services` にまとめたサービスを呼び出します。各機能のパッケージでは、操作ごとに入力の検証と SQL を同じファイルにまとめています。
 
 ```mermaid
 flowchart TD
     entry["transport<br/>HTTP・CLI・MCP"] --> services["app.Services"]
-    services --> items["domain/item<br/>項目の検索・保存"]
-    services --> board["domain/issue<br/>カード移動・Todo 更新"]
-    services --> discussion["domain/comment<br/>domain/review<br/>コメント・確認事項"]
-    items --> repo["各ドメインの Repository"]
-    board --> repo
-    discussion --> repo
-    sqlite["persistence/sqlite<br/>SQL・トランザクション"] -.->|実装| repo
+    services --> items["item<br/>項目の保存・カード移動"]
+    services --> discussion["comment・review<br/>コメント・確認事項"]
+    services --> calendar["calendar<br/>カレンダー管理・次回予定の確認"]
+    items --> sqlite["persistence/sqlite<br/>接続・トランザクション"]
+    discussion --> sqlite
+    calendar --> sqlite
+    items --> issue["issue<br/>完了日時・担当者のルール"]
+    items --> calendar
+    calendar --> recurrence["recurrence<br/>繰り返し日程の計算"]
 ```
 
-たとえば、かんばんでカードを移動すると、[HTTP ハンドラー](backend/internal/transport/http/json.go) が [issue.Service.Move](backend/internal/domain/issue/service.go) を呼びます。移動先の検証、並び順と完了日時の決定は Go のサービスが担当します。[SQLite の実装](backend/internal/persistence/sqlite/board.go) は、[Repository](backend/internal/domain/issue/repository.go) を通じて受け取った変更を一つのトランザクションで保存します。
+たとえば、かんばんでカードを移動すると、[HTTP ハンドラー](backend/internal/transport/http/json.go) が [item.Service.Move](backend/internal/item/move.go) を呼びます。移動先の検証から並び順の保存までをこのファイルで追えます。繰り返しタスクを完了した場合は、同じトランザクションで[次のイシューを作成](backend/internal/item/complete.go)します。
 
 ### TypeScript と Solid のフロントエンド
 

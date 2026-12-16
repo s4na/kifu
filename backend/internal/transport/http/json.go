@@ -7,17 +7,17 @@ import (
 	"net/http"
 	"reflect"
 
+	"github.com/s4na/kifu/internal/activity"
 	"github.com/s4na/kifu/internal/app"
-	"github.com/s4na/kifu/internal/domain/activity"
-	"github.com/s4na/kifu/internal/domain/comment"
-	"github.com/s4na/kifu/internal/domain/directory"
-	"github.com/s4na/kifu/internal/domain/issue"
-	"github.com/s4na/kifu/internal/domain/item"
-	"github.com/s4na/kifu/internal/domain/notification"
-	"github.com/s4na/kifu/internal/domain/review"
-	"github.com/s4na/kifu/internal/domain/search"
-	"github.com/s4na/kifu/internal/domain/sprint"
-	"github.com/s4na/kifu/internal/domain/view"
+	"github.com/s4na/kifu/internal/calendar"
+	"github.com/s4na/kifu/internal/comment"
+	"github.com/s4na/kifu/internal/directory"
+	"github.com/s4na/kifu/internal/item"
+	"github.com/s4na/kifu/internal/notification"
+	"github.com/s4na/kifu/internal/review"
+	"github.com/s4na/kifu/internal/search"
+	"github.com/s4na/kifu/internal/sprint"
+	"github.com/s4na/kifu/internal/view"
 )
 
 type Config = app.Config
@@ -32,14 +32,13 @@ type JSONRoute struct {
 
 // JSONRoutes supplies the same methods, paths and types to ServeMux and cmd/openapi.
 func JSONRoutes() []JSONRoute {
-	calendars := func(s app.Services) issue.CalendarRepository { return s.Calendars }
+	calendars := func(s app.Services) calendar.Service { return s.Calendars }
 	sprints := func(s app.Services) sprint.Service { return s.Sprints }
 	searches := func(s app.Services) search.Service { return s.Search }
 	activities := func(s app.Services) activity.Service { return s.Activity }
 	reviews := func(s app.Services) review.Service { return s.Reviews }
 	items := func(s app.Services) item.Service { return s.Items }
 	comments := func(s app.Services) comment.Service { return s.Comments }
-	board := func(s app.Services) issue.Service { return s.Board }
 	scopedViews := func(s app.Services) view.ScopedService { return s.ScopedViews }
 	people := func(s app.Services) directory.Service { return s.People }
 	notifications := func(s app.Services) notification.Service { return s.Notifications }
@@ -63,9 +62,9 @@ func JSONRoutes() []JSONRoute {
 				json.NewEncoder(w).Encode(v)
 			},
 		},
-		post("/api/calendars", calendars, issue.CalendarRepository.ListCalendars),
-		post("/api/calendar/save", calendars, issue.CalendarRepository.SaveCalendar),
-		post("/api/recurrence/preview", calendars, issue.CalendarRepository.PreviewRecurrence),
+		post("/api/calendars", calendars, calendar.Service.ListCalendars),
+		post("/api/calendar/save", calendars, calendar.Service.SaveCalendar),
+		post("/api/recurrence/preview", calendars, calendar.Service.PreviewRecurrence),
 		post("/api/sprints", sprints, sprint.Service.Save),
 		post("/api/nickname", people, directory.Service.Rename),
 		post("/api/group", people, directory.Service.Save),
@@ -75,7 +74,7 @@ func JSONRoutes() []JSONRoute {
 		post("/api/scoped-view/save", scopedViews, view.ScopedService.SaveScopedView),
 		post("/api/scoped-view/delete", scopedViews, view.ScopedService.DeleteScopedView),
 		post("/api/search", searches, search.Service.Find),
-		post("/api/undo", activities, activity.Service.Undo),
+		post("/api/undo", items, item.Service.Undo),
 		post("/api/activity", activities, activity.Service.List),
 		post("/api/reviews", reviews, review.Service.List),
 		{
@@ -103,8 +102,8 @@ func JSONRoutes() []JSONRoute {
 		post("/api/update", items, item.Service.Update),
 		post("/api/save", items, item.Service.Save),
 		post("/api/archive", items, item.Service.Archive),
-		post("/api/move", board, issue.Service.Move),
-		post("/api/check", board, issue.Service.CheckTodo),
+		post("/api/move", items, item.Service.Move),
+		post("/api/check", items, item.Service.CheckTodo),
 	}
 }
 

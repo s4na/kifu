@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/s4na/kifu/internal/domain/directory"
+	"github.com/s4na/kifu/internal/directory"
 )
 
 func TestDirectoryCommands(t *testing.T) {

@@ -40,8 +40,7 @@ flowchart TD
     web --> logic["共通の処理（Go）"]
     mcp --> logic
     cli --> logic
-    logic --> repo["Repository"]
-    repo --> db[("環境別の SQLite")]
+    logic --> db[("環境別の SQLite")]
 ```
 
 | 変更したい箇所 | コードの入口 |
@@ -51,10 +50,15 @@ flowchart TD
 | API 通信と生成済みの型 | [API クライアント](../front/src/api/) と [生成済みの型](../front/src/generated/) |
 | 起動、設定、SQLite 接続 | [backend/main.go](../backend/main.go) |
 | リクエストの受付 | [HTTP](../backend/internal/transport/http/)、[CLI](../backend/internal/transport/cli/)、[MCP](../backend/internal/transport/mcp/) |
-| 保存、検索、アーカイブ、コメント | [ドメイン層](../backend/internal/domain/) |
-| SQL、マイグレーション、デモデータ | [SQLite の実装](../backend/internal/persistence/sqlite/) |
+| 項目の保存、検索、アーカイブ、かんばん | [item](../backend/internal/item/) |
+| コメント、確認事項、通知 | [comment](../backend/internal/comment/)、[review](../backend/internal/review/)、[notification](../backend/internal/notification/) |
+| カレンダー管理、繰り返し日程の計算 | [calendar](../backend/internal/calendar/)、[recurrence](../backend/internal/recurrence/) |
+| SQLite 接続、マイグレーション | [persistence/sqlite](../backend/internal/persistence/sqlite/) |
+| サービスの組み立て、デモデータ | [app](../backend/internal/app/) |
 
-`item` が項目の保存、検索、アーカイブを担当します。種類別のルールは `initiative`、`project`、`issue`、`view` に、コメントと返信は `comment` に、確認事項と回答は `review` にあります。通常の保存とかんばん移動のどちらでも、`issue.State.CompletionTime` で完了日時が決まります。各サービスが必要とする操作は `Repository` インターフェースで定義し、SQLite 側で実装します。
+バックエンドは操作ごとにコードをまとめる Vertical Slice Architecture を採用しています。たとえば、カードの移動先を検証して並び順を保存する処理は [item/move.go](../backend/internal/item/move.go) にあります。[通常の保存](../backend/internal/item/save.go)とカード移動で共通の完了日時の判定は [issue.State.CompletionTime](../backend/internal/issue/model.go) にあります。
+
+操作を追加するときは、該当する機能のパッケージに入力型、検証、SQL をまとめ、必要な入口からサービスを呼び出します。複数の書き込みをまとめて取り消す必要がある場合は、同じトランザクションを各処理に渡します。[コメントの追加](../backend/internal/comment/add.go)と[通知の保存](../backend/internal/notification/send.go)が一例です。
 
 ## API の型を更新する
 

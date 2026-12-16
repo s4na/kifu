@@ -12,16 +12,7 @@
 }
 .kanban h3 {
   margin: 6px 4px 15px;
-  color: #262626;
-  justify-content: flex-start;
-  gap: 7px;
-}
-.kanban h3:before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--dot, #a3a3a3);
+  color: var(--ink);
 }
 .kanban article {
   position: relative;
@@ -129,16 +120,4 @@
   .kanban .metadata {
     padding-right: 22px;
   }
-}
-.kanban [data-column="todo"] {
-  --dot: var(--ink);
-}
-.kanban [data-column="in_progress"] {
-  --dot: var(--focus);
-}
-.kanban [data-column="waiting"] {
-  --dot: var(--warning);
-}
-.kanban [data-column="done"] {
-  --dot: var(--success);
 }

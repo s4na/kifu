@@ -1,0 +1,126 @@
+import { createMemo, createSignal } from "solid-js";
+import type { Item } from "../../generated/bindings";
+import { today } from "../sprints/calendar";
+import { tree } from "./tree";
+import { interval, offset, shift } from "./timeline";
+import styles from "./Gantt.module.css";
+
+const count = 28;
+export function Gantt(props: { rows: Item[]; edit: (item: Item) => void }) {
+  const now = today();
+  let grid: HTMLDivElement;
+  function show(date: string) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < "0001-01-01" || date > "9999-12-01") return;
+    setStart(date);
+    grid.scrollLeft = 0;
+  }
+  const [start, setStart] = createSignal(shift(now, -3));
+  const days = createMemo(() => Array.from({ length: count }, (_, i) => shift(start(), i)));
+  const index = (date: string) => offset(start(), date);
+  const marker = (date: string) => ((index(date) + 0.5) * 100) / count + "%";
+  const visible = (date: string) => index(date) >= 0 && index(date) < count;
+  function move(n: number) {
+    show(shift(start(), n));
+  }
+  function row(item: Item, depth: number) {
+    const bar = () => interval(start(), count, item.planned_start, item.planned_end);
+    const period = item.planned_start
+      ? item.planned_start + " 〜 " + item.planned_end
+      : "期間を設定";
+    const due = item.due;
+    return (
+      <div class={styles.row}>
+        <button
+          class={styles.name}
+          style={{ "padding-left": 12 + Math.min(depth, 5) * 12 + "px" }}
+          onClick={() => props.edit(item)}
+        >
+          <span>
+            {depth > 0 ? "└ " : ""}
+            {item.title}
+          </span>
+          <small>
+            {period}
+            {due ? "　期限 " + due : ""}
+          </small>
+        </button>
+        <div class={styles.track}>
+          {visible(now) && <i class={styles.today} style={{ left: marker(now) }} />}
+          {bar() && (
+            <button
+              class={styles.bar}
+              data-done={item.status === "done" ? "yes" : "no"}
+              style={bar()}
+              title={period}
+              aria-label={item.title + " の作業予定期間"}
+              onClick={() => props.edit(item)}
+            />
+          )}
+          {due && visible(due) && (
+            <button
+              class={styles.due}
+              style={{ left: marker(due) }}
+              title={"期限 " + due}
+              aria-label={item.title + " の期限 " + due}
+              onClick={() => props.edit(item)}
+            />
+          )}
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div class={styles.gantt}>
+      <div class={styles.tools}>
+        <button aria-label="前の週" onClick={() => move(-7)}>
+          ‹
+        </button>
+        <button onClick={() => show(shift(now, -3))}>今日</button>
+        <button aria-label="次の週" onClick={() => move(7)}>
+          ›
+        </button>
+        <input
+          type="date"
+          aria-label="表示開始日"
+          min="0001-01-01"
+          max="9999-12-01"
+          value={start()}
+          onChange={(e) => {
+            if (e.currentTarget.value && e.currentTarget.validity.valid)
+              show(e.currentTarget.value);
+          }}
+        />
+        <span>〜 {days()[count - 1]}</span>
+        <span class={styles.key}>━ 作業予定　◆ 期限</span>
+      </div>
+      <div
+        ref={(el) => {
+          grid = el;
+        }}
+        class={styles.grid}
+        tabindex={0}
+        role="region"
+        aria-label="ガントチャート"
+        style={{ "--days": count }}
+      >
+        <div class={styles.head}>
+          <div>イシュー</div>
+          <div class={styles.days}>
+            {days().map((date) => (
+              <time datetime={date} title={date} aria-current={date === now ? "date" : undefined}>
+                <span>
+                  {date.slice(8) === "01" || date === start()
+                    ? Number(date.slice(5, 7)) + "月"
+                    : "日月火水木金土"[new Date(date).getUTCDay()]}
+                </span>
+                {Number(date.slice(8))}
+              </time>
+            ))}
+          </div>
+        </div>
+        {!props.rows.length && <p>該当するイシューはありません。</p>}
+        {tree(props.rows).map(({ item, depth }) => row(item, depth))}
+      </div>
+    </div>
+  );
+}

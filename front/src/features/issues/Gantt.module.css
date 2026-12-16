@@ -1,0 +1,134 @@
+.tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s1);
+  margin-bottom: var(--s3);
+  font-size: 13px;
+}
+.tools input,
+.tools button {
+  border: 1px solid var(--line);
+  height: 32px;
+  flex: none;
+}
+.tools button[aria-label] {
+  font-size: 20px;
+}
+.key {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--small);
+}
+.grid {
+  --labels: clamp(155px, 24vw, 286px);
+  overflow: auto;
+  max-height: calc(100dvh - 240px);
+  min-height: 180px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.row,
+.head {
+  display: grid;
+  grid-template-columns: var(--labels) minmax(0, 1fr);
+  min-width: calc(var(--labels) + var(--days) * 28px);
+  border-bottom: 1px solid var(--line);
+}
+.head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--canvas);
+  font-size: var(--small);
+}
+.head > div:first-child,
+.name {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  border-right: 1px solid var(--line);
+  background: var(--canvas);
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(var(--days), 1fr);
+}
+.days time {
+  display: grid;
+  text-align: center;
+  gap: 2px;
+  padding: 6px 0;
+  border-right: 1px solid var(--line);
+}
+.days span {
+  font-size: 10px;
+  opacity: 0.8;
+}
+.days [aria-current="date"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.name {
+  background: var(--paper);
+  border-radius: 0;
+  text-align: left;
+  gap: 2px;
+}
+.name span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.name small {
+  line-height: 1.5;
+  font-family: inherit;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+.row:hover,
+.row:hover .name {
+  background: var(--canvas);
+}
+.track {
+  position: relative;
+  background: linear-gradient(to left, var(--line) 1px, transparent 1px) 0 0 /
+    calc(100% / var(--days)) 100%;
+}
+.today {
+  position: absolute;
+  height: 100%;
+  width: 1px;
+  background: var(--muted);
+}
+.track button {
+  position: absolute;
+  top: 50%;
+  padding: 0;
+  background: var(--ink);
+}
+.track .bar {
+  height: 15px;
+  transform: translateY(-50%);
+  border-radius: 4px;
+}
+.track [data-done="yes"] {
+  background: #989895;
+}
+.track .due {
+  width: 12px;
+  height: 12px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border: 2px solid var(--paper);
+  border-radius: 1px;
+}
+.track button:hover {
+  background: var(--muted);
+}

@@ -16,7 +16,7 @@ type Item struct {
 	Tags         []string     `json:"tags,omitempty" jsonschema:"Issue tags without whitespace or commas"`
 	Status       string       `json:"status,omitempty" jsonschema:"backlog, todo, in_progress, waiting or done"`
 	Due          string       `json:"due,omitempty" jsonschema:"YYYY-MM-DD or empty"`
-	Mode         string       `json:"mode,omitempty" jsonschema:"list, kanban or schedule for views"`
+	Mode         string       `json:"mode,omitempty" jsonschema:"list, kanban, schedule or gantt for views"`
 	Query        string       `json:"query,omitempty" jsonschema:"Space separated title terms, status:todo, tag:design, under:ID, due:YYYY-MM-DD, archived:true for views"`
 	CreatedAt    string       `json:"created_at,omitempty" jsonschema:"Read-only issue creation timestamp in UTC"`
 	CompletedAt  string       `json:"completed_at,omitempty" jsonschema:"Read-only issue completion timestamp in UTC"`

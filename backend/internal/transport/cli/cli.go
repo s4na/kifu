@@ -206,7 +206,7 @@ func save(s item.Service, i item.Item, fs *flag.FlagSet, args []string) (item.It
 		if i.ID == 0 {
 			i.Mode = "list"
 		}
-		fs.StringVar(&i.Mode, "display", i.Mode, "list, kanban, schedule")
+		fs.StringVar(&i.Mode, "display", i.Mode, "list, kanban, schedule, gantt")
 		fs.StringVar(&i.Query, "query", i.Query, "絞り込み条件")
 	}
 	// Help and parse errors must not print the existing title, body or query.

@@ -13,6 +13,7 @@ function Catalog() {
     { key: "list", title: "すべて" },
     { key: "kanban", title: "進行中" },
     { key: "schedule", title: "今週" },
+    { key: "gantt", title: "作業計画" },
   ].map((v) => ({ ...v, mode: v.key }));
   return (
     <main class={styles.catalog}>

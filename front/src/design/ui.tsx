@@ -8,6 +8,7 @@ import styles from "./components.module.css";
 const paths: Record<string, string> = {
   list: "M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11",
   kanban: "M3 4h4v12H3zM10 4h4v16h-4zM17 4h4v8h-4z",
+  gantt: "M3 3v18M6 6h8M10 12h11M6 18h10",
   schedule: "M4 5h16v15H4zM8 3v4m8-4v4M4 10h16M8 14h2m4 0h2",
   filter: "M3 6h18M6 12h12M10 18h4",
   settings: "M3 7h4m4 0h10M3 17h10m4 0h4M7 5h4v4H7zM13 15h4v4h-4z",

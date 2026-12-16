@@ -129,7 +129,7 @@ kifu --mode test view edit 6 --query 'under:3 status:backlog'
 kifu --mode test view run 6
 ```
 
-`--display` は Web で開いたときの表示方法です。`list`（既定）、`kanban`、`schedule` から選びます。`view run` ではビューの設定と、条件に一致するイシューが ID 順で返されます。
+`--display` は Web で開いたときの表示方法です。`list`（既定）、`kanban`、`schedule`、`gantt` から選びます。`view run` ではビューの設定と、条件に一致するイシューが ID 順で返されます。
 
 ## アーカイブと復元
 

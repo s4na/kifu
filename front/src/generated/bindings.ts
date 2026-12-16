@@ -1108,7 +1108,7 @@ export interface components {
     /** @enum {string} */
     Kind: "initiative" | "project" | "issue" | "view";
     /** @enum {string} */
-    Mode: "list" | "kanban" | "schedule";
+    Mode: "list" | "kanban" | "schedule" | "gantt";
     Move: {
       id: number;
       version: number;

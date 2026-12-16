@@ -47,6 +47,8 @@ items:
       - {title: 余白を調整, done: true}
       - {title: 実機で確認}
   - id: 8
+    planned_start: "2026-12-11"
+    planned_end: "2026-12-15"
     kind: issue
     parent_id: 7
     title: 表紙の比率を揃える
@@ -57,6 +59,8 @@ items:
       - {title: 縦横比を決定, done: true}
       - {title: 画像を差し替え, done: true}
   - id: 9
+    planned_start: "2026-12-15"
+    planned_end: "2026-12-17"
     kind: issue
     parent_id: 7
     title: 空の本棚に案内を出す
@@ -67,6 +71,8 @@ items:
       - {title: 案内文を書く, done: true}
       - {title: ボタンを配置}
   - id: 10
+    planned_start: "2026-12-17"
+    planned_end: "2026-12-18"
     kind: issue
     parent_id: 7
     title: 配色のレビュー
@@ -77,6 +83,8 @@ items:
       - {title: 見本を共有, done: true}
       - {title: 返答を確認}
   - id: 11
+    planned_start: "2026-12-16"
+    planned_end: "2026-12-21"
     kind: issue
     parent_id: 2
     title: 本の検索を改善する
@@ -87,6 +95,8 @@ items:
       - {title: 検索条件を整理}
       - {title: 結果画面を設計}
   - id: 12
+    planned_start: "2026-12-17"
+    planned_end: "2026-12-18"
     kind: issue
     parent_id: 11
     title: 著者名で検索できるようにする
@@ -106,6 +116,8 @@ items:
       - {title: 保存件数を決定}
       - {title: 履歴の削除方法}
   - id: 14
+    planned_start: "2026-12-19"
+    planned_end: "2026-12-23"
     kind: issue
     parent_id: 2
     title: 並び順の初期値を決める
@@ -124,6 +136,8 @@ items:
     todos:
       - {title: 共有範囲の設計}
   - id: 16
+    planned_start: "2026-12-14"
+    planned_end: "2026-12-15"
     kind: issue
     parent_id: 2
     title: 試作画面を公開する
@@ -349,6 +363,11 @@ items:
     status: todo
     due: "2026-12-22"
     tags: [共有]
+  - id: 49
+    kind: view
+    title: 作業計画
+    mode: gantt
+    query: under:2
 comments:
   - item_id: 7
     body: 表紙のサイズは統一しますか？

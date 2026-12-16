@@ -5,7 +5,12 @@ export const statuses = {
   waiting: "まってる",
   done: "完了",
 };
-export const modes = { list: "リスト", kanban: "かんばん", schedule: "スケジュール" };
+export const modes = {
+  list: "リスト",
+  kanban: "かんばん",
+  schedule: "スケジュール",
+  gantt: "ガントチャート",
+};
 export const kinds = {
   initiative: "イニシアチブ",
   project: "プロジェクト",

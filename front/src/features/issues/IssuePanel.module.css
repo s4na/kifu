@@ -55,3 +55,33 @@ article:where(.row) .title small {
     flex-basis: 100%;
   }
 }
+.scheduleBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: var(--small);
+  margin-bottom: var(--s2);
+}
+.scheduleBar button {
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.schedule {
+  position: relative;
+  height: calc(100dvh - 215px);
+  min-height: 280px;
+  overflow: auto;
+  overflow-anchor: none;
+}
+.schedule > div {
+  min-height: 100%;
+  display: flow-root;
+}
+.schedule section:first-child h3 {
+  margin-top: 0;
+}
+.schedule > div > section:first-child h3 {
+  color: var(--ink);
+  border-left: 3px solid var(--ink);
+}

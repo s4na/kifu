@@ -1,3 +1,5 @@
+import { Schedule } from "./Schedule";
+import { Gantt } from "./Gantt";
 import { Tag } from "../../design/ui";
 import { Board } from "./Board";
 import { IssueTable } from "./IssueTable";
@@ -65,6 +67,7 @@ export function IssuePanel(props: {
     </article>
   );
   function board() {
+    if (mode() === "gantt") return <Gantt rows={issues()} edit={edit} />;
     const rows = issues();
     if (mode() === "kanban")
       return (
@@ -78,7 +81,7 @@ export function IssuePanel(props: {
           metadata={metadata}
         />
       );
-    if (!rows.length) return <p>該当するイシューはありません。</p>;
+    if (!rows.length && mode() !== "schedule") return <p>該当するイシューはありません。</p>;
     if (mode() === "list")
       return (
         <IssueTable
@@ -92,22 +95,7 @@ export function IssuePanel(props: {
           rowClass={styles.row}
         />
       );
-    const keys = [...new Set(rows.map((i) => i.due || "期限なし"))].sort();
-    return (
-      <div class={styles.schedule}>
-        {keys.map((key) => {
-          const group = rows.filter((i) => (i.due || "期限なし") === key);
-          return (
-            <section>
-              <h3>
-                {key} · {group.length}
-              </h3>
-              {group.map((i) => card(i))}
-            </section>
-          );
-        })}
-      </div>
-    );
+    return <Schedule rows={rows} card={card} />;
   }
   return (
     <>

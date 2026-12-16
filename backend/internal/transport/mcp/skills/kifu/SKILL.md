@@ -23,7 +23,7 @@ description: 棋譜でイシューやサブイシューを検索・作成・更�
 - `save_item` に ID を指定すると、その1件の編集可能な値がすべて置き換わる。更新する直前に、対象の ID と `archived:all` を指定して `list_items` で最新のデータを取得する（例 `{"id":7,"query":"archived:all"}`）。取得した `id` と `version` を必ず含め、種類、親、期限、作業予定期間（`planned_start` と `planned_end`）、タグ、Todo など、変更しない値もすべて `save_item` に渡す。同名の候補を区別できないときは、更新前に対象を確認する。
 - 競合したら `list_items` で再取得し、最新の内容に意図した変更だけを反映する。古いデータの `version` だけを差し替えて再送しない。同じ箇所の変更が競合し、どちらを残すか判断できなければ利用者に確認する。
 - ステータスには「いつかやる」`backlog`、「やる」`todo`、「やってる」`in_progress`、「まってる」`waiting`、「完了」`done` のいずれかを指定する。作成日時と完了日時はサーバーで管理される。「完了」から別のステータスに変更すると、完了日時が削除される。
-- ビューを保存するには、`kind` に `view` を指定し、タイトル、`mode`（`list`、`kanban`、`schedule`）、`query` を渡す。
+- ビューを保存するには、`kind` に `view` を指定し、タイトル、`mode`（`list`、`kanban`、`schedule`、`gantt`）、`query` を渡す。
 - 保存ビューを開くには `run_view` にビューの ID を渡す（例 `{"id":8}`）。ビューの設定は `view`、条件に一致したイシューは `items` に ID 順で返される。
 - Todo のチェックだけを変更するには `check_todo` を使う。例として `{"id":7,"version":1,"index":0,"title":"表示を確認","done":true}` を渡す。最新のイシューの ID、版番号、0 から数えた位置、Todo のタイトルを照合する。解除するには `done` を `false` にする。更新後は返された新しい版番号を使う。
 - `archive_item` に `{"id":1,"archived":true}` を渡すと、ID 1 の項目がアーカイブされる。復元するには `archived` に `false` を指定する。子要素やステータスは変わらない。

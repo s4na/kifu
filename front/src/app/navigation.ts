@@ -35,25 +35,46 @@ export function confirmLeave(
 }
 
 let intercept: ((go: () => void) => void) | undefined;
-let lastHomeRequest = -Infinity;
-export function goHome(e: MouseEvent) {
-  if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
-  e.preventDefault();
-  if (location.pathname === "/" && !location.search) return;
+let pendingURL = "";
+let requestedAt = -Infinity;
+
+export function navigate(url: string | URL, replace = false) {
+  const href = new URL(url, location.href).href;
+  if (href === location.href) return;
   const go = () => {
     const now = performance.now();
-    if (now - lastHomeRequest < 1000) return;
-    lastHomeRequest = now;
-    location.assign("/");
+    if (href === pendingURL && now - requestedAt < 1000) return;
+    pendingURL = href;
+    requestedAt = now;
+    if (replace) location.replace(href);
+    else location.assign(href);
   };
   if (intercept) intercept(go);
   else go();
 }
 
-export function navigate(url: string | URL, replace = false) {
-  const go = () => (replace ? location.replace(url) : location.assign(url));
-  if (intercept) intercept(go);
-  else go();
+// Run after component handlers so links that open overlays keep their own behavior.
+export function handlePageLinks(closeMenu: () => void) {
+  function link(e: MouseEvent) {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+    const a = e.target instanceof Element && e.target.closest<HTMLAnchorElement>("a[href]");
+    if (
+      !a ||
+      a.target ||
+      a.hasAttribute("download") ||
+      a.origin !== location.origin ||
+      a.getAttribute("href")?.startsWith("#")
+    )
+      return;
+    e.preventDefault();
+    if (a.href === location.href) {
+      closeMenu();
+      return;
+    }
+    navigate(a.href);
+  }
+  window.addEventListener("click", link);
+  onCleanup(() => window.removeEventListener("click", link));
 }
 
 export function guardChanges(changed: () => boolean) {
@@ -70,40 +91,15 @@ export function guardChanges(changed: () => boolean) {
     leaving = true;
     go();
   };
-  function link(e: MouseEvent) {
-    if (
-      e.defaultPrevented ||
-      e.button ||
-      e.metaKey ||
-      e.ctrlKey ||
-      e.altKey ||
-      e.shiftKey ||
-      !dirty()
-    )
-      return;
-    const a = e.target instanceof Element && e.target.closest<HTMLAnchorElement>("a[href]");
-    if (
-      !a ||
-      a.target ||
-      a.hasAttribute("download") ||
-      a.origin !== location.origin ||
-      a.getAttribute("href")?.startsWith("#")
-    )
-      return;
-    e.preventDefault();
-    navigate(a.href);
-  }
   function unload(e: BeforeUnloadEvent) {
     if (dirty()) {
       e.preventDefault();
       e.returnValue = true;
     }
   }
-  window.addEventListener("click", link);
   window.addEventListener("beforeunload", unload);
   onCleanup(() => {
     intercept = undefined;
-    window.removeEventListener("click", link);
     window.removeEventListener("beforeunload", unload);
   });
 }

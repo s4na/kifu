@@ -13,6 +13,7 @@ import styles from "./App.module.css";
 import { Tabs, TabsPanel } from "@ui-sdk/solid/tabs";
 import { render } from "@solidjs/web";
 import { Icon } from "../design/ui";
+import { handlePageLinks } from "./navigation";
 import { createWorkspace } from "./workspace";
 import { Sidebar } from "../features/navigation/Sidebar";
 import { takeTransfer, type Transfer } from "../features/editor/transfer";
@@ -28,6 +29,7 @@ function App(props: { page: Page; transfer?: Transfer }) {
   const page = props.page;
   const detail = page.screen === "editor";
   const workspace = createWorkspace(page);
+  handlePageLinks(() => workspace.setNav(false));
   const [localOverlay, setLocalOverlay] = createSignal<Overlay>();
   const overlay = () => localOverlay() ?? page.screen;
   const closeOverlay = () => (localOverlay() ? setLocalOverlay(undefined) : leave());

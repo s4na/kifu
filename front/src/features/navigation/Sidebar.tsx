@@ -1,4 +1,3 @@
-import { goHome } from "../../app/navigation";
 import { withReturn, type Overlay } from "../../app/pages";
 import { ItemPicker } from "../selection/ItemPicker";
 import type { ItemOption } from "../../generated/bindings";
@@ -30,10 +29,6 @@ export function Sidebar(props: {
   const { active, config, nav, setNav, name, select, edit, tab } = props.workspace;
   const bar = `${ui.bar} ${styles.bar}`;
 
-  function home(e: MouseEvent) {
-    goHome(e);
-    if (e.defaultPrevented && props.workspace.dashboard) setNav(false);
-  }
   const open = (name: Overlay) => (e: MouseEvent) => {
     if (props.openOverlay && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
       e.preventDefault();
@@ -62,7 +57,7 @@ export function Sidebar(props: {
   return (
     <aside class={nav() ? styles.sidebar + " " + styles.expanded : styles.sidebar}>
       <h1>
-        <a href="/" onClick={home} class={styles.home} aria-label="棋譜 トップページ">
+        <a href="/" class={styles.home} aria-label="棋譜 トップページ">
           <span class={styles.crest}>
             <Icon name="brand" size={22} />
           </span>
@@ -91,7 +86,7 @@ export function Sidebar(props: {
         <Icon name="search" />
         全文検索 <small>⌘K</small>
       </a>
-      <a href="/" onClick={home} aria-current={props.workspace.dashboard ? "page" : undefined}>
+      <a href="/" aria-current={props.workspace.dashboard ? "page" : undefined}>
         <Icon name="dashboard" />
         ダッシュボード
       </a>

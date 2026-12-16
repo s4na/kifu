@@ -52,7 +52,9 @@ export function createWorkspace(page: Page) {
   const [reviewScope, setReviewScope] = createSignal<number>();
   const [reviewHistory, setReviewHistory] = createSignal(false);
   const [reviewId, setReviewId] = createSignal<number>();
-  const [pending, setPending] = createSignal(new Map<number, number>());
+  const [pending, setPending] = createSignal(
+    new Map((page.pending ?? []).map((row) => [row.issue_id, row.count])),
+  );
   let reviewDialog: HTMLDialogElement;
   function openReviews(issueId = 0, history = false, id?: number) {
     setReviewHistory(history);
@@ -71,7 +73,7 @@ export function createWorkspace(page: Page) {
       setError(message(e));
     }
   }
-  refreshReviews();
+  if (!page.pending) refreshReviews();
   const [commentTarget, setCommentTarget] = createSignal<number | undefined>(
     Number(new URLSearchParams(location.search).get("comment")) || undefined,
   );

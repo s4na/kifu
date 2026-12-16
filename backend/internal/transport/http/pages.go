@@ -17,16 +17,17 @@ import (
 
 // A document is selected by Go on every navigation. Solid enhances the delivered page.
 type document struct {
-	Title    string      `json:"title"`
-	Screen   string      `json:"screen"`
-	Config   app.Config  `json:"config"`
-	Items    []item.Item `json:"items"`
-	Issues   []int64     `json:"issues"`
-	Base     section     `json:"base"`
-	Current  section     `json:"current"`
-	ViewID   int64       `json:"viewId,omitempty"`
-	Editor   *item.Item  `json:"editor,omitempty"`
-	ReviewID int64       `json:"reviewId,omitempty"`
+	Title    string                `json:"title"`
+	Screen   string                `json:"screen"`
+	Config   app.Config            `json:"config"`
+	Items    []item.Item           `json:"items"`
+	Issues   []int64               `json:"issues"`
+	Pending  []review.PendingCount `json:"pending"`
+	Base     section               `json:"base"`
+	Current  section               `json:"current"`
+	ViewID   int64                 `json:"viewId,omitempty"`
+	Editor   *item.Item            `json:"editor,omitempty"`
+	ReviewID int64                 `json:"reviewId,omitempty"`
 }
 type section struct {
 	Title      string `json:"title"`
@@ -163,6 +164,8 @@ func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
 		return
 	}
 	source := strings.Replace(string(layout), "<title>棋譜</title>", `<title>{{if ne .Path "/"}}{{.Title}} · {{end}}棋譜</title>`, 1)
+	// Let the entry module mount the workspace before the first paint.
+	source = strings.Replace(source, `<script type="module"`, `<script type="module" blocking="render"`, 1)
 	source = strings.Replace(source, `<div id="app"></div>`, `<script type="application/json" id="page">{{.Document}}</script>
  <div id="app"><noscript><main><nav><a href="/issues">イシュー</a> · <a href="/reviews">確認事項</a> · <a href="/search">全文検索</a></nav>
  <h1>{{.Title}}</h1>
@@ -229,6 +232,9 @@ func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
 				p.Issues = append(p.Issues, i.ID)
 			}
 		}
+		// Include counts in the first render so badges never push cards or dashboard sections down.
+		// The client retries via the counts endpoint if this optional read fails.
+		p.Pending, _ = s.Reviews.Counts()
 		var buf bytes.Buffer
 		if err := tmpl.Execute(&buf, struct {
 			Document document

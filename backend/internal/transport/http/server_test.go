@@ -77,7 +77,7 @@ func TestPageRoutes(t *testing.T) {
 	}
 	defer db.Close()
 	services := app.New(db)
-	files := fstest.MapFS{"index.html": {Data: []byte(`<title>棋譜</title><div id="app"></div>`)}}
+	files := fstest.MapFS{"index.html": {Data: []byte(`<title>棋譜</title><script type="module" src="/app.js"></script><div id="app"></div>`)}}
 	handler := routes(services, files, "test", "7412", t.TempDir())
 	get := func(path string, code int) string {
 		t.Helper()
@@ -102,6 +102,9 @@ func TestPageRoutes(t *testing.T) {
 		if !strings.Contains(get(path, 200), `"screen":"list"`) {
 			t.Fatal(path)
 		}
+	}
+	if !strings.Contains(home, `"pending":[]`) || !strings.Contains(home, `type="module" blocking="render"`) {
+		t.Fatal("workspace should paint with pending counts on the first frame")
 	}
 	if !strings.Contains(home, `"items":[]`) {
 		t.Fatal("empty list missing")

@@ -16,6 +16,6 @@ func (s Services) RunView(req SavedView) (ViewResult, error) {
 	if err != nil {
 		return ViewResult{}, err
 	}
-	rows, err := s.Items.List(item.Filter{Kind: "issue", Query: view.Query})
+	rows, err := s.Items.ListView(view.Mode, view.Query)
 	return ViewResult{View: view, Items: rows}, err
 }

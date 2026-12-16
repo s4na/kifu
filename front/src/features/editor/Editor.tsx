@@ -427,7 +427,7 @@ function Editor(props: {
                 <input type="date" name="due" value={i.due || ""} />
               </label>
               <label>
-                リリース日
+                リリース日（任意）
                 <input type="date" name="release_date" value={i.release_date || ""} />
               </label>
               <label>

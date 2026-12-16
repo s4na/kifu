@@ -16,13 +16,6 @@
 .title {
   font-weight: var(--weight-emphasis);
 }
-.title small {
-  display: inline-block;
-  margin-left: var(--s2);
-  background: var(--canvas);
-  padding: 2px var(--s1);
-  border-radius: var(--s1);
-}
 .people,
 .actions,
 .row[data-status="done"] {

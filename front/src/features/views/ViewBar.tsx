@@ -93,7 +93,15 @@ export function ViewBar(props: {
                   {Object.entries(modes).map(([m, label]) => (
                     <SegmentedControlItem value={m}>
                       <Icon name={m} />
-                      {label}
+                      {m === "schedule" ? (
+                        <span class={styles.release}>
+                          リリース
+                          <wbr />
+                          スケジュール
+                        </span>
+                      ) : (
+                        label
+                      )}
                     </SegmentedControlItem>
                   ))}
                 </SegmentedControl>

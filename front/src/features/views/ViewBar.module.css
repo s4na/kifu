@@ -39,3 +39,7 @@
     justify-content: end;
   }
 }
+
+.release {
+  word-break: keep-all;
+}

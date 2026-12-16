@@ -13,9 +13,8 @@ const dayOptions: Intl.DateTimeFormatOptions = {
 };
 const dayLabel = new Intl.DateTimeFormat("ja-JP", dayOptions);
 const fullDayLabel = new Intl.DateTimeFormat("ja-JP", { ...dayOptions, year: "numeric" });
-const undated = "期限なし";
 
-export function Schedule(props: { rows: Item[]; card: (row: Item, day: string) => JSX.Element }) {
+export function Schedule(props: { rows: Item[]; card: (row: Item) => JSX.Element }) {
   const date = today();
   const tomorrow = shift(date, 1);
   function label(key: string) {
@@ -25,18 +24,17 @@ export function Schedule(props: { rows: Item[]; card: (row: Item, day: string) =
   // 再取得後も同じ ID の行を保ち、ステータス変更時にフォーカスを外さない。
   const issues = createProjection<Item[]>(() => props.rows, []);
   const groups = createMemo(() => {
-    const byDay = new Map<string, Item[]>([[date, []]]);
+    const byDay = new Map<string, Item[]>();
     for (const row of issues) {
-      const days = new Set([row.due, row.resume_date].filter((d): d is string => !!d));
-      if (!days.size) days.add(undated);
-      for (const key of days) {
-        if (!byDay.has(key)) byDay.set(key, []);
-        byDay.get(key)!.push(row);
-      }
+      const key = row.release_date;
+      if (!key) continue;
+      if (!byDay.has(key)) byDay.set(key, []);
+      byDay.get(key)!.push(row);
     }
     return byDay;
   });
   const days = createMemo(() => [...groups().keys()].sort());
+  const start = createMemo(() => days().find((day) => day >= date) ?? days().at(-1) ?? date);
   const section = (key: string) => {
     const rows = groups().get(key)!;
     return (
@@ -44,10 +42,10 @@ export function Schedule(props: { rows: Item[]; card: (row: Item, day: string) =
         <h3>
           {key === date && <span class={styles.today}>今日</span>}
           {key === tomorrow && <span>明日</span>}
-          {key === undated ? undated : <time datetime={key}>{label(key)}</time>}
+          <time datetime={key}>{label(key)}</time>
           <small>{rows.length}件</small>
         </h3>
-        {rows.map((row) => props.card(row, key))}
+        {rows.map((row) => props.card(row))}
       </section>
     );
   };
@@ -72,13 +70,13 @@ export function Schedule(props: { rows: Item[]; card: (row: Item, day: string) =
           scroll.focus({ preventScroll: true });
         }}
       >
-        今日に戻る
+        直近に戻る
       </button>
       <div
         class={styles.schedule}
         onScroll={updateJump}
         role="region"
-        aria-label="スケジュール"
+        aria-label="リリーススケジュール"
         tabindex={0}
         ref={(el) => {
           scroll = el;
@@ -88,7 +86,7 @@ export function Schedule(props: { rows: Item[]; card: (row: Item, day: string) =
         }}
       >
         {days()
-          .filter((day) => day < date)
+          .filter((day) => day < start())
           .map(section)}
         <div
           ref={(el) => {
@@ -96,9 +94,9 @@ export function Schedule(props: { rows: Item[]; card: (row: Item, day: string) =
           }}
         >
           {days()
-            .filter((day) => day >= date)
+            .filter((day) => day >= start())
             .map(section)}
-          {!props.rows.length && <p>該当するイシューはありません。</p>}
+          {!days().length && <p>リリース日を設定したイシューはありません。</p>}
         </div>
       </div>
     </div>

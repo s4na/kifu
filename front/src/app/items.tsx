@@ -8,7 +8,7 @@ export const statuses = {
 export const modes = {
   list: "リスト",
   kanban: "かんばん",
-  schedule: "スケジュール",
+  schedule: "リリーススケジュール",
   gantt: "ガントチャート",
 };
 export const kinds = {

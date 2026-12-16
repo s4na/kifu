@@ -67,14 +67,11 @@ export function IssuePanel(props: {
       ＋
     </button>
   );
-  const card = (i: Item, day: string) => (
+  const card = (i: Item) => (
     <article class={styles.row} data-status={i.status}>
       {status(i, true)}
       <button class={styles.summary} onClick={() => edit(i)}>
-        <span class={styles.title}>
-          {i.title}
-          {day === i.resume_date && <small>{day === i.due ? "再開・期限" : "再開予定"}</small>}
-        </span>
+        <span class={styles.title}>{i.title}</span>
         {!!i.assignments?.length && (
           <span class={styles.people}>{i.assignments.map((a) => a.user).join("・")}</span>
         )}
@@ -139,7 +136,8 @@ export function IssuePanel(props: {
   return (
     <>
       <p role="alert">{error()}</p>
-      {query() === "archived:true" &&
+      {mode() !== "schedule" &&
+        query() === "archived:true" &&
         all()
           .filter((i) => i.archived_at && i.kind !== "issue")
           .map((i) => (

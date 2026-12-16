@@ -3,7 +3,6 @@
   color: var(--paper);
   padding: 7px 14px;
   box-shadow: var(--shadow);
-  font-weight: 550;
 }
 .primary:hover {
   background: #383837;
@@ -36,7 +35,6 @@
   white-space: nowrap;
   color: var(--muted);
   font-size: 13px;
-  font-weight: 500;
   border-radius: 0;
 }
 .viewTabs button:hover {
@@ -45,7 +43,7 @@
 }
 .viewTabs [aria-selected="true"] {
   color: var(--ink);
-  font-weight: 650;
+  font-weight: var(--weight-emphasis);
 }
 .viewTabs [aria-selected="true"]:after {
   content: "";

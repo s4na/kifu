@@ -9,7 +9,6 @@
   padding-bottom: 12px;
 }
 .pace h3 span {
-  font-weight: 400;
   font-size: 13px;
   color: var(--muted);
 }
@@ -26,10 +25,9 @@
 .summary span:last-child {
   text-align: right;
 }
-.summary strong {
+.average {
   color: var(--ink);
   font-size: 30px;
-  font-weight: 600;
 }
 .periods {
   display: grid;
@@ -50,7 +48,7 @@
   background: var(--paper);
   box-shadow: 0 1px 3px #17171724;
   color: var(--ink);
-  font-weight: 600;
+  font-weight: var(--weight-emphasis);
 }
 .plot {
   position: relative;

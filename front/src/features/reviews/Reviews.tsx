@@ -281,7 +281,7 @@ export function Reviews(props: {
                     aria-current={r.id === current()?.id ? "true" : undefined}
                     onClick={() => select(r)}
                   >
-                    <strong>{r.question}</strong>
+                    <span>{r.question}</span>
                     {r.path && <small class={styles.source}>{sourceLabel(r)}</small>}
                     <small>
                       {methods[r.kind ?? "approval"]} · {r.format === "html" ? "HTML" : "テキスト"}{" "}

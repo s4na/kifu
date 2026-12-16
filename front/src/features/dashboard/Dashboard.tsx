@@ -82,7 +82,7 @@ export function Dashboard(props: { workspace: Workspace }) {
               onClick={() => (group.review ? ws.openReviews(item.id) : ws.edit(item))}
             >
               <span class={styles.copy}>
-                <strong>{item.title}</strong>
+                <span>{item.title}</span>
                 {!group.compact && (
                   <small>
                     {[

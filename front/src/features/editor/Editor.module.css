@@ -144,7 +144,7 @@ main.detail {
 }
 .pageTitle input {
   font-size: clamp(21px, 2vw, 28px);
-  font-weight: 650;
+  font-weight: var(--weight-emphasis);
   letter-spacing: -0.02em;
   border: 0;
   padding-left: 0;

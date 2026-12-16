@@ -31,7 +31,7 @@
 }
 :where(.app) main > .bar h2 small {
   font-family: inherit;
-  font-weight: 500;
+  font-weight: var(--weight-normal);
   font-size: 17px;
   font-variant-numeric: tabular-nums;
   vertical-align: middle;

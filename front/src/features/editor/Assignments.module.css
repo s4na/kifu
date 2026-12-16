@@ -35,7 +35,6 @@
 }
 .footer output {
   margin-left: auto;
-  font-weight: 600;
   color: var(--ink);
 }
 .footer select {

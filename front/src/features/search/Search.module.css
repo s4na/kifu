@@ -22,7 +22,7 @@ dialog.dialog {
   border-bottom: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
-.hit span {
+.hit span:last-child {
   font-size: 13px;
   color: var(--muted);
 }

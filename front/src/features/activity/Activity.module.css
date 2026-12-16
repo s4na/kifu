@@ -40,7 +40,6 @@ dialog.dialog {
   font-variant-numeric: tabular-nums;
 }
 .target {
-  font-weight: 600;
   text-align: left;
   padding: var(--s1) 0;
 }

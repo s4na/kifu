@@ -9,10 +9,11 @@ h3 {
 }
 h2 {
   font-size: var(--heading);
-  font-weight: 650;
+  font-weight: var(--weight-emphasis);
   letter-spacing: 0.02em;
 }
 h3 {
+  font-weight: var(--weight-normal);
   font-size: 13px;
   color: var(--muted);
   display: flex;

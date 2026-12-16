@@ -15,12 +15,11 @@
   padding: var(--s2) var(--s3);
   border-bottom: 1px solid var(--line);
   white-space: nowrap;
-  font-weight: 400;
+  font-weight: var(--weight-normal);
 }
 .table thead th {
   background: var(--canvas);
   font-size: var(--small);
-  font-weight: 600;
   padding: 0;
 }
 .table thead button {
@@ -29,6 +28,7 @@
   padding: 10px var(--s3);
 }
 .table thead th[aria-sort] {
+  font-weight: var(--weight-emphasis);
   color: var(--ink);
 }
 .table thead th:not([aria-sort]) span {
@@ -40,11 +40,9 @@
 .table .number,
 .table .id {
   font-size: var(--numeric);
-  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 .table .id {
-  font-weight: 600;
   letter-spacing: 0;
 }
 .table tbody tr:hover {
@@ -65,7 +63,6 @@
 
 .title {
   color: var(--ink);
-  font-weight: 500;
   font-size: var(--body);
   padding: var(--s1) 0;
   text-align: left;

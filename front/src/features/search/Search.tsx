@@ -128,7 +128,7 @@ export function Search(props: {
                 {hit.comment_id ? " · コメント" : hit.review_id ? " · 確認事項" : ""}
                 {hit.archived ? " · アーカイブ" : ""}
               </small>
-              <strong>{hit.title}</strong>
+              <span>{hit.title}</span>
               <span>{hit.snippet}</span>
             </button>
           )}

@@ -40,7 +40,6 @@
   background: #fff2dc;
   color: #834507;
   font-size: var(--small);
-  font-weight: 600;
 }
 .pending:hover {
   background: #ffe4b6;
@@ -54,7 +53,6 @@
   justify-content: flex-start;
   overflow-wrap: anywhere;
   font-size: 14px;
-  font-weight: 600;
   min-width: 0;
   max-width: 100%;
 }

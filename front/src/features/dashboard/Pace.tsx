@@ -67,7 +67,7 @@ export function Pace(props: { workspace: Workspace; date: string }) {
           <>
             <div class={styles.summary} aria-live="polite">
               <span>
-                <strong>{pace().average}</strong> 件 / 日
+                <span class={styles.average}>{pace().average}</span> 件 / 日
               </span>
               <span>
                 直近{pace().length}日間で {pace().recent} 件<br />
@@ -109,9 +109,9 @@ export function Pace(props: { workspace: Workspace; date: string }) {
       </div>
       {detail() && (
         <div class={styles.detail}>
-          <b aria-live="polite">
+          <span aria-live="polite">
             {range(detail()!)} に完了 · {rows().length}件
-          </b>
+          </span>
           <For each={rows()}>
             {(item) => (
               <button type="button" onClick={() => props.workspace.edit(item)}>

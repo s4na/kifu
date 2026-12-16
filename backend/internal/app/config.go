@@ -50,6 +50,22 @@ func (s *Services) Configure(mode string, data []byte) error {
 	} else if cfg.Collaboration.Enabled {
 		cfg.Auth.Host = cfg.Collaboration.Host
 	}
+	c := &cfg.Collaboration
+	switch c.Transport {
+	case "":
+		c.Transport = "p2p"
+		if c.TURN.Enabled {
+			c.Transport = "turn"
+		}
+	case "turn":
+		c.TURN.Enabled = true
+	case "p2p", "websocket":
+		if c.TURN.Enabled {
+			return errors.New("cloudflare_turn.enabled: true は transport: turn と併用してください")
+		}
+	default:
+		return errors.New("collaboration.transport は p2p、turn、websocket のいずれかを指定してください")
+	}
 	if err := cfg.Auth.validate(cfg.Collaboration); err != nil {
 		return err
 	}

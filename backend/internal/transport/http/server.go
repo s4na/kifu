@@ -51,7 +51,11 @@ func routes(s app.Services, files fs.FS, mode, port, dataDir string) http.Handle
 	mux.HandleFunc("POST /api/voice", voice)
 	mux.HandleFunc("POST /api/voice/status", voice)
 	if s.Collaboration.Enabled {
-		mux.Handle("POST /api/collaboration", newBroker(s))
+		b := &broker{sessions: map[string]*participant{}}
+		mux.Handle("POST /api/collaboration", b.signal(s))
+		if s.Collaboration.Transport == "websocket" {
+			mux.HandleFunc("GET /api/collaboration/socket", b.socket)
+		}
 	}
 	auth := newAuthenticator(s)
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -76,7 +80,11 @@ func routes(s app.Services, files fs.FS, mode, port, dataDir string) http.Handle
 				return
 			}
 		}
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self' blob: https://*:*/favicon.ico; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
+		policy := "default-src 'self'; img-src 'self' blob: https://*:*/favicon.ico; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'"
+		if s.Collaboration.Transport == "websocket" {
+			policy += "; connect-src 'self' " + socketScheme(r) + "://" + r.Host
+		}
+		w.Header().Set("Content-Security-Policy", policy)
 		mux.ServeHTTP(w, r)
 	})
 	return http.NewCrossOriginProtection().Handler(handler)

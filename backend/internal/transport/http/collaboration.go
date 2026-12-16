@@ -14,13 +14,14 @@ import (
 )
 
 type signalRequest struct {
-	Issue        int64  `json:"issue"`
-	Version      int64  `json:"version"`
-	Session      string `json:"session"`
-	Action       string `json:"action"`
-	To           string `json:"to"`
-	RelayCapable bool   `json:"relayCapable"`
-	SDP          string `json:"sdp"`
+	Issue         int64  `json:"issue"`
+	Version       int64  `json:"version"`
+	Session       string `json:"session"`
+	Action        string `json:"action"`
+	To            string `json:"to"`
+	SocketCapable bool   `json:"socketCapable"`
+	RelayCapable  bool   `json:"relayCapable"`
+	SDP           string `json:"sdp"`
 }
 type description struct {
 	From string `json:"from"`
@@ -33,23 +34,35 @@ type participant struct {
 	expires            time.Time
 	inbox              []description
 	nextTURN           time.Time
+	socket             *socketClient
 }
 type roster struct {
-	Session  string            `json:"session"`
-	ID       string            `json:"id"`
-	Peers    map[string]string `json:"peers"`
-	Messages []description     `json:"messages"`
-	Relay    bool              `json:"relay"`
-	STUN     string            `json:"stun,omitempty"`
+	Session   string            `json:"session"`
+	ID        string            `json:"id"`
+	Peers     map[string]string `json:"peers"`
+	Messages  []description     `json:"messages"`
+	WebSocket bool              `json:"websocket"`
+	Relay     bool              `json:"relay"`
+	STUN      string            `json:"stun,omitempty"`
 }
 
-// Only rendezvous information lives here. Sessions are private bearer capabilities
-// additionally bound to the authenticated member and the saved issue revision.
-func newBroker(s app.Services) http.HandlerFunc {
+type broker struct {
+	mu       sync.Mutex
+	sessions map[string]*participant
+}
+
+func (b *broker) remove(session string) {
+	if p := b.sessions[session]; p.socket != nil {
+		p.socket.cancel()
+	}
+	delete(b.sessions, session)
+}
+
+func (b *broker) signal(s app.Services) http.HandlerFunc {
+	sockets := s.Collaboration.Transport == "websocket"
 	relay := s.Collaboration.TURN.Enabled
 	turnLimit := rate.NewLimiter(1, 12)
-	var mu sync.Mutex
-	sessions := map[string]*participant{}
+	mu, sessions := &b.mu, b.sessions
 	return func(w http.ResponseWriter, r *http.Request) {
 		user, ok := currentUser(r)
 		if !ok {
@@ -66,7 +79,7 @@ func newBroker(s app.Services) http.HandlerFunc {
 		}
 		w.Header().Set("Cache-Control", "no-store")
 		if req.Action == "join" {
-			if relay && !req.RelayCapable {
+			if (relay && !req.RelayCapable) || (sockets && !req.SocketCapable) {
 				http.Error(w, "Reload client", 409)
 				return
 			}
@@ -77,14 +90,14 @@ func newBroker(s app.Services) http.HandlerFunc {
 			}
 		}
 		now := time.Now()
-		out := roster{Peers: map[string]string{}, Relay: relay}
-		if !relay {
+		out := roster{Peers: map[string]string{}, Relay: relay, WebSocket: sockets}
+		if !relay && !sockets {
 			out.STUN = s.Collaboration.STUN
 		}
 		mu.Lock()
 		for key, p := range sessions {
 			if !p.expires.After(now) {
-				delete(sessions, key)
+				b.remove(key)
 			}
 		}
 		session := req.Session
@@ -142,14 +155,14 @@ func newBroker(s app.Services) http.HandlerFunc {
 			serveTURN(w, r, s.Collaboration.TURN)
 			return
 		case "leave":
-			delete(sessions, session)
+			b.remove(session)
 		case "join", "poll":
 			out.ID = me.id
 			out.Session = session
 			out.Messages = me.inbox
 			me.inbox = nil
 		case "offer", "answer":
-			if target == nil || len(target.inbox) >= 12 || (req.Action == "offer") != (me.id < target.id) ||
+			if sockets || target == nil || len(target.inbox) >= 12 || (req.Action == "offer") != (me.id < target.id) ||
 				!strings.HasPrefix(req.SDP, "v=0\r\n") || strings.Count(req.SDP, "\nm=") != 1 ||
 				!strings.Contains(req.SDP, "\nm=application ") || !strings.Contains(req.SDP, "a=fingerprint:sha-256 ") {
 				mu.Unlock()

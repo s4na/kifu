@@ -22,11 +22,12 @@ type CloudflareTURN struct {
 
 // Credentials live only in Services. Config is also embedded in public HTML.
 type Collaboration struct {
-	Enabled bool              `yaml:"enabled"`
-	Host    string            `yaml:"host"`
-	Members map[string]string `yaml:"members"`
-	TURN    CloudflareTURN    `yaml:"cloudflare_turn"`
-	STUN    string            `yaml:"stun"`
+	Enabled   bool              `yaml:"enabled"`
+	Host      string            `yaml:"host"`
+	Members   map[string]string `yaml:"members"`
+	Transport string            `yaml:"transport"`
+	TURN      CloudflareTURN    `yaml:"cloudflare_turn"`
+	STUN      string            `yaml:"stun"`
 }
 
 func (a Auth) validate(c Collaboration) error {

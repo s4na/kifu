@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -85,6 +86,8 @@ func TestCollaboration(t *testing.T) {
 	req.Issue++
 	request(endpoint, "a", req, 403)
 	req.Issue--
+	req.Action = "turn"
+	request(endpoint, "a", req, 403)
 	req.Action = "offer"
 	req.To = joined.ID
 	request(endpoint, "a", req, 400)
@@ -92,4 +95,49 @@ func TestCollaboration(t *testing.T) {
 	request(endpoint, "a", req, 200)
 	req.Action = "poll"
 	request(endpoint, "a", req, 403)
+
+	relayConfig := config + "  cloudflare_turn:\n    enabled: true\n"
+	if s.Configure("test", []byte(relayConfig)) == nil {
+		t.Fatal("missing TURN credentials accepted")
+	}
+	if err := s.Configure("test", []byte(relayConfig+"    key_id: example\n    api_token: private-test-token\n")); err != nil {
+		t.Fatal(err)
+	}
+	h = routes(s, fstest.MapFS{}, "test", "7412", t.TempDir())
+	req = signalRequest{Action: "join", Issue: i.ID, Version: i.Version}
+	request(endpoint, "a", req, 409)
+	req.RelayCapable = true
+	if err := json.Unmarshal([]byte(request(endpoint, "a", req, 200)), &joined); err != nil || !joined.Relay {
+		t.Fatal("missing relay policy")
+	}
+	turn := req
+	turn.Action = "turn"
+	turn.Session = joined.Session
+	request(endpoint, "a", turn, 403)
+	var peer roster
+	if err := json.Unmarshal([]byte(request(endpoint, "b", req, 200)), &peer); err != nil {
+		t.Fatal(err)
+	}
+	request(endpoint, "b", turn, 403)
+	old := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = old })
+	status := http.StatusCreated
+	http.DefaultTransport = turnTransport(func(r *http.Request) (*http.Response, error) {
+		if r.URL.String() != "https://rtc.live.cloudflare.com/v1/turn/keys/example/credentials/generate-ice-servers" || r.Header.Get("Authorization") != "Bearer private-test-token" || r.Method != "POST" {
+			t.Fatal("invalid credential request")
+		}
+		return &http.Response{StatusCode: status, Body: io.NopCloser(strings.NewReader(`{"iceServers":[{"urls":["stun:example.org"]},{"urls":["turn:example.org"],"username":"example","credential":"temporary"}]}`))}, nil
+	})
+	body = request(endpoint, "a", turn, 200)
+	if strings.Contains(body, "private-test-token") || strings.Contains(body, "stun:") || !strings.Contains(body, "temporary") {
+		t.Fatal("unexpected TURN response")
+	}
+	request(endpoint, "a", turn, 429)
+	status = 503
+	turn.Session = peer.Session
+	request(endpoint, "b", turn, 502)
 }
+
+type turnTransport func(*http.Request) (*http.Response, error)
+
+func (f turnTransport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }

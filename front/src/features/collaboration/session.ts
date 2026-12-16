@@ -1,9 +1,13 @@
+import { openSocket, type Member } from "./socket";
+import { connectionConfig } from "./ice";
 import { sharedBody } from "./document";
 import * as Y from "yjs";
 
 type Roster = {
   id: string;
   session: string;
+  relay: boolean;
+  websocket: boolean;
   stun?: string;
   peers: Record<string, string>;
   messages?: { from: string; type: "offer" | "answer"; sdp: string }[] | null;
@@ -27,6 +31,7 @@ export function connect(
   });
   const body = sharedBody(field.value);
   const peers = new Map<string, Link>();
+  let socket: ReturnType<typeof openSocket> | undefined;
   let session = "",
     running = true,
     composing = false,
@@ -37,11 +42,21 @@ export function connect(
   const controller = new AbortController();
   const options = { signal: controller.signal };
   const fallback = "共同編集を終了しました。入力内容はこの画面で確認して保存できます。";
-  async function signal(action: string, to?: string, sdp?: string): Promise<Roster> {
+  async function signal(action: "turn"): Promise<{ iceServers: RTCIceServer[] }>;
+  async function signal(action: string, to?: string, sdp?: string): Promise<Roster>;
+  async function signal(action: string, to?: string, sdp?: string) {
     const response = await fetch("/api/collaboration", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...revision, session, action, to, sdp }),
+      body: JSON.stringify({
+        ...revision,
+        session,
+        action,
+        to,
+        sdp,
+        relayCapable: true,
+        socketCapable: true,
+      }),
       keepalive: action === "leave",
       signal:
         action === "leave"
@@ -59,17 +74,18 @@ export function connect(
     validator.terminate();
     clearTimeout(validationTimer);
     controller.abort();
+    socket?.close();
     for (const link of peers.values()) link.pc.close();
     peers.clear();
     if (session) void signal("leave").catch(() => {});
     body.doc.destroy();
     closed(reason);
   }
-  function show() {
+  function show(people?: Iterable<Member>) {
     if (!running) return;
     const members = [];
-    for (const link of peers.values()) {
-      if (link.channel?.readyState !== "open") continue;
+    for (const link of people ??
+      [...peers.values()].filter((p) => p.channel?.readyState === "open")) {
       const prefix = field.value.slice(0, link.cursor);
       members.push(
         link.name +
@@ -84,8 +100,8 @@ export function connect(
     }
     notice(members.length ? "共同編集中 · " + members.join("、") : "参加者を待っています");
   }
-  function send(channel: RTCDataChannel, data: Uint8Array | string) {
-    if (channel.readyState !== "open") return;
+  function send(channel: RTCDataChannel | WebSocket, data: Uint8Array | string) {
+    if (channel.readyState !== "open" && channel.readyState !== WebSocket.OPEN) return;
     try {
       if (data.length > 49152 || channel.bufferedAmount > 262144) throw Error("size");
       if (typeof data === "string") channel.send(data);
@@ -95,15 +111,19 @@ export function connect(
     }
   }
   body.doc.on("update", (data: Uint8Array, origin: unknown) => {
-    if (origin === "local")
-      for (const link of peers.values()) if (link.channel) send(link.channel, data);
+    if (origin !== "local") return;
+    const ws = socket?.channel();
+    if (ws) send(ws, data);
+    for (const link of peers.values()) if (link.channel) send(link.channel, data);
   });
   function cursor() {
     if (cursorTimer || !running) return;
     cursorTimer = window.setTimeout(() => {
       cursorTimer = 0;
-      for (const link of peers.values())
-        if (link.channel) send(link.channel, String(field.selectionStart));
+      const position = String(field.selectionStart);
+      const ws = socket?.channel();
+      if (ws) send(ws, position);
+      for (const link of peers.values()) if (link.channel) send(link.channel, position);
     }, 180);
   }
   function input() {
@@ -175,6 +195,11 @@ export function connect(
       stop(fallback);
     }
   };
+  function validate(data: ArrayBuffer) {
+    if (++pending > 100) throw Error("queue");
+    if (!validationTimer) validationTimer = window.setTimeout(() => stop(fallback), 5000);
+    validator.postMessage(data, [data]);
+  }
   function bind(link: Link, ch: RTCDataChannel) {
     if (link.channel || ch.label !== "body") {
       ch.close();
@@ -218,9 +243,7 @@ export function connect(
           (total += data.byteLength) > 4194304
         )
           throw Error("size");
-        if (++pending > 100) throw Error("queue");
-        if (!validationTimer) validationTimer = window.setTimeout(() => stop(fallback), 5000);
-        validator.postMessage(data, [data]);
+        validate(data);
       } catch {
         stop(fallback);
       }
@@ -243,6 +266,7 @@ export function connect(
     const d = pc.localDescription!;
     await signal(d.type, to, d.sdp);
   }
+  const config = connectionConfig(async () => (await signal("turn")).iceServers);
   let aloneSince = Date.now();
   async function poll() {
     try {
@@ -252,6 +276,36 @@ export function connect(
         void signal("leave").catch(() => {});
         return;
       }
+      if (roster.websocket) {
+        const hasPeers = Object.keys(roster.peers).length > 0;
+        if (hasPeers) {
+          aloneSince = Date.now();
+          socket ??= openSocket(session, {
+            show,
+            validate,
+            sync(ws) {
+              send(ws, body.changes());
+              cursor();
+            },
+            retry() {
+              notice("共同編集に再接続しています…");
+            },
+            fail() {
+              stop(fallback);
+            },
+          });
+        } else {
+          socket?.close();
+          socket = undefined;
+          show();
+          if (Date.now() - aloneSince > 120000) {
+            stop("ほかの参加者がいないため待機を終了しました。");
+            return;
+          }
+        }
+        timer = window.setTimeout(poll, hasPeers ? 15000 : 3000);
+        return;
+      }
       for (const [id, link] of peers)
         if (!roster.peers[id]) {
           link.pc.close();
@@ -259,9 +313,9 @@ export function connect(
         }
       for (const [id, name] of Object.entries(roster.peers)) {
         if (peers.has(id)) continue;
-        const pc = new RTCPeerConnection({
-          iceServers: roster.stun ? [{ urls: roster.stun }] : [],
-        });
+        const settings = await config(roster.relay, roster.stun);
+        if (!running) return;
+        const pc = new RTCPeerConnection(settings);
         const link = { pc, name, started: Date.now() };
         peers.set(id, link);
         pc.onconnectionstatechange = () => {

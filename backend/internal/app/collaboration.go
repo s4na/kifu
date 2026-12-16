@@ -14,12 +14,20 @@ type Auth struct {
 	Host     string `yaml:"host"`
 }
 
+type CloudflareTURN struct {
+	Enabled  bool   `yaml:"enabled"`
+	KeyID    string `yaml:"key_id" json:"-"`
+	APIToken string `yaml:"api_token" json:"-"`
+}
+
 // Credentials live only in Services. Config is also embedded in public HTML.
 type Collaboration struct {
-	Enabled bool              `yaml:"enabled"`
-	Host    string            `yaml:"host"`
-	Members map[string]string `yaml:"members"`
-	STUN    string            `yaml:"stun"`
+	Enabled   bool              `yaml:"enabled"`
+	Host      string            `yaml:"host"`
+	Members   map[string]string `yaml:"members"`
+	Transport string            `yaml:"transport"`
+	TURN      CloudflareTURN    `yaml:"cloudflare_turn"`
+	STUN      string            `yaml:"stun"`
 }
 
 func (a Auth) validate(c Collaboration) error {
@@ -32,6 +40,11 @@ func (a Auth) validate(c Collaboration) error {
 	}
 	if a.Host != "" && (!regexp.MustCompile(`^[a-z0-9][a-z0-9.-]*[a-z0-9]$`).MatchString(a.Host) || !strings.Contains(a.Host, ".")) {
 		return errors.New("host には HTTPS のホスト名を指定してください")
+	}
+	if c.Enabled && c.TURN.Enabled {
+		if !regexp.MustCompile(`^[a-zA-Z0-9_-]+$`).MatchString(c.TURN.KeyID) || strings.TrimSpace(c.TURN.APIToken) == "" {
+			return errors.New("Cloudflare TURN には key_id と api_token が必要です")
+		}
 	}
 	if c.STUN != "" && !regexp.MustCompile(`^stun:[a-zA-Z0-9.-]+(:[0-9]{1,5})?$`).MatchString(c.STUN) {
 		return errors.New("collaboration.stun が不正です")

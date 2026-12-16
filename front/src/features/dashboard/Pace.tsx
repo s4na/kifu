@@ -1,59 +1,118 @@
 import { createMemo, createSignal, For } from "solid-js";
 import type { Workspace } from "../../app/workspace";
-import { completionPace } from "./completion";
+import { periods, type Period } from "./completion";
+import { range } from "./chart";
+import { usePace } from "./usePace";
 import styles from "./Pace.module.css";
 
 export function Pace(props: { workspace: Workspace; date: string }) {
-  const pace = createMemo(() => completionPace(props.workspace.all(), props.date));
+  const [period, setPeriod] = createSignal<Period>("2w");
+  const { result, slow, failed, retry } = usePace(props.workspace.all, () => props.date, period);
   const [selected, setSelected] = createSignal("");
-  const detail = createMemo(() => pace().days.find((row) => row.day === selected()));
+  const pace = () => result()!.pace;
   const change = () => pace().recent - pace().previous;
-  const label = (date: string) => date.slice(5).replace("-", "/");
+  const detail = createMemo(() => result()?.pace.buckets.find((row) => row.start === selected()));
+  const rows = createMemo(() => {
+    const ids = new Set(detail()?.items.map((i) => i.id));
+    return ids.size ? props.workspace.all().filter((i) => ids.has(i.id)) : [];
+  });
+  function indexAt(e: MouseEvent, button: HTMLButtonElement) {
+    const rect = button.getBoundingClientRect(),
+      count = pace().buckets.length;
+    return Math.min(
+      count - 1,
+      Math.max(0, Math.floor(((e.clientX - rect.left) * count) / rect.width)),
+    );
+  }
+  function step(direction: number) {
+    const buckets = pace().buckets;
+    let i = buckets.findIndex((row) => row.start === selected());
+    if (i === -1 && direction < 0) i = buckets.length;
+    for (i += direction; i >= 0 && i < buckets.length; i += direction) {
+      if (buckets[i].items.length) {
+        setSelected(buckets[i].start);
+        break;
+      }
+    }
+  }
   return (
     <section class={styles.pace} aria-label="完了ペース">
       <h3>
-        完了ペース<span>直近14日間</span>
+        完了ペース<span>{periods[period()].unit}</span>
       </h3>
-      <div class={styles.summary}>
-        <span>
-          <strong>{pace().average}</strong> 件 / 日
-        </span>
-        <span>
-          直近7日間で {pace().recent} 件<br />
-          前の7日間比 {change() > 0 ? "+" : ""}
-          {change()} 件
-        </span>
-      </div>
-      <div class={styles.chart}>
-        <For each={pace().days}>
-          {(row, index) => {
-            const description = label(row.day) + " 完了 " + row.items.length + "件";
-            return (
-              <button
-                type="button"
-                aria-label={description}
-                title={description}
-                aria-pressed={selected() === row.day ? "true" : "false"}
-                disabled={!row.items.length}
-                data-week={index() < 7 ? "previous" : "current"}
-                onClick={() => setSelected(selected() === row.day ? "" : row.day)}
-              >
-                <span>{row.items.length || ""}</span>
-                <i style={{ height: (row.items.length / pace().peak) * 76 + "px" }} />
-              </button>
-            );
-          }}
+      <div class={styles.periods} role="group" aria-label="集計期間">
+        <For each={Object.keys(periods) as Period[]}>
+          {(key) => (
+            <button
+              type="button"
+              aria-pressed={period() === key ? "true" : "false"}
+              onClick={() => {
+                if (period() !== key) {
+                  setSelected("");
+                  setPeriod(key);
+                }
+              }}
+            >
+              {periods[key].label}
+            </button>
+          )}
         </For>
       </div>
-      <div class={styles.axis}>
-        <span>{label(pace().days[0].day)}</span>
-        <span>{label(pace().days[7].day)}</span>
-        <span>今日</span>
+      <div class={styles.plot} aria-busy={result() || failed() ? "false" : "true"}>
+        {failed() ? (
+          <button type="button" onClick={retry}>
+            グラフを読み込めませんでした。再試行
+          </button>
+        ) : result() ? (
+          <>
+            <div class={styles.summary} aria-live="polite">
+              <span>
+                <strong>{pace().average}</strong> 件 / 日
+              </span>
+              <span>
+                直近{pace().length}日間で {pace().recent} 件<br />
+                前の{pace().length}日間比 {change() > 0 ? "+" : ""}
+                {change()} 件
+              </span>
+            </div>
+            <button
+              type="button"
+              class={styles.chart}
+              aria-label="完了したイシューを表示。左右の矢印キーで期間を移動"
+              disabled={!pace().recent}
+              onMouseMove={(e) => {
+                const row = pace().buckets[indexAt(e, e.currentTarget)];
+                e.currentTarget.title = range(row) + " 完了 " + row.items.length + "件";
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                  e.preventDefault();
+                  step(e.key === "ArrowLeft" ? -1 : 1);
+                }
+              }}
+              onClick={(e) => {
+                if (!e.detail) {
+                  if (selected()) setSelected("");
+                  else step(-1);
+                  return;
+                }
+                const row = pace().buckets[indexAt(e, e.currentTarget)];
+                setSelected(row.start === selected() ? "" : row.start);
+              }}
+            >
+              <img src={result()!.url} alt="完了件数の推移" draggable={false} />
+            </button>
+          </>
+        ) : (
+          slow() && <span class={styles.spinner} role="status" aria-label="完了ペースを集計中" />
+        )}
       </div>
       {detail() && (
         <div class={styles.detail}>
-          <b>{label(detail()!.day)} に完了</b>
-          <For each={detail()!.items}>
+          <b aria-live="polite">
+            {range(detail()!)} に完了 · {rows().length}件
+          </b>
+          <For each={rows()}>
             {(item) => (
               <button type="button" onClick={() => props.workspace.edit(item)}>
                 {item.title}

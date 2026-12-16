@@ -1,4 +1,5 @@
 .pace {
+  container-type: inline-size;
   min-width: 0;
 }
 .pace h3 {
@@ -12,15 +13,12 @@
   font-size: 13px;
   color: var(--muted);
 }
-.summary,
-.axis {
+.summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
   color: var(--muted);
   font-size: 13px;
-}
-.summary {
   margin: 12px 0;
   flex-wrap: wrap;
   gap: 4px;
@@ -33,38 +31,66 @@
   font-size: 30px;
   font-weight: 600;
 }
-.chart {
+.periods {
   display: grid;
-  grid-template-columns: repeat(14, minmax(0, 1fr));
-  border-bottom: 1px solid var(--control);
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
+  margin-top: 14px;
+  border-radius: var(--radius);
+  padding: 3px;
+  background: var(--canvas);
 }
-.chart button {
-  display: flex;
-  flex-direction: column;
-  justify-content: end;
-  height: 106px;
-  font-size: 12px;
+.periods button {
+  font-size: 13px;
+  padding: 5px 0;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.periods button[aria-pressed="true"] {
+  background: var(--paper);
+  box-shadow: 0 1px 3px #17171724;
+  color: var(--ink);
+  font-weight: 600;
+}
+.plot {
+  position: relative;
+  padding-top: 1px;
+  min-height: calc(74px + 32.86cqw);
+}
+.chart,
+.chart img {
+  display: block;
+  width: 100%;
   padding: 0;
-  gap: 3px;
-  border-radius: 4px 4px 0 0;
 }
-.chart i {
-  width: 68%;
-  background: var(--ink);
-  border-radius: 3px 3px 0 0;
+.chart img {
+  aspect-ratio: 420/138;
 }
-.chart [data-week="previous"] i {
-  background: #a7a7a4;
-}
-.chart button[aria-pressed="true"] {
-  background: var(--hover);
-}
-.chart button:disabled {
+.chart:hover,
+.chart:disabled {
   background: transparent;
+  opacity: 1;
 }
-.axis {
-  font-size: 12px;
-  margin-top: 5px;
+.spinner {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  border-top-color: var(--ink);
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
 }
 .detail {
   margin-top: 14px;

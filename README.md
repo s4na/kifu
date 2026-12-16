@@ -9,7 +9,7 @@
 - **はじめに**　[クイックスタート](#クイックスタート) · [デモを試す](#デモを試す) · [完了ペース](#完了ペースを見る)
 - **タスク管理**　[イシューを作る](#イシューを作る) · [スプリント](#スプリントで作業予定期間を決める) · [プロジェクトの進捗](#イニシアチブで進捗を見る) · [かんばんの未確認件数](#かんばんで未確認の件数を見る) · [確認事項と回答履歴](#確認事項と回答履歴)
 - **操作と連携**　[音声で操作する](#音声で操作する) · [コマンドライン](#コマンドライン) · [MCP 連携](#mcp-連携)
-- **参考資料**　[アーキテクチャ](#アーキテクチャ)（[Go](#go-のバックエンド) · [TypeScript](#typescript-と-solid-のフロントエンド) · [型生成](#go-から-typescript-への型生成)） · [ドキュメント一覧](#ドキュメント) · [起動と設定](docs/setup.md) · [開発ガイド](docs/development.md) · [ライセンス](#ライセンス)
+- **参考資料**　[アーキテクチャ](#アーキテクチャ)（[Go](#go-のバックエンド) · [TypeScript](#typescript-と-solid-のフロントエンド) · [型生成](#go-から-typescript-への型生成)） · [ドキュメント一覧](#ドキュメント) · [起動と設定](docs/setup.md) · [開発ガイド](docs/development.md) · [Google Cloud](infra/README.md) · [ライセンス](#ライセンス)
 
 ![棋譜のかんばん。「本の検索を改善する」に未確認が1件、「本棚の表示を整える」に2件ある](docs/screenshots/kanban.png)
 
@@ -237,6 +237,8 @@ flowchart LR
 JSON API を変更したら、[Go のルート定義](backend/internal/transport/http/json.go)と入出力型をもとに `npm --prefix front run bindings` で [bindings.ts](front/src/generated/bindings.ts) を再生成します。音声入力、自動リロード、デモの初期化、CLI、MCP は対象外です。[型の更新手順](docs/development.md#api-の型を更新する)も参照してください。
 
 ## ドキュメント
+
+[Google Cloud 用の Terraform 構成例](infra/README.md) を `infra/` に用意しています。ローカル利用では不要です。現行アプリは SQLite を使うため、クラウド基盤の作成だけでは起動できません。
 
 | ガイド | 主な内容 |
 | --- | --- |

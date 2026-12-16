@@ -1,0 +1,9 @@
+# Replace this with an existing dedicated project. Choose the region before applying.
+project_id = "kifu-example"
+region     = "us-central1"
+
+# Only set after publishing a cloud-compatible image and its configuration.
+# release = {
+#   image_digest   = "sha256:<64 lowercase hex digits>"
+#   config_version = 1
+# }

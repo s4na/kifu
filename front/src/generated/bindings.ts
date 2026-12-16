@@ -1122,6 +1122,10 @@ export interface components {
       body: string;
     };
     NewReview: {
+      /** @description github or notion when known. Omit both platform and path if unknown. */
+      platform?: string;
+      /** @description GitHub owner/repo optionally followed by /pull/N or /issues/N or Notion page ID. A supported HTTPS URL also supplies platform. */
+      path?: string;
       issue_id: number;
       question: string;
       /** @description Supporting material for the human reviewer. */
@@ -1153,6 +1157,10 @@ export interface components {
       count: number;
     };
     Review: {
+      /** @description github or notion when known. Omit both platform and path if unknown. */
+      platform?: string;
+      /** @description GitHub owner/repo optionally followed by /pull/N or /issues/N or Notion page ID. A supported HTTPS URL also supplies platform. */
+      path?: string;
       issue_id: number;
       question: string;
       /** @description Supporting material for the human reviewer. */

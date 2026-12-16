@@ -15,6 +15,9 @@ const date = new Intl.DateTimeFormat("ja-JP", {
   minute: "2-digit",
 });
 
+function sourceLabel(r: Review) {
+  return (r.platform === "github" ? "GitHub" : "Notion") + " · " + r.path;
+}
 export function Reviews(props: {
   issues: Item[];
   issueId: number;
@@ -179,6 +182,7 @@ export function Reviews(props: {
                     onClick={() => select(r)}
                   >
                     <strong>{r.question}</strong>
+                    {r.path && <small class={styles.source}>{sourceLabel(r)}</small>}
                     <small>
                       {methods[r.kind ?? "approval"]} · {r.format === "html" ? "HTML" : "テキスト"}{" "}
                       · {date.format(new Date(r.answered_at ?? r.created_at))}
@@ -215,6 +219,20 @@ export function Reviews(props: {
                     {title(r.issue_id)} <span>{r.answered_at ? "回答済み" : "未確認"}</span>
                   </h3>
                   <h2>{r.question}</h2>
+                  {r.path && (
+                    <a
+                      class={styles.source}
+                      href={
+                        (r.platform === "github"
+                          ? "https://github.com/"
+                          : "https://www.notion.so/") + r.path
+                      }
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {sourceLabel(r)}
+                    </a>
+                  )}
                   <small>
                     確認 #{r.id} · {new Date(r.created_at).toLocaleString("ja-JP")} に依頼
                   </small>

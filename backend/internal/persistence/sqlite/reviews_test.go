@@ -31,7 +31,7 @@ func TestReviewHistory(t *testing.T) {
 		t.Fatal(err)
 	}
 	first, err := a.Reviews.Create(review.NewReview{
-		IssueID: issue.ID, Question: "公開日を選んでください", Body: "<p>候補日</p>",
+		Platform: "github", Path: "example/books/pull/12", IssueID: issue.ID, Question: "公開日を選んでください", Body: "<p>候補日</p>",
 		Format: "html", Kind: "choice", Options: []string{"月曜", "水曜"},
 	})
 	if err != nil {

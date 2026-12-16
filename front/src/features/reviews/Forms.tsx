@@ -22,6 +22,7 @@ export function RequestForm(props: {
   saved: (row: Review) => void;
 }) {
   const prev = props.previous;
+  const [platform, setPlatform] = createSignal(prev?.platform ?? "");
   const [kind, setKind] = createSignal(prev?.kind ?? "approval");
   const [format, setFormat] = createSignal(prev?.format ?? "text");
   const [error, setError] = createSignal("");
@@ -37,6 +38,8 @@ export function RequestForm(props: {
     }
     const request: NewReview = {
       issue_id: fixed || Number(data.get("issue")),
+      platform: String(data.get("platform") || ""),
+      path: String(data.get("path") || ""),
       previous_id: prev?.id,
       question: String(data.get("question")),
       body: String(data.get("body")),
@@ -88,6 +91,35 @@ export function RequestForm(props: {
           />
           <Voice label="質問" />
         </div>
+      </div>
+      <div class={styles.fields}>
+        <label>
+          プラットフォーム（任意）
+          <select
+            name="platform"
+            value={platform()}
+            onChange={(e) => setPlatform(e.currentTarget.value)}
+          >
+            <option value="">URL から判定</option>
+            <option value="github">GitHub</option>
+            <option value="notion">Notion</option>
+          </select>
+        </label>
+        <label>
+          参照先（任意）
+          <input
+            name="path"
+            type="text"
+            defaultValue={prev?.path ?? ""}
+            placeholder={
+              platform() === "github"
+                ? "owner/repo または PR・Issue の URL"
+                : platform() === "notion"
+                  ? "ページ ID または URL"
+                  : "GitHub・Notion の URL"
+            }
+          />
+        </label>
       </div>
       <div class={styles.fields}>
         <label>

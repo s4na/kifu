@@ -443,6 +443,8 @@ comments:
     body: その表示で試作しました。目標を変更したときも再計算しています。
 reviews:
   - issue_id: 7
+    platform: github
+    path: example/books/pull/12
     question: 本棚の初期表示はどちらにしますか？
     format: html
     kind: choice

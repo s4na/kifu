@@ -54,7 +54,7 @@
 | `list_comments` | コメントを投稿順に取得 | `item_id` |
 | `add_comment` | スレッドの作成・返信 | `item_id`、`body`、返信時は `thread_id` |
 | `list_reviews` | 未確認の質問や回答の取得 | `issue_id`、`id`、`state` |
-| `create_review` | イシューに確認事項を追加 | `issue_id`、`question`、`body`、`format`、`kind`、`options`、`previous_id` |
+| `create_review` | イシューに確認事項を追加 | `issue_id`、`question`、`platform`、`path`、`body`、`format`、`kind`、`options`、`previous_id` |
 
 項目の `kind` には `initiative`、`project`、`issue`、`view` を指定できます。以下の JSON は各ツールに渡す引数です。例の ID と版番号は、実際に取得した値に置き換えてください。
 
@@ -100,6 +100,8 @@
 対象の Todo だけが更新され、イシューの版番号が上がります。解除するには最新の `version` と `"done": false` を指定します。Todo の追加や削除には `save_item` を使います。
 
 ## 確認事項を追加して回答を読む
+
+出典が分かる場合は[プラットフォーム別の形式](usage.md#確認事項と回答履歴)で `"platform":"github","path":"example/books/pull/12"` のように指定します。出典が不明な場合は両方省略します。
 
 `create_review` で同じイシューに複数の質問を追加できます。回答は人が Web または [CLI](cli.md#確認事項と回答) で記録します。MCP に回答用のツールはありません。
 

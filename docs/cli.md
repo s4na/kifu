@@ -106,6 +106,8 @@ kifu --mode test review list --issue 4 --state all
 | `choice` | `--option` で指定した 2 件以上の選択肢のいずれか |
 | `text` | 自由記述 |
 
+参照先が分かる場合は `review create` に `--platform github --path example/books/pull/12` のように指定します。[対応する URL](usage.md#確認事項と回答履歴) を `--path` に渡す場合、`--platform` は省略できます。
+
 回答済みの質問だけを読むには `--state answered`、特定の質問に絞るには `--id 確認事項ID` を使います。回答は上書きできません。再確認する場合は、同じイシューで `review create` に `--previous 回答済みの確認事項ID` を指定します。元の回答 1 件につき 1 件だけ再確認できます。
 
 ## コメントと返信

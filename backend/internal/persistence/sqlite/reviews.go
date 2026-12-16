@@ -10,7 +10,7 @@ import (
 
 func (s DB) ListReviews(f review.ReviewFilter) (review.ReviewList, error) {
 	result := review.ReviewList{Reviews: []review.Review{}}
-	query := `SELECT id,issue_id,coalesce(previous_id,0),question,body,format,kind,options,
+	query := `SELECT id,issue_id,coalesce(previous_id,0),platform,path,question,body,format,kind,options,
  created_at,answer,reason,coalesce(answered_at,'') FROM reviews WHERE 1=1`
 	var args []any
 	if f.ID != 0 {
@@ -37,7 +37,7 @@ func (s DB) ListReviews(f review.ReviewFilter) (review.ReviewList, error) {
 	for rows.Next() {
 		var r review.Review
 		var options []byte
-		if err := rows.Scan(&r.ID, &r.IssueID, &r.PreviousID, &r.Question, &r.Body, &r.Format, &r.Kind, &options, &r.CreatedAt, &r.Answer, &r.Reason, &r.AnsweredAt); err != nil {
+		if err := rows.Scan(&r.ID, &r.IssueID, &r.PreviousID, &r.Platform, &r.Path, &r.Question, &r.Body, &r.Format, &r.Kind, &options, &r.CreatedAt, &r.Answer, &r.Reason, &r.AnsweredAt); err != nil {
 			return result, err
 		}
 		if err := json.Unmarshal(options, &r.Options); err != nil {
@@ -55,10 +55,10 @@ func insertReview(db interface{ QueryRow(string, ...any) *sql.Row }, r review.Re
 	if err != nil {
 		return review.Review{}, err
 	}
-	err = db.QueryRow(`INSERT INTO reviews(issue_id,previous_id,question,body,format,kind,options,created_at)
- SELECT id,nullif(?,0),?,?,?,?,?,? FROM items WHERE id=? AND kind='issue'
+	err = db.QueryRow(`INSERT INTO reviews(issue_id,previous_id,platform,path,question,body,format,kind,options,created_at)
+ SELECT id,nullif(?,0),?,?,?,?,?,?,?,? FROM items WHERE id=? AND kind='issue'
  AND (?=0 OR EXISTS(SELECT 1 FROM reviews WHERE id=? AND issue_id=items.id AND answered_at IS NOT NULL))
- ON CONFLICT(previous_id) DO NOTHING RETURNING id`, r.PreviousID, r.Question, r.Body, r.Format, r.Kind, string(options), r.CreatedAt, r.IssueID, r.PreviousID, r.PreviousID).Scan(&r.ID)
+ ON CONFLICT(previous_id) DO NOTHING RETURNING id`, r.PreviousID, r.Platform, r.Path, r.Question, r.Body, r.Format, r.Kind, string(options), r.CreatedAt, r.IssueID, r.PreviousID, r.PreviousID).Scan(&r.ID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return review.Review{}, errors.New("対象のイシューが見つからないか、指定した確認事項には再依頼できません")
 	}

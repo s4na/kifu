@@ -2,6 +2,8 @@
 package review
 
 type NewReview struct {
+	Platform   string   `json:"platform,omitempty" jsonschema:"github or notion when known. Omit both platform and path if unknown."`
+	Path       string   `json:"path,omitempty" jsonschema:"GitHub owner/repo optionally followed by /pull/N or /issues/N or Notion page ID. A supported HTTPS URL also supplies platform."`
 	IssueID    int64    `json:"issue_id" yaml:"issue_id"`
 	Question   string   `json:"question"`
 	Body       string   `json:"body,omitempty" jsonschema:"Supporting material for the human reviewer."`

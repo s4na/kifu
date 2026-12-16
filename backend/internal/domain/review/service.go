@@ -36,6 +36,9 @@ func (s Service) Create(input NewReview) (Review, error) {
 }
 
 func Prepare(in NewReview, now time.Time) (Review, error) {
+	if err := in.normalizeSource(); err != nil {
+		return Review{}, err
+	}
 	in.Question = strings.TrimSpace(in.Question)
 	in.Kind = cmp.Or(in.Kind, "approval")
 	in.Format = cmp.Or(in.Format, "text")

@@ -9,7 +9,7 @@
 - **はじめに**　[クイックスタート](#クイックスタート) · [デモを試す](#デモを試す)
 - **タスク管理**　[イシューを作る](#イシューを作る) · [かんばんの未確認件数](#かんばんで未確認の件数を見る) · [確認事項と回答履歴](#確認事項と回答履歴)
 - **操作と連携**　[音声で操作する](#音声で操作する) · [コマンドライン](#コマンドライン) · [MCP 連携](#mcp-連携)
-- **参考資料**　[ドキュメント一覧](#ドキュメント) · [起動と設定](docs/setup.md) · [開発ガイド](docs/development.md)
+- **参考資料**　[アーキテクチャ](#アーキテクチャ) · [ドキュメント一覧](#ドキュメント) · [起動と設定](docs/setup.md) · [開発ガイド](docs/development.md)
 
 ![棋譜のかんばん。「本の検索を改善する」に未確認が1件、「本棚の表示を整える」に2件ある](docs/screenshots/kanban.png)
 
@@ -101,6 +101,27 @@ kifu --mode test issue list --query 'status:todo'
 MCP（Model Context Protocol）に対応したクライアントから、たとえば「『まってる』のイシューを、期限が近い順に教えて」と依頼できます。Web サーバーを起動しなくても使えます。
 
 クライアントには接続先のデータを変更する権限があります。まずは [MCP の接続手順](docs/mcp.md) に沿って、作業用のデータに影響しない `test` モードで試してください。
+
+## アーキテクチャ
+
+Web・CLI・MCP はそれぞれ別の Docker コンテナで動き、**同じモードなら同じ SQLite ファイル**を読み書きします。たとえば、CLI でイシューを作成すると、ブラウザで同じモードの「すべてのイシュー」を再読み込みして確認できます。
+
+```mermaid
+flowchart TD
+    browser["ブラウザ（Solid 2）"] -->|HTTP / JSON| web["Web サーバー"]
+    terminal["ターミナル"] -->|コマンド引数| cli["CLI"]
+    agent["AI アシスタント"] -->|標準入出力| mcp["MCP サーバー"]
+
+    web --> services["Go の共通サービス<br/>項目・コメント・確認事項"]
+    cli --> services
+    mcp --> services
+    services -->|Repository| storage["SQLite の読み書き"]
+    storage --> db[("Mac 上の SQLite<br/>モードごとに保存")]
+```
+
+イシューの完了日時や親子関係のルールは、どの操作方法でも共通です。CLI と MCP は Web サーバーを起動せずに使えます。データの保存先は `~/.kifu/<モード名>/kifu.sqlite3` です。
+
+[モードと保存先](docs/setup.md#モードと保存先) · [コードの構成](docs/development.md#構成) · [OpenAPI と型生成](docs/development.md#api-の型を更新する)
 
 ## ドキュメント
 

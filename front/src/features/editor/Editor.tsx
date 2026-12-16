@@ -15,15 +15,62 @@ function timestamp(value?: string) {
   return value ? <time datetime={value}>{new Date(value).toLocaleString("ja-JP")}</time> : "不明";
 }
 
+function onBackdrop(e: MouseEvent & { currentTarget: HTMLDialogElement }) {
+  if (e.target !== e.currentTarget) return false;
+  const rect = e.currentTarget.getBoundingClientRect();
+  return (
+    e.clientX < rect.left ||
+    e.clientX >= rect.right ||
+    e.clientY < rect.top ||
+    e.clientY >= rect.bottom
+  );
+}
+
 export function EditorDialog(props: { workspace: Workspace }) {
   const { draft, editorClosed, bindEditor } = props.workspace;
+  let startedOutside = false;
+  let hasChanges = () => false;
   return (
-    <dialog ref={bindEditor} class={styles.editor} aria-label="項目を編集" onClose={editorClosed}>
-      {draft() && <Editor item={draft()!} workspace={props.workspace} />}
+    <dialog
+      onPointerDown={(e) => {
+        startedOutside = draft()?.kind === "issue" && onBackdrop(e);
+      }}
+      onClick={(e) => {
+        const dismiss = startedOutside && onBackdrop(e);
+        startedOutside = false;
+        if (
+          dismiss &&
+          (!hasChanges() || window.confirm("保存していない変更やコメントを破棄して閉じますか？"))
+        ) {
+          props.workspace.closeEditor();
+        }
+      }}
+      ref={bindEditor}
+      class={styles.editor}
+      aria-label="項目を編集"
+      onClose={() => {
+        startedOutside = false;
+        hasChanges = () => false;
+        editorClosed();
+      }}
+    >
+      {draft() && (
+        <Editor
+          bindChanges={(check) => {
+            hasChanges = check;
+          }}
+          item={draft()!}
+          workspace={props.workspace}
+        />
+      )}
     </dialog>
   );
 }
-function Editor(props: { item: Draft; workspace: Workspace }) {
+function Editor(props: {
+  item: Draft;
+  workspace: Workspace;
+  bindChanges: (check: () => boolean) => void;
+}) {
   const { closeEditor, error, mutate, all } = props.workspace;
   let todoEditor: HTMLFieldSetElement;
   const i = props.item;
@@ -32,6 +79,7 @@ function Editor(props: { item: Draft; workspace: Workspace }) {
   let dirty =
     i.kind === "view" && (i.mode !== current?.mode || (i.query ?? "") !== (current?.query ?? ""));
   let comment = "";
+  props.bindChanges(() => dirty || comment.length > 0);
   function addTodo() {
     dirty = true;
     setTodos((items) => [...items, { title: "", done: false }]);

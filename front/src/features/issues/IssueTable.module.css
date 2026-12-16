@@ -1,0 +1,68 @@
+.scroll {
+  overflow-x: auto;
+  border-radius: var(--radius);
+}
+.table {
+  width: 100%;
+  min-width: 775px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+  color: var(--muted);
+}
+.table :is(th, td) {
+  padding: var(--s2) var(--s3);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+  font-weight: 400;
+}
+.table thead th {
+  background: var(--canvas);
+  font-size: var(--small);
+  font-weight: 600;
+  padding-block: 10px;
+}
+.table tbody tr:hover {
+  background: var(--canvas);
+}
+.table tbody th {
+  width: 42%;
+  min-width: 235px;
+  white-space: normal;
+}
+.table td:nth-child(5) {
+  width: 20%;
+  white-space: normal;
+}
+.table td:last-child {
+  padding-inline: var(--s1);
+}
+.table select {
+  width: 100%;
+}
+.title {
+  color: var(--ink);
+  font-weight: 500;
+  font-size: var(--body);
+  padding: var(--s1) 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.title:hover {
+  background: transparent;
+  text-decoration: underline;
+}
+.title span {
+  flex: none;
+  width: 10px;
+  height: 9px;
+  border-left: 1px solid var(--muted);
+  border-bottom: 1px solid var(--muted);
+  border-radius: 0 0 0 3px;
+  transform: translateY(-2px);
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+}

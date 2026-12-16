@@ -1,8 +1,9 @@
-import { createSignal } from "solid-js";
+import { projectProgress } from "../features/initiatives/progress";
+import { createMemo, createSignal } from "solid-js";
 import { api, message, ConflictError, save, unwrap } from "../api/client";
 import type { Item, Kind, Mode, Archive, SaveItem } from "../generated/bindings";
 import { watchReload } from "../api/reload";
-type Page = Pick<Item, "title" | "mode" | "query">;
+type Page = Pick<Item, "title" | "mode" | "query"> & { initiativeId?: number };
 type ItemIdentity = Pick<Item, "id" | "version"> | { id?: never; version?: never };
 export type Draft = Partial<Item> & Pick<Item, "kind"> & ItemIdentity;
 export type Workspace = ReturnType<typeof createWorkspace>;
@@ -22,6 +23,11 @@ export function createWorkspace() {
     title: "すべてのイシュー",
     query: "",
     mode: "list",
+  });
+  const initiativeId = () => (tab() === "base" ? base().initiativeId : undefined);
+  const projects = createMemo(() => {
+    const id = initiativeId();
+    return id ? projectProgress(all(), id) : [];
   });
   const currentView = () => views().find((v) => String(v.id) === tab());
   const [reviewScope, setReviewScope] = createSignal<number>();
@@ -65,18 +71,30 @@ export function createWorkspace() {
     setDraft(null);
     setError("");
   }
-  async function refresh(filter = query()): Promise<void> {
+  async function refresh(filter = query(), overview = initiativeId()): Promise<void> {
     const current = ++revision;
     try {
       const [a, i] = await Promise.all([
         api.POST("/api/list", { body: { query: "archived:all" } }).then(unwrap),
-        api.POST("/api/list", { body: { kind: "issue", query: filter } }).then(unwrap),
+        overview
+          ? []
+          : api.POST("/api/list", { body: { kind: "issue", query: filter } }).then(unwrap),
       ]);
       if (current === revision) {
         const next = a.filter((i) => i.kind === "view" && !i.archived_at);
         const previous = currentView();
         if (JSON.stringify(next) !== JSON.stringify(views())) setViews(next);
         setAll(a);
+        if (overview) {
+          const parent = a.find(
+            (row) => row.id === overview && row.kind === "initiative" && !row.archived_at,
+          );
+          if (!parent) return select("すべてのイシュー", config().query);
+          if (parent.title !== base().title) {
+            setBase({ ...base(), title: parent.title });
+            setName(parent.title);
+          }
+        }
         const selected = next.find((v) => String(v.id) === tab());
         if (tab() !== "base" && !selected) return switchTab("base");
         if (selected && previous && JSON.stringify(selected) !== JSON.stringify(previous))
@@ -88,6 +106,12 @@ export function createWorkspace() {
       setError(message(e));
     }
   }
+  function openInitiative(row: Item) {
+    setNav(false);
+    const page: Page = { title: row.title, mode: "list", initiativeId: row.id };
+    setBase(page);
+    switchTab("base", page);
+  }
   function select(title: string, q: string, m: Mode = "list") {
     setNav(false);
     const page = { title, query: q, mode: m };
@@ -96,7 +120,9 @@ export function createWorkspace() {
   }
   function switchTab(
     value: string,
-    view = value === "base" ? base() : views().find((v) => String(v.id) === value),
+    view: Page | undefined = value === "base"
+      ? base()
+      : views().find((v) => String(v.id) === value),
   ) {
     if (!view) return;
     setTab(value);
@@ -104,7 +130,7 @@ export function createWorkspace() {
     setQuery(view.query || "");
     setMode(view.mode ?? "list");
     setIssues([]);
-    return refresh(view.query || "");
+    return refresh(view.query || "", view.initiativeId ?? 0);
   }
   api
     .GET("/api/config")
@@ -123,7 +149,7 @@ export function createWorkspace() {
             kifuReload: {
               base: base(),
               tab: tab(),
-              view: { title: name(), query: query(), mode: mode() },
+              view: { initiativeId: initiativeId(), title: name(), query: query(), mode: mode() },
             },
           },
           "",
@@ -172,6 +198,9 @@ export function createWorkspace() {
   const active = (kind: Kind) => all().filter((x) => x.kind === kind && !x.archived_at);
 
   return {
+    initiativeId,
+    projects,
+    openInitiative,
     reviewScope,
     reviewHistory,
     reviewId,

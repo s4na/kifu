@@ -1,0 +1,98 @@
+.projects {
+  width: 100%;
+  border-spacing: 0;
+  text-align: left;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.projects :is(td, th) {
+  padding: var(--s3);
+  border-bottom: 1px solid var(--line);
+  font-weight: 500;
+}
+.projects thead th {
+  font-size: var(--small);
+  background: var(--canvas);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.projects tbody th button {
+  padding-inline: 0;
+  gap: var(--s2);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.projects tbody th button:hover {
+  background: transparent;
+  text-decoration: underline;
+}
+.projects tbody tr:hover {
+  background: var(--canvas);
+}
+.projects td:nth-child(2) {
+  width: 36%;
+}
+.projects :is(td, th):nth-child(3) {
+  text-align: right;
+  white-space: nowrap;
+  width: 110px;
+}
+.projects td:last-child {
+  width: 46px;
+  padding-inline: var(--s1);
+}
+.progress {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-size: 13px;
+}
+.progress span {
+  min-width: 4ch;
+  text-align: right;
+}
+.progress progress {
+  flex: 1;
+  min-width: 0;
+  width: 0;
+  height: 7px;
+  border: 0;
+  border-radius: var(--radius);
+  overflow: hidden;
+  appearance: none;
+  background: var(--hover);
+}
+.progress progress::-webkit-progress-bar {
+  background: var(--hover);
+}
+.progress progress::-webkit-progress-value {
+  background: var(--ink);
+}
+.progress progress::-moz-progress-bar {
+  background: var(--ink);
+}
+@media (max-width: 600px) {
+  .projects :is(td, th) {
+    padding: var(--s2) var(--s1);
+  }
+  .projects :is(td, th):nth-child(3) {
+    width: 1%;
+  }
+  .projects td:last-child {
+    width: 1%;
+  }
+  .projects button {
+    padding-inline: 4px;
+  }
+  .progress {
+    flex-direction: column;
+    gap: var(--s1);
+  }
+  .progress progress {
+    flex: none;
+    width: 100%;
+  }
+  .progress span {
+    text-align: center;
+  }
+}

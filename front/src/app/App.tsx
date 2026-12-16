@@ -11,6 +11,7 @@ import { createWorkspace } from "./workspace";
 import { Sidebar } from "../features/navigation/Sidebar";
 import { EditorDialog } from "../features/editor/Editor";
 
+import { ProjectList } from "../features/initiatives/ProjectList";
 import { ViewBar } from "../features/views/ViewBar";
 import { IssuePanel } from "../features/issues/IssuePanel";
 const bar = `${ui.bar} ${styles.bar}`;
@@ -20,14 +21,15 @@ function App() {
     workspace.refresh();
     workspace.refreshReviews();
   }
-  const { issues, edit, active, query, tab, switchTab, views } = workspace;
+  const { initiativeId, projects, issues, edit, active, query, tab, switchTab, views } = workspace;
   return (
     <div class={styles.app}>
       <Sidebar workspace={workspace} />
       <main>
         <div class={bar}>
           <h2>
-            イシュー <small>{issues().length}</small>
+            {initiativeId() ? "プロジェクト" : "イシュー"}{" "}
+            <small>{initiativeId() ? projects().length : issues().length}</small>
           </h2>
           <div class={ui.bar}>
             <Voice
@@ -38,21 +40,33 @@ function App() {
             />
             <button
               class={ui.primary}
+              aria-label={initiativeId() ? "プロジェクトを追加" : "イシューを追加"}
               onClick={() =>
-                edit({
-                  kind: "issue",
-                  parent_id: active("project").find((p) => query() === "under:" + p.id)?.id || 0,
-                })
+                initiativeId()
+                  ? edit({ kind: "project", parent_id: initiativeId() })
+                  : edit({
+                      kind: "issue",
+                      parent_id:
+                        active("project").find((p) => query() === "under:" + p.id)?.id || 0,
+                    })
               }
             >
-              <Icon name="plus" /> イシューを追加
+              <Icon name="plus" />
+              <span>
+                <span class={styles.subject}>{initiativeId() ? "プロジェクト" : "イシュー"}を</span>
+                追加
+              </span>
             </button>
           </div>
         </div>
         <Tabs value={tab()} onValueChange={(v) => v && switchTab(v)}>
           <ViewBar workspace={workspace} />
           <TabsPanel value="base">
-            <IssuePanel workspace={workspace} />
+            {initiativeId() ? (
+              <ProjectList workspace={workspace} />
+            ) : (
+              <IssuePanel workspace={workspace} />
+            )}
           </TabsPanel>
           {views().map((v) => (
             <TabsPanel value={String(v.id)}>

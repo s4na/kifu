@@ -211,6 +211,7 @@ export async function command(ws: Workspace, call: Call, current?: Item): Promis
       return display(() => ws.select(query ? "検索結果" : "すべてのイシュー", query, mode));
     }
     case "set_mode": {
+      if (ws.initiativeId()) throw new Error("プロジェクトを開いてから表示を切り替えてください。");
       const mode = option(modes, args.mode);
       return display(() => ws.setMode(mode));
     }

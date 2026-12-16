@@ -14,6 +14,8 @@ export function Sidebar(props: {
     | "select"
     | "edit"
     | "tab"
+    | "openInitiative"
+    | "initiativeId"
     | "openReviews"
     | "pending"
   >;
@@ -63,8 +65,20 @@ export function Sidebar(props: {
             <div class={bar}>
               <button
                 class={styles.title}
-                aria-current={tab() === "base" && name() === i.title ? "page" : undefined}
-                onClick={() => select(i.title, "under:" + i.id)}
+                aria-current={
+                  (
+                    kind === "initiative"
+                      ? props.workspace.initiativeId() === i.id
+                      : !props.workspace.initiativeId() && tab() === "base" && name() === i.title
+                  )
+                    ? "page"
+                    : undefined
+                }
+                onClick={() =>
+                  kind === "initiative"
+                    ? props.workspace.openInitiative(i)
+                    : select(i.title, "under:" + i.id)
+                }
               >
                 <Icon name={kind} />
                 {i.title}

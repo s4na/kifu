@@ -37,7 +37,7 @@ article:where(.row) {
   padding: var(--s2) 0;
   border-bottom: 1px solid var(--line);
 }
-article:where(.row) select {
+:where(.row) select {
   font-size: 13px;
 }
 article:where(.row) .title small {

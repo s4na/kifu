@@ -50,3 +50,8 @@
     margin-bottom: var(--s2);
   }
 }
+@media (max-width: 440px) {
+  .subject {
+    display: none;
+  }
+}

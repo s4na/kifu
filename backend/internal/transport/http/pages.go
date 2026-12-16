@@ -11,10 +11,10 @@ import (
 	"strings"
 
 	"github.com/s4na/kifu/internal/app"
-	"github.com/s4na/kifu/internal/domain/issue"
-	"github.com/s4na/kifu/internal/domain/item"
-	"github.com/s4na/kifu/internal/domain/review"
-	"github.com/s4na/kifu/internal/domain/view"
+	"github.com/s4na/kifu/internal/issue"
+	"github.com/s4na/kifu/internal/item"
+	"github.com/s4na/kifu/internal/review"
+	"github.com/s4na/kifu/internal/view"
 )
 
 // A document is selected by Go on every navigation. Solid enhances the delivered page.

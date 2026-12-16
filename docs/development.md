@@ -30,19 +30,9 @@ bin/kifu --mode development --web
 
 ## 構成
 
-Web、CLI、MCP は別々のコンテナで動きます。[Go の共通サービス](../backend/internal/app/)を呼び出し、同じモードの SQLite ファイルを読み書きします。
+Web、CLI、MCP は別々のコンテナで動きます。同じモードでは同じ SQLite ファイルを使います。[app.New](../backend/internal/app/services.go) で接続先を各機能に渡します。
 
-```mermaid
-flowchart TD
-    ui["ブラウザ（Solid 2）"] -->|HTTP / JSON| web["Web サーバー"]
-    agent["AI クライアント"] -->|標準入出力| mcp["MCP サーバー"]
-    shell["ターミナル"] --> cli["CLI"]
-    web --> logic["共通の処理（Go）"]
-    mcp --> logic
-    cli --> logic
-    logic --> repo["Repository"]
-    repo --> db[("環境別の SQLite")]
-```
+HTTP・CLI・MCP の入口では、入力を Go の型に変換し、該当する操作を呼び出します。操作を追加するときは、機能のパッケージに操作名のファイルを作り、入力の検証とその操作で使う SQL をまとめます。たとえば、コメントの投稿は [add.go](../backend/internal/comment/add.go)、一覧の取得は [list.go](../backend/internal/comment/list.go) にあります。
 
 | 変更したい箇所 | コードの入口 |
 | --- | --- |
@@ -51,10 +41,13 @@ flowchart TD
 | API 通信と生成済みの型 | [API クライアント](../front/src/api/) と [生成済みの型](../front/src/generated/) |
 | 起動、設定、SQLite 接続 | [backend/main.go](../backend/main.go) |
 | リクエストの受付 | [HTTP](../backend/internal/transport/http/)、[CLI](../backend/internal/transport/cli/)、[MCP](../backend/internal/transport/mcp/) |
-| 保存、検索、アーカイブ、コメント | [ドメイン層](../backend/internal/domain/) |
-| SQL、マイグレーション、デモデータ | [SQLite の実装](../backend/internal/persistence/sqlite/) |
+| 項目の保存、一覧取得、カード移動、取り消し | [item](../backend/internal/item/) |
+| コメント、確認事項、全文検索 | [comment](../backend/internal/comment/)、[review](../backend/internal/review/)、[search](../backend/internal/search/) |
+| アカウント、操作履歴、スプリント | [account](../backend/internal/account/)、[activity](../backend/internal/activity/)、[sprint](../backend/internal/sprint/) |
+| SQLite 接続、トランザクション、マイグレーション | [persistence/sqlite](../backend/internal/persistence/sqlite/) |
+| デモの初期化とサンプルデータ | [app/demo.go](../backend/internal/app/demo.go)、[app/demo.yaml](../backend/internal/app/demo.yaml) |
 
-`item` が項目の保存、検索、アーカイブを担当します。種類別のルールは `initiative`、`project`、`issue`、`view` に、コメントと返信は `comment` に、確認事項と回答は `review` にあります。通常の保存とかんばん移動のどちらでも、`issue.State.CompletionTime` で完了日時が決まります。各サービスが必要とする操作は `Repository` インターフェースで定義し、SQLite 側で実装します。
+[カード移動](../backend/internal/item/move.go)と[通常の保存](../backend/internal/item/save.go)では、どちらも [issue.State.CompletionTime](../backend/internal/issue/model.go) で完了日時を決めます。並び順や取り消しに必要な変更前の値は、`item` 内の [order.go](../backend/internal/item/order.go) と [history.go](../backend/internal/item/history.go) で扱います。操作履歴を残すときは、更新と同じトランザクションを [activity.Record](../backend/internal/activity/record.go) に渡します。
 
 ## API の型を更新する
 

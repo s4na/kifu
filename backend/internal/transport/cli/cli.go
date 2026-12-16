@@ -11,13 +11,13 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/s4na/kifu/internal/activity"
 	"github.com/s4na/kifu/internal/app"
-	"github.com/s4na/kifu/internal/domain/activity"
-	"github.com/s4na/kifu/internal/domain/comment"
-	"github.com/s4na/kifu/internal/domain/issue"
-	"github.com/s4na/kifu/internal/domain/item"
-	"github.com/s4na/kifu/internal/domain/review"
-	"github.com/s4na/kifu/internal/domain/search"
+	"github.com/s4na/kifu/internal/comment"
+	"github.com/s4na/kifu/internal/issue"
+	"github.com/s4na/kifu/internal/item"
+	"github.com/s4na/kifu/internal/review"
+	"github.com/s4na/kifu/internal/search"
 )
 
 var errUsage = errors.New("コマンドを確認してください。使い方は kifu --help で確認できます")
@@ -109,7 +109,7 @@ func Run(s app.Services, args []string) (any, error) {
 		if kind != "issue" {
 			return nil, errUsage
 		}
-		c := issue.TodoCheck{ID: id, Version: i.Version, Index: -1, Done: action == "check"}
+		c := item.TodoCheck{ID: id, Version: i.Version, Index: -1, Done: action == "check"}
 		decimalFlag(fs, &c.Index, "index", "Todo の位置（0 から数える）")
 		fs.StringVar(&c.Title, "title", "", "対象の Todo のタイトル")
 		decimalFlag(fs, &c.Version, "version", "取得時の版番号")
@@ -119,7 +119,7 @@ func Run(s app.Services, args []string) (any, error) {
 		if c.Version != i.Version {
 			return nil, item.ErrConflict
 		}
-		return s.Board.CheckTodo(c)
+		return s.Items.CheckTodo(c)
 	}
 	if len(args) != 0 {
 		return nil, errUsage

@@ -1,14 +1,14 @@
 package app
 
 import (
-	"github.com/s4na/kifu/internal/domain/account"
-	"github.com/s4na/kifu/internal/domain/activity"
-	"github.com/s4na/kifu/internal/domain/comment"
-	"github.com/s4na/kifu/internal/domain/issue"
-	"github.com/s4na/kifu/internal/domain/item"
-	"github.com/s4na/kifu/internal/domain/review"
-	"github.com/s4na/kifu/internal/domain/search"
-	"github.com/s4na/kifu/internal/domain/sprint"
+	"github.com/s4na/kifu/internal/account"
+	"github.com/s4na/kifu/internal/activity"
+	"github.com/s4na/kifu/internal/comment"
+	"github.com/s4na/kifu/internal/item"
+	"github.com/s4na/kifu/internal/persistence/sqlite"
+	"github.com/s4na/kifu/internal/review"
+	"github.com/s4na/kifu/internal/search"
+	"github.com/s4na/kifu/internal/sprint"
 )
 
 type Config struct {
@@ -28,34 +28,20 @@ type Services struct {
 	Sprints       sprint.Service
 	Config        Config
 	Items         item.Service
-	Board         issue.Service
 	Comments      comment.Service
 	Reviews       review.Service
-	ResetDemo     func() error
+	db            sqlite.DB
 }
 
-type Repositories interface {
-	account.Repository
-	search.Repository
-	activity.Repository
-	sprint.Repository
-	item.Repository
-	issue.Repository
-	comment.Repository
-	review.Repository
-	ResetDemo() error
-}
-
-func New(db Repositories) Services {
+func New(db sqlite.DB) Services {
 	return Services{
-		Accounts:  account.Service{Repo: db},
-		Search:    search.Service{Repo: db},
-		Activity:  activity.Service{Repo: db},
-		Sprints:   sprint.Service{Repo: db},
-		Items:     item.Service{Repo: db, Users: []string{}},
-		Board:     issue.Service{Repo: db},
-		Comments:  comment.Service{Repo: db},
-		Reviews:   review.Service{Repo: db},
-		ResetDemo: db.ResetDemo,
+		Accounts: account.Service{DB: db},
+		Search:   search.Service{DB: db},
+		Activity: activity.Service{DB: db},
+		Sprints:  sprint.Service{DB: db},
+		Items:    item.Service{DB: db, Users: []string{}},
+		Comments: comment.Service{DB: db},
+		Reviews:  review.Service{DB: db},
+		db:       db,
 	}
 }

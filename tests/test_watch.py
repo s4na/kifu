@@ -23,7 +23,7 @@ class WatchTest(unittest.TestCase):
                 self.assertEqual(before, watch.snapshot(root, mode))
                 for name in (
                     "backend/main.go",
-                    "backend/internal/domain/issue/model.go",
+                    "backend/internal/issue/model.go",
                     "front/src/features/views/ViewBar.tsx",
                     "front/src/generated/bindings.ts",
                 ):

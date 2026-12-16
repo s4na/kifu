@@ -86,7 +86,7 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "cli" {
 		log.SetFlags(0)
 		if mode == "demo" {
-			if err := db.SeedDemoIfEmpty(); err != nil {
+			if err := s.SeedDemoIfEmpty(); err != nil {
 				log.Fatal(err)
 			}
 		}

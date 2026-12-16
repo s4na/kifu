@@ -8,9 +8,9 @@ import (
 	"reflect"
 
 	"github.com/s4na/kifu/internal/app"
-	"github.com/s4na/kifu/internal/domain/item"
-	"github.com/s4na/kifu/internal/domain/review"
-	"github.com/s4na/kifu/internal/domain/sprint"
+	"github.com/s4na/kifu/internal/item"
+	"github.com/s4na/kifu/internal/review"
+	"github.com/s4na/kifu/internal/sprint"
 )
 
 type Config = app.Config
@@ -45,7 +45,7 @@ func JSONRoutes(s app.Services, config Config) []JSONRoute {
 		},
 		post("/api/sprints", s.Sprints.Save),
 		post("/api/search", s.Search.Find),
-		post("/api/undo", s.Activity.Undo),
+		post("/api/undo", s.Items.Undo),
 		post("/api/activity", s.Activity.List),
 		post("/api/reviews", s.Reviews.List),
 		{
@@ -73,8 +73,8 @@ func JSONRoutes(s app.Services, config Config) []JSONRoute {
 		post("/api/update", s.Items.Update),
 		post("/api/save", s.Items.Save),
 		post("/api/archive", s.Items.Archive),
-		post("/api/move", s.Board.Move),
-		post("/api/check", s.Board.CheckTodo),
+		post("/api/move", s.Items.Move),
+		post("/api/check", s.Items.CheckTodo),
 	}
 }
 

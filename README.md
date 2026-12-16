@@ -166,11 +166,10 @@ flowchart TD
     terminal["ターミナル"] -->|コマンド引数| cli["CLI"]
     agent["AI アシスタント"] -->|標準入出力| mcp["MCP サーバー"]
 
-    web --> services["Go の共通サービス<br/>項目・コメント・確認事項"]
+    web --> services["操作ごとの処理（Go）"]
     cli --> services
     mcp --> services
-    services -->|Repository| storage["SQLite の読み書き"]
-    storage --> db[("Mac 上の SQLite<br/>モードごとに保存")]
+    services -->|SQL| db[("モードごとの SQLite ファイル")]
 ```
 
 イシューの完了日時や親子関係のルールは、どの操作方法でも共通です。CLI と MCP は Web サーバーを起動せずに使えます。データの保存先は `~/.kifu/<モード名>/kifu.sqlite3` です。
@@ -179,21 +178,21 @@ flowchart TD
 
 ### Go のバックエンド
 
-起動時に [main.go](backend/main.go) が SQLite を開き、[app.New](backend/internal/app/services.go) が各サービスに保存先を渡します。HTTP、CLI、MCP は、`app.Services` にまとめたサービスを呼び出します。点線は SQLite が実装するインターフェースを示します。
+Go のコードは、操作ごとに入力の検証と SQL をまとめる構成（Vertical Slice Architecture）です。[main.go](backend/main.go) で SQLite を開き、[app.New](backend/internal/app/services.go) で各機能に同じ接続先を渡します。
+
+たとえば、Web、CLI、MCP のどこからコメントを投稿しても、[comment/add.go](backend/internal/comment/add.go) の `Add` が呼ばれます。コメントと操作履歴は同じトランザクションで保存されるため、履歴の書き込みに失敗した場合はコメントも残りません。
 
 ```mermaid
 flowchart TD
-    entry["transport<br/>HTTP・CLI・MCP"] --> services["app.Services"]
-    services --> items["domain/item<br/>項目の検索・保存"]
-    services --> board["domain/issue<br/>カード移動・Todo 更新"]
-    services --> discussion["domain/comment<br/>domain/review<br/>コメント・確認事項"]
-    items --> repo["各ドメインの Repository"]
-    board --> repo
-    discussion --> repo
-    sqlite["persistence/sqlite<br/>SQL・トランザクション"] -.->|実装| repo
+    web["HTTP /api/comment"] --> add["comment.Service.Add で本文を検証"]
+    cli["CLI の comment"] --> add
+    mcp["MCP の add_comment"] --> add
+    add --> insert["コメントを追加"]
+    insert --> log["操作履歴を記録"]
+    log --> commit["両方の変更を確定"]
 ```
 
-たとえば、かんばんでカードを移動すると、[HTTP ハンドラー](backend/internal/transport/http/json.go) が [issue.Service.Move](backend/internal/domain/issue/service.go) を呼びます。移動先の検証、並び順と完了日時の決定は Go のサービスが担当します。[SQLite の実装](backend/internal/persistence/sqlite/board.go) は、[Repository](backend/internal/domain/issue/repository.go) を通じて受け取った変更を一つのトランザクションで保存します。
+複数の操作に共通するルールは共有します。たとえば、[項目の保存](backend/internal/item/save.go)と[カードの移動](backend/internal/item/move.go)では、どちらも [issue.State.CompletionTime](backend/internal/issue/model.go) で完了日時が決まります。
 
 ### TypeScript と Solid のフロントエンド
 

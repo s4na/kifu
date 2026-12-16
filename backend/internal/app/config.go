@@ -4,7 +4,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/s4na/kifu/internal/domain/review"
+	"github.com/s4na/kifu/internal/review"
 	"go.yaml.in/yaml/v3"
 )
 

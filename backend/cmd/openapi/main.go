@@ -11,13 +11,13 @@ import (
 
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/s4na/kifu/internal/app"
-	"github.com/s4na/kifu/internal/domain/comment"
-	"github.com/s4na/kifu/internal/domain/issue"
-	"github.com/s4na/kifu/internal/domain/item"
-	"github.com/s4na/kifu/internal/domain/review"
-	"github.com/s4na/kifu/internal/domain/sprint"
-	"github.com/s4na/kifu/internal/domain/view"
+	"github.com/s4na/kifu/internal/comment"
+	"github.com/s4na/kifu/internal/issue"
+	"github.com/s4na/kifu/internal/item"
+	"github.com/s4na/kifu/internal/review"
+	"github.com/s4na/kifu/internal/sprint"
 	web "github.com/s4na/kifu/internal/transport/http"
+	"github.com/s4na/kifu/internal/view"
 )
 
 type object = map[string]any
@@ -112,7 +112,7 @@ func (types schemas) model(t reflect.Type) *schema {
 		fields["state"] = enum("pending", "answered", "all")
 	case reflect.TypeFor[comment.CommentList]():
 		fields["comments"] = types.model(reflect.TypeFor[[]comment.Comment]())
-	case reflect.TypeFor[issue.Move]():
+	case reflect.TypeFor[item.Move]():
 		fields["status"] = ref("Status")
 	case reflect.TypeFor[item.Overview](), reflect.TypeFor[item.Page]():
 		types.model(reflect.TypeFor[item.Item]())

@@ -6,6 +6,7 @@ import (
 	"errors"
 
 	"github.com/s4na/kifu/internal/domain/activity"
+	"github.com/s4na/kifu/internal/domain/issue"
 	"github.com/s4na/kifu/internal/domain/item"
 )
 
@@ -24,9 +25,20 @@ func (tx writer) Parent(id int64) (string, int64, error) {
 }
 
 func (tx writer) Persist(i item.Item) (item.Item, error) {
+	return tx.persist(i, false)
+}
+
+// A generated issue has already been validated for its own date. Do not
+// require another occurrence beyond it (e.g. at the holiday data boundary).
+func (tx writer) persist(i item.Item, generated bool) (item.Item, error) {
 	before, err := tx.snapshot(i.ID)
 	if err != nil {
 		return item.Item{}, err
+	}
+	if !generated && i.Recurrence != "" && (before == nil || before["due"] != i.Due || before["recurrence"] != i.Recurrence) {
+		if _, err := upcoming(tx, issue.PreviewRequest{ID: i.ID, Due: i.Due, Recurrence: i.Recurrence}, 1); err != nil {
+			return item.Item{}, err
+		}
 	}
 	if before != nil && i.Kind == "issue" && before["status"] != i.Status {
 		if err := tx.rememberPosition(before, i.ID); err != nil {

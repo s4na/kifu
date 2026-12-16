@@ -50,6 +50,21 @@ func Run(s app.Services, args []string) (any, error) {
 	args = args[2:]
 	fs := flag.NewFlagSet("kifu "+kind+" "+action, flag.ContinueOnError)
 	switch kind {
+	case "calendar":
+		if action == "list" && len(args) == 0 {
+			return s.Calendars.ListCalendars(issue.CalendarQuery{})
+		}
+		if action != "preview" {
+			return nil, errUsage
+		}
+		var req issue.PreviewRequest
+		decimalFlag(fs, &req.ID, "id", "イシュー ID")
+		fs.StringVar(&req.Due, "due", "", "初回の期限")
+		fs.StringVar(&req.Recurrence, "recurrence", "", "繰り返し条件")
+		if err := parse(fs, args); err != nil {
+			return nil, err
+		}
+		return s.Calendars.PreviewRecurrence(req)
 	case "activity":
 		if action != "list" {
 			return nil, errUsage
@@ -220,7 +235,7 @@ func save(s item.Service, i item.Item, fs *flag.FlagSet, args []string) (item.It
 		fs.StringVar(&i.Body, "body", i.Body, "本文")
 		fs.StringVar(&i.Status, "status", i.Status, strings.Join(issue.Statuses(), ", "))
 		fs.StringVar(&i.Priority, "priority", i.Priority, "優先度（urgent, high, normal, low、空文字で解除）")
-		fs.StringVar(&i.Recurrence, "recurrence", i.Recurrence, "繰り返し（daily, weekdays, weekly, monthly、空文字で解除。期限が必要です）")
+		fs.StringVar(&i.Recurrence, "recurrence", i.Recurrence, "繰り返し（daily, weekdays, business, weekly, monthly, yearly。例 monthly;day=25;adjust=previous、空文字で解除。期限が必要です）")
 		fs.StringVar(&i.ResumeDate, "resume-date", i.ResumeDate, "再開予定日（YYYY-MM-DD、空文字で解除）")
 		fs.StringVar(&i.ReleaseDate, "release-date", i.ReleaseDate, "リリース日（YYYY-MM-DD、空文字で解除）")
 		fs.Func("related-urls", "関連URLの JSON 配列（[] で解除）", func(v string) error {

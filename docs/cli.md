@@ -76,11 +76,26 @@ kifu --mode test issue edit 4 --status done
 
 親を外すには `--parent 0`、期限やタグを消すには `--due ''` や `--tags ''` を指定します。タグを指定すると一覧全体が置き換わります。
 
-[優先度と繰り返し](usage.md#優先度と繰り返し)も指定できます。`--priority` は `urgent`・`high`・`normal`・`low`、`--recurrence` は `daily`・`weekdays`・`weekly`・`monthly` から選びます。どちらも空文字で解除できます。繰り返す場合は期限が必要です。
+[優先度と繰り返し](usage.md#優先度と繰り返し)も指定できます。`--priority` は `urgent`・`high`・`normal`・`low`、`--recurrence` は `daily`・`weekdays`・`business`・`weekly`・`monthly`・`yearly` から選びます。どちらも空文字で解除できます。繰り返す場合は期限が必要です。
 
 ```sh
 kifu --mode test issue create --title '月次報告' --due 2027-01-31 --priority high --recurrence monthly
 ```
+
+条件はセミコロンでつなぎ、全体を引用符で囲みます。`calendar list` でカレンダーの ID を調べ、`calendar preview` で次回以降の期限を最大5回分確認できます。既存のイシューでは `--id` も指定すると休日調整前の日付が使われます。
+
+```sh
+kifu --mode test calendar list
+kifu --mode test calendar preview --due 2027-01-25 --recurrence 'monthly;day=25;adjust=previous'
+kifu --mode test issue create --title '月末の締め' --due 2027-01-29 --recurrence 'monthly;business=-1'
+```
+
+- `interval=2` は2単位ごとです。1〜365を指定できます。`weekdays` は月〜金で間隔は固定です。`business` は営業日を数えます。
+- `weekly;days=135` は月・水・金です。日曜を0、土曜を6として指定します。
+- 月ごとの指定には `day=25`（25日）、`last=1`（月末）、`nth=2:2`（第2火曜）、`nth=L:5`（最終金曜）、`business=3`（第3営業日）、`business=-1`（最終営業日）のいずれかを使います。
+- `yearly;month=4;day=1` は毎年4月1日です。
+- `adjust=previous` は前営業日、`adjust=next` は翌営業日、`adjust=skip` は休日の回を飛ばします。営業日を数える場合は不要です。休日調整や営業日指定に `calendar=1` のように追加カレンダーの ID を付けられます。標準の場合は省略します。
+- `until=2027-12-31` で終了日を指定できます。詳しくは[繰り返しと営業日](usage.md#優先度と繰り返し)を参照してください。
 
 ## Todo を編集する
 

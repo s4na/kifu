@@ -12,13 +12,6 @@ export const priorities: Record<string, string> = {
   normal: "通常",
   low: "低",
 };
-export const recurrences: Record<string, string> = {
-  "": "なし",
-  daily: "毎日",
-  weekdays: "平日（月〜金）",
-  weekly: "毎週",
-  monthly: "毎月",
-};
 export const modes = {
   list: "リスト",
   kanban: "かんばん",

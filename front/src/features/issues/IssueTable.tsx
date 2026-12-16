@@ -1,4 +1,5 @@
-import { priorities, recurrences } from "../../app/items";
+import { recurrenceLabel } from "../calendar/rule";
+import { priorities } from "../../app/items";
 import { Profile } from "../people/Profile";
 import { totalHours } from "./effort";
 import { PlannedDates } from "../sprints/PlannedDates";
@@ -114,7 +115,7 @@ export function IssueTable(props: {
                   <td class={styles.number}>
                     {item.due ? <time datetime={item.due}>{item.due}</time> : "—"}
                     {item.recurrence && (
-                      <small class={styles.recurrence}>{recurrences[item.recurrence]}</small>
+                      <small class={styles.recurrence}>{recurrenceLabel(item.recurrence)}</small>
                     )}
                   </td>
                   {props.addChild && <td>{props.addChild(item)}</td>}

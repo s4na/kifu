@@ -46,6 +46,8 @@
 | ツール | 用途 | 主な引数 |
 | --- | --- | --- |
 | `get_config` | 接続中のモード、Web の初期検索条件、確認事項の参照先一覧を確認 | なし |
+| `list_calendars` | 営業日カレンダーの一覧と ID を確認 | なし |
+| `preview_recurrence` | [繰り返し条件](cli.md#一部だけを更新する)から次の期限を最大5回分確認 | `due`、`recurrence`、既存の場合は `id` |
 | `list_items` | 項目の検索 | `kind`、`id`、`query` |
 | `save_item` | 項目の新規作成・更新 | `kind`、`title`、更新時は `id` と `version` を含む編集内容全体 |
 | `check_todo` | Todo のチェック・解除 | `id`、`version`、`index`、`title`、`done` |

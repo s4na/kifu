@@ -10,6 +10,7 @@ kifu [--mode MODE] directory import | export  (JSON 名簿の全置換・出力)
 kifu [--mode MODE] user show ID | save  (ユーザーの取得・JSON での登録と変更)
 kifu [--mode MODE] search [--offset N] キーワード
 kifu [--mode MODE] backup create | list | restore ファイル名 --confirm
+kifu [--mode MODE] calendar list | preview --due 日付 --recurrence 条件 [--id ID]
 kifu [--mode MODE] activity list [--item ID] [--source web|cli|mcp] [--before ID]
 kifu [--mode MODE] {initiative|project|issue|view} 操作 [ID] [オプション]
 kifu [--mode MODE] review 操作 [ID] [オプション]
@@ -42,7 +43,7 @@ while (( $# )); do
   case "$1" in
     --version) cat VERSION; exit 0 ;;
     -h|--help|help) help_text; exit 0 ;;
-    initiative|project|issue|view|review|activity|search|backup|config|user|directory)
+    initiative|project|issue|view|review|calendar|activity|search|backup|config|user|directory)
       [[ -z $command && $web == false ]] || usage
       if [[ ${2:-} == --help || ${2:-} == -h ]]; then help_text; exit 0; fi
       command=cli

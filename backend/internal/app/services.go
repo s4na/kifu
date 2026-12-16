@@ -32,6 +32,7 @@ type Services struct {
 	roster        directory.Directory
 	legacyUsers   []string
 	logins        map[string]string
+	Calendars     issue.CalendarRepository
 	People        directory.Service
 	Notifications notification.Service
 	ScopedViews   view.ScopedService
@@ -50,6 +51,7 @@ type Services struct {
 }
 
 type Repositories interface {
+	issue.CalendarRepository
 	directory.Repository
 	notification.Repository
 	view.ScopedRepository
@@ -75,6 +77,7 @@ func New[D interface {
 }
 
 func (s *Services) bind(db Repositories) {
+	s.Calendars = db
 	s.People = directory.Service{Repo: db}
 	s.Notifications = notification.Service{Repo: db}
 	s.ScopedViews = view.ScopedService{Repo: db}

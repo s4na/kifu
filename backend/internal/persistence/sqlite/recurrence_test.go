@@ -117,3 +117,68 @@ func TestPriorityAndRecurrenceValidation(t *testing.T) {
 		}
 	}
 }
+
+func TestCalendarPreviewAndCompletion(t *testing.T) {
+	db, err := openTest(filepath.Join(t.TempDir(), "calendar.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	c := issue.StandardCalendar()
+	c.Name = "夏季休業"
+	c.Holidays = []string{"2027-08-02..2027-08-04"}
+	c.Open = []string{"2027-08-07"}
+	c, err = db.SaveCalendar(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.ID != 1 {
+		t.Fatal(c)
+	}
+	if _, err := db.SaveCalendar(c); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.SaveCalendar(c); !errors.Is(err, item.ErrConflict) {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ due, want string }{{"2027-07-30", "2027-08-05"}, {"2027-08-06", "2027-08-07"}} {
+		preview, err := db.PreviewRecurrence(issue.PreviewRequest{Due: tc.due, Recurrence: "business;calendar=1"})
+		if err != nil || len(preview.Dates) != 5 || preview.Dates[0] != tc.want {
+			t.Fatal(preview, err)
+		}
+	}
+	i := item.Item{Kind: "issue", Title: "月末集計", Status: "todo", Due: "2027-07-01", Recurrence: "monthly;day=1;adjust=previous;calendar=99"}
+	if _, err := db.Items.Save(i); err == nil {
+		t.Fatal("unknown calendar accepted")
+	}
+	i.Recurrence = "monthly;day=1;adjust=previous;calendar=1;until=2027-09-01"
+	first, err := db.Items.Save(i)
+	if err != nil {
+		t.Fatal(err)
+	}
+	current := first
+	for _, want := range []string{"2027-07-30", "2027-09-01", ""} {
+		preview, err := db.PreviewRecurrence(issue.PreviewRequest{ID: current.ID, Due: current.Due, Recurrence: current.Recurrence})
+		if err != nil {
+			t.Fatal(err)
+		}
+		current.Status = "done"
+		if _, err := db.Items.Save(current); err != nil {
+			t.Fatal(err)
+		}
+		pending, err := db.Items.List(item.Filter{Kind: "issue", Query: "status:todo"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want == "" {
+			if len(pending) != 0 || len(preview.Dates) != 0 {
+				t.Fatal(pending, preview)
+			}
+			break
+		}
+		if len(pending) != 1 || pending[0].Due != want || len(preview.Dates) == 0 || preview.Dates[0] != want {
+			t.Fatal(pending, preview)
+		}
+		current = pending[0]
+	}
+}

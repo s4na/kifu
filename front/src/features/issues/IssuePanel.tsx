@@ -1,3 +1,4 @@
+import { recurrenceLabel } from "../calendar/rule";
 import { Menu, MenuTrigger, MenuContent, MenuItem } from "@ui-sdk/solid/menu";
 import { update } from "../../api/client";
 import { LoadMore } from "./LoadMore";
@@ -9,7 +10,7 @@ import { Tag } from "../../design/ui";
 import { Board } from "./Board";
 import { IssueTable } from "./IssueTable";
 import type { Item } from "../../generated/bindings";
-import { kinds, priorities, recurrences } from "../../app/items";
+import { kinds, priorities } from "../../app/items";
 import type { Workspace } from "../../app/workspace";
 import styles from "./IssuePanel.module.css";
 export function IssuePanel(props: {
@@ -58,7 +59,7 @@ export function IssuePanel(props: {
       {i.due && (
         <small>
           期限 {i.due}
-          {i.recurrence && " · " + recurrences[i.recurrence]}
+          {i.recurrence && " · " + recurrenceLabel(i.recurrence)}
         </small>
       )}
     </div>

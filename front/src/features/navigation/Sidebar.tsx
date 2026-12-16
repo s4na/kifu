@@ -1,3 +1,4 @@
+import { withReturn } from "../../app/pages";
 import { ItemPicker } from "../selection/ItemPicker";
 import type { ItemOption } from "../../generated/bindings";
 
@@ -71,7 +72,7 @@ export function Sidebar(props: {
           changed={navigate}
         />
       </div>
-      <a href="/search">
+      <a href={withReturn("/search")}>
         <Icon name="search" />
         全文検索 <small>⌘K</small>
       </a>
@@ -93,11 +94,11 @@ export function Sidebar(props: {
         <Icon name="archive" />
         アーカイブ
       </a>
-      <a href="/activity">
+      <a href={withReturn("/activity")}>
         <Icon name="activity" />
         アクティビティ
       </a>
-      <a href="/settings/sprints">
+      <a href={withReturn("/settings/sprints")}>
         <Icon name="schedule" />
         スプリント設定
       </a>

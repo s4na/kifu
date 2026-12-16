@@ -1,3 +1,5 @@
+import { dismissBackdrop } from "../../design/dialog";
+import type { JSX } from "@solidjs/web";
 import { leave } from "../../app/pages";
 import { createSignal } from "solid-js";
 import { api, message, unwrap } from "../../api/client";
@@ -8,7 +10,7 @@ import styles from "./Sprint.module.css";
 
 export const loadSettings = () => api.GET("/api/sprints").then(unwrap);
 
-export function Settings(props: { bind: (open: () => void) => void }) {
+export function Settings(props: { floating: () => JSX.Element; bind: (open: () => void) => void }) {
   let dialog: HTMLDialogElement;
   const [settings, setSettings] = createSignal<SprintSettings>();
   const [error, setError] = createSignal("");
@@ -16,7 +18,7 @@ export function Settings(props: { bind: (open: () => void) => void }) {
   props.bind(async () => {
     setError("");
     setSettings(undefined);
-    dialog.show();
+    dialog.showModal();
     try {
       setSettings(await loadSettings());
     } catch (e) {
@@ -44,6 +46,7 @@ export function Settings(props: { bind: (open: () => void) => void }) {
       aria-label="スプリント設定"
       class={styles.settings}
       onClose={leave}
+      onClick={dismissBackdrop}
     >
       <h2>スプリント設定</h2>
       {settings() && (
@@ -96,6 +99,7 @@ export function Settings(props: { bind: (open: () => void) => void }) {
           保存
         </button>
       </div>
+      {props.floating()}
     </dialog>
   );
 }

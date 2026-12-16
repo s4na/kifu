@@ -11,6 +11,7 @@ import (
 )
 
 type Config struct {
+	Users     []string         `json:"users,omitempty"`
 	Platforms review.Platforms `json:"review_platforms"`
 	Mode      string           `json:"mode"`
 	Query     string           `json:"query"`
@@ -44,7 +45,7 @@ func New(db Repositories) Services {
 		Search:    search.Service{Repo: db},
 		Activity:  activity.Service{Repo: db},
 		Sprints:   sprint.Service{Repo: db},
-		Items:     item.Service{Repo: db},
+		Items:     item.Service{Repo: db, Users: []string{}},
 		Board:     issue.Service{Repo: db},
 		Comments:  comment.Service{Repo: db},
 		Reviews:   review.Service{Repo: db},

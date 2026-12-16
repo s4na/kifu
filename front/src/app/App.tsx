@@ -23,6 +23,7 @@ import { IssuePanel } from "../features/issues/IssuePanel";
 const bar = `${ui.bar} ${styles.bar}`;
 function App(props: { page: Page; transfer?: Transfer }) {
   const page = props.page;
+  const list = page.screen !== "editor" && page.screen !== "reviews";
   const workspace = createWorkspace(page);
   const start = (open: () => void) => queueMicrotask(open);
   if (page.screen === "reviews")
@@ -48,30 +49,34 @@ function App(props: { page: Page; transfer?: Transfer }) {
     workspace.refresh();
     workspace.refreshReviews();
   }
+  const Floating = () => (
+    <Voice
+      label="音声で操作"
+      command={(call) => command(workspace, call)}
+      changed={reload}
+      onConflict={reload}
+    />
+  );
   const { initiativeId, projects, issues, edit, active, query, tab, switchTab, views } = workspace;
   return (
-    <div class={styles.app} data-screen={page.screen}>
-      {page.screen !== "editor" && page.screen !== "reviews" && (
-        <Voice
-          label="音声で操作"
-          command={(call) => command(workspace, call)}
-          changed={reload}
-          onConflict={reload}
-        />
-      )}
+    <div class={styles.app} data-screen={list ? "list" : page.screen}>
+      {page.screen === "list" && <Floating />}
       {page.screen === "activity" && (
         <Activity
           changed={reload}
           bind={start}
+          floating={Floating}
           review={(item, id) => workspace.openReviews(item, false, id)}
         />
       )}
-      {page.screen === "search" && <Search workspace={workspace} bind={start} />}
-      {page.screen === "settings" && <Settings bind={start} />}
+      {page.screen === "search" && (
+        <Search workspace={workspace} bind={start} floating={Floating} />
+      )}
+      {page.screen === "settings" && <Settings bind={start} floating={Floating} />}
       {page.screen === "editor" && page.editor && (
         <Detail workspace={workspace} item={page.editor} transfer={props.transfer} />
       )}
-      {page.screen === "list" && (
+      {list && (
         <>
           <Sidebar workspace={workspace} />
           <main>

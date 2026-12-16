@@ -51,7 +51,7 @@ func Normalize(i Item) (Item, error) {
 	if i.Kind != "issue" && (i.Status != "" || i.Due != "") || i.Kind != "view" && (i.Mode != "" || i.Query != "") {
 		return Item{}, ErrInvalid
 	}
-	if (len(i.Tags) > 0 || len(i.Todos) > 0 || i.Body != "") && i.Kind != "issue" {
+	if (len(i.Assignments) > 0 || len(i.Tags) > 0 || len(i.Todos) > 0 || i.Body != "") && i.Kind != "issue" {
 		return Item{}, ErrInvalid
 	}
 

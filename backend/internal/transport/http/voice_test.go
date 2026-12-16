@@ -72,3 +72,23 @@ func TestStatusChecksOnceWithoutRecording(t *testing.T) {
 		t.Fatal(out.String())
 	}
 }
+
+func TestManualVoiceCheckBypassesAndInvalidatesCachedStatus(t *testing.T) {
+	var out bytes.Buffer
+	handler := voiceHandler(strings.NewReader("{\"ready\":true}\n{\"ready\":false}\n{\"ready\":false}\n"), &out)
+	for i, want := range []string{"true", "false", "false"} {
+		req := httptest.NewRequest("POST", "http://localhost/api/voice/status", nil)
+		req.Header.Set("Origin", "http://localhost")
+		if i == 1 {
+			req.Header.Set("Cache-Control", "no-cache")
+		}
+		w := httptest.NewRecorder()
+		handler(w, req)
+		if w.Code != 200 || w.Body.String() != "{\"ready\":"+want+"}\n" {
+			t.Fatal(i, w.Code, w.Body.String())
+		}
+	}
+	if out.String() != strings.Repeat("status\n", 3) {
+		t.Fatal(out.String())
+	}
+}

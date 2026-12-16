@@ -39,7 +39,11 @@ func (s DB) loadDemo(data []byte, reset bool) error {
 		}
 	}
 	var seed struct {
-		Reviews   []review.NewReview   `yaml:"reviews"`
+		Reviews []struct {
+			review.NewReview `yaml:",inline"`
+			Answer           string
+			Reason           string
+		} `yaml:"reviews"`
 		CreatedAt time.Time            `yaml:"created_at"`
 		Comments  []comment.NewComment `yaml:"comments"`
 		Items     []item.Item          `yaml:"items"`
@@ -66,6 +70,11 @@ func (s DB) loadDemo(data []byte, reset bool) error {
 		if err != nil {
 			return fmt.Errorf("demo.yaml item %d: %w", n+1, err)
 		}
+		if record.Archived != "" {
+			if _, err := tx.Exec("UPDATE items SET archived_at=? WHERE id=?", record.Archived, saved.ID); err != nil {
+				return err
+			}
+		}
 		if saved.ID != int64(n+1) {
 			return fmt.Errorf("unexpected demo id %d", saved.ID)
 		}
@@ -80,13 +89,28 @@ func (s DB) loadDemo(data []byte, reset bool) error {
 		}
 	}
 	for n, input := range seed.Reviews {
-		prepared, err := review.Prepare(input, seed.CreatedAt.Add(time.Duration(n+1)*time.Hour), nil)
+		at := seed.CreatedAt.Add(time.Duration(n+1) * time.Hour)
+		prepared, err := review.Prepare(input.NewReview, at, nil)
 		if err == nil {
-			_, err = insertReview(tx, prepared)
+			prepared, err = insertReview(tx, prepared)
+			if err == nil && input.Answer != "" {
+				_, err = tx.Exec("UPDATE reviews SET answer=?,reason=?,answered_at=? WHERE id=?", input.Answer, input.Reason, at.Add(15*time.Minute).Format(time.RFC3339Nano), prepared.ID)
+			}
 		}
 		if err != nil {
 			return fmt.Errorf("demo.yaml review %d: %w", n+1, err)
 		}
+	}
+	// Seed the timeline from the actual demo records, without fabricating undo slots.
+	if _, err := tx.Exec(`INSERT INTO activity(created_at,source,action,item_id,kind,title,related_id,fields,from_status,to_status)
+ SELECT event.at,'web',event.action,i.id,i.kind,i.title,event.related_id,'','',''
+ FROM (
+ SELECT created_at AS at,'comment' AS action,item_id,id AS related_id FROM comments
+ UNION ALL SELECT created_at,'review',issue_id,id FROM reviews
+ UNION ALL SELECT answered_at,'answer',issue_id,id FROM reviews WHERE answered_at IS NOT NULL
+ UNION ALL SELECT archived_at,'archive',id,0 FROM items WHERE archived_at IS NOT NULL
+ ) event JOIN items i ON i.id=event.item_id ORDER BY event.at,event.related_id`); err != nil {
+		return err
 	}
 	return tx.Commit()
 }

@@ -1,3 +1,5 @@
+import { dismissBackdrop } from "../../design/dialog";
+import type { JSX } from "@solidjs/web";
 import { leave } from "../../app/pages";
 import { createSignal, For } from "solid-js";
 import { api, unwrap, message } from "../../api/client";
@@ -30,6 +32,7 @@ const fields: Record<string, string> = {
   planned_start: "開始日",
   planned_end: "終了日",
   tags: "タグ",
+  assignments: "担当者と工数",
   todos: "Todo",
   mode: "表示モード",
   query: "検索条件",
@@ -50,6 +53,7 @@ function describe(row: EventRow) {
 
 export function Activity(props: {
   changed: () => void;
+  floating: () => JSX.Element;
   bind: (open: () => void) => void;
   review: (item: number, id: number) => void;
 }) {
@@ -99,7 +103,7 @@ export function Activity(props: {
     }
   }
   props.bind(() => {
-    dialog.show();
+    dialog.showModal();
     load("");
   });
   return (
@@ -107,6 +111,7 @@ export function Activity(props: {
       aria-label="アクティビティ"
       class={styles.dialog}
       onClose={leave}
+      onClick={dismissBackdrop}
       ref={(el) => {
         dialog = el;
       }}
@@ -187,6 +192,7 @@ export function Activity(props: {
           </button>
         )}
       </section>
+      {props.floating()}
     </dialog>
   );
 }

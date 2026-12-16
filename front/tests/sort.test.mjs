@@ -37,3 +37,25 @@ test("Todo は完了率、ステータスは列順で比較し、未設定の期
   assert.deepEqual(ids("due", "descending"), [2, 3, 1]);
   assert.deepEqual(ids("status", "ascending"), [1, 3, 2]);
 });
+
+test("工数は担当者全員の合計で並べ、未割り当ては末尾に置く", () => {
+  const rows = [
+    {
+      id: 1,
+      assignments: [
+        { user: "アオ", hours: 2 },
+        { user: "ミドリ", hours: 1.5 },
+      ],
+    },
+    { id: 2 },
+    { id: 3, assignments: [{ user: "スミレ", hours: 3 }] },
+  ];
+  assert.deepEqual(
+    sortedIssues(rows, { column: "hours", direction: "ascending" }, []).map((row) => row.id),
+    [3, 1, 2],
+  );
+  assert.deepEqual(
+    sortedIssues(rows, { column: "hours", direction: "descending" }, []).map((row) => row.id),
+    [1, 3, 2],
+  );
+});

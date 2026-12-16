@@ -7,7 +7,10 @@ import (
 	"github.com/s4na/kifu/internal/domain/issue"
 )
 
-type Service struct{ Repo Repository }
+type Service struct {
+	Repo  Repository
+	Users []string
+}
 
 func (s Service) List(f Filter) ([]Item, error) { return s.Repo.ListItems(search(f)) }
 
@@ -34,7 +37,7 @@ func (s Service) Save(i Item) (Item, error) {
 	var saved Item
 	err := s.Repo.WriteItem(func(tx Writer) error {
 		var err error
-		saved, err = SaveAt(tx, i, time.Now())
+		saved, err = saveAt(tx, i, time.Now(), s.Users)
 		return err
 	})
 	return saved, err
@@ -42,6 +45,10 @@ func (s Service) Save(i Item) (Item, error) {
 
 // SaveAt also imports demo items under one transaction with a fixed clock.
 func SaveAt(tx Writer, i Item, at time.Time) (Item, error) {
+	return saveAt(tx, i, at, nil)
+}
+
+func saveAt(tx Writer, i Item, at time.Time, users []string) (Item, error) {
 	i, err := Normalize(i)
 	if err != nil {
 		return Item{}, err
@@ -70,6 +77,12 @@ func SaveAt(tx Writer, i Item, at time.Time) (Item, error) {
 			if err != nil {
 				return Item{}, err
 			}
+		}
+		if i.Assignments == nil {
+			i.Assignments = previous.Assignments
+		}
+		if err := issue.ValidateAssignments(i.Assignments, previous.Assignments, users); err != nil {
+			return Item{}, err
 		}
 		i.CompletedAt = previous.CompletionTime(i.Status, at)
 	}

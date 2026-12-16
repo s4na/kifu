@@ -1,20 +1,3 @@
-:where(.row) [data-status] {
-  border: 0;
-  background: var(--canvas);
-  padding-left: 10px;
-}
-:where(.row) [data-status="waiting"] {
-  color: #834507;
-  background: #fff2dc;
-}
-:where(.row) [data-status="in_progress"] {
-  color: #1748a4;
-  background: #eaf1ff;
-}
-:where(.row) [data-status="done"] {
-  color: #156444;
-  background: #e4f6ee;
-}
 article:where(.row) {
   flex-wrap: wrap;
 }

@@ -187,6 +187,15 @@ func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
 			http.NotFound(w, r)
 			return
 		}
+		overlay := p.Screen == "settings" || p.Screen == "search" || p.Screen == "activity"
+		if overlay {
+			if from, err := url.ParseRequestURI(r.URL.Query().Get("from")); err == nil {
+				if base, err := url.ParseRequestURI(from.Query().Get("base")); err == nil && !strings.HasPrefix(base.Path, "/views/") {
+					p.listing(base)
+				}
+				p.listing(from)
+			}
+		}
 		if p.ReviewID > 0 {
 			result, err := s.Reviews.List(review.ReviewFilter{ID: p.ReviewID, State: "all"})
 			if err != nil {
@@ -199,13 +208,13 @@ func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
 			}
 		}
 		var rows []item.Item
-		if p.Screen == "list" && p.Current.Initiative != 0 {
+		if (p.Screen == "list" || overlay) && p.Current.Initiative != 0 {
 			for _, i := range items {
 				if i.Kind == "project" && i.Parent == p.Current.Initiative && i.Archived == "" {
 					rows = append(rows, i)
 				}
 			}
-		} else if p.Screen == "list" {
+		} else if p.Screen == "list" || overlay {
 			rows, err = s.Items.List(item.Filter{Kind: "issue", Query: p.Current.Query})
 			if err != nil {
 				http.Error(w, "イシューを取得できません", 500)

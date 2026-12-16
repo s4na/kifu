@@ -1,3 +1,5 @@
+import { dismissBackdrop } from "../../design/dialog";
+import type { JSX } from "@solidjs/web";
 import { leave } from "../../app/pages";
 import { createSignal, For, onCleanup } from "solid-js";
 import { api, message, unwrap } from "../../api/client";
@@ -7,7 +9,11 @@ import type { SearchResults } from "../../generated/bindings";
 import styles from "./Search.module.css";
 
 type Hit = NonNullable<SearchResults["hits"]>[number];
-export function Search(props: { workspace: Workspace; bind: (open: () => void) => void }) {
+export function Search(props: {
+  workspace: Workspace;
+  floating: () => JSX.Element;
+  bind: (open: () => void) => void;
+}) {
   let dialog!: HTMLDialogElement, input!: HTMLInputElement;
   let timer: number | undefined,
     composing = false;
@@ -24,7 +30,7 @@ export function Search(props: { workspace: Workspace; bind: (open: () => void) =
   }
   function open() {
     props.workspace.setNav(false);
-    dialog.show();
+    dialog.showModal();
     input.value = new URLSearchParams(location.search).get("q") ?? "";
     input.focus();
     input.select();
@@ -89,6 +95,7 @@ export function Search(props: { workspace: Workspace; bind: (open: () => void) =
       class={styles.dialog}
       aria-label="全文検索"
       onClose={leave}
+      onClick={dismissBackdrop}
     >
       <header>
         <input
@@ -145,6 +152,7 @@ export function Search(props: { workspace: Workspace; bind: (open: () => void) =
           </button>
         )}
       </section>
+      {props.floating()}
     </dialog>
   );
 }

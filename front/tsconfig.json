@@ -8,6 +8,7 @@
     "skipLibCheck": true,
     "jsx": "preserve",
     "jsxImportSource": "@solidjs/web",
+    "allowImportingTsExtensions": true,
     "noEmit": true
   },
   "include": ["src"]

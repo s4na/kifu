@@ -1,3 +1,5 @@
+import { Assignments } from "./Assignments";
+import { StatusPicker } from "../issues/StatusPicker";
 import { maximize, type Transfer } from "./transfer";
 import { itemURL, leave, withReturn } from "../../app/pages";
 import { Icon } from "../../design/ui";
@@ -14,7 +16,7 @@ import { useDrafts } from "./drafts";
 import { Body } from "../body/Body";
 import { createAttachments } from "../body/attachments";
 import { createSignal, For, onCleanup } from "solid-js";
-import { options, kinds, modes, statuses } from "../../app/items";
+import { options, kinds, modes } from "../../app/items";
 import type { Todo, Comment } from "../../generated/bindings";
 import styles from "./Editor.module.css";
 import type { Draft, Workspace } from "../../app/workspace";
@@ -132,6 +134,8 @@ function Editor(props: {
       window.prompt("イシューへのリンク", link);
     }
   }
+  const [assignments, setAssignments] = createSignal(i.assignments ?? []);
+  const [status, setStatus] = createSignal(i.status ?? "backlog");
   const [todos, setTodos] = createSignal<Todo[]>((i.todos ?? []).map((todo) => ({ ...todo })));
   const current = all().find((row) => row.id === i.id);
   let dirty =
@@ -161,7 +165,11 @@ function Editor(props: {
       ...i,
       ...data,
       title: String(data.title),
-      ...(i.kind === "issue" && { todos: todos().map((t) => ({ ...t })) }),
+      ...(i.kind === "issue" && {
+        status: status(),
+        assignments: assignments().map((r) => ({ ...r })),
+        todos: todos().map((t) => ({ ...t })),
+      }),
       ...(typeof tags === "string" && { tags: tags.split(/[\s,、，]+/u).filter(Boolean) }),
       ...(parent_id && { parent_id: Number(parent_id) }),
     } as Draft;
@@ -320,12 +328,17 @@ function Editor(props: {
         )}
         {i.kind === "issue" && (
           <>
-            <label>
-              ステータス
-              <select name="status" value={i.status || "backlog"}>
-                {options(statuses)}
-              </select>
-            </label>
+            <div class={styles.field} data-status-field="">
+              <label>ステータス</label>
+              <StatusPicker
+                label="ステータス"
+                value={status()}
+                change={(v) => {
+                  dirty = true;
+                  setStatus(v);
+                }}
+              />
+            </div>
             <label>
               タグ（空白・カンマ区切り）
               <Input
@@ -335,6 +348,14 @@ function Editor(props: {
                 placeholder="UI, デザイン"
               />
             </label>
+            <Assignments
+              rows={assignments()}
+              users={props.workspace.config().users ?? []}
+              change={(rows) => {
+                dirty = true;
+                setAssignments(rows);
+              }}
+            />
             <label>
               期限
               <input type="date" name="due" value={i.due || ""} />

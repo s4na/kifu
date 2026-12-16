@@ -1,4 +1,10 @@
-import { availability, voiceFailed, activeField, canUseFloating } from "./availability";
+import {
+  connectVoice,
+  availability,
+  voiceFailed,
+  activeField,
+  canUseFloating,
+} from "./availability";
 import ui from "../../design/components.module.css";
 import voice from "./Voice.module.css";
 import { ConflictError, message } from "../../api/client";
@@ -32,11 +38,20 @@ export function Voice(props: {
   changed?: () => void;
   onConflict?: (error: ConflictError) => void;
 }) {
+  const needsCheck = () => !availability().ready || (!!props.command && !canUseFloating());
   const [isCommand, setIsCommand] = createSignal(!!props.command);
   const [proposal, setProposal] = createSignal<Change>();
   const [transcript, setTranscript] = createSignal("");
   const [phase, setPhase] = createSignal<
-      "" | "permission" | "record" | "busy" | "review" | "confirm" | "applying" | "error"
+      | ""
+      | "connecting"
+      | "permission"
+      | "record"
+      | "busy"
+      | "review"
+      | "confirm"
+      | "applying"
+      | "error"
     >(""),
     [error, setError] = createSignal("");
   let popup: HTMLDialogElement,
@@ -137,10 +152,9 @@ export function Voice(props: {
     if (session?.recorder?.state === "recording") session.recorder.stop();
   }
   async function start(e: MouseEvent & { currentTarget: HTMLButtonElement }) {
-    if (session || !availability().ready) return;
+    if (session || props.disabled || availability().unsupported) return;
     if (props.command) {
       target = activeField();
-      if (!target && !availability().command) return;
     } else {
       const field = e.currentTarget.parentElement?.querySelector<Field>(
         "input[type=text],textarea",
@@ -160,8 +174,27 @@ export function Voice(props: {
     session = s;
     preview.value = "";
     setError("");
-    setPhase("permission");
+    setPhase("connecting");
     popup.showModal();
+    const status = await connectVoice();
+    if (session !== s) return;
+    if (
+      !status.ready ||
+      (props.command && !target && !status.command) ||
+      document.hidden ||
+      !document.hasFocus()
+    ) {
+      cleanup();
+      setError(
+        status.error ||
+          (status.ready && !status.command && !target
+            ? "音声操作は利用できません。入力欄で音声入力をお試しください。"
+            : "録音を開始できません。もう一度マイクを押してください。"),
+      );
+      setPhase("error");
+      return;
+    }
+    setPhase("permission");
     try {
       s.context = new AudioContext();
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
@@ -201,20 +234,28 @@ export function Voice(props: {
         type="button"
         data-floating={props.command ? "" : undefined}
         class={props.command ? voice.command : voice.microphone}
-        disabled={props.disabled || !availability().ready || (!!props.command && !canUseFloating())}
+        disabled={props.disabled || availability().unsupported}
+        aria-description={needsCheck() ? "接続を確認し、利用できれば録音を開始します" : undefined}
         aria-label={props.command ? props.label : props.label + "を音声入力"}
         title={
-          availability().ready
-            ? props.command
-              ? "入力欄に音声入力 / 音声で操作"
-              : props.label + "を音声入力"
-            : availability().error || "音声入力の接続を確認中"
+          availability().unsupported
+            ? availability().error
+            : needsCheck()
+              ? "Codex への接続を確認して録音"
+              : props.command
+                ? "入力欄に音声入力 / 音声で操作"
+                : props.label + "を音声入力"
         }
         onPointerDown={(e) => e.preventDefault()}
         onMouseDown={(e) => e.preventDefault()}
         onClick={start}
       >
         <Icon name="mic" size={props.command ? 20 : 16} />
+        {needsCheck() && !availability().unsupported && (
+          <span class={voice.badge} aria-hidden="true">
+            ?
+          </span>
+        )}
       </button>
       <dialog
         ref={(el) => {
@@ -235,6 +276,7 @@ export function Voice(props: {
           {
             {
               "": "",
+              connecting: "Codex への接続を確認しています…",
               permission: "マイクを準備しています…",
               record: "録音中です。話し終わると録音が自動で止まります。",
               busy: isCommand() ? "Codex で操作を読み取り中…" : "Codex で文字起こし中…",

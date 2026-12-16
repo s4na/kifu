@@ -46,7 +46,10 @@ func NormalizeDetails(tags []string, todos []Todo) ([]string, error) {
 }
 
 // State is read inside the same transaction that writes the new status.
-type State struct{ Status, CompletedAt string }
+type State struct {
+	Status, CompletedAt string
+	Assignments         []Assignment
+}
 
 func (previous State) CompletionTime(next string, at time.Time) string {
 	if next != "done" {

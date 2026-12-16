@@ -65,6 +65,7 @@
   :where(.editor) form:has(.todoEditor) > * {
     grid-column: 1/-1;
   }
+  :where(.editor) form:has(.todoEditor) > [data-status-field],
   :where(.editor) form:has(.todoEditor) > :is(label, .field):has(select),
   :where(.editor) form:has(.todoEditor) > :is(label, .field):has([name="tags"], [name="due"]) {
     grid-column: auto;

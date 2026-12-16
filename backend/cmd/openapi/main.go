@@ -118,6 +118,7 @@ func (types schemas) model(t reflect.Type) *schema {
 		fields["kind"] = ref("Kind")
 	case reflect.TypeFor[item.Item]():
 		fields["kind"], fields["status"], fields["mode"] = ref("Kind"), ref("Status"), ref("Mode")
+		fields["assignments"] = types.model(reflect.TypeFor[[]issue.Assignment]())
 		fields["todos"] = types.model(reflect.TypeFor[[]issue.Todo]())
 		fields["tags"] = &schema{Type: "array", Items: &schema{Type: "string"}}
 		fields["id"].Minimum = new(1.0)

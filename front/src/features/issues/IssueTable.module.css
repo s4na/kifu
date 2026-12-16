@@ -86,3 +86,14 @@
   flex-wrap: wrap;
   gap: var(--s1);
 }
+
+.table td.status {
+  position: relative;
+  min-width: 138px;
+  padding: 0;
+}
+.table td.people {
+  white-space: normal;
+  min-width: 125px;
+  overflow-wrap: anywhere;
+}

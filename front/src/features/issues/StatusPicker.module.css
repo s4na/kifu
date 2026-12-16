@@ -1,0 +1,61 @@
+.trigger,
+.option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--ink);
+  padding: 9px 12px;
+  cursor: pointer;
+}
+.trigger {
+  width: 100%;
+  background: var(--paper);
+  border: 1px solid var(--control);
+  min-width: 134px;
+}
+.trigger svg:last-child {
+  margin-left: auto;
+  color: var(--muted);
+}
+.menu {
+  z-index: 50;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: var(--floating);
+  border-radius: 12px;
+  padding: 5px;
+  min-width: 162px;
+}
+.option {
+  border-radius: 7px;
+}
+.option:hover,
+.option[data-highlighted],
+.option:focus-visible {
+  background: var(--hover);
+}
+.option[aria-selected="true"]::after {
+  content: "✓";
+  margin-left: auto;
+}
+td .trigger {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+td .trigger:focus-visible {
+  outline-offset: -2px;
+}
+td .trigger:hover,
+td .trigger[aria-expanded="true"] {
+  background: var(--hover);
+}
+article .trigger {
+  width: auto;
+  border: 0;
+}

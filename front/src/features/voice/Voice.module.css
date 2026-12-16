@@ -12,6 +12,7 @@
   top: 3px;
 }
 .microphone {
+  position: relative;
   color: var(--muted);
   padding: 7px;
 }
@@ -68,4 +69,27 @@ body:has(dialog:modal) button.command:not(dialog:modal *) {
   background: var(--canvas);
   border-radius: 10px;
   white-space: pre-wrap;
+}
+
+.badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--control);
+  font: 700 10px/1 system-ui;
+  pointer-events: none;
+}
+.command .badge {
+  top: -2px;
+  right: -2px;
+  width: 18px;
+  height: 18px;
+  font-size: 12px;
 }

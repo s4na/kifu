@@ -1271,6 +1271,12 @@ export interface components {
       id: number;
       archived: boolean;
     };
+    Assignment: {
+      /** @description Unique user name from get_config.users */
+      user: string;
+      /** @description Nonnegative estimated hours for this user */
+      hours: number;
+    };
     Comment: {
       id: number;
       item_id: number;
@@ -1285,6 +1291,7 @@ export interface components {
       item_id: number;
     };
     Config: {
+      users?: null | string[];
       review_platforms:
         | null
         | {
@@ -1304,6 +1311,7 @@ export interface components {
       query?: string;
     };
     Item: {
+      assignments?: components["schemas"]["Assignment"][];
       /** @description First planned day YYYY-MM-DD. Set or clear both planned dates together. */
       planned_start?: string;
       /** @description Last planned day inclusive YYYY-MM-DD */
@@ -1427,6 +1435,7 @@ export interface components {
     };
     SaveItem:
       | {
+          assignments?: components["schemas"]["Assignment"][];
           /** @description First planned day YYYY-MM-DD. Set or clear both planned dates together. */
           planned_start?: string;
           /** @description Last planned day inclusive YYYY-MM-DD */
@@ -1449,6 +1458,7 @@ export interface components {
           query?: string;
         }
       | {
+          assignments?: components["schemas"]["Assignment"][];
           /** @description First planned day YYYY-MM-DD. Set or clear both planned dates together. */
           planned_start?: string;
           /** @description Last planned day inclusive YYYY-MM-DD */
@@ -1523,6 +1533,7 @@ export type ActivityFilter = components["schemas"]["ActivityFilter"];
 export type ActivityList = components["schemas"]["ActivityList"];
 export type AnswerReview = components["schemas"]["AnswerReview"];
 export type Archive = components["schemas"]["Archive"];
+export type Assignment = components["schemas"]["Assignment"];
 export type Comment = components["schemas"]["Comment"];
 export type CommentList = components["schemas"]["CommentList"];
 export type CommentTarget = components["schemas"]["CommentTarget"];

@@ -63,6 +63,11 @@ func (s DB) Undo(req activity.UndoRequest) (activity.UndoRequest, error) {
 			if err != nil {
 				return err
 			}
+			if raw := old["assignments"]; raw != "" {
+				if err := json.Unmarshal([]byte(raw), &i.Assignments); err != nil {
+					return err
+				}
+			}
 			i.Tags = strings.Fields(old["tags"])
 			if err := json.Unmarshal([]byte(old["todos"]), &i.Todos); err != nil {
 				return err

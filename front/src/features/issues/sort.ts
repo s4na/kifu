@@ -1,3 +1,4 @@
+import { totalHours } from "./effort.ts";
 import type { Item } from "../../generated/bindings";
 
 export const columns = [
@@ -6,6 +7,8 @@ export const columns = [
   ["status", "ステータス"],
   ["todos", "Todo"],
   ["tags", "タグ"],
+  ["assignments", "担当者"],
+  ["hours", "工数"],
   ["due", "期限"],
 ] as const;
 export type Column = (typeof columns)[number][0];
@@ -32,6 +35,10 @@ export function sortedIssues(rows: Item[], sort: Sort, statuses: string[]) {
           : undefined;
       case "tags":
         return item.tags?.join(", ") || undefined;
+      case "assignments":
+        return item.assignments?.map((r) => r.user).join(", ") || undefined;
+      case "hours":
+        return item.assignments?.length ? totalHours(item.assignments) : undefined;
       case "due":
         return item.due || undefined;
     }

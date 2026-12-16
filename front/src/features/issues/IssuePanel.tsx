@@ -1,10 +1,12 @@
+import { StatusPicker } from "./StatusPicker";
+import { breakdown } from "./effort";
 import { Schedule } from "./Schedule";
 import { Gantt } from "./Gantt";
 import { Tag } from "../../design/ui";
 import { Board } from "./Board";
 import { IssueTable } from "./IssueTable";
-import type { Item, Status } from "../../generated/bindings";
-import { options, kinds, statuses } from "../../app/items";
+import type { Item } from "../../generated/bindings";
+import { kinds } from "../../app/items";
 import type { Workspace } from "../../app/workspace";
 import styles from "./IssuePanel.module.css";
 export function IssuePanel(props: {
@@ -35,18 +37,16 @@ export function IssuePanel(props: {
   const metadata = (i: Item, className = styles.metadata) => (
     <div class={className}>
       {tags(i)}
+      {!!i.assignments?.length && <small>{breakdown(i.assignments)}</small>}
       <small>{i.due}</small>
     </div>
   );
   const status = (i: Item) => (
-    <select
-      aria-label={i.title + " のステータス"}
-      data-status={i.status}
-      value={i.status}
-      onChange={(e) => mutate("save", { ...i, status: e.currentTarget.value as Status })}
-    >
-      {options(statuses)}
-    </select>
+    <StatusPicker
+      label={i.title + " のステータス"}
+      value={i.status ?? "backlog"}
+      change={(status) => mutate("save", { ...i, status })}
+    />
   );
   const addChild = (i: Item) => (
     <button

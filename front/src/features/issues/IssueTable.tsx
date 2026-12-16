@@ -1,3 +1,4 @@
+import { totalHours } from "./effort";
 import { PlannedDates } from "../sprints/PlannedDates";
 import { columns, type Column, type Sort } from "./sort";
 import type { JSX } from "@solidjs/web";
@@ -62,7 +63,7 @@ export function IssueTable(props: {
                   <PlannedDates item={item} />
                 </div>
               </th>
-              <td>{props.status(item)}</td>
+              <td class={styles.status}>{props.status(item)}</td>
               <td>
                 {item.todos?.length
                   ? item.todos.filter((t) => t.done).length + " / " + item.todos.length
@@ -71,6 +72,16 @@ export function IssueTable(props: {
               <td>
                 <div class={styles.tags}>{item.tags?.length ? props.tags(item) : "—"}</div>
               </td>
+              <td class={styles.people}>
+                {item.assignments?.length
+                  ? item.assignments.map((row) => (
+                      <div>
+                        {row.user} {row.hours}h
+                      </div>
+                    ))
+                  : "—"}
+              </td>
+              <td>{item.assignments?.length ? totalHours(item.assignments) + "h" : "—"}</td>
               <td>{item.due ? <time datetime={item.due}>{item.due}</time> : "—"}</td>
               <td>{props.addChild(item)}</td>
             </tr>

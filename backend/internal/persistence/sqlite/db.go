@@ -2,6 +2,7 @@ package sqlite
 
 import (
 	"database/sql"
+	"encoding/json"
 
 	_ "github.com/mattn/go-sqlite3"
 	"github.com/s4na/kifu/internal/domain/issue"
@@ -54,6 +55,10 @@ func (s DB) WriteBoard(fn func(issue.BoardWriter) error) error {
 
 func (tx writer) IssueState(id int64) (issue.State, error) {
 	var state issue.State
-	err := tx.QueryRow("SELECT status,coalesce(completed_at,'') FROM items WHERE id=? AND kind='issue'", id).Scan(&state.Status, &state.CompletedAt)
+	var rows string
+	err := tx.QueryRow("SELECT assignments,status,coalesce(completed_at,'') FROM items WHERE id=? AND kind='issue'", id).Scan(&rows, &state.Status, &state.CompletedAt)
+	if err == nil {
+		err = json.Unmarshal([]byte(rows), &state.Assignments)
+	}
 	return state, err
 }

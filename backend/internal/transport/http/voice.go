@@ -45,11 +45,12 @@ func voiceHandler(in io.Reader, out io.Writer) http.HandlerFunc {
 				http.Error(w, "Invalid status request", 400)
 				return
 			}
-			if time.Now().Before(expires) {
+			if r.Header.Get("Cache-Control") != "no-cache" && time.Now().Before(expires) {
 				w.Header().Set("Content-Type", "application/json")
 				io.WriteString(w, cached)
 				return
 			}
+			expires = time.Time{}
 		} else {
 			pcm, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 24000*2*60))
 			if err != nil || len(pcm) == 0 || len(pcm)%2 != 0 {

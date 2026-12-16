@@ -76,6 +76,12 @@ kifu --mode test issue edit 4 --status done
 
 ## Todo を編集する
 
+担当者ごとの予定工数を指定するには、[登録済みの名前](setup.md#担当者を登録する)と時間を `--assignments` に全員分渡します。指定を省くと現在の分担が残り、`--assignments '[]'` で全員を外せます。
+
+```sh
+kifu --mode demo issue edit 7 --assignments '[{"user":"アオ","hours":3},{"user":"ミドリ","hours":2.5}]'
+```
+
 `--todos` には順番どおりに全件を JSON 配列で渡します。追加・削除・並べ替えをするときは、`show` で確認したチェック状態と版番号を使います。すべて削除するときは `--todos '[]'` を指定します。
 
 ```sh

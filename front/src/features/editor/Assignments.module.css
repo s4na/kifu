@@ -1,0 +1,43 @@
+.assignments {
+  padding: 0;
+  border: 0;
+  margin: 0;
+  min-width: 0;
+  font-size: 13px;
+}
+.assignments legend {
+  padding: 0;
+  margin-bottom: 5px;
+}
+.row,
+.footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.row {
+  border-bottom: 1px solid var(--line);
+  padding: 5px 0;
+}
+.row span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.row input {
+  flex: 0 0 85px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.footer {
+  flex-wrap: wrap;
+  color: var(--muted);
+  margin-top: 6px;
+}
+.footer output {
+  margin-left: auto;
+  font-weight: 600;
+  color: var(--ink);
+}
+.footer select {
+  max-width: 100%;
+}

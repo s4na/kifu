@@ -1,6 +1,7 @@
+import { Profile } from "../people/Profile";
 import { IssueText } from "../issues/IssueText";
 import { ItemPicker } from "../selection/ItemPicker";
-import { createSignal } from "solid-js";
+import { createSignal, untrack } from "solid-js";
 import { api, message, unwrap, ConflictError } from "../../api/client";
 import { options } from "../../app/items";
 import type { Config, NewReview, Review } from "../../generated/bindings";
@@ -16,6 +17,7 @@ function answerName(row: Review, value: string) {
 }
 
 export function RequestForm(props: {
+  config: Config;
   platforms: NonNullable<Config["review_platforms"]>;
   title: (id: number) => string;
   issueId: number;
@@ -23,7 +25,7 @@ export function RequestForm(props: {
   cancel: () => void;
   saved: (row: Review) => void;
 }) {
-  const prev = props.previous;
+  const prev = untrack(() => props.previous);
   const previousSource = props.platforms.find((p) => p.id === prev?.platform);
   const [platform, setPlatform] = createSignal(previousSource?.id ?? "");
   const [kind, setKind] = createSignal(prev?.kind ?? "approval");
@@ -44,6 +46,7 @@ export function RequestForm(props: {
       platform: String(data.get("platform") || ""),
       path: String(data.get("path") || ""),
       previous_id: prev?.id,
+      reviewer_id: String(data.get("reviewer") || "") || undefined,
       question: String(data.get("question")),
       body: String(data.get("body")),
       kind: kind(),
@@ -81,6 +84,22 @@ export function RequestForm(props: {
           required
           changed={() => setError("")}
         />
+      )}
+      {props.config.me && !!props.config.directory?.users?.length && (
+        <label>
+          回答者（任意）
+          <select name="reviewer" value={prev?.reviewer_id ?? ""}>
+            <option value="">指定しない</option>
+            {props.config.directory.users
+              .filter((user) => !user.unlinked && user.access !== "read")
+              .map((user) => (
+                <option value={user.id}>
+                  {user.nickname}（{user.email || user.id}）
+                </option>
+              ))}
+          </select>
+          <small>指定した人だけが回答できます。</small>
+        </label>
       )}
       <div class={styles.field}>
         <label for="review-question">質問</label>
@@ -189,6 +208,8 @@ export function RequestForm(props: {
 }
 
 export function Decision(props: {
+  me?: string;
+  readOnly?: boolean;
   titles: ReadonlyMap<number, string>;
   row: Review;
   drafts: Map<number, FormData>;
@@ -215,10 +236,21 @@ export function Decision(props: {
               <IssueText text={r.reason} titles={props.titles} />
             </p>
           )}
-          <small>{new Date(r.answered_at).toLocaleString("ja-JP")} に回答</small>
+          <small>
+            {r.answerer_id && <Profile id={r.answerer_id} />}{" "}
+            {new Date(r.answered_at).toLocaleString("ja-JP")} に回答
+          </small>
         </section>
         {r.options && <p class={styles.options}>選択肢　{r.options.join(" ／ ")}</p>}
       </>
+    );
+  if (props.readOnly)
+    return r.options && <p class={styles.options}>選択肢　{r.options.join(" ／ ")}</p>;
+  if (r.reviewer_id && r.reviewer_id !== props.me)
+    return (
+      <p class={styles.result}>
+        <Profile id={r.reviewer_id} /> さんの回答を待っています。
+      </p>
     );
   async function answer(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
     event.preventDefault();
@@ -293,7 +325,7 @@ export function Decision(props: {
       <p role="alert">{error()}</p>
       <footer>
         {props.later && (
-          <button type="button" disabled={props.sending} onClick={props.later}>
+          <button type="button" disabled={props.sending} onClick={() => props.later?.()}>
             あとで確認
           </button>
         )}

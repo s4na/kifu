@@ -14,7 +14,7 @@ type Repository interface {
 	PendingCounts() ([]PendingCount, error)
 	ListReviews(Search) (ReviewList, error)
 	InsertReview(Review) (Review, error)
-	RecordAnswer(Review) error
+	RecordAnswer(Review) (Review, error)
 }
 
 type Service struct {
@@ -101,10 +101,7 @@ func (s Service) Answer(input AnswerReview) (Review, error) {
 		return Review{}, errors.New("提示された選択肢から回答を選んでください")
 	}
 	r.Answer, r.Reason, r.AnsweredAt = value, strings.TrimSpace(input.Reason), time.Now().UTC().Format(time.RFC3339Nano)
-	if err := s.Repo.RecordAnswer(r); err != nil {
-		return Review{}, err
-	}
-	return r, nil
+	return s.Repo.RecordAnswer(r)
 }
 
 func (s Service) Counts() ([]PendingCount, error) { return s.Repo.PendingCounts() }

@@ -453,6 +453,81 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/group": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["EditGroup"];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Group"];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Conflict */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Unsupported Media Type */
+        415: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/item-options": {
     parameters: {
       query?: never;
@@ -702,6 +777,204 @@ export interface paths {
         };
         /** @description Conflict */
         409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Unsupported Media Type */
+        415: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/nickname": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["Nickname"];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Nickname"];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Unsupported Media Type */
+        415: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/notifications": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["NotificationFilter"];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["NotificationList"];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Unsupported Media Type */
+        415: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/notifications/read": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["ReadNotification"];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["NotificationList"];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Forbidden */
+        403: {
           headers: {
             [name: string]: unknown;
           };
@@ -1193,6 +1466,222 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/scoped-view/delete": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["ScopedVersion"];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ScopedVersion"];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Conflict */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Unsupported Media Type */
+        415: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/scoped-view/save": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["ScopedView"];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ScopedView"];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Conflict */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Unsupported Media Type */
+        415: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/scoped-views": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["ScopedFilter"];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ScopedView"][];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Unsupported Media Type */
+        415: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/search": {
     parameters: {
       query?: never;
@@ -1518,6 +2007,7 @@ export interface components {
       activities:
         | null
         | {
+            actor_id?: string;
             can_undo?: boolean;
             id: number;
             created_at: string;
@@ -1545,7 +2035,7 @@ export interface components {
       archived: boolean;
     };
     Assignment: {
-      /** @description Unique user name from get_config.users */
+      /** @description Stable directory ID or legacy name from get_config.users */
       user: string;
       /** @description Nonnegative estimated hours for this user */
       hours: number;
@@ -1560,6 +2050,7 @@ export interface components {
       desc?: boolean;
     };
     Comment: {
+      author_id?: string;
       id: number;
       item_id: number;
       thread_id?: number;
@@ -1573,6 +2064,11 @@ export interface components {
       item_id: number;
     };
     Config: {
+      workspace: string;
+      directory_source?: string;
+      read_only?: boolean;
+      me?: string;
+      directory?: components["schemas"]["Directory"];
       collaboration?: boolean;
       users?: null | string[];
       review_platforms:
@@ -1587,13 +2083,36 @@ export interface components {
       mode: string;
       query: string;
     };
+    Directory: {
+      users: components["schemas"]["User"][];
+      teams: components["schemas"]["Group"][];
+      groups: components["schemas"]["Group"][];
+    };
+    EditGroup: {
+      id?: string;
+      name?: string;
+      members?: null | string[];
+      version?: number;
+      delete?: boolean;
+    };
     Filter: {
       kind?: components["schemas"]["Kind"];
       id?: number;
-      /** @description Space separated title terms, status:todo, tag:design, under:ID, due:YYYY-MM-DD, archived:true or archived:all. Default active. */
+      /** @description Space separated title terms, status:todo, tag:design, assignee:ID, memberof:ID, priority:high, under:ID, due:YYYY-MM-DD, archived:true or archived:all. Default active. */
       query?: string;
     };
+    Group: {
+      id: string;
+      name: string;
+      members: string[];
+      owner?: string;
+      version?: number;
+    };
     Item: {
+      /** @description Optional issue priority: urgent, high, normal, low or empty */
+      priority?: string;
+      /** @description Optional issue recurrence: daily, weekdays, weekly, monthly or empty. Requires due. Completing creates one new issue. */
+      recurrence?: string;
       /** @description Optional planned date to resume an issue YYYY-MM-DD or empty. Does not change status. */
       resume_date?: string;
       /** @description Issue release date YYYY-MM-DD or empty */
@@ -1621,7 +2140,7 @@ export interface components {
       /** @description YYYY-MM-DD or empty */
       due?: string;
       mode?: components["schemas"]["Mode"];
-      /** @description Space separated title terms, status:todo, tag:design, under:ID, due:YYYY-MM-DD, archived:true for views */
+      /** @description Space separated title terms, status:todo, tag:design, assignee:ID, memberof:ID, priority:high, under:ID, due:YYYY-MM-DD, archived:true for views */
       query?: string;
       /** @description Read-only issue creation timestamp in UTC */
       created_at?: string;
@@ -1636,6 +2155,10 @@ export interface components {
       title: string;
     };
     ItemSummary: {
+      /** @description Optional issue priority: urgent, high, normal, low or empty */
+      priority?: string;
+      /** @description Optional issue recurrence: daily, weekdays, weekly, monthly or empty. Requires due. Completing creates one new issue. */
+      recurrence?: string;
       /** @description Optional planned date to resume an issue YYYY-MM-DD or empty. Does not change status. */
       resume_date?: string;
       /** @description Issue release date YYYY-MM-DD or empty */
@@ -1660,7 +2183,7 @@ export interface components {
       /** @description YYYY-MM-DD or empty */
       due?: string;
       mode?: components["schemas"]["Mode"];
-      /** @description Space separated title terms, status:todo, tag:design, under:ID, due:YYYY-MM-DD, archived:true for views */
+      /** @description Space separated title terms, status:todo, tag:design, assignee:ID, memberof:ID, priority:high, under:ID, due:YYYY-MM-DD, archived:true for views */
       query?: string;
       /** @description Read-only issue creation timestamp in UTC */
       created_at?: string;
@@ -1675,6 +2198,8 @@ export interface components {
       parent_id?: null | number;
       status?: components["schemas"]["Status"];
       due?: null | string;
+      priority?: null | string;
+      recurrence?: null | string;
       body?: null | string;
       tags?: string[];
       mode?: components["schemas"]["Mode"];
@@ -1706,6 +2231,8 @@ export interface components {
       body: string;
     };
     NewReview: {
+      /** @description Only this user can answer when a directory ID is provided. */
+      reviewer_id?: string;
       /** @description Platform ID from get_config.review_platforms when known. Omit both platform and path if unknown. */
       platform?: string;
       /** @description Relative path following the configured platform rule. A supported HTTPS URL also supplies platform. */
@@ -1721,6 +2248,30 @@ export interface components {
       options?: string[];
       /** @description Answered review on this issue to follow up. One successor per review. */
       previous_id?: number;
+    };
+    Nickname: {
+      nickname: string;
+    };
+    Notification: {
+      id: number;
+      /** @description mention, reply, review, answer or assignment. */
+      kind: string;
+      actor_id: string;
+      item_id: number;
+      title: string;
+      /** @description Comment or review ID if present. */
+      related_id?: number;
+      created_at: string;
+      read_at?: string;
+    };
+    NotificationFilter: {
+      /** @description Exclusive notification ID cursor for older records. */
+      before?: number;
+    };
+    NotificationList: {
+      notifications: components["schemas"]["Notification"][];
+      unread: number;
+      next?: number;
     };
     OptionQuery: {
       /** @description all, initiative, project, issue, review, issue_parent or project_parent */
@@ -1752,9 +2303,16 @@ export interface components {
       issue_id: number;
       count: number;
     };
+    ReadNotification: {
+      id: number;
+    };
     Review: {
+      requester_id?: string;
+      answerer_id?: string;
       /** @description Follow-up review ID when present. */
       next_id?: number;
+      /** @description Only this user can answer when a directory ID is provided. */
+      reviewer_id?: string;
       /** @description Platform ID from get_config.review_platforms when known. Omit both platform and path if unknown. */
       platform?: string;
       /** @description Relative path following the configured platform rule. A supported HTTPS URL also supplies platform. */
@@ -1777,6 +2335,8 @@ export interface components {
       answered_at?: string;
     };
     ReviewFilter: {
+      /** @description Only requests addressed to the current user. */
+      mine?: boolean;
       /** @description Space separated keywords, platform:github, path:owner/repo, state:answered, answered:YYYY-MM (UTC). Searches default to all states. */
       query?: string;
       id?: number;
@@ -1789,6 +2349,10 @@ export interface components {
     };
     SaveItem:
       | {
+          /** @description Optional issue priority: urgent, high, normal, low or empty */
+          priority?: string;
+          /** @description Optional issue recurrence: daily, weekdays, weekly, monthly or empty. Requires due. Completing creates one new issue. */
+          recurrence?: string;
           /** @description Optional planned date to resume an issue YYYY-MM-DD or empty. Does not change status. */
           resume_date?: string;
           /** @description Issue release date YYYY-MM-DD or empty */
@@ -1813,10 +2377,14 @@ export interface components {
           /** @description YYYY-MM-DD or empty */
           due?: string;
           mode?: components["schemas"]["Mode"];
-          /** @description Space separated title terms, status:todo, tag:design, under:ID, due:YYYY-MM-DD, archived:true for views */
+          /** @description Space separated title terms, status:todo, tag:design, assignee:ID, memberof:ID, priority:high, under:ID, due:YYYY-MM-DD, archived:true for views */
           query?: string;
         }
       | {
+          /** @description Optional issue priority: urgent, high, normal, low or empty */
+          priority?: string;
+          /** @description Optional issue recurrence: daily, weekdays, weekly, monthly or empty. Requires due. Completing creates one new issue. */
+          recurrence?: string;
           /** @description Optional planned date to resume an issue YYYY-MM-DD or empty. Does not change status. */
           resume_date?: string;
           /** @description Issue release date YYYY-MM-DD or empty */
@@ -1842,9 +2410,23 @@ export interface components {
           /** @description YYYY-MM-DD or empty */
           due?: string;
           mode?: components["schemas"]["Mode"];
-          /** @description Space separated title terms, status:todo, tag:design, under:ID, due:YYYY-MM-DD, archived:true for views */
+          /** @description Space separated title terms, status:todo, tag:design, assignee:ID, memberof:ID, priority:high, under:ID, due:YYYY-MM-DD, archived:true for views */
           query?: string;
         };
+    ScopedFilter: Record<string, never>;
+    ScopedVersion: {
+      id: number;
+      version: number;
+      team_id?: string;
+    };
+    ScopedView: {
+      id: number;
+      version: number;
+      team_id?: string;
+      title: string;
+      mode: string;
+      query: string;
+    };
     SearchRequest: {
       /** @description Space-separated words. All must appear in the same item, comment or review. */
       query: string;
@@ -1886,6 +2468,14 @@ export interface components {
     UndoRequest: {
       id: number;
     };
+    User: {
+      id: string;
+      nickname: string;
+      email: string;
+      jobs?: null | string[];
+      access?: string;
+      unlinked?: boolean;
+    };
   };
   responses: never;
   parameters: never;
@@ -1903,7 +2493,10 @@ export type Comment = components["schemas"]["Comment"];
 export type CommentList = components["schemas"]["CommentList"];
 export type CommentTarget = components["schemas"]["CommentTarget"];
 export type Config = components["schemas"]["Config"];
+export type Directory = components["schemas"]["Directory"];
+export type EditGroup = components["schemas"]["EditGroup"];
 export type Filter = components["schemas"]["Filter"];
+export type Group = components["schemas"]["Group"];
 export type Item = components["schemas"]["Item"];
 export type ItemOption = components["schemas"]["ItemOption"];
 export type ItemSummary = components["schemas"]["ItemSummary"];
@@ -1915,16 +2508,24 @@ export type Mode = components["schemas"]["Mode"];
 export type Move = components["schemas"]["Move"];
 export type NewComment = components["schemas"]["NewComment"];
 export type NewReview = components["schemas"]["NewReview"];
+export type Nickname = components["schemas"]["Nickname"];
+export type Notification = components["schemas"]["Notification"];
+export type NotificationFilter = components["schemas"]["NotificationFilter"];
+export type NotificationList = components["schemas"]["NotificationList"];
 export type OptionQuery = components["schemas"]["OptionQuery"];
 export type Overview = components["schemas"]["Overview"];
 export type OverviewFilter = components["schemas"]["OverviewFilter"];
 export type Page = components["schemas"]["Page"];
 export type ParentQuery = components["schemas"]["ParentQuery"];
 export type PendingCount = components["schemas"]["PendingCount"];
+export type ReadNotification = components["schemas"]["ReadNotification"];
 export type Review = components["schemas"]["Review"];
 export type ReviewFilter = components["schemas"]["ReviewFilter"];
 export type ReviewList = components["schemas"]["ReviewList"];
 export type SaveItem = components["schemas"]["SaveItem"];
+export type ScopedFilter = components["schemas"]["ScopedFilter"];
+export type ScopedVersion = components["schemas"]["ScopedVersion"];
+export type ScopedView = components["schemas"]["ScopedView"];
 export type SearchRequest = components["schemas"]["SearchRequest"];
 export type SearchResults = components["schemas"]["SearchResults"];
 export type SprintSettings = components["schemas"]["SprintSettings"];
@@ -1932,5 +2533,6 @@ export type Status = components["schemas"]["Status"];
 export type Todo = components["schemas"]["Todo"];
 export type TodoCheck = components["schemas"]["TodoCheck"];
 export type UndoRequest = components["schemas"]["UndoRequest"];
+export type User = components["schemas"]["User"];
 export type $defs = Record<string, never>;
 export type operations = Record<string, never>;

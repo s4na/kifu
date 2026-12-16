@@ -19,18 +19,20 @@ import (
 
 // A document is selected by Go on every navigation. Solid enhances the delivered page.
 type document struct {
-	Title    string                `json:"title"`
-	Screen   string                `json:"screen"`
-	Config   app.Config            `json:"config"`
-	Items    []item.Item           `json:"items"`
-	Issues   []int64               `json:"issues"`
-	Next     map[string]int64      `json:"next,omitempty"`
-	Pending  []review.PendingCount `json:"pending"`
-	Base     section               `json:"base"`
-	Current  section               `json:"current"`
-	ViewID   int64                 `json:"viewId,omitempty"`
-	Editor   *item.Item            `json:"editor,omitempty"`
-	ReviewID int64                 `json:"reviewId,omitempty"`
+	Title        string                `json:"title"`
+	Screen       string                `json:"screen"`
+	Config       app.Config            `json:"config"`
+	Items        []item.Item           `json:"items"`
+	Issues       []int64               `json:"issues"`
+	Next         map[string]int64      `json:"next,omitempty"`
+	Pending      []review.PendingCount `json:"pending"`
+	Base         section               `json:"base"`
+	Current      section               `json:"current"`
+	ScopedViews  []view.ScopedView     `json:"scopedViews,omitempty"`
+	ScopedViewID int64                 `json:"scopedViewId,omitempty"`
+	ViewID       int64                 `json:"viewId,omitempty"`
+	Editor       *item.Item            `json:"editor,omitempty"`
+	ReviewID     int64                 `json:"reviewId,omitempty"`
 }
 type section struct {
 	Title      string `json:"title"`
@@ -61,6 +63,17 @@ func (p *document) listing(u *url.URL) bool {
 	case u.Path == "/archive":
 		sec.Title = "アーカイブ"
 		sec.Query = "archived:true"
+	case len(parts) == 2 && parts[0] == "views" && strings.HasPrefix(parts[1], "s"):
+		for _, v := range p.ScopedViews {
+			if parts[1] == "s"+strconv.FormatInt(v.ID, 10) {
+				p.ScopedViewID = v.ID
+				sec.Title, sec.Mode, sec.Query = v.Title, v.Mode, v.Query
+				break
+			}
+		}
+		if p.ScopedViewID == 0 {
+			return false
+		}
 	case len(parts) == 2 && (parts[0] == "projects" || parts[0] == "initiatives" || parts[0] == "views"):
 		row := p.find(strings.TrimSuffix(parts[0], "s"), parts[1])
 		if row == nil || row.Archived != "" {
@@ -90,7 +103,7 @@ func (p *document) listing(u *url.URL) bool {
 		}
 	}
 	p.Current = sec
-	if p.ViewID == 0 {
+	if p.ViewID == 0 && p.ScopedViewID == 0 {
 		p.Base = sec
 	}
 	return true
@@ -225,7 +238,7 @@ func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
  {{if .Editor}}<p>{{.Editor.Body}}</p>{{else if eq .Screen "list"}}<ul>{{range .Rows}}<li><a href="/{{.Kind}}s/{{.ID}}">{{.Title}}</a></li>{{end}}</ul>{{end}}
  </main></noscript></div>`, 1)
 	tmpl := template.Must(template.New("workspace").Parse(source))
-	serve := func(w http.ResponseWriter, r *http.Request) {
+	serve := withMember(s, func(s app.Services, w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		if id := r.URL.Query().Get("issue"); (r.URL.Path == "/" || r.URL.Path == "/issues") && id != "" {
 			if n, err := strconv.ParseInt(id, 10, 64); err == nil && n > 0 {
@@ -241,6 +254,13 @@ func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
 			return
 		}
 		p := document{Config: s.Config, Items: nav.Items, Issues: []int64{}, Next: map[string]int64{}}
+		if s.Config.Me != "" {
+			p.ScopedViews, err = s.ScopedViews.ListScopedViews(view.ScopedFilter{})
+			if err != nil {
+				http.Error(w, "保存したビューを取得できません", http.StatusInternalServerError)
+				return
+			}
+		}
 		// A direct link can point to an archived item or an issue outside any loaded page.
 		if id, err := strconv.ParseInt(r.PathValue("id"), 10, 64); err == nil && id > 0 && (strings.HasPrefix(r.URL.Path, "/issues/") || strings.HasSuffix(r.URL.Path, "/edit")) {
 			rows, err := s.Items.List(item.Filter{ID: id, Query: "archived:all"})
@@ -298,7 +318,7 @@ func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Write(buf.Bytes())
-	}
+	})
 	for _, path := range []string{"/{$}", "/issues", "/issues/{id}", "/projects/{id}", "/projects/{id}/edit", "/initiatives/{id}", "/initiatives/{id}/edit", "/views/{id}", "/views/{id}/edit", "/archive", "/search", "/activity", "/settings/sprints", "/reviews", "/reviews/{id}"} {
 		mux.HandleFunc("GET "+path, serve)
 	}

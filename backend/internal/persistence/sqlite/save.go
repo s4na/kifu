@@ -58,13 +58,13 @@ func (tx writer) Persist(i item.Item) (item.Item, error) {
 	}
 
 	if i.ID == 0 {
-		err = tx.QueryRow(`INSERT INTO items(resume_date,release_date,related_urls,assignments,planned_start,planned_end,body,todos,kind,title,parent_id,status,due,mode,query,created_at,completed_at)
- VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,nullif(?,''),nullif(?,'')) RETURNING id,version`, i.ResumeDate, i.ReleaseDate, string(links), assignments, i.PlannedStart, i.PlannedEnd, i.Body, todos, i.Kind, i.Title, i.Parent, i.Status, i.Due, i.Mode, i.Query, i.CreatedAt, i.CompletedAt).Scan(&i.ID, &i.Version)
+		err = tx.QueryRow(`INSERT INTO items(priority,recurrence,resume_date,release_date,related_urls,assignments,planned_start,planned_end,body,todos,kind,title,parent_id,status,due,mode,query,created_at,completed_at)
+ VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,nullif(?,''),nullif(?,'')) RETURNING id,version`, i.Priority, i.Recurrence, i.ResumeDate, i.ReleaseDate, string(links), assignments, i.PlannedStart, i.PlannedEnd, i.Body, todos, i.Kind, i.Title, i.Parent, i.Status, i.Due, i.Mode, i.Query, i.CreatedAt, i.CompletedAt).Scan(&i.ID, &i.Version)
 	} else {
-		err = tx.QueryRow(`UPDATE items SET resume_date=?,release_date=?,related_urls=?,assignments=?,planned_start=?,planned_end=?,title=?,parent_id=?,status=?,due=?,mode=?,query=?,body=?,todos=?,board_order=CASE WHEN status=? THEN board_order END,
+		err = tx.QueryRow(`UPDATE items SET priority=?,recurrence=?,resume_date=?,release_date=?,related_urls=?,assignments=?,planned_start=?,planned_end=?,title=?,parent_id=?,status=?,due=?,mode=?,query=?,body=?,todos=?,board_order=CASE WHEN status=? THEN board_order END,
  completed_at=nullif(?,''),version=version+1
  WHERE id=? AND kind=? AND version=? RETURNING version,coalesce(board_order,0),coalesce(archived_at,''),coalesce(created_at,''),coalesce(completed_at,'')`,
-			i.ResumeDate, i.ReleaseDate, string(links), assignments, i.PlannedStart, i.PlannedEnd, i.Title, i.Parent, i.Status, i.Due, i.Mode, i.Query, i.Body, todos, i.Status, i.CompletedAt, i.ID, i.Kind, i.Version).Scan(&i.Version, &i.BoardOrder, &i.Archived, &i.CreatedAt, &i.CompletedAt)
+			i.Priority, i.Recurrence, i.ResumeDate, i.ReleaseDate, string(links), assignments, i.PlannedStart, i.PlannedEnd, i.Title, i.Parent, i.Status, i.Due, i.Mode, i.Query, i.Body, todos, i.Status, i.CompletedAt, i.ID, i.Kind, i.Version).Scan(&i.Version, &i.BoardOrder, &i.Archived, &i.CreatedAt, &i.CompletedAt)
 		err = updateError(err)
 	}
 	if err != nil {
@@ -80,7 +80,13 @@ func (tx writer) Persist(i item.Item) (item.Item, error) {
 			}
 		}
 	}
-	return i, tx.changed(i.ID, before)
+	if err := tx.changed(i.ID, before, i.Assignments); err != nil {
+		return item.Item{}, err
+	}
+	if i.Status == "done" && i.Recurrence != "" && before["status"] != "done" && tx.source != "" {
+		return i, tx.repeatIssue(i.ID)
+	}
+	return i, nil
 }
 
 func (s DB) SetArchive(a item.Archive, now string) error {

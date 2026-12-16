@@ -12,6 +12,7 @@ import { api, unwrap } from "../../api/client";
 type ColumnEvent = DragEvent & { currentTarget: HTMLElement };
 export function Board(props: {
   rows: Item[];
+  readOnly?: boolean;
   paging: Paging;
   pending: (issueId: number) => number;
   openReviews: (issueId: number) => void;
@@ -77,8 +78,9 @@ export function Board(props: {
             {(i) => (
               <article
                 data-id={i.id}
-                draggable="true"
+                draggable={props.readOnly ? "false" : "true"}
                 onDragStart={(e) => {
+                  if (props.readOnly) return;
                   dragged = i;
                   e.dataTransfer!.setData("text/plain", String(i.id));
                   e.dataTransfer!.effectAllowed = "move";
@@ -101,15 +103,19 @@ export function Board(props: {
                     </Action>
                   )}
                 </div>
-                {!!i.todos?.length && <Checklist item={i} onError={props.onError} />}
+                {!!i.todos?.length && (
+                  <Checklist item={i} readOnly={props.readOnly} onError={props.onError} />
+                )}
                 {props.metadata(i, styles.metadata)}
-                <button
-                  class={styles.subissue}
-                  aria-label={i.title + " にサブイシューを追加"}
-                  onClick={() => props.edit({ kind: "issue", parent_id: i.id })}
-                >
-                  ＋
-                </button>
+                {!props.readOnly && (
+                  <button
+                    class={styles.subissue}
+                    aria-label={i.title + " にサブイシューを追加"}
+                    onClick={() => props.edit({ kind: "issue", parent_id: i.id })}
+                  >
+                    ＋
+                  </button>
+                )}
               </article>
             )}
           </For>

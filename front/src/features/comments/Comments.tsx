@@ -1,28 +1,42 @@
 import { IssueText } from "../issues/IssueText";
-import type { Comment } from "../../generated/bindings";
+import { Profile } from "../people/Profile";
+import { mentionTargets, mentionParts, mentionQuery, readDraft, withRecipients } from "./mentions";
+import type { Comment, Config } from "../../generated/bindings";
 import styles from "./Comments.module.css";
 import ui from "../../design/components.module.css";
 import voice from "../voice/Voice.module.css";
-import { createSignal, For } from "solid-js";
+import { createSignal, createMemo, For, untrack } from "solid-js";
 import { api, message, unwrap } from "../../api/client";
 import { Action } from "../../design/ui";
 import { Voice } from "../voice/Voice";
 
 const date = new Intl.DateTimeFormat("ja-JP", { dateStyle: "short", timeStyle: "short" });
-function Message(props: { titles: ReadonlyMap<number, string>; comment: Comment }) {
+function Message(props: {
+  targets: ReturnType<typeof mentionTargets>;
+  titles: ReadonlyMap<number, string>;
+  comment: Comment;
+}) {
   return (
     <div class={styles.message}>
+      {props.comment.author_id && <Profile id={props.comment.author_id} />}{" "}
       <time datetime={props.comment.created_at}>
         {date.format(new Date(props.comment.created_at))}
       </time>
       <p>
-        <IssueText text={props.comment.body} titles={props.titles} />
+        {mentionParts(props.comment.body, props.targets).map((part) =>
+          typeof part === "string" ? (
+            <IssueText text={part} titles={props.titles} />
+          ) : (
+            <span class={styles.mention}>@{part.user ? <Profile id={part.id} /> : part.name}</span>
+          ),
+        )}
       </p>
     </div>
   );
 }
 
 export function Comments(props: {
+  config: Config;
   titles: ReadonlyMap<number, string>;
   initial?: string;
   initialReply?: Comment;
@@ -38,6 +52,60 @@ export function Comments(props: {
   const [loading, setLoading] = createSignal(true);
   const [sending, setSending] = createSignal(false);
   let field: HTMLTextAreaElement, list: HTMLDivElement;
+  const targets = createMemo(() => mentionTargets(props.config.directory));
+  const draft = untrack(() => readDraft(props.initial ?? "", targets()));
+  const [recipients, setRecipients] = createSignal<string[]>(draft.tokens);
+  const [query, setQuery] = createSignal<ReturnType<typeof mentionQuery>>(null);
+  const [active, setActive] = createSignal(0);
+  const results = createMemo(() => {
+    const term = query()?.term;
+    if (term === undefined) return [];
+    return [...targets()]
+      .filter(
+        ([token, t]) =>
+          !recipients().includes(token) &&
+          [t.name, t.detail, t.id].some((s) => s.toLowerCase().includes(term)),
+      )
+      .slice(0, 10);
+  });
+  function input() {
+    props.onDraft?.(withRecipients(recipients(), field.value));
+    if (!props.config.me || !targets().size) return;
+    setActive(0);
+    setQuery(mentionQuery(field.value, field.selectionStart));
+  }
+  function updateRecipients(tokens: string[]) {
+    setRecipients(tokens);
+    setQuery(null);
+    props.onDraft?.(withRecipients(tokens, field.value));
+    field.focus();
+  }
+  function add(token: string) {
+    const match = query();
+    if (!match) return;
+    field.setRangeText("", match.start, match.end, "end");
+    updateRecipients([...recipients(), token]);
+  }
+  function keydown(e: KeyboardEvent) {
+    if (e.isComposing || e.keyCode === 229) return;
+    const items = results();
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault();
+      field.form?.requestSubmit();
+    } else if (query() && e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      setQuery(null);
+    } else if (items.length && ["ArrowDown", "ArrowUp"].includes(e.key)) {
+      e.preventDefault();
+      const next = (active() + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+      setActive(next);
+      document.getElementById("mention-" + next)?.scrollIntoView({ block: "nearest" });
+    } else if (items.length && e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      add(items[active()][0]);
+    } else if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) setQuery(null);
+  }
   async function load() {
     setLoading(true);
     setError("");
@@ -55,7 +123,7 @@ export function Comments(props: {
       setLoading(false);
     }
   }
-  load();
+  queueMicrotask(() => void load());
   function choose(root: Comment | null) {
     setReply(root);
     props.onReply?.(root ?? undefined);
@@ -63,8 +131,12 @@ export function Comments(props: {
   }
   async function submit(e: SubmitEvent) {
     e.preventDefault();
-    const body = field.value.trim();
-    if (!body || sending() || loading()) return;
+    if (!field.value.trim() || sending() || loading()) return;
+    if (recipients().some((token) => !targets().has(token))) {
+      setError("削除された宛先を外してから投稿してください。");
+      return;
+    }
+    const body = withRecipients(recipients(), field.value.trim());
     setSending(true);
     setError("");
     try {
@@ -73,6 +145,8 @@ export function Comments(props: {
         .then(unwrap);
       setComments((old) => [...old, saved]);
       field.value = "";
+      setRecipients([]);
+      setQuery(null);
       props.onDraft?.("");
       setReply(null);
       props.onReply?.(undefined);
@@ -86,6 +160,111 @@ export function Comments(props: {
     } finally {
       setSending(false);
     }
+  }
+  function Composer() {
+    return (
+      <form onSubmit={submit}>
+        {reply() && (
+          <div class={styles.replying}>
+            <span>
+              返信先 ·{" "}
+              {mentionParts(reply()?.body ?? "", targets())
+                .map((p) => (typeof p === "string" ? p : "@" + p.name))
+                .join("")}
+            </span>
+            <Action disabled={sending()} label="返信をやめる" onClick={() => choose(null)}>
+              ×
+            </Action>
+          </div>
+        )}
+        <fieldset disabled={sending()}>
+          {recipients().length > 0 && (
+            <div class={styles.recipients}>
+              {recipients().map((token) => {
+                const target = targets().get(token) ?? { name: "削除された宛先", detail: token };
+                return (
+                  <button
+                    type="button"
+                    aria-label={target.name + " を宛先から外す"}
+                    title={target.detail}
+                    onClick={() => updateRecipients(recipients().filter((t) => t !== token))}
+                  >
+                    @{target.name} ×
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <div class={voice.speechField}>
+            {!!results().length && (
+              <div
+                class={styles.menu}
+                id="mention-list"
+                role="listbox"
+                aria-label="メンションの候補"
+              >
+                {results().map(([token, target], i) => (
+                  <div
+                    role="option"
+                    id={"mention-" + i}
+                    aria-selected={active() === i ? "true" : "false"}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => add(token)}
+                  >
+                    {target.name} <small>{target.detail}</small>
+                  </div>
+                ))}
+              </div>
+            )}
+            <textarea
+              aria-label="コメント本文"
+              defaultValue={draft.body}
+              aria-controls={results().length ? "mention-list" : undefined}
+              aria-activedescendant={results().length ? "mention-" + active() : undefined}
+              onInput={input}
+              onBlur={() => setQuery(null)}
+              onClick={() => setQuery(null)}
+              ref={(el) => {
+                field = el;
+              }}
+              rows={3}
+              required
+              placeholder={reply() ? "返信を入力" : "コメントを入力"}
+              onKeyDown={keydown}
+            />
+            <Voice label="コメント" />
+          </div>
+          {query() && !results().length && (
+            <small role="status">候補がありません。宛先は追加されません。</small>
+          )}
+          <p role="alert">{error()}</p>
+          <footer>
+            {props.config.me && !!targets().size && (
+              <Action
+                label="メンションを追加"
+                onClick={() => {
+                  field.focus();
+                  const start = field.selectionStart;
+                  field.setRangeText(
+                    start && !/\s/.test(field.value[start - 1]) ? " @" : "@",
+                    start,
+                    start,
+                    "end",
+                  );
+                  input();
+                }}
+              >
+                @
+              </Action>
+            )}
+            <small>⌘ + Enter</small>
+            <button class={ui.primary} disabled={loading()}>
+              {sending() ? "投稿中…" : reply() ? "返信を投稿" : "投稿"}
+            </button>
+          </footer>
+        </fieldset>
+      </form>
+    );
   }
   return (
     <section class={styles.comments} aria-label="コメント">
@@ -108,62 +287,26 @@ export function Comments(props: {
         <For each={comments().filter((c) => !c.thread_id)}>
           {(root) => (
             <div class={styles.thread} data-comment={root.id}>
-              <Message titles={props.titles} comment={root} />
+              <Message targets={targets()} titles={props.titles} comment={root} />
               <div class={styles.replies}>
                 <For each={comments().filter((c) => c.thread_id === root.id)}>
                   {(child) => (
                     <div data-comment={child.id}>
-                      <Message titles={props.titles} comment={child} />
+                      <Message targets={targets()} titles={props.titles} comment={child} />
                     </div>
                   )}
                 </For>
               </div>
-              <Action disabled={sending()} onClick={() => choose(root)}>
-                返信
-              </Action>
+              {!props.config.read_only && (
+                <Action disabled={sending()} onClick={() => choose(root)}>
+                  返信
+                </Action>
+              )}
             </div>
           )}
         </For>
       </div>
-      <form onSubmit={submit}>
-        {reply() && (
-          <div class={styles.replying}>
-            <span>返信先 · {reply()?.body}</span>
-            <Action disabled={sending()} label="返信をやめる" onClick={() => choose(null)}>
-              ×
-            </Action>
-          </div>
-        )}
-        <fieldset disabled={sending()}>
-          <div class={voice.speechField}>
-            <textarea
-              aria-label="コメント本文"
-              defaultValue={props.initial ?? ""}
-              onInput={(e) => props.onDraft?.(e.currentTarget.value)}
-              ref={(el) => {
-                field = el;
-              }}
-              rows={3}
-              required
-              placeholder={reply() ? "返信を入力" : "コメントを入力"}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.isComposing && (e.metaKey || e.ctrlKey)) {
-                  e.preventDefault();
-                  e.currentTarget.form?.requestSubmit();
-                }
-              }}
-            />
-            <Voice label="コメント" />
-          </div>
-          <p role="alert">{error()}</p>
-          <footer>
-            <small>⌘ + Enter</small>
-            <button class={ui.primary} disabled={loading()}>
-              {sending() ? "投稿中…" : reply() ? "返信を投稿" : "投稿"}
-            </button>
-          </footer>
-        </fieldset>
-      </form>
+      {props.config.read_only ? <p role="alert">{error()}</p> : <Composer />}
     </section>
   );
 }

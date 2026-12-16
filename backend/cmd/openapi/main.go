@@ -12,8 +12,10 @@ import (
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/s4na/kifu/internal/app"
 	"github.com/s4na/kifu/internal/domain/comment"
+	"github.com/s4na/kifu/internal/domain/directory"
 	"github.com/s4na/kifu/internal/domain/issue"
 	"github.com/s4na/kifu/internal/domain/item"
+	"github.com/s4na/kifu/internal/domain/notification"
 	"github.com/s4na/kifu/internal/domain/review"
 	"github.com/s4na/kifu/internal/domain/sprint"
 	"github.com/s4na/kifu/internal/domain/view"
@@ -31,7 +33,7 @@ func main() {
 		"Mode":   enum(view.Modes()...),
 	}
 	paths := map[string]object{}
-	for _, route := range web.JSONRoutes(app.Services{}, web.Config{}) {
+	for _, route := range web.JSONRoutes() {
 		responses := object{
 			"200": object{"description": "OK", "content": content("application/json", types.model(route.Output))},
 			"403": failure(http.StatusForbidden),
@@ -102,6 +104,16 @@ func (types schemas) model(t reflect.Type) *schema {
 	types[t.Name()] = s
 	fields := s.Properties
 	switch t {
+	case reflect.TypeFor[app.Config]():
+		fields["directory"] = types.model(reflect.TypeFor[directory.Directory]())
+	case reflect.TypeFor[directory.Directory]():
+		fields["users"] = types.model(reflect.TypeFor[[]directory.User]())
+		fields["groups"] = types.model(reflect.TypeFor[[]directory.Group]())
+		fields["teams"] = types.model(reflect.TypeFor[[]directory.Group]())
+	case reflect.TypeFor[directory.Group]():
+		fields["members"] = &schema{Type: "array", Items: &schema{Type: "string"}}
+	case reflect.TypeFor[notification.NotificationList]():
+		fields["notifications"] = types.model(reflect.TypeFor[[]notification.Notification]())
 	case reflect.TypeFor[review.ReviewList]():
 		fields["reviews"] = types.model(reflect.TypeFor[[]review.Review]())
 	case reflect.TypeFor[review.NewReview](), reflect.TypeFor[review.Review]():

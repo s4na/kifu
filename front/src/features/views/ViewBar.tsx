@@ -21,9 +21,12 @@ export function ViewBar(props: {
     | "setQuery"
     | "edit"
     | "currentView"
+    | "currentScopedView"
+    | "config"
   >;
 }) {
-  const { mode, setMode, tab, base, views, query, setQuery, edit, currentView } = props.workspace;
+  const { mode, setMode, tab, base, views, query, setQuery, edit, currentView, currentScopedView } =
+    props.workspace;
   const [filterOpen, setFilterOpen] = createSignal(false),
     [settingsOpen, setSettingsOpen] = createSignal(false);
   return (
@@ -35,11 +38,13 @@ export function ViewBar(props: {
       />
       {!props.workspace.initiativeId() && (
         <>
-          <Action
-            icon="plus"
-            label="ビューを保存"
-            onClick={() => edit({ kind: "view", mode: mode(), query: query() })}
-          />
+          {!props.workspace.config().read_only && (
+            <Action
+              icon="plus"
+              label="ビューを保存"
+              onClick={() => edit({ kind: "view", mode: mode(), query: query() })}
+            />
+          )}
           <div class={styles.tools}>
             <Popover open={filterOpen()} onOpenChange={setFilterOpen}>
               <PopoverTrigger class={styles.tool} title={query() || "絞り込み"}>
@@ -56,8 +61,15 @@ export function ViewBar(props: {
                     setFilterOpen(false);
                   }}
                 >
-                  <QueryField initial={query()} field="filter-scope" />
-                  <small>status:todo　tag:UI　under:1</small>
+                  <QueryField
+                    initial={query()}
+                    field="filter-scope"
+                    config={props.workspace.config()}
+                  />
+                  <small>
+                    status:todo　tag:UI　under:1　priority:high
+                    {props.workspace.config().me && "　assignee:me　memberof:ID"}
+                  </small>
                   <div class={ui.bar}>
                     <Action
                       onClick={() => {
@@ -105,11 +117,20 @@ export function ViewBar(props: {
                     </SegmentedControlItem>
                   ))}
                 </SegmentedControl>
-                {currentView() && (
+                {!props.workspace.config().read_only && (currentView() || currentScopedView()) && (
                   <Action
                     onClick={() => {
                       setSettingsOpen(false);
-                      edit({ ...currentView()!, mode: mode(), query: query() });
+                      const scoped = currentScopedView();
+                      if (scoped)
+                        edit({
+                          kind: "view",
+                          title: scoped.title,
+                          scopedView: scoped,
+                          mode: mode(),
+                          query: query(),
+                        });
+                      else edit({ ...currentView()!, mode: mode(), query: query() });
                     }}
                   >
                     ビューを編集

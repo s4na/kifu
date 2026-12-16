@@ -8,6 +8,7 @@ import (
 type Query struct {
 	Archived                        string
 	Statuses, Tags, DueDates, Words []string
+	Assignees, MemberOf, Priorities []string
 	Under                           []int64
 	Invalid                         bool
 }
@@ -15,11 +16,17 @@ type Query struct {
 // Parse retains repeated conditions. An item must satisfy all of them.
 func Parse(query string) Query {
 	q := Query{Archived: "false"}
-	for _, word := range strings.Fields(query) {
+	for word := range strings.FieldsSeq(query) {
 		key, value, _ := strings.Cut(word, ":")
 		switch key {
 		case "status":
 			q.Statuses = append(q.Statuses, value)
+		case "assignee":
+			q.Assignees = append(q.Assignees, value)
+		case "memberof":
+			q.MemberOf = append(q.MemberOf, value)
+		case "priority":
+			q.Priorities = append(q.Priorities, value)
 		case "due":
 			q.DueDates = append(q.DueDates, value)
 		case "tag":

@@ -1,4 +1,5 @@
-import { createSignal } from "solid-js";
+import { Profiles } from "../features/people/Profile";
+import { createMemo, createSignal } from "solid-js";
 import { dismissBackdrop } from "../design/dialog";
 import { monitorVoice } from "../features/voice/availability";
 import { Activity } from "../features/activity/Activity";
@@ -29,6 +30,9 @@ function App(props: { page: Page; transfer?: Transfer }) {
   const page = props.page;
   const detail = page.screen === "editor";
   const workspace = createWorkspace(page);
+  const profiles = createMemo(
+    () => new Map(workspace.config().directory?.users.map((u) => [u.id, u])),
+  );
   handlePageLinks(() => workspace.setNav(false));
   const [localOverlay, setLocalOverlay] = createSignal<Overlay>();
   const overlay = () => localOverlay() ?? page.screen;
@@ -62,122 +66,135 @@ function App(props: { page: Page; transfer?: Transfer }) {
     workspace.refresh();
     workspace.refreshReviews();
   }
-  const Floating = () => (
-    <Voice
-      label="音声で操作"
-      command={(call) => command(workspace, call)}
-      changed={reload}
-      onConflict={reload}
-    />
-  );
+  const Floating = () =>
+    !page.config.read_only && (
+      <Voice
+        label="音声で操作"
+        command={(call) => command(workspace, call)}
+        changed={reload}
+        onConflict={reload}
+      />
+    );
   const { initiativeId, projects, issues, edit, active, query, tab, switchTab, views } = workspace;
   return (
-    <div class={styles.app}>
-      <Sidebar workspace={workspace} openOverlay={openOverlay} />
-      {(page.screen === "list" || workspace.dashboard) && <Floating />}
-      {overlay() === "activity" && (
-        <Activity
-          changed={reload}
-          bind={start}
-          close={closeOverlay}
-          floating={Floating}
-          review={(item, id) => workspace.openReviews(item, false, id)}
-        />
-      )}
-      {overlay() === "search" && (
-        <Search workspace={workspace} bind={start} close={closeOverlay} floating={Floating} />
-      )}
-      {overlay() === "settings" && (
-        <Settings bind={start} close={closeOverlay} floating={Floating} />
-      )}
-      {page.screen === "editor" && page.editor && (
-        <Detail workspace={workspace} item={page.editor} transfer={props.transfer} />
-      )}
-      {!detail && (
-        <>
-          {workspace.dashboard ? (
-            <Dashboard workspace={workspace} />
-          ) : (
-            <main>
-              <div class={bar}>
-                <h2>
-                  {initiativeId() ? "プロジェクト" : "イシュー"}{" "}
-                  <small>
-                    {initiativeId()
-                      ? projects().length
-                      : issues().length + (workspace.hasMore() ? "+" : "")}
-                  </small>
-                </h2>
-                <div class={ui.bar}>
-                  <button
-                    class={ui.primary}
-                    aria-label={initiativeId() ? "プロジェクトを追加" : "イシューを追加"}
-                    onClick={() =>
-                      initiativeId()
-                        ? edit({ kind: "project", parent_id: initiativeId() })
-                        : edit({
-                            kind: "issue",
-                            parent_id:
-                              active("project").find((p) => query() === "under:" + p.id)?.id || 0,
-                          })
-                    }
-                  >
-                    <Icon name="plus" />
-                    <span>
-                      <span class={styles.subject}>
-                        {initiativeId() ? "プロジェクト" : "イシュー"}を
-                      </span>
-                      追加
-                    </span>
-                  </button>
-                </div>
-              </div>
-              <Tabs value={tab()} onValueChange={(v) => v && switchTab(v)}>
-                <ViewBar workspace={workspace} />
-                <TabsPanel value="base">
-                  {initiativeId() ? (
-                    <ProjectList workspace={workspace} />
-                  ) : (
-                    <IssuePanel workspace={workspace} />
-                  )}
-                </TabsPanel>
-                {views().map((v) => (
-                  <TabsPanel value={String(v.id)}>
-                    <IssuePanel workspace={workspace} />
-                  </TabsPanel>
-                ))}
-              </Tabs>
-            </main>
-          )}
-          <EditorDialog workspace={workspace} />
-        </>
-      )}
-      <dialog
-        ref={workspace.bindReviews}
-        class={reviews.dialog}
-        onClick={dismissBackdrop}
-        onClose={workspace.reviewsClosed}
-        aria-label="確認事項"
-      >
-        {workspace.reviewScope() !== undefined && (
-          <Reviews
-            titles={workspace.issueTitles()}
-            platforms={workspace.config().review_platforms ?? []}
-            issueId={workspace.reviewScope()!}
-            history={workspace.reviewHistory()}
-            selected={workspace.reviewId()}
-            close={workspace.closeReviews}
+    <Profiles value={profiles}>
+      <div class={styles.app}>
+        <Sidebar workspace={workspace} openOverlay={openOverlay} />
+        {(page.screen === "list" || workspace.dashboard) && <Floating />}
+        {overlay() === "activity" && (
+          <Activity
+            readOnly={page.config.read_only}
+            changed={reload}
+            bind={start}
+            close={closeOverlay}
+            floating={Floating}
+            review={(item, id) => workspace.openReviews(item, false, id)}
           />
         )}
-      </dialog>
-    </div>
+        {overlay() === "search" && (
+          <Search workspace={workspace} bind={start} close={closeOverlay} floating={Floating} />
+        )}
+        {overlay() === "settings" && (
+          <Settings
+            readOnly={page.config.read_only}
+            bind={start}
+            close={closeOverlay}
+            floating={Floating}
+          />
+        )}
+        {page.screen === "editor" && page.editor && (
+          <Detail workspace={workspace} item={page.editor} transfer={props.transfer} />
+        )}
+        {!detail && (
+          <>
+            {workspace.dashboard ? (
+              <Dashboard workspace={workspace} />
+            ) : (
+              <main>
+                <div class={bar}>
+                  <h2>
+                    {initiativeId() ? "プロジェクト" : "イシュー"}{" "}
+                    <small>
+                      {initiativeId()
+                        ? projects().length
+                        : issues().length + (workspace.hasMore() ? "+" : "")}
+                    </small>
+                  </h2>
+                  {!page.config.read_only && (
+                    <div class={ui.bar}>
+                      <button
+                        class={ui.primary}
+                        aria-label={initiativeId() ? "プロジェクトを追加" : "イシューを追加"}
+                        onClick={() =>
+                          initiativeId()
+                            ? edit({ kind: "project", parent_id: initiativeId() })
+                            : edit({
+                                kind: "issue",
+                                parent_id:
+                                  active("project").find((p) => query() === "under:" + p.id)?.id ||
+                                  0,
+                              })
+                        }
+                      >
+                        <Icon name="plus" />
+                        <span>
+                          <span class={styles.subject}>
+                            {initiativeId() ? "プロジェクト" : "イシュー"}を
+                          </span>
+                          追加
+                        </span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+                <Tabs value={tab()} onValueChange={(v) => v && switchTab(v)}>
+                  <ViewBar workspace={workspace} />
+                  <TabsPanel value="base">
+                    {initiativeId() ? (
+                      <ProjectList workspace={workspace} />
+                    ) : (
+                      <IssuePanel workspace={workspace} />
+                    )}
+                  </TabsPanel>
+                  {views().map((v) => (
+                    <TabsPanel value={String(v.id)}>
+                      <IssuePanel workspace={workspace} />
+                    </TabsPanel>
+                  ))}
+                </Tabs>
+              </main>
+            )}
+            <EditorDialog workspace={workspace} />
+          </>
+        )}
+        <dialog
+          ref={workspace.bindReviews}
+          class={reviews.dialog}
+          onClick={dismissBackdrop}
+          onClose={workspace.reviewsClosed}
+          aria-label="確認事項"
+        >
+          {workspace.reviewScope() !== undefined && (
+            <Reviews
+              config={workspace.config()}
+              titles={workspace.issueTitles()}
+              platforms={workspace.config().review_platforms ?? []}
+              issueId={workspace.reviewScope()!}
+              history={workspace.reviewHistory()}
+              selected={workspace.reviewId()}
+              close={workspace.closeReviews}
+            />
+          )}
+        </dialog>
+      </div>
+    </Profiles>
   );
 }
 async function mount() {
-  monitorVoice();
-
   const page: Page = JSON.parse(document.getElementById("page")!.textContent!);
-  const transfer = page.editor ? await takeTransfer(page.editor) : undefined;
+  if (!page.config.read_only) monitorVoice();
+  const transfer =
+    page.editor && !page.config.read_only ? await takeTransfer(page.editor) : undefined;
   const root = document.getElementById("app")!;
   root.replaceChildren();
   render(() => <App page={page} transfer={transfer} />, root);

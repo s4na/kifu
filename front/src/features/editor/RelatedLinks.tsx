@@ -1,7 +1,7 @@
 import { createSignal, For } from "solid-js";
 import styles from "./RelatedLinks.module.css";
 
-function website(value: string) {
+export function website(value: string) {
   try {
     const url = new URL(value);
     if (/^https?:$/.test(url.protocol) && !url.username && !url.password) return url;

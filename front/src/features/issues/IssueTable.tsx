@@ -1,3 +1,5 @@
+import { priorities, recurrences } from "../../app/items";
+import { Profile } from "../people/Profile";
 import { totalHours } from "./effort";
 import { PlannedDates } from "../sprints/PlannedDates";
 import { columns, type Column, type Sort } from "./sort";
@@ -14,7 +16,8 @@ export function IssueTable(props: {
   edit: (item: Item) => void;
   tags: Cell;
   status: Cell;
-  addChild: Cell;
+  addChild?: Cell;
+  showAssignments: boolean;
   rowClass: string;
 }) {
   // The server returns parents before children, even across page boundaries.
@@ -32,7 +35,13 @@ export function IssueTable(props: {
               const direction = () =>
                 props.sort?.column === column ? props.sort.direction : undefined;
               return (
-                <th scope="col" aria-sort={direction()}>
+                <th
+                  scope="col"
+                  aria-sort={direction()}
+                  hidden={
+                    !props.showAssignments && (column === "assignments" || column === "hours")
+                  }
+                >
                   <button onClick={() => props.sortBy(column)}>
                     {label}
                     <span aria-hidden="true">
@@ -42,7 +51,7 @@ export function IssueTable(props: {
                 </th>
               );
             })}
-            <th scope="col" aria-label="サブイシューを追加"></th>
+            {props.addChild && <th scope="col" aria-label="サブイシューを追加"></th>}
           </tr>
         </thead>
         <tbody>
@@ -86,22 +95,29 @@ export function IssueTable(props: {
                   <td>
                     <div class={styles.tags}>{item.tags?.length ? props.tags(item) : "—"}</div>
                   </td>
-                  <td class={styles.people}>
+                  <td data-priority={item.priority}>
+                    {item.priority ? priorities[item.priority] : "—"}
+                  </td>
+                  <td class={styles.people} hidden={!props.showAssignments}>
                     {item.assignments?.length
                       ? item.assignments.map((row) => (
                           <div>
-                            {row.user} <span class={styles.number}>{row.hours}h</span>
+                            <Profile id={row.user} /> 
+                            <span class={styles.number}>{row.hours}h</span>
                           </div>
                         ))
                       : "—"}
                   </td>
-                  <td class={styles.number}>
+                  <td class={styles.number} hidden={!props.showAssignments}>
                     {item.assignments?.length ? totalHours(item.assignments) + "h" : "—"}
                   </td>
                   <td class={styles.number}>
                     {item.due ? <time datetime={item.due}>{item.due}</time> : "—"}
+                    {item.recurrence && (
+                      <small class={styles.recurrence}>{recurrences[item.recurrence]}</small>
+                    )}
                   </td>
-                  <td>{props.addChild(item)}</td>
+                  {props.addChild && <td>{props.addChild(item)}</td>}
                 </tr>
               );
             }}

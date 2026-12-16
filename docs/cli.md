@@ -31,6 +31,8 @@ kifu --mode test issue list --query 'status:todo tag:UI'
 
 ## 操作一覧
 
+個人用のデータには `kifu --mode personal issue list` のようにアクセスします。チームで JSON 名簿を使う場合は、サーバーの管理者が `directory import`、`directory export`、`user show ID`、`user save` で[名簿とユーザーを管理](team.md#json-でユーザーと所属を管理する)できます。ログイン用のパスワードは [`user password ID`](setup.md#ログイン設定) で登録します。
+
 `kifu search '公開 日程'` で[全文検索](usage.md#全文検索と直接リンク)できます。次の 30 件を取得するには、結果の `next` を `--offset` に指定します。例として `kifu search --offset 30 '公開 日程'` で続きを取得できます。[バックアップと復元](setup.md#バックアップと復元)には `kifu backup` を使います。
 
 `kifu [--mode モード] 種類 操作 [ID] [オプション]` の順に指定します。下表は `initiative`、`project`、`issue`、`view` の操作です。[確認事項](#確認事項と回答)には `review` を使います。`kifu --help` で概要を、`kifu issue create --help` で作成時のオプションを確認できます。
@@ -74,6 +76,12 @@ kifu --mode test issue edit 4 --status done
 
 親を外すには `--parent 0`、期限やタグを消すには `--due ''` や `--tags ''` を指定します。タグを指定すると一覧全体が置き換わります。
 
+[優先度と繰り返し](usage.md#優先度と繰り返し)も指定できます。`--priority` は `urgent`・`high`・`normal`・`low`、`--recurrence` は `daily`・`weekdays`・`weekly`・`monthly` から選びます。どちらも空文字で解除できます。繰り返す場合は期限が必要です。
+
+```sh
+kifu --mode test issue create --title '月次報告' --due 2027-01-31 --priority high --recurrence monthly
+```
+
 ## Todo を編集する
 
 担当者ごとの予定工数を指定するには、[登録済みの名前](setup.md#担当者を登録する)と時間を `--assignments` に全員分渡します。指定を省くと現在の分担が残り、`--assignments '[]'` で全員を外せます。
@@ -112,6 +120,8 @@ kifu --mode test review list
 kifu --mode test review answer 2 --answer 新着順 --reason '新しい本を先に紹介するため'
 kifu --mode test review list --issue 4 --state all
 ```
+
+`review create` に `--reviewer google:123` のように名簿のユーザー ID を指定すると、本人に通知が届きます。回答者を指定した質問には、名簿 ID と対応するアカウントで本人が Web にログインして回答します。CLI からは回答できません。
 
 `--body` は省略できます。既定はテキストで、HTML を渡すには `--format html` を指定します。`answer` の後には **確認事項の ID** を指定します。理由は任意です。
 

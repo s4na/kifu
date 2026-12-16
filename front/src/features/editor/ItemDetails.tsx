@@ -1,0 +1,107 @@
+import { createSignal } from "solid-js";
+import type { Item, ItemOption } from "../../generated/bindings";
+import { lookup } from "../../api/client";
+import { statuses, priorities, recurrences, modes } from "../../app/items";
+import type { Workspace } from "../../app/workspace";
+import type { Attachments } from "../body/attachments";
+import { renderPreview } from "../body/preview";
+import body from "../body/Body.module.css";
+import { Profile } from "../people/Profile";
+import { PlannedDates } from "../sprints/PlannedDates";
+import { website } from "./RelatedLinks";
+import styles from "./Editor.module.css";
+
+function Parent(props: { id: number; initial?: ItemOption }) {
+  const [parent, setParent] = createSignal(props.initial);
+  if (!props.initial) {
+    void lookup([props.id])
+      .then(([row]) => setParent(row))
+      .catch(() => {
+        // 取得できない場合も親の ID は表示する。
+      });
+  }
+  return (
+    <div>
+      親　
+      {parent() && !parent()?.archived_at ? (
+        <a href={"/" + parent()!.kind + "s/" + props.id}>{parent()!.title}</a>
+      ) : (
+        (parent()?.title ?? "ID " + props.id)
+      )}
+    </div>
+  );
+}
+
+export function ItemDetails(props: {
+  item: Item;
+  workspace: Pick<Workspace, "all" | "issueTitles">;
+  attachments: Attachments;
+}) {
+  const i = props.item;
+  return (
+    <>
+      <h2>{i.title}</h2>
+      {i.archived_at && <small>アーカイブ済み</small>}
+      {i.parent_id && (
+        <Parent
+          id={i.parent_id}
+          initial={props.workspace.all().find((row) => row.id === i.parent_id)}
+        />
+      )}
+      <PlannedDates item={i} />
+      {i.kind === "view" && (
+        <>
+          <div>表示モード　{modes[i.mode ?? "list"]}</div>
+          <div>絞り込み　{i.query || "なし"}</div>
+        </>
+      )}
+      {i.kind === "issue" && (
+        <>
+          <div class={styles.info}>
+            <span>{statuses[i.status ?? "backlog"]}</span>
+            {i.priority && <span>優先度 {priorities[i.priority]}</span>}
+            {i.due && <span>期限 {i.due}</span>}
+            {i.recurrence && <span>繰り返し {recurrences[i.recurrence]}</span>}
+            {i.resume_date && <span>再開予定 {i.resume_date}</span>}
+            {i.release_date && <span>リリース {i.release_date}</span>}
+          </div>
+          {!!i.tags?.length && <div>タグ　{i.tags.join("、")}</div>}
+          {!!i.assignments?.length && (
+            <div class={styles.info}>
+              担当者
+              {i.assignments.map((row) => (
+                <span>
+                  <Profile id={row.user} /> {row.hours} 時間
+                </span>
+              ))}
+            </div>
+          )}
+          {i.related_urls?.map((raw) => (
+            <a href={website(raw)?.href} target="_blank" rel="noopener noreferrer">
+              {raw}
+            </a>
+          ))}
+          {i.body && (
+            <div
+              class={body.preview}
+              ref={(el) =>
+                renderPreview(el, i.body!, props.attachments, props.workspace.issueTitles())
+              }
+            />
+          )}
+          {!!i.todos?.length && (
+            <div>
+              <h3>Todo</h3>
+              {i.todos.map((todo) => (
+                <div class={styles.todoRow}>
+                  <input type="checkbox" aria-label={todo.title} disabled checked={todo.done} />
+                  {todo.title}
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </>
+  );
+}

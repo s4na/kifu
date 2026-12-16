@@ -1,3 +1,4 @@
+.staticStatus,
 .trigger,
 .option {
   display: flex;
@@ -7,6 +8,9 @@
   font-size: 13px;
   color: var(--ink);
   padding: 9px 12px;
+}
+.trigger,
+.option {
   cursor: pointer;
 }
 .trigger {

@@ -4,7 +4,7 @@
 }
 .table {
   width: 100%;
-  min-width: 775px;
+  min-width: 845px;
   border-collapse: collapse;
   text-align: left;
   font-size: var(--body);
@@ -92,8 +92,19 @@
   min-width: 138px;
   padding: 0;
 }
+.table td[data-priority="urgent"] {
+  color: var(--danger);
+  font-weight: var(--weight-emphasis);
+}
+.recurrence {
+  display: block;
+}
 .table td.people {
   white-space: normal;
   min-width: 125px;
   overflow-wrap: anywhere;
+}
+
+.people div > span + span {
+  margin-inline-start: 4px;
 }

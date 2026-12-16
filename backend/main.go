@@ -31,6 +31,8 @@ func main() {
 	path := "/data/kifu.sqlite3"
 	switch mode {
 	case "production", "development", "test":
+	case "personal":
+		path = "/personal/kifu.sqlite3"
 	case "demo":
 		path = "/demo/kifu.sqlite3"
 	default:
@@ -53,6 +55,9 @@ func main() {
 		}
 		return
 	}
+	if mode == "personal" && len(os.Args) > 2 && os.Args[1] == "cli" && (os.Args[2] == "directory" || os.Args[2] == "user") {
+		log.Fatal("個人モードでは名簿やログインを使いません")
+	}
 	if mode != "demo" {
 		daily := func() {
 			if err := store.Daily(); err != nil {
@@ -66,9 +71,26 @@ func main() {
 			}
 		}()
 	}
-	data, err := os.ReadFile("/kifu.yaml")
-	if err != nil && !os.IsNotExist(err) {
-		log.Fatal(err)
+	var data []byte
+	if mode != "personal" {
+		data, err = os.ReadFile("/kifu.yaml")
+		if err != nil && !os.IsNotExist(err) {
+			log.Fatal(err)
+		}
+	}
+	// JSON roster administration does not require a working roster or a database.
+	if len(os.Args) > 3 && os.Args[1] == "cli" && (os.Args[2] == "directory" || os.Args[2] == "user" && os.Args[3] != "password") {
+		log.SetFlags(0)
+		file, err := app.JSONDirectoryPath(mode, data, store.Dir)
+		if err != nil {
+			log.Fatal(err)
+		}
+		out, err := cli.DirectoryCommand(file, os.Args[2:], os.Stdin)
+		if err != nil {
+			log.Fatal(err)
+		}
+		printResult(out)
+		return
 	}
 	db, err := sqlite.Open(path)
 	if err != nil {
@@ -80,10 +102,14 @@ func main() {
 		source = os.Args[1]
 	}
 	s := app.New(db.WithSource(source))
-	if err := s.Configure(mode, data); err != nil {
-		log.Fatal(err)
+	// Credentials can be provisioned before the first directory import.
+	password := source == "cli" && len(os.Args) > 3 && os.Args[2] == "user" && os.Args[3] == "password"
+	if !password {
+		if err := s.ConfigureAt(mode, data, store.Dir, source); err != nil {
+			log.Fatal(err)
+		}
 	}
-	if len(os.Args) > 1 && os.Args[1] == "cli" {
+	if source == "cli" {
 		log.SetFlags(0)
 		if mode == "demo" {
 			if err := db.SeedDemoIfEmpty(); err != nil {
@@ -97,11 +123,7 @@ func main() {
 		if err != nil {
 			log.Fatal(err)
 		}
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		if err := enc.Encode(out); err != nil {
-			log.Fatal(err)
-		}
+		printResult(out)
 		return
 	}
 	if mode == "demo" {
@@ -109,7 +131,7 @@ func main() {
 			log.Fatal(err)
 		}
 	}
-	if len(os.Args) > 1 && os.Args[1] == "mcp" {
+	if source == "mcp" {
 		server, err := mcpserver.New(s, version)
 		if err != nil {
 			log.Fatal(err)
@@ -124,6 +146,14 @@ func main() {
 		log.Fatal(err)
 	}
 	if err := web.Run(s, files, mode, port, filepath.Dir(path)); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func printResult(out any) {
+	enc := json.NewEncoder(os.Stdout)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(out); err != nil {
 		log.Fatal(err)
 	}
 }

@@ -32,8 +32,8 @@ func routes(s app.Services, files fs.FS, mode, port, dataDir string) http.Handle
 	designRedirect := http.RedirectHandler("/design", http.StatusPermanentRedirect)
 	mux.Handle("GET /design.html", designRedirect)
 	mux.Handle("GET /design/{$}", designRedirect)
-	for _, route := range JSONRoutes(s, s.Config) {
-		mux.HandleFunc(route.Method+" "+route.Path, route.Handler)
+	for _, route := range JSONRoutes() {
+		mux.HandleFunc(route.Method+" "+route.Path, withMember(s, route.Handler))
 	}
 	if mode == "demo" {
 		mux.HandleFunc("POST /api/demo/reset", endpoint(func(struct{}) (struct{}, error) {
@@ -74,6 +74,20 @@ func routes(s app.Services, files fs.FS, mode, port, dataDir string) http.Handle
 				http.Error(w, "Unauthorized", 401)
 				return
 			}
+			id, allowed := s.MemberID(user)
+			if !allowed {
+				http.Error(w, "このワークスペースには参加できません", http.StatusForbidden)
+				return
+			}
+			if s.ReadOnly(id) {
+				// Check the matched route, including escaped URL paths and non-JSON handlers.
+				_, pattern := mux.Handler(r)
+				if !readerRoute(r.Method, pattern) {
+					http.Error(w, "閲覧のみのユーザーは変更できません", http.StatusForbidden)
+					return
+				}
+			}
+			user.ID = id
 			r = withUser(r, user)
 			if host != "" && (r.URL.Path == "/api/voice" || r.URL.Path == "/api/voice/status" || r.URL.Path == "/api/demo/reset") {
 				http.NotFound(w, r)
@@ -88,4 +102,38 @@ func routes(s app.Services, files fs.FS, mode, port, dataDir string) http.Handle
 		mux.ServeHTTP(w, r)
 	})
 	return http.NewCrossOriginProtection().Handler(handler)
+}
+
+// Bind services only on application requests. Assets and live connections do
+// not need to read member preferences or expand group membership.
+func withMember(base app.Services, next serviceHandler) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		user, ok := currentUser(r)
+		if !ok {
+			next(base, w, r)
+			return
+		}
+		s, err := base.ForMember(user.ID)
+		if err != nil {
+			http.Error(w, "メンバー情報を取得できません", http.StatusInternalServerError)
+			return
+		}
+		next(s, w, r)
+	}
+}
+
+// Read requests with a JSON body use POST too. Permit only queries and marking
+// the caller's own notifications as read. Live editing uses a GET upgrade.
+func readerRoute(method, pattern string) bool {
+	if method == http.MethodGet || method == http.MethodHead {
+		return pattern != "GET /api/collaboration/socket"
+	}
+	switch pattern {
+	case "POST /api/activity", "POST /api/browse", "POST /api/comments",
+		"POST /api/item-options", "POST /api/list", "POST /api/lookup",
+		"POST /api/notifications", "POST /api/notifications/read", "POST /api/overview",
+		"POST /api/parents", "POST /api/reload", "POST /api/reviews", "POST /api/scoped-views", "POST /api/search":
+		return true
+	}
+	return false
 }

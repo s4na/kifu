@@ -9,7 +9,7 @@ import (
 )
 
 func (s DB) ListItems(q item.Search) ([]item.Item, error) {
-	where, args := predicates(q)
+	where, args := s.predicates(q)
 	details := "body,related_urls"
 	if q.Summary {
 		// Keep the scan order without reading either detail column.
@@ -22,7 +22,7 @@ func (s DB) ListItems(q item.Search) ([]item.Item, error) {
 	return readItems(rows, q)
 }
 
-const summaryColumns = `resume_date,release_date,assignments,planned_start,planned_end,todos,coalesce(board_order,0),id,version,kind,title,parent_id,status,due,mode,query,coalesce(archived_at,''),
+const summaryColumns = `priority,recurrence,resume_date,release_date,assignments,planned_start,planned_end,todos,coalesce(board_order,0),id,version,kind,title,parent_id,status,due,mode,query,coalesce(archived_at,''),
  coalesce(created_at,''),coalesce(completed_at,''),
  coalesce((SELECT group_concat(tag,' ') FROM issue_tags WHERE issue_id=items.id),'')`
 
@@ -32,7 +32,7 @@ func readItems(rows *sql.Rows, q item.Search) ([]item.Item, error) {
 	for rows.Next() {
 		var i item.Item
 		var links, assignments, tags, todos string
-		if err := rows.Scan(&i.Body, &links, &i.ResumeDate, &i.ReleaseDate, &assignments, &i.PlannedStart, &i.PlannedEnd, &todos, &i.BoardOrder, &i.ID, &i.Version, &i.Kind, &i.Title, &i.Parent, &i.Status, &i.Due, &i.Mode, &i.Query, &i.Archived, &i.CreatedAt, &i.CompletedAt, &tags); err != nil {
+		if err := rows.Scan(&i.Body, &links, &i.Priority, &i.Recurrence, &i.ResumeDate, &i.ReleaseDate, &assignments, &i.PlannedStart, &i.PlannedEnd, &todos, &i.BoardOrder, &i.ID, &i.Version, &i.Kind, &i.Title, &i.Parent, &i.Status, &i.Due, &i.Mode, &i.Query, &i.Archived, &i.CreatedAt, &i.CompletedAt, &tags); err != nil {
 			return nil, err
 		}
 		if !q.MatchesTitle(i.Title) {
@@ -57,7 +57,7 @@ func readItems(rows *sql.Rows, q item.Search) ([]item.Item, error) {
 
 // Match the same filters as ListItems without decoding the same items twice.
 func (s DB) MatchingIDs(q item.Search) ([]int64, error) {
-	where, args := predicates(q)
+	where, args := s.predicates(q)
 	rows, err := s.db.Query("SELECT id,title FROM items"+where+" ORDER BY id", args...)
 	if err != nil {
 		return nil, err
@@ -78,7 +78,7 @@ func (s DB) MatchingIDs(q item.Search) ([]int64, error) {
 }
 
 // Narrow the rows before loading bodies, tags and Todo lists.
-func predicates(q item.Search) (string, []any) {
+func (s DB) predicates(q item.Search) (string, []any) {
 	var clauses []string
 	var args []any
 	add := func(sql string, arg any) { clauses = append(clauses, sql); args = append(args, arg) }
@@ -105,6 +105,28 @@ func predicates(q item.Search) (string, []any) {
 	}
 	for _, status := range q.Statuses {
 		add("status=?", status)
+	}
+	if len(q.Priorities)+len(q.MemberOf)+len(q.Assignees) != 0 {
+		clauses = append(clauses, "kind='issue'")
+	}
+	for _, priority := range q.Priorities {
+		add("priority=?", priority)
+	}
+	for _, user := range q.Assignees {
+		if user == "me" {
+			user = s.actor
+		}
+		if user == "" {
+			return " WHERE 0", nil
+		}
+		add("EXISTS (SELECT 1 FROM json_each(assignments) WHERE json_extract(value,'$.user')=?)", user)
+	}
+	for _, id := range q.MemberOf {
+		if len(s.members[id]) == 0 {
+			return " WHERE 0", nil
+		}
+		users, _ := json.Marshal(s.members[id])
+		add("EXISTS (SELECT 1 FROM json_each(assignments) WHERE json_extract(value,'$.user') IN (SELECT value FROM json_each(?)))", string(users))
 	}
 	for _, due := range q.DueDates {
 		add("due=?", due)

@@ -1,0 +1,59 @@
+.count {
+  background: var(--ink);
+  color: var(--paper);
+  font-size: var(--small);
+  border-radius: 12px;
+  padding: 1px 7px;
+}
+dialog.dialog {
+  width: min(590px, 94vw);
+  padding: var(--s4);
+  overflow-wrap: anywhere;
+}
+.dialog header,
+.dialog article > div {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.dialog header {
+  padding-bottom: var(--s2);
+  border-bottom: 1px solid var(--line);
+}
+.dialog h2 {
+  margin-right: auto;
+  font-size: 17px;
+}
+.dialog section {
+  max-height: 68dvh;
+  overflow-y: auto;
+}
+.dialog article {
+  padding: var(--s3) var(--s2);
+  border-bottom: 1px solid var(--line);
+}
+.dialog article[data-read="false"] {
+  background: var(--canvas);
+}
+.dialog article[data-read="false"] .title {
+  font-weight: var(--weight-emphasis);
+}
+.dialog article > div:first-child {
+  font-size: var(--small);
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+.dialog time {
+  margin-left: auto;
+}
+.dialog .title {
+  text-align: left;
+  flex: 1;
+  padding: 0;
+}
+.dialog .title + button {
+  color: var(--focus);
+  font-size: var(--small);
+  flex: none;
+  padding: 4px;
+}

@@ -1,0 +1,142 @@
+.profile[tabindex] {
+  cursor: help;
+  text-decoration: underline dotted var(--control);
+  text-underline-offset: 3px;
+}
+span.tip[popover] {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 10px 14px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--floating);
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  width: max-content;
+  max-width: min(330px, 90vw);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+  font: var(--body)/1.6 sans-serif;
+  pointer-events: none;
+}
+.tip strong,
+.tip span {
+  display: block;
+}
+.tip span {
+  color: var(--muted);
+}
+
+dialog.dialog {
+  width: min(620px, 95vw);
+  padding: clamp(16px, 4vw, 26px);
+}
+.dialog fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.dialog :is(header, nav, footer),
+.head,
+.personal,
+.row,
+.members {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.dialog header {
+  justify-content: space-between;
+}
+.dialog nav {
+  border-bottom: 1px solid var(--line);
+  padding: var(--s4) 0 var(--s3);
+  margin-bottom: var(--s3);
+  gap: var(--s1);
+}
+.dialog nav button {
+  flex: 1;
+  justify-content: center;
+  white-space: nowrap;
+}
+.dialog footer {
+  justify-content: flex-end;
+  margin-top: var(--s4);
+  flex-wrap: wrap;
+}
+.dialog .remove {
+  margin-right: auto;
+  color: var(--danger);
+}
+.dialog input[type="search"] {
+  width: 100%;
+}
+.dialog input[type="checkbox"] {
+  flex: none;
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--ink);
+}
+.dialog .personal {
+  align-items: flex-end;
+  margin-bottom: var(--s4);
+}
+.personal label {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+}
+.personal input {
+  width: 100%;
+}
+.rows {
+  margin-top: var(--s3);
+  max-height: 42dvh;
+  overflow-y: auto;
+}
+.row,
+.dialog article {
+  padding: var(--s3) 2px;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.row {
+  flex-wrap: wrap;
+}
+.row > div,
+.head strong,
+.head p {
+  flex: 1;
+  min-width: 110px;
+}
+.row small {
+  display: block;
+  margin-top: var(--s1);
+  font-family: inherit;
+}
+.row > span,
+.head p {
+  color: var(--muted);
+  font-size: 13px;
+}
+.head,
+.members {
+  flex-wrap: wrap;
+}
+.members {
+  margin-top: var(--s2);
+  color: var(--muted);
+  gap: var(--s2) var(--s4);
+}
+.dialog a {
+  color: var(--focus);
+  font-size: 13px;
+  text-decoration: none;
+}
+.dialog a:hover {
+  text-decoration: underline;
+}

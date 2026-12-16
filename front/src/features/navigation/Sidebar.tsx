@@ -1,3 +1,5 @@
+import { People } from "../people/People";
+import { Notifications } from "../notifications/Notifications";
 import { withReturn, type Overlay } from "../../app/pages";
 import { ItemPicker } from "../selection/ItemPicker";
 import type { ItemOption } from "../../generated/bindings";
@@ -25,6 +27,8 @@ export function Sidebar(props: {
     | "tab"
     | "openInitiative"
     | "initiativeId"
+    | "openReviews"
+    | "refreshConfig"
     | "pending"
   >;
 }) {
@@ -66,7 +70,13 @@ export function Sidebar(props: {
           </span>
           棋譜
         </a>{" "}
-        <small>{config().mode}</small>
+        <span class={styles.mode}>
+          <small>{config().mode}</small>
+          <span>
+            {config().workspace === "team" ? "チーム" : "個人"}
+            {config().read_only && "・閲覧のみ"}
+          </span>
+        </span>
         <Action
           icon="menu"
           class={styles.navToggle}
@@ -107,6 +117,21 @@ export function Sidebar(props: {
         <Icon name="issue" />
         すべてのイシュー
       </a>
+      {config().me && (
+        <a
+          href="/issues?q=assignee:me"
+          aria-current={
+            location.pathname === "/issues" &&
+            new URLSearchParams(location.search).get("q") === "assignee:me"
+              ? "page"
+              : undefined
+          }
+        >
+          <Icon name="check" />
+          自分の担当
+        </a>
+      )}
+      <Notifications workspace={props.workspace} />
       <a href={withReturn("/reviews")} onClick={open("reviews")}>
         <Icon name="review" />
         未確認 <small class={styles.count}>{props.workspace.pending()}</small>
@@ -122,6 +147,7 @@ export function Sidebar(props: {
         <Icon name="activity" />
         アクティビティ
       </a>
+      {config().directory && <People workspace={props.workspace} />}
       <a href={withReturn("/settings/sprints")} onClick={open("settings")}>
         <Icon name="schedule" />
         スプリント設定
@@ -130,9 +156,11 @@ export function Sidebar(props: {
         <section>
           <h3>
             {kinds[kind]}{" "}
-            <button aria-label={kinds[kind] + "を追加"} onClick={() => edit({ kind })}>
-              ＋
-            </button>
+            {!config().read_only && (
+              <button aria-label={kinds[kind] + "を追加"} onClick={() => edit({ kind })}>
+                ＋
+              </button>
+            )}
           </h3>
           {shortcuts(kind).map((i) => (
             <div class={bar}>
@@ -144,7 +172,10 @@ export function Sidebar(props: {
                 <Icon name={kind} />
                 {i.title}
               </a>
-              <button aria-label={i.title + " を編集"} onClick={() => edit(i)}>
+              <button
+                aria-label={i.title + (config().read_only ? " の詳細" : " を編集")}
+                onClick={() => edit(i)}
+              >
                 …
               </button>
             </div>

@@ -1,3 +1,4 @@
+import { Profile } from "../people/Profile";
 import { IssueText } from "../issues/IssueText";
 import { createSignal, createMemo, For } from "solid-js";
 import { api, message, unwrap, lookup } from "../../api/client";
@@ -17,6 +18,7 @@ const date = new Intl.DateTimeFormat("ja-JP", {
 });
 
 export function Reviews(props: {
+  config: Config;
   titles: ReadonlyMap<number, string>;
   platforms: NonNullable<Config["review_platforms"]>;
   issueId: number;
@@ -46,6 +48,7 @@ export function Reviews(props: {
   const busy = () => loading() || sending();
   const [notice, setNotice] = createSignal("");
   const [error, setError] = createSignal("");
+  const [mine, setMine] = createSignal(false);
   const [history, setHistory] = createSignal(props.history);
   const [selected, setSelected] = createSignal(props.selected);
   const [request, setRequest] = createSignal<Review | "new">();
@@ -91,13 +94,18 @@ export function Reviews(props: {
       : "",
   );
   let input: HTMLInputElement | undefined;
-  async function load(term = query(), search = false) {
+  async function load(term = query(), search = false, personal = mine()) {
     setLoading(true);
     setError("");
     try {
       const result = await api
         .POST("/api/reviews", {
-          body: { issue_id: props.issueId || undefined, state: "all", query: term },
+          body: {
+            issue_id: props.issueId || undefined,
+            state: "all",
+            query: term,
+            mine: personal || undefined,
+          },
         })
         .then(unwrap);
       const ids = result.reviews.map((r) => r.issue_id);
@@ -107,6 +115,7 @@ export function Reviews(props: {
         return [];
       });
       setIssues(new Map(options.map((i) => [i.id, i])));
+      setMine(personal);
       setRows(result.reviews);
       setQuery(term);
       if (search) {
@@ -127,7 +136,7 @@ export function Reviews(props: {
       setLoading(false);
     }
   }
-  load();
+  queueMicrotask(() => void load());
   function reviewAddress(path: string, term = query()) {
     if (!location.pathname.startsWith("/reviews")) return;
     const url = new URL(location.href);
@@ -151,7 +160,7 @@ export function Reviews(props: {
     if (input) input.value = "";
     setSelected(id);
     setQuery("");
-    load("");
+    load("", false, false);
   }
   function saved(row: Review) {
     reviewAddress(row.answered_at ? "/reviews" : "/reviews/" + row.id, "");
@@ -172,10 +181,10 @@ export function Reviews(props: {
     ]);
     setHistory(false);
     setSelected(row.answered_at ? undefined : row.id);
-    if (query()) {
+    if (query() || (mine() && row.reviewer_id !== props.config.me)) {
       if (input) input.value = "";
       setQuery("");
-      load("");
+      load("", false, mine() && row.reviewer_id === props.config.me);
     }
     setNotice(row.answered_at ? "回答を記録しました。" : "未確認に追加しました。");
   }
@@ -195,22 +204,24 @@ export function Reviews(props: {
     <>
       <header class={styles.head}>
         <h2>{props.issueId ? title(props.issueId) : "確認事項"}</h2>
-        <Voice
-          label="確認事項を音声で操作"
-          disabled={busy()}
-          command={(call) =>
-            reviewCommand(call, {
-              rows: [...groups().values()].flat(),
-              current: detail?.getClientRects().length ? current() : undefined,
-              drafts,
-              conflict,
-              title,
-              select,
-              saved,
-              tab,
-            })
-          }
-        />
+        {!props.config.read_only && (
+          <Voice
+            label="確認事項を音声で操作"
+            disabled={busy()}
+            command={(call) =>
+              reviewCommand(call, {
+                rows: [...groups().values()].flat(),
+                current: detail?.getClientRects().length ? current() : undefined,
+                drafts,
+                conflict,
+                title,
+                select,
+                saved,
+                tab,
+              })
+            }
+          />
+        )}
         {!request() && (
           <>
             <Action
@@ -220,14 +231,16 @@ export function Reviews(props: {
             >
               更新
             </Action>
-            <Action
-              disabled={busy()}
-              variant="primary"
-              icon="plus"
-              onClick={() => setRequest("new")}
-            >
-              確認を追加
-            </Action>
+            {!props.config.read_only && (
+              <Action
+                disabled={busy()}
+                variant="primary"
+                icon="plus"
+                onClick={() => setRequest("new")}
+              >
+                確認を追加
+              </Action>
+            )}
           </>
         )}
         <Action label="閉じる" icon="close" onClick={props.close} />
@@ -238,6 +251,7 @@ export function Reviews(props: {
       </div>
       {request() ? (
         <RequestForm
+          config={props.config}
           platforms={props.platforms}
           title={title}
           issueId={props.issueId}
@@ -272,6 +286,18 @@ export function Reviews(props: {
                 }}
               />
               <button type="submit">検索</button>
+              {props.config.me && (
+                <label class={styles.mine}>
+                  <input
+                    type="checkbox"
+                    checked={mine()}
+                    onChange={(e) => {
+                      void load(input?.value.trim() ?? "", true, e.currentTarget.checked);
+                    }}
+                  />
+                  自分宛てのみ
+                </label>
+              )}
               <small>
                 例　platform:github　path:org/repo
                 <br />
@@ -296,6 +322,7 @@ export function Reviews(props: {
                     onClick={() => select(r)}
                   >
                     <span>{r.question}</span>
+                    {r.reviewer_id && r.reviewer_id === props.config.me && <small>自分宛て</small>}
                     {r.path && <small class={styles.source}>{sourceLabel(r)}</small>}
                     <small>
                       {methods[r.kind ?? "approval"]} · {r.format === "html" ? "HTML" : "テキスト"}{" "}
@@ -333,6 +360,20 @@ export function Reviews(props: {
                     {title(r.issue_id)} <span>{r.answered_at ? "回答済み" : "未確認"}</span>
                   </h3>
                   <h2>{r.question}</h2>
+                  {(r.requester_id || r.reviewer_id) && (
+                    <div class={styles.participants}>
+                      {r.requester_id && (
+                        <span>
+                          依頼者 <Profile id={r.requester_id} />
+                        </span>
+                      )}
+                      {r.reviewer_id && (
+                        <span>
+                          回答者 <Profile id={r.reviewer_id} />
+                        </span>
+                      )}
+                    </div>
+                  )}
                   {r.path && sourceLink(r)}
                   <small>
                     確認 {r.id} · {new Date(r.created_at).toLocaleString("ja-JP")} に依頼
@@ -352,6 +393,8 @@ export function Reviews(props: {
                       </p>
                     ))}
                   <Decision
+                    me={props.config.me}
+                    readOnly={props.config.read_only}
                     titles={props.titles}
                     row={r}
                     drafts={drafts}
@@ -365,7 +408,7 @@ export function Reviews(props: {
                         : undefined
                     }
                   />
-                  {r.answered_at && (
+                  {r.answered_at && (next || !props.config.read_only) && (
                     <footer>
                       {next ? (
                         <Action onClick={() => related(next)}>再確認の内容を見る</Action>

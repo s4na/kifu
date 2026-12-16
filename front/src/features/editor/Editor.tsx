@@ -1,10 +1,12 @@
 import { guardChanges, confirmLeave } from "../../app/navigation";
+import { ItemDetails } from "./ItemDetails";
 import { RelatedLinks } from "./RelatedLinks";
 import { Assignments } from "./Assignments";
 import { StatusPicker } from "../issues/StatusPicker";
 import { maximize, type Transfer } from "./transfer";
 import { itemURL, leave, withReturn } from "../../app/pages";
 import { Icon } from "../../design/ui";
+import { ViewScope, saveScopedView, deleteScopedView } from "../views/scoped";
 import { QueryField } from "../selection/QueryField";
 import { ItemPicker } from "../selection/ItemPicker";
 import { Period } from "../sprints/Period";
@@ -18,7 +20,7 @@ import { useDrafts } from "./drafts";
 import { Body } from "../body/Body";
 import { createAttachments } from "../body/attachments";
 import { createSignal, For, onCleanup } from "solid-js";
-import { options, kinds, modes } from "../../app/items";
+import { options, kinds, modes, priorities, recurrences } from "../../app/items";
 import type { Todo, Comment } from "../../generated/bindings";
 import styles from "./Editor.module.css";
 import type { Draft, Workspace } from "../../app/workspace";
@@ -65,7 +67,7 @@ export function EditorDialog(props: { workspace: Workspace }) {
       }}
       ref={bindEditor}
       class={styles.editor}
-      aria-label="項目を編集"
+      aria-label={props.workspace.config().read_only ? "項目の詳細" : "項目を編集"}
       onClose={() => {
         startedOutside = false;
         hasChanges = () => false;
@@ -125,6 +127,15 @@ function Editor(props: {
   let relatedURLs = () => i.related_urls ?? [];
   let todoEditor: HTMLFieldSetElement;
   const i = props.item;
+  const readOnly = props.workspace.config().read_only;
+  // Only a shared view can be transferred to the full-page editor.
+  const [scope, setScope] = createSignal(
+    i.scopedView?.team_id
+      ? "team:" + i.scopedView.team_id
+      : i.kind === "view" && !i.id && !props.transfer && props.workspace.config().me
+        ? "personal"
+        : "shared",
+  );
   const [copied, setCopied] = createSignal(false);
   async function copyLink() {
     const link = location.origin + itemURL(i);
@@ -136,6 +147,7 @@ function Editor(props: {
     }
   }
   const [assignments, setAssignments] = createSignal(i.assignments ?? []);
+  const [recurrence, setRecurrence] = createSignal(i.recurrence ?? "");
   const [status, setStatus] = createSignal(i.status ?? "backlog");
   const [todos, setTodos] = createSignal<Todo[]>((i.todos ?? []).map((todo) => ({ ...todo })));
   const current = i.id
@@ -143,8 +155,10 @@ function Editor(props: {
       ? i
       : (all().find((row) => row.id === i.id) ?? i)
     : undefined;
+  const savedView = i.scopedView ?? current;
   let dirty =
-    i.kind === "view" && (i.mode !== current?.mode || (i.query ?? "") !== (current?.query ?? ""));
+    i.kind === "view" &&
+    (i.mode !== savedView?.mode || (i.query ?? "") !== (savedView?.query ?? ""));
   let comment = props.transfer?.comment ?? "";
   let reply: Comment | undefined = props.transfer?.reply;
   if (props.transfer) dirty = true;
@@ -161,8 +175,6 @@ function Editor(props: {
   if (props.transfer) attachments.restore(props.transfer.images);
   onCleanup(attachments.dispose);
   let formEl!: HTMLFormElement;
-  const local = useDrafts(i, props.workspace.config().mode, attachments, props.transfer?.draftId);
-  props.bindChanges(() => dirty || comment.length > 0, local.clear);
   const [busy, setBusy] = createSignal(false);
   function values(): Draft {
     const { tags, parent_id, ...data } = Object.fromEntries(new FormData(formEl));
@@ -219,6 +231,12 @@ function Editor(props: {
       const data = values();
       if (typeof data.body === "string") data.body = await attachments.persist(data.body);
       if (!form.isConnected || (!props.detail && !form.closest("dialog")?.open)) return;
+      if (scope() !== "shared") {
+        const saved = await saveScopedView(i.scopedView, scope(), data);
+        dirty = false;
+        location.replace("/views/s" + saved.id);
+        return;
+      }
       const saved = await mutate("save", {
         ...data,
         title: data.title!,
@@ -249,7 +267,7 @@ function Editor(props: {
       )}
       <h2>
         {kinds[i.kind]}
-        {i.id ? " " + i.id : "を追加"}
+        {i.scopedView ? "を編集" : i.id ? " " + i.id : "を追加"}
       </h2>
       {i.kind === "issue" && i.id && (
         <button
@@ -262,7 +280,7 @@ function Editor(props: {
           <span>{copied() ? "コピーしました" : "リンクをコピー"}</span>
         </button>
       )}
-      {(current || !i.id) && (
+      {!readOnly && scope() === "shared" && (current || !i.id) && (
         <Voice
           label="この項目を音声で操作"
           onConflict={props.workspace.handleWriteError}
@@ -294,18 +312,78 @@ function Editor(props: {
           </small>
         </button>
       )}
-      {!props.detail && (
-        <button type="button" aria-label="最大化" title="詳細ページで開く" onClick={expand}>
+      {!props.detail && scope() === "shared" && (
+        <button
+          type="button"
+          aria-label="最大化"
+          title="詳細ページで開く"
+          onClick={readOnly ? () => location.assign(withReturn(itemURL(i))) : expand}
+        >
           <Icon name="maximize" />
         </button>
       )}
-      {props.detail && (
+      {!readOnly && props.detail && (
         <button class={ui.primary} type="submit" form="detail-form" disabled={busy()}>
           保存
         </button>
       )}
     </header>
   );
+  const timestamps = () =>
+    i.id &&
+    i.kind === "issue" && (
+      <dl class={styles.timestamps}>
+        <dt>作成日時</dt>
+        <dd>{timestamp(i.created_at)}</dd>
+        <dt>完了日時</dt>
+        <dd>{i.status === "done" ? timestamp(i.completed_at) : "未完了"}</dd>
+      </dl>
+    );
+  const comments = () =>
+    i.id &&
+    i.kind !== "view" && (
+      <Comments
+        config={props.workspace.config()}
+        titles={props.workspace.issueTitles()}
+        initial={props.transfer?.comment}
+        initialReply={props.transfer?.reply}
+        onReply={(value) => {
+          reply = value;
+        }}
+        target={props.workspace.commentTarget()}
+        itemId={i.id}
+        onDraft={(value) => {
+          comment = value;
+        }}
+      />
+    );
+  if (readOnly) {
+    if (!i.id)
+      return (
+        <div>
+          <p>閲覧のみのため、項目を追加できません。</p>
+          <button onClick={closeEditor}>戻る</button>
+        </div>
+      );
+    return (
+      <>
+        {props.detail && heading()}
+        <article class={styles.viewer}>
+          {!props.detail && heading()}
+          <ItemDetails item={i} workspace={props.workspace} attachments={attachments} />
+          {timestamps()}
+          {!props.detail && (
+            <button type="button" onClick={props.dismiss}>
+              閉じる
+            </button>
+          )}
+        </article>
+        {comments()}
+      </>
+    );
+  }
+  const local = useDrafts(i, props.workspace.config().mode, attachments, props.transfer?.draftId);
+  props.bindChanges(() => dirty || comment.length > 0, local.clear);
   return (
     <>
       {props.detail && heading()}
@@ -405,6 +483,12 @@ function Editor(props: {
               />
             </div>
             <label>
+              優先度
+              <select name="priority" value={i.priority ?? ""}>
+                {options(priorities)}
+              </select>
+            </label>
+            <label>
               タグ（空白・カンマ区切り）
               <Input
                 name="tags"
@@ -413,18 +497,32 @@ function Editor(props: {
                 placeholder="UI, デザイン"
               />
             </label>
-            <Assignments
-              rows={assignments()}
-              users={props.workspace.config().users ?? []}
-              change={(rows) => {
-                dirty = true;
-                setAssignments(rows);
-              }}
-            />
+            <label>
+              繰り返し
+              <select
+                name="recurrence"
+                value={recurrence()}
+                onChange={(e) => setRecurrence(e.currentTarget.value)}
+              >
+                {options(recurrences)}
+              </select>
+            </label>
+            {(props.workspace.config().workspace !== "personal" ||
+              !!props.workspace.config().users?.length ||
+              assignments().length > 0) && (
+              <Assignments
+                rows={assignments()}
+                users={props.workspace.config().users ?? []}
+                change={(rows) => {
+                  dirty = true;
+                  setAssignments(rows);
+                }}
+              />
+            )}
             <div class={styles.dates}>
               <label>
-                期限
-                <input type="date" name="due" value={i.due || ""} />
+                期限{recurrence() && "（必須）"}
+                <input type="date" name="due" value={i.due || ""} required={!!recurrence()} />
               </label>
               <label>
                 リリース日（任意）
@@ -435,6 +533,11 @@ function Editor(props: {
                 <input type="date" name="resume_date" value={i.resume_date || ""} />
               </label>
             </div>
+            {recurrence() && (
+              <small>
+                完了すると、今回の期限を基準に次のイシューが1件作成されます。完了を取り消しても次のイシューは残ります。
+              </small>
+            )}
             <RelatedLinks
               initial={i.related_urls ?? []}
               change={() => {
@@ -511,14 +614,7 @@ function Editor(props: {
                 ＋ Todoを追加
               </button>
             </fieldset>
-            {i.id && (
-              <dl class={styles.timestamps}>
-                <dt>作成日時</dt>
-                <dd>{timestamp(i.created_at)}</dd>
-                <dt>完了日時</dt>
-                <dd>{i.status === "done" ? timestamp(i.completed_at) : "未完了"}</dd>
-              </dl>
-            )}
+            {timestamps()}
           </>
         )}
         {i.kind === "view" && (
@@ -529,12 +625,44 @@ function Editor(props: {
                 {options(modes)}
               </select>
             </label>
-            <QueryField initial={i.query || ""} field="view-scope" />
+            {props.workspace.config().me && (
+              <ViewScope
+                config={props.workspace.config()}
+                value={scope()}
+                fixed={!!i.id || !!i.scopedView}
+                change={setScope}
+              />
+            )}
+            <QueryField
+              initial={i.query || ""}
+              field="view-scope"
+              config={props.workspace.config()}
+            />
           </>
         )}
         <footer class={styles.actions}>
           <p role="alert">{error()}</p>
           <div class={bar}>
+            {i.scopedView && (
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!window.confirm("このビューを削除しますか？ イシューは残ります。")) return;
+                  setBusy(true);
+                  try {
+                    await deleteScopedView(i.scopedView!);
+                    dirty = false;
+                    location.replace("/issues");
+                  } catch (err) {
+                    await props.workspace.handleWriteError(err);
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                ビューを削除
+              </button>
+            )}
             {i.id && (
               <button
                 type="button"
@@ -565,21 +693,7 @@ function Editor(props: {
           </div>
         </footer>
       </form>
-      {i.id && i.kind !== "view" && (
-        <Comments
-          titles={props.workspace.issueTitles()}
-          initial={props.transfer?.comment}
-          initialReply={props.transfer?.reply}
-          onReply={(value) => {
-            reply = value;
-          }}
-          target={props.workspace.commentTarget()}
-          itemId={i.id}
-          onDraft={(value) => {
-            comment = value;
-          }}
-        />
-      )}
+      {comments()}
     </>
   );
 }

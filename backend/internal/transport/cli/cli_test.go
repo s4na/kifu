@@ -21,7 +21,14 @@ func TestTaskCommands(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	s := app.New(db)
+	s := app.New(db.WithSource("cli"))
+	if err := s.Configure("test", []byte(`auth: {password: true}
+directory:
+  users: [{id: 'google:2', nickname: 'アオ'}]
+  logins: {reviewer: 'google:2'}
+`)); err != nil {
+		t.Fatal(err)
+	}
 	run := func(args ...string) any {
 		t.Helper()
 		got, err := Run(s, args)
@@ -75,7 +82,13 @@ func TestTaskCommands(t *testing.T) {
 		"--format", "html", "--body", "<p>初期表示</p>").(review.Review)
 	rid := strconv.FormatInt(question.ID, 10)
 	run("review", "answer", rid, "--answer", "書名順", "--reason", "探しやすい")
-	next := run("review", "create", "--issue", id(task), "--question", "この順で公開しますか？", "--previous", rid).(review.Review)
+	next := run("review", "create", "--issue", id(task), "--question", "この順で公開しますか？", "--previous", rid, "--reviewer", "google:2").(review.Review)
+	if next.ReviewerID != "google:2" || next.RequesterID != "" {
+		t.Fatal(next)
+	}
+	if _, err := Run(s, []string{"review", "answer", strconv.FormatInt(next.ID, 10), "--answer", "approve"}); err == nil {
+		t.Fatal("回答者が指定された依頼に CLI から回答できた")
+	}
 	pending := run("review", "list").(review.ReviewList)
 	if len(pending.Reviews) != 1 || pending.Reviews[0].ID != next.ID || next.PreviousID != question.ID {
 		t.Fatal(pending)

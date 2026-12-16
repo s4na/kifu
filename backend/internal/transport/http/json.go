@@ -8,32 +8,51 @@ import (
 	"reflect"
 
 	"github.com/s4na/kifu/internal/app"
+	"github.com/s4na/kifu/internal/domain/activity"
+	"github.com/s4na/kifu/internal/domain/comment"
+	"github.com/s4na/kifu/internal/domain/directory"
+	"github.com/s4na/kifu/internal/domain/issue"
 	"github.com/s4na/kifu/internal/domain/item"
+	"github.com/s4na/kifu/internal/domain/notification"
 	"github.com/s4na/kifu/internal/domain/review"
+	"github.com/s4na/kifu/internal/domain/search"
 	"github.com/s4na/kifu/internal/domain/sprint"
+	"github.com/s4na/kifu/internal/domain/view"
 )
 
 type Config = app.Config
 
+type serviceHandler func(app.Services, http.ResponseWriter, *http.Request)
+
 type JSONRoute struct {
 	Method, Path  string
 	Input, Output reflect.Type
-	Handler       http.HandlerFunc
+	Handler       serviceHandler
 }
 
 // JSONRoutes supplies the same methods, paths and types to ServeMux and cmd/openapi.
-func JSONRoutes(s app.Services, config Config) []JSONRoute {
+func JSONRoutes() []JSONRoute {
+	sprints := func(s app.Services) sprint.Service { return s.Sprints }
+	searches := func(s app.Services) search.Service { return s.Search }
+	activities := func(s app.Services) activity.Service { return s.Activity }
+	reviews := func(s app.Services) review.Service { return s.Reviews }
+	items := func(s app.Services) item.Service { return s.Items }
+	comments := func(s app.Services) comment.Service { return s.Comments }
+	board := func(s app.Services) issue.Service { return s.Board }
+	scopedViews := func(s app.Services) view.ScopedService { return s.ScopedViews }
+	people := func(s app.Services) directory.Service { return s.People }
+	notifications := func(s app.Services) notification.Service { return s.Notifications }
 	return []JSONRoute{
 		{
 			Method: http.MethodGet, Path: "/api/config", Output: reflect.TypeFor[Config](),
-			Handler: func(w http.ResponseWriter, r *http.Request) {
+			Handler: func(s app.Services, w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Content-Type", "application/json")
-				json.NewEncoder(w).Encode(config)
+				json.NewEncoder(w).Encode(s.Config)
 			},
 		},
 		{
 			Method: http.MethodGet, Path: "/api/sprints", Output: reflect.TypeFor[sprint.SprintSettings](),
-			Handler: func(w http.ResponseWriter, r *http.Request) {
+			Handler: func(s app.Services, w http.ResponseWriter, r *http.Request) {
 				v, err := s.Sprints.Load()
 				if err != nil {
 					http.Error(w, "スプリント設定を取得できませんでした", http.StatusInternalServerError)
@@ -43,14 +62,21 @@ func JSONRoutes(s app.Services, config Config) []JSONRoute {
 				json.NewEncoder(w).Encode(v)
 			},
 		},
-		post("/api/sprints", s.Sprints.Save),
-		post("/api/search", s.Search.Find),
-		post("/api/undo", s.Activity.Undo),
-		post("/api/activity", s.Activity.List),
-		post("/api/reviews", s.Reviews.List),
+		post("/api/sprints", sprints, sprint.Service.Save),
+		post("/api/nickname", people, directory.Service.Rename),
+		post("/api/group", people, directory.Service.Save),
+		post("/api/notifications", notifications, notification.Service.List),
+		post("/api/notifications/read", notifications, notification.Service.Read),
+		post("/api/scoped-views", scopedViews, view.ScopedService.ListScopedViews),
+		post("/api/scoped-view/save", scopedViews, view.ScopedService.SaveScopedView),
+		post("/api/scoped-view/delete", scopedViews, view.ScopedService.DeleteScopedView),
+		post("/api/search", searches, search.Service.Find),
+		post("/api/undo", activities, activity.Service.Undo),
+		post("/api/activity", activities, activity.Service.List),
+		post("/api/reviews", reviews, review.Service.List),
 		{
 			Method: http.MethodGet, Path: "/api/reviews/counts", Output: reflect.TypeFor[[]review.PendingCount](),
-			Handler: func(w http.ResponseWriter, r *http.Request) {
+			Handler: func(s app.Services, w http.ResponseWriter, r *http.Request) {
 				counts, err := s.Reviews.Counts()
 				if err != nil {
 					http.Error(w, "未確認の件数を取得できませんでした", http.StatusInternalServerError)
@@ -60,33 +86,32 @@ func JSONRoutes(s app.Services, config Config) []JSONRoute {
 				json.NewEncoder(w).Encode(counts)
 			},
 		},
-		post("/api/review", s.Reviews.Create),
-		post("/api/review/answer", s.Reviews.Answer),
-		post("/api/comments", s.Comments.List),
-		post("/api/comment", s.Comments.Add),
-		postContext("/api/parents", s.Items.Parents),
-		postContext("/api/item-options", s.Items.Options),
-		post("/api/list", s.Items.List),
-		post("/api/overview", s.Items.Overview),
-		postContext("/api/browse", s.Items.Browse),
-		postContext("/api/lookup", s.Items.Lookup),
-		post("/api/update", s.Items.Update),
-		post("/api/save", s.Items.Save),
-		post("/api/archive", s.Items.Archive),
-		post("/api/move", s.Board.Move),
-		post("/api/check", s.Board.CheckTodo),
+		post("/api/review", reviews, review.Service.Create),
+		post("/api/review/answer", reviews, review.Service.Answer),
+		post("/api/comments", comments, comment.Service.List),
+		post("/api/comment", comments, comment.Service.Add),
+		postContext("/api/parents", items, item.Service.Parents),
+		postContext("/api/item-options", items, item.Service.Options),
+		post("/api/list", items, item.Service.List),
+		post("/api/overview", items, item.Service.Overview),
+		postContext("/api/browse", items, item.Service.Browse),
+		postContext("/api/lookup", items, item.Service.Lookup),
+		post("/api/update", items, item.Service.Update),
+		post("/api/save", items, item.Service.Save),
+		post("/api/archive", items, item.Service.Archive),
+		post("/api/move", board, issue.Service.Move),
+		post("/api/check", board, issue.Service.CheckTodo),
 	}
 }
 
-func postContext[I, O any](path string, fn func(context.Context, I) (O, error)) JSONRoute {
-	return JSONRoute{Method: http.MethodPost, Path: path, Handler: contextEndpoint(fn), Input: reflect.TypeFor[I](), Output: reflect.TypeFor[O]()}
+func postContext[S, I, O any](path string, selectService func(app.Services) S, fn func(S, context.Context, I) (O, error)) JSONRoute {
+	return JSONRoute{Method: http.MethodPost, Path: path, Input: reflect.TypeFor[I](), Output: reflect.TypeFor[O](), Handler: func(s app.Services, w http.ResponseWriter, r *http.Request) {
+		contextEndpoint(func(ctx context.Context, in I) (O, error) { return fn(selectService(s), ctx, in) })(w, r)
+	}}
 }
 
-func post[I, O any](path string, fn func(I) (O, error)) JSONRoute {
-	return JSONRoute{
-		Method: http.MethodPost, Path: path, Handler: endpoint(fn),
-		Input: reflect.TypeFor[I](), Output: reflect.TypeFor[O](),
-	}
+func post[S, I, O any](path string, selectService func(app.Services) S, fn func(S, I) (O, error)) JSONRoute {
+	return postContext(path, selectService, func(service S, _ context.Context, in I) (O, error) { return fn(service, in) })
 }
 
 func endpoint[I, O any](fn func(I) (O, error)) http.HandlerFunc {

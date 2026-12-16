@@ -144,3 +144,44 @@ dialog:has(> .comments) > form > :last-child {
     position: static;
   }
 }
+.mention {
+  color: var(--focus);
+}
+.recipients {
+  display: flex;
+  gap: var(--s1);
+  flex-wrap: wrap;
+  margin-bottom: var(--s1);
+}
+.recipients button {
+  padding: 3px 7px;
+  color: var(--focus);
+  background: var(--paper);
+  font-size: var(--small);
+  overflow-wrap: anywhere;
+}
+.menu {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  width: 100%;
+  z-index: 2;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--floating);
+  padding: var(--s1);
+  max-height: min(32dvh, 250px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.menu [role="option"] {
+  border-radius: var(--radius);
+  font-size: 13px;
+  cursor: pointer;
+  padding: var(--s2);
+  overflow-wrap: anywhere;
+}
+.menu [role="option"]:hover,
+.menu [aria-selected="true"] {
+  background: var(--hover);
+}

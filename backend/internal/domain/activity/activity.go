@@ -12,6 +12,7 @@ type UndoRequest struct {
 	ID int64 `json:"id"`
 }
 type Activity struct {
+	ActorID    string   `json:"actor_id,omitempty"`
 	CanUndo    bool     `json:"can_undo,omitempty"`
 	ID         int64    `json:"id"`
 	CreatedAt  string   `json:"created_at"`

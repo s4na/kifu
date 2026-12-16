@@ -23,6 +23,10 @@ func TestTaskTools(t *testing.T) {
 	services := app.New(db.WithSource("mcp"))
 	if err := services.Configure("test", []byte(`test:
   default_query: status:done
+auth: {password: true}
+directory:
+  users: [{id: 'google:2', nickname: 'アオ'}]
+  logins: {reviewer: 'google:2'}
 review_platforms:
   jira:
     base_url: https://example.org/browse/
@@ -83,7 +87,7 @@ review_platforms:
 
 	var cfg app.Config
 	decode(call("get_config", map[string]any{}), &cfg)
-	if cfg.Mode != "test" || cfg.Query != "status:done" || len(cfg.Platforms) != 3 || cfg.Platforms[2].ID != "jira" || cfg.Platforms[2].PathPattern == "" {
+	if cfg.Directory != nil || cfg.Mode != "test" || cfg.Query != "status:done" || len(cfg.Platforms) != 3 || cfg.Platforms[2].ID != "jira" || cfg.Platforms[2].PathPattern == "" {
 		t.Fatal(cfg)
 	}
 	var task, view item.Item
@@ -102,9 +106,9 @@ review_platforms:
 	}
 	var question review.Review
 	decode(call("create_review", map[string]any{
-		"issue_id": task.ID, "path": "https://example.org/browse/TEAM-1?share=1", "question": "表示順は？", "kind": "choice", "options": []string{"新着順", "書名順"},
+		"issue_id": task.ID, "reviewer_id": "google:2", "path": "https://example.org/browse/TEAM-1?share=1", "question": "表示順は？", "kind": "choice", "options": []string{"新着順", "書名順"},
 	}), &question)
-	if question.Platform != "jira" || question.Path != "TEAM-1" {
+	if question.Platform != "jira" || question.Path != "TEAM-1" || question.ReviewerID != "google:2" || question.RequesterID != "" {
 		t.Fatal(question)
 	}
 	var pending review.ReviewList

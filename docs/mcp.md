@@ -56,7 +56,7 @@
 | `search` | [全文検索](usage.md#全文検索と直接リンク)。続きは `next` を `offset` に指定 | `query`、`offset` |
 | `list_activity` | 変更履歴の取得 | `item_id`、`source`、`before` |
 | `list_reviews` | 未確認の質問や回答の検索 | `issue_id`、`id`、`state`、`query` |
-| `create_review` | イシューに確認事項を追加 | `issue_id`、`question`、`platform`、`path`、`body`、`format`、`kind`、`options`、`previous_id` |
+| `create_review` | イシューに確認事項を追加 | `issue_id`、`question`、`platform`、`path`、`body`、`format`、`kind`、`options`、`previous_id`、`reviewer_id` |
 
 項目の `kind` には `initiative`、`project`、`issue`、`view` を指定できます。以下の JSON は各ツールに渡す引数です。例の ID と版番号は、実際に取得した値に置き換えてください。
 
@@ -107,7 +107,7 @@
 
 追加の参照先は `get_config` の [`review_platforms`](setup.md#確認事項の参照先を追加する) で確認できます。出典が分かる場合は[プラットフォーム別の形式](usage.md#確認事項と回答履歴)で `"platform":"github","path":"example/books/pull/12"` のように指定します。出典が不明な場合は両方省略します。
 
-`create_review` で同じイシューに複数の質問を追加できます。回答は人が Web または [CLI](cli.md#確認事項と回答) で記録します。MCP に回答用のツールはありません。
+`create_review` で同じイシューに複数の質問を追加できます。`reviewer_id` に名簿のユーザー ID を指定すると、回答者に通知が届き、本人だけが Web で回答できます。指定しなければ Web または [CLI](cli.md#確認事項と回答) で回答できます。MCP に回答用のツールはありません。
 
 ```json
 {

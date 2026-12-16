@@ -2,7 +2,7 @@ import { Pace } from "./Pace";
 import { createMemo, createSignal, onCleanup, For } from "solid-js";
 import type { Workspace } from "../../app/workspace";
 import type { Item } from "../../generated/bindings";
-import { statuses } from "../../app/items";
+import { statuses, priorities as priorityLabels } from "../../app/items";
 import { Action, Icon } from "../../design/ui";
 import { today } from "../sprints/calendar";
 import { deadline, priorities } from "./priorities";
@@ -20,6 +20,7 @@ function shortDate(day: string, date: string) {
 }
 function timing(item: Item, date: string) {
   const labels = [];
+  if (item.priority) labels.push("優先度 " + priorityLabels[item.priority]);
   if (item.resume_date) labels.push("再開予定 " + shortDate(item.resume_date, date));
   if (item.due)
     labels.push(
@@ -129,9 +130,11 @@ export function Dashboard(props: { workspace: Workspace }) {
           <h2>ダッシュボード</h2>
           <time datetime={date()}>{dayLabel.format(new Date(date()))}</time>
         </div>
-        <Action icon="plus" variant="primary" onClick={() => ws.edit({ kind: "issue" })}>
-          イシューを追加
-        </Action>
+        {!ws.config().read_only && (
+          <Action icon="plus" variant="primary" onClick={() => ws.edit({ kind: "issue" })}>
+            イシューを追加
+          </Action>
+        )}
       </header>
       <p role="alert">{ws.error()}</p>
       <div class={styles.layout}>

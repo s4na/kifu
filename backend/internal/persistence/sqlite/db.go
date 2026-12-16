@@ -6,17 +6,24 @@ import (
 	"strings"
 
 	"github.com/mattn/go-sqlite3"
+	"github.com/s4na/kifu/internal/domain/directory"
 	"github.com/s4na/kifu/internal/domain/issue"
 	"github.com/s4na/kifu/internal/domain/item"
 )
 
 type DB struct {
-	db     *sql.DB
-	source string
+	db        *sql.DB
+	teams     []string
+	members   map[string][]string
+	source    string
+	actor     string
+	directory directory.Directory
 }
 type writer struct {
 	*sql.Tx
-	source string
+	source    string
+	actor     string
+	directory directory.Directory
 }
 
 func (s DB) Close() error { return s.db.Close() }
@@ -50,7 +57,7 @@ func (s DB) write(fn func(writer) error) error {
 		return err
 	}
 	defer tx.Rollback()
-	if err := fn(writer{tx, s.source}); err != nil {
+	if err := fn(writer{Tx: tx, source: s.source, actor: s.actor, directory: s.directory}); err != nil {
 		return err
 	}
 	return tx.Commit()

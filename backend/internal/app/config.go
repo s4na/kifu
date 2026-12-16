@@ -4,12 +4,22 @@ import (
 	"errors"
 	"strings"
 
+	"github.com/s4na/kifu/internal/domain/directory"
 	"github.com/s4na/kifu/internal/domain/review"
 	"go.yaml.in/yaml/v3"
 )
 
 func (s *Services) Configure(mode string, data []byte) error {
+	return s.ConfigureAt(mode, data, "", "web")
+}
+
+func (s *Services) ConfigureAt(mode string, data []byte, dataDir, transport string) error {
+	if mode == "personal" {
+		// A personal database must never pick up the shared server's credentials or roster.
+		data = nil
+	}
 	var cfg struct {
+		Directory     directoryConfig            `yaml:"directory"`
 		Auth          Auth                       `yaml:"auth"`
 		Collaboration Collaboration              `yaml:"collaboration"`
 		Users         []string                   `yaml:"users"`
@@ -71,8 +81,18 @@ func (s *Services) Configure(mode string, data []byte) error {
 	}
 	s.Auth = cfg.Auth
 	s.Collaboration = cfg.Collaboration
-	s.Items.Users = users
-	s.Config = Config{Collaboration: cfg.Collaboration.Enabled, Users: users, Mode: mode, Query: cfg.Modes[mode].Query, Platforms: platforms}
-	s.Reviews.Platforms = platforms
-	return nil
+	workspace := "personal"
+	if s.Auth.Password || s.Collaboration.Enabled || len(cfg.Directory.Users)+len(cfg.Directory.Files) > 0 || cfg.Directory.Source != "" {
+		workspace = "team"
+	}
+	s.Config = Config{Workspace: workspace, DirectorySource: cfg.Directory.Source, Collaboration: cfg.Collaboration.Enabled, Users: users, Mode: mode, Query: cfg.Modes[mode].Query, Platforms: platforms}
+	if s.scoped == nil {
+		return nil
+	}
+	s.bind(s.scoped("", directory.Directory{}))
+	settings, err := cfg.Directory.load(dataDir, transport, s.Auth.Password || s.Collaboration.Enabled)
+	if err != nil {
+		return err
+	}
+	return s.configureDirectory(settings)
 }

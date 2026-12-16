@@ -21,6 +21,8 @@ func TestBrowseAcrossPages(t *testing.T) {
  (4,'issue','作業3',0,'todo','','2026-12-02','','','[{"title":"準備","done":true}]','[{"user":"アオ","hours":3}]',1),
  (5,'issue','孫',3,'todo','','','','','[]','[]',null),
  (6,'issue','過去',0,'todo','','','','','[]','[]',null);
+ UPDATE items SET priority='urgent' WHERE id=4;
+ UPDATE items SET priority='normal' WHERE id=1;
  UPDATE items SET release_date='2026-12-21' WHERE id IN (2,3,6);
  UPDATE items SET resume_date='2026-12-21' WHERE id=5;
  UPDATE items SET archived_at='2026-12-10' WHERE id=6;
@@ -37,6 +39,8 @@ func TestBrowseAcrossPages(t *testing.T) {
 		{"id", true, []int64{4, 2, 1, 3, 5}},
 		{"title", false, []int64{2, 4, 1, 3, 5}},
 		{"status", true, []int64{2, 1, 3, 5, 4}},
+		{"priority", false, []int64{4, 1, 3, 5, 2}},
+		{"priority", true, []int64{1, 3, 5, 4, 2}},
 		{"todos", true, []int64{4, 1, 3, 5, 2}},
 		{"due", true, []int64{1, 3, 5, 4, 2}},
 		{"tags", false, []int64{4, 1, 3, 5, 2}},

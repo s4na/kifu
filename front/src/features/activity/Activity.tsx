@@ -4,6 +4,7 @@ import { createSignal, For } from "solid-js";
 import { api, unwrap, message } from "../../api/client";
 import { statuses, kinds } from "../../app/items";
 import type { ActivityList } from "../../generated/bindings";
+import { Profile } from "../people/Profile";
 import { Action } from "../../design/ui";
 import styles from "./Activity.module.css";
 
@@ -26,6 +27,8 @@ const fields: Record<string, string> = {
   title: "タイトル",
   body: "本文",
   due: "期限",
+  priority: "優先度",
+  recurrence: "繰り返し",
   status: "ステータス",
   parent_id: "親",
   planned_start: "開始日",
@@ -54,6 +57,7 @@ function describe(row: EventRow) {
 }
 
 export function Activity(props: {
+  readOnly?: boolean;
   changed: () => void;
   close: () => void;
   floating: () => JSX.Element;
@@ -148,8 +152,8 @@ export function Activity(props: {
                   {new Date(row.created_at).toLocaleString("ja-JP")}
                 </time>
                 <span>
-                  {sources[row.source]}{" "}
-                  {row.can_undo && (
+                  {row.actor_id && <Profile id={row.actor_id} />} {sources[row.source]}{" "}
+                  {row.can_undo && !props.readOnly && (
                     <button class={styles.link} disabled={loading()} onClick={() => undo(row)}>
                       取り消す
                     </button>

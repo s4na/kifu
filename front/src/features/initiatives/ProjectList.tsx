@@ -4,9 +4,13 @@ import type { Workspace } from "../../app/workspace";
 import styles from "./ProjectList.module.css";
 
 export function ProjectList(props: {
-  workspace: Pick<Workspace, "active" | "initiativeId" | "projects" | "select" | "edit" | "error">;
+  workspace: Pick<
+    Workspace,
+    "config" | "active" | "initiativeId" | "projects" | "select" | "edit" | "error"
+  >;
 }) {
   const { projects, edit, error } = props.workspace;
+  const action = props.workspace.config().read_only ? "詳細" : "編集";
   return (
     <>
       <PlannedDates
@@ -24,7 +28,7 @@ export function ProjectList(props: {
               <th scope="col">プロジェクト</th>
               <th scope="col">進捗</th>
               <th scope="col">完了 / 全体</th>
-              <th scope="col" aria-label="編集"></th>
+              <th scope="col" aria-label={action}></th>
             </tr>
           </thead>
           <tbody>
@@ -51,7 +55,7 @@ export function ProjectList(props: {
                   {done} / {total}
                 </td>
                 <td>
-                  <button aria-label={project.title + " を編集"} onClick={() => edit(project)}>
+                  <button aria-label={project.title + " " + action} onClick={() => edit(project)}>
                     …
                   </button>
                 </td>

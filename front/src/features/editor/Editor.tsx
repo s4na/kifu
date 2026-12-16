@@ -1,3 +1,5 @@
+import { guardChanges, confirmLeave } from "../../app/navigation";
+import { RelatedLinks } from "./RelatedLinks";
 import { Assignments } from "./Assignments";
 import { StatusPicker } from "../issues/StatusPicker";
 import { maximize, type Transfer } from "./transfer";
@@ -41,6 +43,11 @@ export function EditorDialog(props: { workspace: Workspace }) {
   let startedOutside = false;
   let discard: () => void = () => {};
   let hasChanges = () => false;
+  async function dismissEditor() {
+    if (hasChanges() && !(await confirmLeave("破棄して閉じる"))) return;
+    discard();
+    props.workspace.closeEditor();
+  }
   return (
     <dialog
       onPointerDown={(e) => {
@@ -49,13 +56,12 @@ export function EditorDialog(props: { workspace: Workspace }) {
       onClick={(e) => {
         const dismiss = startedOutside && onBackdrop(e);
         startedOutside = false;
-        if (
-          dismiss &&
-          (!hasChanges() || window.confirm("保存していない変更やコメントを破棄して閉じますか？"))
-        ) {
-          discard();
-          props.workspace.closeEditor();
-        }
+        if (dismiss) void dismissEditor();
+      }}
+      onCancel={(e) => {
+        if (e.target !== e.currentTarget) return;
+        e.preventDefault();
+        void dismissEditor();
       }}
       ref={bindEditor}
       class={styles.editor}
@@ -68,6 +74,7 @@ export function EditorDialog(props: { workspace: Workspace }) {
     >
       {draft() && (
         <Editor
+          dismiss={dismissEditor}
           bindChanges={(check, clear) => {
             discard = clear;
             hasChanges = check;
@@ -81,14 +88,7 @@ export function EditorDialog(props: { workspace: Workspace }) {
 }
 export function Detail(props: { workspace: Workspace; item: Draft; transfer?: Transfer }) {
   let hasChanges = () => false;
-  function guard(e: BeforeUnloadEvent) {
-    if (hasChanges()) {
-      e.preventDefault();
-      e.returnValue = true;
-    }
-  }
-  window.addEventListener("beforeunload", guard);
-  onCleanup(() => window.removeEventListener("beforeunload", guard));
+  guardChanges(() => hasChanges());
   return (
     <main class={styles.detail}>
       <div
@@ -118,9 +118,11 @@ function Editor(props: {
   workspace: Workspace;
   transfer?: Transfer;
   detail?: boolean;
+  dismiss?: () => void;
   bindChanges: (check: () => boolean, clear: () => void) => void;
 }) {
   const { closeEditor, error, mutate, all } = props.workspace;
+  let relatedURLs = () => i.related_urls ?? [];
   let todoEditor: HTMLFieldSetElement;
   const i = props.item;
   const [copied, setCopied] = createSignal(false);
@@ -166,6 +168,7 @@ function Editor(props: {
       title: String(data.title),
       ...(i.kind === "issue" && {
         status: status(),
+        related_urls: relatedURLs(),
         assignments: assignments().map((r) => ({ ...r })),
         todos: todos().map((t) => ({ ...t })),
       }),
@@ -196,7 +199,15 @@ function Editor(props: {
   async function save(e: SubmitEvent & { currentTarget: HTMLFormElement }) {
     e.preventDefault();
     if (busy()) return;
-    const form = e.currentTarget;
+    if (
+      comment &&
+      !(await confirmLeave(
+        "保存して閉じる",
+        "項目を保存して閉じると、未投稿のコメントは失われます。",
+      ))
+    )
+      return;
+    const form = formEl;
     setBusy(true);
     try {
       const data = values();
@@ -209,7 +220,13 @@ function Editor(props: {
       });
       if (saved) {
         dirty = false;
+        comment = "";
         local.clear();
+        if (props.detail) {
+          if (i.kind === "view" && typeof saved === "object")
+            location.replace("/views/" + saved.id);
+          else leave();
+        }
       }
     } catch (err) {
       if (form.isConnected) await props.workspace.handleWriteError(err);
@@ -397,10 +414,25 @@ function Editor(props: {
                 setAssignments(rows);
               }}
             />
-            <label>
-              期限
-              <input type="date" name="due" value={i.due || ""} />
-            </label>
+            <div class={styles.dates}>
+              <label>
+                期限
+                <input type="date" name="due" value={i.due || ""} />
+              </label>
+              <label>
+                リリース日
+                <input type="date" name="release_date" value={i.release_date || ""} />
+              </label>
+            </div>
+            <RelatedLinks
+              initial={i.related_urls ?? []}
+              change={() => {
+                dirty = true;
+              }}
+              bind={(read) => {
+                relatedURLs = read;
+              }}
+            />
             <div>
               <Body
                 titles={props.workspace.issueTitles()}
@@ -485,14 +517,14 @@ function Editor(props: {
                 type="button"
                 onClick={async () => {
                   if (
-                    props.detail &&
                     (dirty || comment) &&
-                    !window.confirm("未保存の変更を破棄して続けますか？")
+                    !(await confirmLeave(i.archived_at ? "復元する" : "アーカイブする"))
                   )
                     return;
                   if (await mutate("archive", { id: i.id!, archived: !i.archived_at })) {
                     dirty = false;
                     comment = "";
+                    if (props.detail) leave();
                   }
                 }}
               >
@@ -501,13 +533,7 @@ function Editor(props: {
             )}
             {!props.detail && (
               <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    local.clear();
-                    closeEditor();
-                  }}
-                >
+                <button type="button" onClick={props.dismiss}>
                   キャンセル
                 </button>
                 <button class={ui.primary}>保存</button>

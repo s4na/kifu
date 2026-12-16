@@ -31,6 +31,8 @@ const fields: Record<string, string> = {
   planned_start: "開始日",
   planned_end: "終了日",
   tags: "タグ",
+  release_date: "リリース日",
+  related_urls: "関連URL",
   assignments: "担当者と工数",
   todos: "Todo",
   mode: "表示モード",

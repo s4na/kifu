@@ -88,7 +88,9 @@ export function Sidebar(props: {
       <a
         href="/issues"
         aria-current={
-          !props.openOverlay && tab() === "base" && name() === "すべてのイシュー"
+          ["/", "/issues"].includes(location.pathname) &&
+          tab() === "base" &&
+          name() === "すべてのイシュー"
             ? "page"
             : undefined
         }

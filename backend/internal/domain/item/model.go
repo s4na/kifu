@@ -3,6 +3,8 @@ package item
 import "github.com/s4na/kifu/internal/domain/issue"
 
 type Item struct {
+	ReleaseDate  string             `json:"release_date,omitempty" yaml:"release_date" jsonschema:"Issue release date YYYY-MM-DD or empty"`
+	RelatedURLs  []string           `json:"related_urls,omitempty" yaml:"related_urls" jsonschema:"Issue HTTP or HTTPS links. Send an empty array to clear."`
 	Assignments  []issue.Assignment `json:"assignments,omitempty" jsonschema:"Issue assignees and estimated hours. Omit to preserve or send an empty array to clear."`
 	PlannedStart string             `yaml:"planned_start" json:"planned_start,omitempty" jsonschema:"First planned day YYYY-MM-DD. Set or clear both planned dates together."`
 	PlannedEnd   string             `yaml:"planned_end" json:"planned_end,omitempty" jsonschema:"Last planned day inclusive YYYY-MM-DD"`

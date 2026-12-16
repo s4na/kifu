@@ -41,6 +41,7 @@
 }
 :where(.app) dialog {
   box-shadow: var(--floating);
+  overscroll-behavior: contain;
 }
 @media (max-width: 720px) {
   .app {
@@ -60,7 +61,20 @@
   }
 }
 
+html {
+  scrollbar-gutter: stable;
+}
 html:has(.app dialog:modal) {
   overflow: hidden;
-  scrollbar-gutter: stable;
+}
+
+.confirmLeave h2 {
+  font-size: 19px;
+}
+.confirmLeave p {
+  color: var(--muted);
+  margin: 12px 0 24px;
+}
+.confirmLeave > div {
+  justify-content: flex-end;
 }

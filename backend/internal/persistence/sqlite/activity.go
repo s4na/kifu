@@ -33,7 +33,7 @@ func (tx writer) snapshot(id int64) (map[string]string, error) {
 	}
 	var raw string
 	err := tx.QueryRow(`SELECT json_object('completed_at',coalesce(completed_at,''),'title',title,'parent_id',cast(parent_id as text),'status',status,'due',due,
- 'planned_start',planned_start,'planned_end',planned_end,'body',body,'assignments',assignments,'todos',todos,'query',query,'mode',mode,
+ 'release_date',release_date,'related_urls',related_urls,'planned_start',planned_start,'planned_end',planned_end,'body',body,'assignments',assignments,'todos',todos,'query',query,'mode',mode,
  'tags',coalesce((SELECT group_concat(tag,' ' ORDER BY tag) FROM issue_tags WHERE issue_id=items.id),''))
  FROM items WHERE id=?`, id).Scan(&raw)
 	if err != nil {

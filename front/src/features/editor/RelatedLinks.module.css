@@ -1,0 +1,31 @@
+.links {
+  border: 0;
+  margin: 16px 0;
+  padding: 0;
+  min-width: 0;
+}
+.links > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+.links img,
+.links span {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.links a {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: inherit;
+  text-decoration-color: var(--control);
+  text-underline-offset: 3px;
+}
+.links button {
+  flex: none;
+}

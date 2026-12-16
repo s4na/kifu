@@ -16,7 +16,7 @@ import { Icon } from "../design/ui";
 import { createWorkspace } from "./workspace";
 import { Sidebar } from "../features/navigation/Sidebar";
 import { takeTransfer, type Transfer } from "../features/editor/transfer";
-import { leave, withReturn, type Page, type Overlay } from "./pages";
+import { leave, type Page, type Overlay } from "./pages";
 import { EditorDialog, Detail } from "../features/editor/Editor";
 
 import { ProjectList } from "../features/initiatives/ProjectList";
@@ -29,7 +29,7 @@ function App(props: { page: Page; transfer?: Transfer }) {
   const workspace = createWorkspace(page);
   const [localOverlay, setLocalOverlay] = createSignal<Overlay>();
   const overlay = () => localOverlay() ?? page.screen;
-  const closeOverlay = () => (detail ? setLocalOverlay(undefined) : leave());
+  const closeOverlay = () => (localOverlay() ? setLocalOverlay(undefined) : leave());
   function openOverlay(name: Overlay) {
     workspace.setNav(false);
     if (name === "reviews") workspace.openReviews();
@@ -52,8 +52,7 @@ function App(props: { page: Page; transfer?: Transfer }) {
         !document.querySelector("dialog[open]")
       ) {
         e.preventDefault();
-        if (detail) openOverlay("search");
-        else location.assign(withReturn("/search"));
+        openOverlay("search");
       }
     });
   function reload() {
@@ -71,7 +70,7 @@ function App(props: { page: Page; transfer?: Transfer }) {
   const { initiativeId, projects, issues, edit, active, query, tab, switchTab, views } = workspace;
   return (
     <div class={styles.app}>
-      <Sidebar workspace={workspace} openOverlay={detail ? openOverlay : undefined} />
+      <Sidebar workspace={workspace} openOverlay={openOverlay} />
       {page.screen === "list" && <Floating />}
       {overlay() === "activity" && (
         <Activity

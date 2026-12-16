@@ -55,7 +55,7 @@ func routes(s app.Services, files fs.FS, mode, port, dataDir string) http.Handle
 			http.Error(w, "Invalid host", 403)
 			return
 		}
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self' blob: https://*:*/favicon.ico; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
 		mux.ServeHTTP(w, r)
 	})
 	return http.NewCrossOriginProtection().Handler(handler)

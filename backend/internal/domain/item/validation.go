@@ -2,6 +2,7 @@ package item
 
 import (
 	"errors"
+	"net/url"
 	"strings"
 
 	"github.com/s4na/kifu/internal/domain/initiative"
@@ -38,7 +39,7 @@ func Normalize(i Item) (Item, error) {
 		if !issue.ValidStatus(i.Status) {
 			return Item{}, ErrInvalid
 		}
-		if !issue.ValidDue(i.Due) {
+		if !issue.ValidDue(i.Due) || !issue.ValidDue(i.ReleaseDate) {
 			return Item{}, ErrInvalid
 		}
 	case "view":
@@ -48,7 +49,7 @@ func Normalize(i Item) (Item, error) {
 	default:
 		return Item{}, ErrInvalid
 	}
-	if i.Kind != "issue" && (i.Status != "" || i.Due != "") || i.Kind != "view" && (i.Mode != "" || i.Query != "") {
+	if i.Kind != "issue" && (i.Status != "" || i.Due != "" || i.ReleaseDate != "" || len(i.RelatedURLs) > 0) || i.Kind != "view" && (i.Mode != "" || i.Query != "") {
 		return Item{}, ErrInvalid
 	}
 	if (len(i.Assignments) > 0 || len(i.Tags) > 0 || len(i.Todos) > 0 || i.Body != "") && i.Kind != "issue" {
@@ -56,6 +57,14 @@ func Normalize(i Item) (Item, error) {
 	}
 
 	if i.Kind == "issue" {
+		for n, raw := range i.RelatedURLs {
+			raw = strings.TrimSpace(raw)
+			u, err := url.Parse(raw)
+			if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || u.User != nil || strings.ContainsAny(raw, " \\\t\r\n") {
+				return Item{}, errors.New("関連URLにはユーザー名やパスワードを含まない HTTP または HTTPS のURLを指定してください")
+			}
+			i.RelatedURLs[n] = raw
+		}
 		tags, err := issue.NormalizeDetails(i.Tags, i.Todos)
 		if err != nil {
 			return Item{}, err

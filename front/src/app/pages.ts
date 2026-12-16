@@ -1,3 +1,4 @@
+import { navigate } from "./navigation";
 import type { Config, Item, Mode } from "../generated/bindings";
 import type { Draft } from "./workspace";
 
@@ -26,7 +27,7 @@ export function backTo(value: string | null) {
   return "/issues";
 }
 export function leave() {
-  location.replace(backTo(new URLSearchParams(location.search).get("from")));
+  navigate(backTo(new URLSearchParams(location.search).get("from")), true);
 }
 export function withReturn(path: string) {
   const url = new URL(path, location.origin);
@@ -49,5 +50,5 @@ export function viewURL(id: string) {
 export function changeListing(key: "q" | "mode", value: string) {
   const url = new URL(location.href);
   url.searchParams.set(key, value);
-  location.assign(url);
+  navigate(url);
 }

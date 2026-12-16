@@ -1,3 +1,4 @@
+import { navigate } from "./navigation";
 import { statuses } from "./items";
 import { nextSort, sortedIssues, type Column, type Sort } from "../features/issues/sort";
 import { projectProgress } from "../features/initiatives/progress";
@@ -24,7 +25,7 @@ export function createWorkspace(page: Page) {
   const mode = () => page.current.mode,
     query = () => page.current.query;
   const setMode = (v: Mode) =>
-    page.screen === "list" ? changeListing("mode", v) : location.assign("/issues?mode=" + v);
+    page.screen === "list" ? changeListing("mode", v) : navigate("/issues?mode=" + v);
   const setQuery = (q: string) => changeListing("q", q);
   const [sort, setSort] = createSignal<Sort>();
   const issues = createMemo(() => {
@@ -53,11 +54,6 @@ export function createWorkspace(page: Page) {
   const [pending, setPending] = createSignal(new Map<number, number>());
   let reviewDialog: HTMLDialogElement;
   function openReviews(issueId = 0, history = false, id?: number) {
-    if (!draft() && page.screen !== "editor" && page.screen !== "reviews") {
-      const target = id ? "/reviews/" + id : history ? "/reviews/history" : "/reviews";
-      location.assign(withReturn(target + (issueId ? "?issue=" + issueId : "")));
-      return;
-    }
     setReviewHistory(history);
     setReviewId(id);
     setNav(false);
@@ -138,18 +134,18 @@ export function createWorkspace(page: Page) {
     }
   }
   function openInitiative(row: Item) {
-    location.assign("/initiatives/" + row.id);
+    navigate("/initiatives/" + row.id);
   }
   function select(title: string, q: string, m: Mode = "list") {
     const project = /^under:(\d+)$/.exec(q);
     if (project && title !== "検索結果") {
-      location.assign("/projects/" + project[1]);
+      navigate("/projects/" + project[1]);
       return;
     }
-    location.assign("/issues?" + new URLSearchParams({ q, mode: m }));
+    navigate("/issues?" + new URLSearchParams({ q, mode: m }));
   }
   function switchTab(value: string) {
-    if (value !== tab()) location.assign(viewURL(value));
+    if (value !== tab()) navigate(viewURL(value));
   }
   watchReload();
   window.addEventListener("focus", () => {
@@ -161,7 +157,7 @@ export function createWorkspace(page: Page) {
   });
   function edit(item: Draft, comment?: number) {
     if (page.screen !== "list") {
-      location.assign(withReturn(itemURL(item) + (comment ? "?comment=" + comment : "")));
+      navigate(withReturn(itemURL(item) + (comment ? "?comment=" + comment : "")));
       return;
     }
     setCommentTarget(comment);
@@ -192,11 +188,12 @@ export function createWorkspace(page: Page) {
           ? await save(data)
           : await api.POST("/api/archive", { body: data }).then(unwrap);
       if ("kind" in saved && saved.kind === "view") {
+        if (page.screen === "editor") return saved;
         location.replace("/views/" + saved.id);
         return true;
       }
       if (page.screen === "editor") {
-        leave();
+        // The detail editor clears its dirty state before navigating.
         return true;
       }
       editor.close();

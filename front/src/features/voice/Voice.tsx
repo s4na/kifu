@@ -1,3 +1,5 @@
+import captureURL from "./capture.js?url&no-inline";
+import { dictation } from "./dictation";
 import {
   connectVoice,
   availability,
@@ -17,6 +19,7 @@ type Recording = {
   stream: MediaStream | null;
   context: AudioContext | null;
   recorder: MediaRecorder | null;
+  finish?: (commit: boolean) => void;
   limit: number;
   timer: number;
 };
@@ -55,7 +58,7 @@ export function Voice(props: {
     >(""),
     [error, setError] = createSignal("");
   let popup: HTMLDialogElement,
-    preview: HTMLTextAreaElement,
+    preview!: HTMLTextAreaElement,
     target: Field | undefined,
     session: Recording | null = null,
     applying = false;
@@ -86,48 +89,85 @@ export function Voice(props: {
     setError(message);
     setPhase("error");
   }
-  async function transcribe(s: Recording, blob: Blob) {
-    if (session !== s) return;
+  async function request(s: Recording, body: Int16Array<ArrayBuffer>, command = false) {
+    const response = await fetch(command ? "/api/voice?mode=command" : "/api/voice", {
+      method: "POST",
+      headers: { "Content-Type": "audio/pcm" },
+      body,
+      signal: s.controller.signal,
+    });
+    if (!response.ok) throw new Error(await response.text());
+    const result = await response.json();
+    if (typeof result.text !== "string" || !result.text.trim())
+      throw new Error(result.error || "音声を聞き取れませんでした。");
+    return result as { text: string; call: unknown };
+  }
+  async function runCommand(s: Recording, blob: Blob) {
+    if (session !== s || !props.command) return;
     s.stream?.getTracks().forEach((track) => track.stop());
     clearTimeout(s.limit);
     clearInterval(s.timer);
     setPhase("busy");
     try {
-      const body = await pcm(blob);
+      const result = await request(s, await pcm(blob), true);
       if (session !== s) return;
-      const response = await fetch(isCommand() ? "/api/voice?mode=command" : "/api/voice", {
-        method: "POST",
-        headers: { "Content-Type": "audio/pcm" },
-        body,
-        signal: s.controller.signal,
-      });
+      setTranscript(result.text);
+      const plan = await props.command(parseCall(result.call));
       if (session !== s) return;
-      if (!response.ok) return fail(s, await response.text());
-      const result = await response.json();
-      if (session !== s) return;
-      if (typeof result.text !== "string" || !result.text.trim())
-        return fail(s, result.error || "音声を聞き取れませんでした。");
-      if (isCommand() && props.command) {
-        setTranscript(result.text);
-        const plan = await props.command(parseCall(result.call));
-        if (session !== s) return;
-        if (plan.kind === "display") {
-          cancel();
-          plan.show();
-          return;
-        }
-        cleanup();
-        setProposal(plan);
-        setPhase("confirm");
+      if (plan.kind === "display") {
+        cancel();
+        plan.show();
         return;
       }
       cleanup();
-      setPhase("review");
-      preview.value = result.text;
-      requestAnimationFrame(() => preview.focus());
+      setProposal(plan);
+      setPhase("confirm");
     } catch (e) {
-      fail(s, isCommand() ? message(e) : "文字起こしに失敗しました。");
+      fail(s, message(e));
     }
+  }
+  async function startDictation(s: Recording, context: AudioContext, stream: MediaStream) {
+    await context.audioWorklet.addModule(captureURL);
+    if (session !== s) return;
+    const node = new AudioWorkletNode(context, "kifu-capture", { numberOfOutputs: 0 });
+    let commit = false;
+    const queue = dictation(
+      async (audio) => (await request(s, audio)).text,
+      (text) => {
+        if (session !== s) return;
+        preview.value += text;
+        preview.scrollTop = preview.scrollHeight;
+      },
+      (error) => fail(s, message(error)),
+    );
+    node.onprocessorerror = () => fail(s, "録音に失敗しました。");
+    node.port.onmessage = async ({ data }: MessageEvent<Int16Array | null>) => {
+      if (session !== s) return;
+      if (data) return queue.push(data);
+      stream.getTracks().forEach((track) => track.stop());
+      await queue.finish();
+      if (session !== s) return;
+      if (!preview.value.trim()) return fail(s, "音声を聞き取れませんでした。");
+      cleanup();
+      if (commit) return accept();
+      setPhase("review");
+      requestAnimationFrame(() => {
+        if (phase() === "review") preview.focus();
+      });
+    };
+    s.finish = (insert) => {
+      if (phase() !== "record") return;
+      clearTimeout(s.limit);
+      commit = insert;
+      setPhase("busy");
+      node.port.postMessage("stop");
+    };
+    context.createMediaStreamSource(stream).connect(node);
+    setPhase("record");
+    s.limit = window.setTimeout(stop, 60000);
+    requestAnimationFrame(() => {
+      if (session === s) preview.focus();
+    });
   }
   async function apply() {
     const plan = proposal();
@@ -149,6 +189,7 @@ export function Voice(props: {
     props.changed?.();
   }
   function stop() {
+    if (session?.finish) return session.finish(false);
     if (session?.recorder?.state === "recording") session.recorder.stop();
   }
   async function start(e: MouseEvent & { currentTarget: HTMLButtonElement }) {
@@ -196,19 +237,20 @@ export function Voice(props: {
     }
     setPhase("permission");
     try {
-      s.context = new AudioContext();
+      s.context = new AudioContext(isCommand() ? {} : { sampleRate: 24000 });
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
       if (session !== s) {
         stream.getTracks().forEach((t) => t.stop());
         return;
       }
       s.stream = stream;
+      if (!isCommand()) return await startDictation(s, s.context, stream);
       const analyser = s.context.createAnalyser();
       s.context.createMediaStreamSource(stream).connect(analyser);
       const samples = new Float32Array(analyser.fftSize);
       let lastSound = 0;
       s.recorder = new MediaRecorder(stream);
-      s.recorder.ondataavailable = (e) => transcribe(s, e.data);
+      s.recorder.ondataavailable = (e) => runCommand(s, e.data);
       s.recorder.onerror = () => fail(s, "録音に失敗しました。");
       s.recorder.start();
       setPhase("record");
@@ -278,7 +320,9 @@ export function Voice(props: {
               "": "",
               connecting: "Codex への接続を確認しています…",
               permission: "マイクを準備しています…",
-              record: "録音中です。話し終わると録音が自動で止まります。",
+              record: !isCommand()
+                ? "録音中です。話した内容が順に表示されます。"
+                : "録音中です。話し終わると録音が自動で止まります。",
               busy: isCommand() ? "Codex で操作を読み取り中…" : "Codex で文字起こし中…",
               confirm: "対象と変更内容を確認してください。",
               applying: "変更を保存しています…",
@@ -302,18 +346,30 @@ export function Voice(props: {
             preview = el;
           }}
           rows={4}
-          hidden={phase() !== "review"}
+          placeholder="話し始めると、ここに文字が表示されます"
+          readonly={phase() !== "review"}
+          hidden={
+            isCommand() ||
+            !(
+              ["record", "busy", "review"].includes(phase()) ||
+              (phase() === "error" && !!preview?.value)
+            )
+          }
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.isComposing && !e.shiftKey) {
               e.preventDefault();
-              accept();
+              if (phase() === "record") session?.finish?.(true);
+              else if (phase() === "review" || phase() === "error") accept();
             }
           }}
         />
         {(phase() === "permission" || phase() === "record") && isCommand() && (
           <p>表示と検索はすぐに実行されます。変更する場合は、先に内容が表示されます。</p>
         )}
-        <small>録音は最長60秒です。録音後に音声が Codex に送信されます。</small>
+        <small>
+          録音は最長60秒です。{isCommand() ? "録音後に" : "録音中から順に"}音声が Codex
+          に送信されます。
+        </small>
         <div class={ui.bar}>
           <Action disabled={phase() === "applying"} onClick={cancel}>
             キャンセル
@@ -324,13 +380,18 @@ export function Voice(props: {
             </Action>
           )}
           {phase() === "record" && (
-            <Action variant="primary" onClick={stop}>
+            <Action variant={isCommand() ? "primary" : undefined} onClick={stop}>
               録音を停止
             </Action>
           )}
-          {phase() === "review" && (
+          {phase() === "record" && !isCommand() && (
+            <Action variant="primary" onClick={() => session?.finish?.(true)}>
+              確定
+            </Action>
+          )}
+          {(phase() === "review" || (phase() === "error" && !isCommand() && !!preview?.value)) && (
             <Action variant="primary" onClick={accept}>
-              入力欄に反映
+              確定
             </Action>
           )}
         </div>

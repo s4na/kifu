@@ -1311,6 +1311,9 @@ export interface components {
       query?: string;
     };
     Item: {
+      /** @description Issue release date YYYY-MM-DD or empty */
+      release_date?: string;
+      related_urls?: string[];
       assignments?: components["schemas"]["Assignment"][];
       /** @description First planned day YYYY-MM-DD. Set or clear both planned dates together. */
       planned_start?: string;
@@ -1435,6 +1438,9 @@ export interface components {
     };
     SaveItem:
       | {
+          /** @description Issue release date YYYY-MM-DD or empty */
+          release_date?: string;
+          related_urls?: string[];
           assignments?: components["schemas"]["Assignment"][];
           /** @description First planned day YYYY-MM-DD. Set or clear both planned dates together. */
           planned_start?: string;
@@ -1458,6 +1464,9 @@ export interface components {
           query?: string;
         }
       | {
+          /** @description Issue release date YYYY-MM-DD or empty */
+          release_date?: string;
+          related_urls?: string[];
           assignments?: components["schemas"]["Assignment"][];
           /** @description First planned day YYYY-MM-DD. Set or clear both planned dates together. */
           planned_start?: string;

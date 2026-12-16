@@ -33,6 +33,10 @@ items:
     mode: schedule
     query: under:2
   - id: 7
+    release_date: "2026-12-23"
+    related_urls:
+      - https://github.com/s4na/kifu
+      - https://developer.mozilla.org/ja/docs/Web/CSS
     planned_start: "2026-12-16"
     planned_end: "2026-12-22"
     kind: issue

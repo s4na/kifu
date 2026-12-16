@@ -2,14 +2,22 @@
   position: relative;
   display: flex;
 }
-.speechField > input,
-.speechField > textarea {
+.speechField > input {
   padding-right: 38px;
 }
 .speechField > .microphone {
   position: absolute;
   right: 3px;
   top: 3px;
+}
+.speechField > textarea {
+  min-height: 44px;
+  padding-right: 56px;
+}
+.speechField > textarea ~ .microphone {
+  top: auto;
+  right: 18px;
+  bottom: 4px;
 }
 .microphone {
   position: relative;

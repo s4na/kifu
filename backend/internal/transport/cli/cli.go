@@ -209,6 +209,13 @@ func save(s item.Service, i item.Item, fs *flag.FlagSet, args []string) (item.It
 	case "issue":
 		fs.StringVar(&i.Body, "body", i.Body, "本文")
 		fs.StringVar(&i.Status, "status", i.Status, strings.Join(issue.Statuses(), ", "))
+		fs.StringVar(&i.ReleaseDate, "release-date", i.ReleaseDate, "リリース日（YYYY-MM-DD、空文字で解除）")
+		fs.Func("related-urls", "関連URLの JSON 配列（[] で解除）", func(v string) error {
+			if json.Unmarshal([]byte(v), &i.RelatedURLs) != nil || i.RelatedURLs == nil {
+				return errors.New("関連URLの配列を指定してください")
+			}
+			return nil
+		})
 		fs.StringVar(&i.Due, "due", i.Due, "期限（YYYY-MM-DD、空文字で解除）")
 		fs.Func("tags", "カンマ区切りのタグ（空文字で解除）", func(v string) error {
 			i.Tags = nil

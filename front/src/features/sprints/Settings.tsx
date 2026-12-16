@@ -21,11 +21,15 @@ export function Settings(props: {
   props.bind(async () => {
     setError("");
     setSettings(undefined);
-    dialog.showModal();
+
     try {
       setSettings(await loadSettings());
     } catch (e) {
       setError(message(e));
+    } finally {
+      requestAnimationFrame(() => {
+        if (dialog.isConnected) dialog.showModal();
+      });
     }
   });
   async function save() {

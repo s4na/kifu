@@ -134,6 +134,215 @@ items:
     title: 月ごとの読書量をグラフにする
     status: todo
     tags: [集計]
+  - id: 18
+    kind: issue
+    parent_id: 17
+    title: 読了日を月ごとにまとめる
+    status: done
+    due: "2026-12-14"
+    tags: [集計]
+  - id: 19
+    kind: issue
+    parent_id: 17
+    title: 読んだ本がない月も表示する
+    status: in_progress
+    due: "2026-12-18"
+    tags: [UI]
+    todos:
+      - {title: 月の目盛りを揃える, done: true}
+      - {title: 年をまたぐ場合を確認}
+  - id: 20
+    kind: issue
+    parent_id: 3
+    title: 再読した本の数え方を決める
+    status: done
+    due: "2026-12-15"
+    tags: [集計]
+  - id: 21
+    kind: issue
+    parent_id: 3
+    title: 年間レポートの見本を確認する
+    status: waiting
+    due: "2026-12-19"
+    tags: [デザイン]
+  - id: 22
+    kind: issue
+    parent_id: 3
+    title: グラフを画像で保存する
+    status: backlog
+    tags: [共有]
+  - id: 23
+    kind: initiative
+    title: 本との出会いを増やす
+  - id: 24
+    kind: project
+    parent_id: 23
+    title: テーマ別の選書
+  - id: 25
+    kind: issue
+    parent_id: 24
+    title: 冬の特集に載せる本を選ぶ
+    status: done
+    due: "2026-12-12"
+    tags: [選書]
+  - id: 26
+    kind: issue
+    parent_id: 24
+    title: 特集の紹介文を書く
+    status: done
+    due: "2026-12-14"
+    tags: [文言]
+  - id: 27
+    kind: issue
+    parent_id: 24
+    title: 特集ページを組み立てる
+    status: in_progress
+    due: "2026-12-17"
+    tags: [デザイン]
+    todos:
+      - {title: 表紙を配置, done: true}
+      - {title: 画面幅ごとに確認}
+  - id: 28
+    kind: issue
+    parent_id: 27
+    title: 本棚に追加するボタンを置く
+    status: done
+    due: "2026-12-15"
+    tags: [UI]
+  - id: 29
+    kind: issue
+    parent_id: 27
+    title: 読んだ本に印を付ける
+    status: todo
+    due: "2026-12-18"
+    tags: [UI]
+  - id: 30
+    kind: issue
+    parent_id: 24
+    title: 公開日の候補を編集部に送る
+    status: waiting
+    due: "2026-12-20"
+    tags: [公開]
+  - id: 31
+    kind: project
+    parent_id: 23
+    title: 関連本のおすすめ
+  - id: 32
+    kind: issue
+    parent_id: 31
+    title: 推薦に使うジャンルを整理する
+    status: done
+    due: "2026-12-13"
+    tags: [検索]
+  - id: 33
+    kind: issue
+    parent_id: 31
+    title: 同じシリーズの重複を減らす
+    status: in_progress
+    due: "2026-12-18"
+    tags: [検索]
+    todos:
+      - {title: シリーズをまとめる, done: true}
+      - {title: 短編集で試す}
+  - id: 34
+    kind: issue
+    parent_id: 31
+    title: おすすめの理由を一行で示す
+    status: todo
+    due: "2026-12-20"
+    tags: [文言]
+  - id: 35
+    kind: issue
+    parent_id: 31
+    title: 読了済みの本を候補から外す
+    status: todo
+    due: "2026-12-21"
+    tags: [検索]
+  - id: 36
+    kind: issue
+    parent_id: 31
+    title: おすすめから本棚への追加数を測る
+    status: backlog
+    tags: [集計]
+  - id: 37
+    kind: initiative
+    title: 読書を習慣にする
+  - id: 38
+    kind: project
+    parent_id: 37
+    title: 読書のリマインダー
+  - id: 39
+    kind: issue
+    parent_id: 38
+    title: 通知する曜日と時刻を選べるようにする
+    status: in_progress
+    due: "2026-12-18"
+    tags: [通知]
+    todos:
+      - {title: 曜日を選択, done: true}
+      - {title: 時刻を保存}
+  - id: 40
+    kind: issue
+    parent_id: 39
+    title: 端末のタイムゾーンを取得する
+    status: done
+    due: "2026-12-14"
+    tags: [通知]
+  - id: 41
+    kind: issue
+    parent_id: 39
+    title: 通知の文面を確認する
+    status: waiting
+    due: "2026-12-17"
+    tags: [文言]
+  - id: 42
+    kind: issue
+    parent_id: 38
+    title: 今週だけ通知を休めるようにする
+    status: todo
+    due: "2026-12-20"
+    tags: [通知]
+  - id: 43
+    kind: issue
+    parent_id: 38
+    title: 読了した日は通知を見送る
+    status: backlog
+    tags: [通知]
+  - id: 44
+    kind: project
+    parent_id: 37
+    title: 読書チャレンジ
+  - id: 45
+    kind: issue
+    parent_id: 44
+    title: 月の目標冊数を設定する
+    status: done
+    due: "2026-12-13"
+    tags: [UI]
+  - id: 46
+    kind: issue
+    parent_id: 44
+    title: 読了記録から達成率を計算する
+    status: done
+    due: "2026-12-15"
+    tags: [集計]
+  - id: 47
+    kind: issue
+    parent_id: 44
+    title: 目標までの残り冊数を表示する
+    status: in_progress
+    due: "2026-12-18"
+    tags: [UI]
+    todos:
+      - {title: 残り冊数を計算, done: true}
+      - {title: 達成後の表示を切り替える}
+  - id: 48
+    kind: issue
+    parent_id: 44
+    title: 達成カードを共有する
+    status: todo
+    due: "2026-12-22"
+    tags: [共有]
 comments:
   - item_id: 7
     body: 表紙のサイズは統一しますか？

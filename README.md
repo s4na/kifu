@@ -9,7 +9,7 @@
 - **はじめに**　[クイックスタート](#クイックスタート) · [デモを試す](#デモを試す)
 - **タスク管理**　[イシューを作る](#イシューを作る) · [プロジェクトの進捗](#イニシアチブで進捗を見る) · [かんばんの未確認件数](#かんばんで未確認の件数を見る) · [確認事項と回答履歴](#確認事項と回答履歴)
 - **操作と連携**　[音声で操作する](#音声で操作する) · [コマンドライン](#コマンドライン) · [MCP 連携](#mcp-連携)
-- **参考資料**　[アーキテクチャ](#アーキテクチャ) · [ドキュメント一覧](#ドキュメント) · [起動と設定](docs/setup.md) · [開発ガイド](docs/development.md)
+- **参考資料**　[アーキテクチャ](#アーキテクチャ)（[Go](#go-のバックエンド) · [TypeScript](#typescript-と-solid-のフロントエンド) · [型生成](#go-から-typescript-への型生成)） · [ドキュメント一覧](#ドキュメント) · [起動と設定](docs/setup.md) · [開発ガイド](docs/development.md)
 
 ![棋譜のかんばん。「本の検索を改善する」に未確認が1件、「本棚の表示を整える」に2件ある](docs/screenshots/kanban.png)
 
@@ -130,6 +130,59 @@ flowchart TD
 イシューの完了日時や親子関係のルールは、どの操作方法でも共通です。CLI と MCP は Web サーバーを起動せずに使えます。データの保存先は `~/.kifu/<モード名>/kifu.sqlite3` です。
 
 [モードと保存先](docs/setup.md#モードと保存先) · [コードの構成](docs/development.md#構成) · [OpenAPI と型生成](docs/development.md#api-の型を更新する)
+
+### Go のバックエンド
+
+起動時に [main.go](backend/main.go) が SQLite を開き、[app.New](backend/internal/app/services.go) が各サービスに保存先を渡します。HTTP、CLI、MCP は、`app.Services` にまとめたサービスを呼び出します。点線は SQLite が実装するインターフェースを示します。
+
+```mermaid
+flowchart TD
+    entry["transport<br/>HTTP・CLI・MCP"] --> services["app.Services"]
+    services --> items["domain/item<br/>項目の検索・保存"]
+    services --> board["domain/issue<br/>カード移動・Todo 更新"]
+    services --> discussion["domain/comment<br/>domain/review<br/>コメント・確認事項"]
+    items --> repo["各ドメインの Repository"]
+    board --> repo
+    discussion --> repo
+    sqlite["persistence/sqlite<br/>SQL・トランザクション"] -.->|実装| repo
+```
+
+たとえば、かんばんでカードを移動すると、[HTTP ハンドラー](backend/internal/transport/http/json.go) が [issue.Service.Move](backend/internal/domain/issue/service.go) を呼びます。移動先の検証、並び順と完了日時の決定は Go のサービスが担当します。[SQLite の実装](backend/internal/persistence/sqlite/board.go) は、[Repository](backend/internal/domain/issue/repository.go) を通じて受け取った変更を一つのトランザクションで保存します。
+
+### TypeScript と Solid のフロントエンド
+
+[App.tsx](front/src/app/App.tsx) が画面を組み立て、[workspace.ts](front/src/app/workspace.ts) が選択中のタブ、絞り込み条件、イシュー一覧、編集中の内容を Solid のシグナルで管理します。機能ごとの画面と CSS Modules は [features](front/src/features/)、共通の部品とスタイルは [design](front/src/design/) にあります。
+
+```mermaid
+sequenceDiagram
+    participant B as Board.tsx
+    participant W as workspace.ts
+    participant C as api/client.ts
+    participant G as Go の HTTP API
+    B->>C: 移動先とカードの情報
+    C->>G: POST /api/move
+    G-->>C: 保存結果
+    C-->>B: 移動成功
+    B->>W: refresh()
+    W->>C: 全項目と絞り込み後のイシューを取得
+    C->>G: POST /api/list（並行で 2 回）
+    G-->>C: 一覧データ
+    C-->>W: 全項目とイシュー
+    W-->>B: シグナルの更新で再描画
+```
+
+[Board.tsx](front/src/features/issues/Board.tsx) はドラッグ中の挿入位置を表示します。ドロップ時に [API クライアント](front/src/api/client.ts) へカードの ID、バージョン、移動先のステータス、挿入位置を渡します。保存が成功すると、現在の絞り込み条件で一覧を読み直します。
+
+### Go から TypeScript への型生成
+
+```mermaid
+flowchart LR
+    routes["Go の JSONRoutes<br/>ルートと入出力型"] -->|cmd/openapi| spec["OpenAPI 3.1"]
+    spec -->|openapi-typescript| types["generated/bindings.ts"]
+    types -->|型チェック| client["api/client.ts<br/>openapi-fetch"]
+```
+
+JSON API を変更したら、[Go のルート定義](backend/internal/transport/http/json.go)と入出力型をもとに `npm --prefix front run bindings` で [bindings.ts](front/src/generated/bindings.ts) を再生成します。音声入力、自動リロード、デモの初期化、CLI、MCP は対象外です。[型の更新手順](docs/development.md#api-の型を更新する)も参照してください。
 
 ## ドキュメント
 

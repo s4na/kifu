@@ -5,7 +5,7 @@ import type { Draft } from "./workspace";
 type Section = { title: string; mode: Mode; query: string; initiativeId?: number };
 export type Overlay = "search" | "activity" | "settings" | "reviews";
 export type Page = {
-  screen: "list" | "editor" | Overlay;
+  screen: "dashboard" | "list" | "editor" | Overlay;
   config: Config;
   items: Item[];
   issues: number[];
@@ -31,7 +31,7 @@ export function leave() {
 }
 export function withReturn(path: string) {
   const url = new URL(path, location.origin);
-  if (here() !== "/" && here() !== "/issues") url.searchParams.set("from", here());
+  if (here() !== "/issues") url.searchParams.set("from", here());
   return url.pathname + url.search;
 }
 export function itemURL(item: Draft) {

@@ -19,6 +19,7 @@ import { takeTransfer, type Transfer } from "../features/editor/transfer";
 import { leave, type Page, type Overlay } from "./pages";
 import { EditorDialog, Detail } from "../features/editor/Editor";
 
+import { Dashboard } from "../features/dashboard/Dashboard";
 import { ProjectList } from "../features/initiatives/ProjectList";
 import { ViewBar } from "../features/views/ViewBar";
 import { IssuePanel } from "../features/issues/IssuePanel";
@@ -44,7 +45,7 @@ function App(props: { page: Page; transfer?: Transfer }) {
         page.reviewId,
       ),
     );
-  if (page.screen === "list" || detail)
+  if (page.screen === "list" || workspace.dashboard || detail)
     window.addEventListener("keydown", (e) => {
       if (
         (e.metaKey || e.ctrlKey) &&
@@ -71,7 +72,7 @@ function App(props: { page: Page; transfer?: Transfer }) {
   return (
     <div class={styles.app}>
       <Sidebar workspace={workspace} openOverlay={openOverlay} />
-      {page.screen === "list" && <Floating />}
+      {(page.screen === "list" || workspace.dashboard) && <Floating />}
       {overlay() === "activity" && (
         <Activity
           changed={reload}
@@ -92,52 +93,56 @@ function App(props: { page: Page; transfer?: Transfer }) {
       )}
       {!detail && (
         <>
-          <main>
-            <div class={bar}>
-              <h2>
-                {initiativeId() ? "プロジェクト" : "イシュー"}{" "}
-                <small>{initiativeId() ? projects().length : issues().length}</small>
-              </h2>
-              <div class={ui.bar}>
-                <button
-                  class={ui.primary}
-                  aria-label={initiativeId() ? "プロジェクトを追加" : "イシューを追加"}
-                  onClick={() =>
-                    initiativeId()
-                      ? edit({ kind: "project", parent_id: initiativeId() })
-                      : edit({
-                          kind: "issue",
-                          parent_id:
-                            active("project").find((p) => query() === "under:" + p.id)?.id || 0,
-                        })
-                  }
-                >
-                  <Icon name="plus" />
-                  <span>
-                    <span class={styles.subject}>
-                      {initiativeId() ? "プロジェクト" : "イシュー"}を
+          {workspace.dashboard ? (
+            <Dashboard workspace={workspace} />
+          ) : (
+            <main>
+              <div class={bar}>
+                <h2>
+                  {initiativeId() ? "プロジェクト" : "イシュー"}{" "}
+                  <small>{initiativeId() ? projects().length : issues().length}</small>
+                </h2>
+                <div class={ui.bar}>
+                  <button
+                    class={ui.primary}
+                    aria-label={initiativeId() ? "プロジェクトを追加" : "イシューを追加"}
+                    onClick={() =>
+                      initiativeId()
+                        ? edit({ kind: "project", parent_id: initiativeId() })
+                        : edit({
+                            kind: "issue",
+                            parent_id:
+                              active("project").find((p) => query() === "under:" + p.id)?.id || 0,
+                          })
+                    }
+                  >
+                    <Icon name="plus" />
+                    <span>
+                      <span class={styles.subject}>
+                        {initiativeId() ? "プロジェクト" : "イシュー"}を
+                      </span>
+                      追加
                     </span>
-                    追加
-                  </span>
-                </button>
+                  </button>
+                </div>
               </div>
-            </div>
-            <Tabs value={tab()} onValueChange={(v) => v && switchTab(v)}>
-              <ViewBar workspace={workspace} />
-              <TabsPanel value="base">
-                {initiativeId() ? (
-                  <ProjectList workspace={workspace} />
-                ) : (
-                  <IssuePanel workspace={workspace} />
-                )}
-              </TabsPanel>
-              {views().map((v) => (
-                <TabsPanel value={String(v.id)}>
-                  <IssuePanel workspace={workspace} />
+              <Tabs value={tab()} onValueChange={(v) => v && switchTab(v)}>
+                <ViewBar workspace={workspace} />
+                <TabsPanel value="base">
+                  {initiativeId() ? (
+                    <ProjectList workspace={workspace} />
+                  ) : (
+                    <IssuePanel workspace={workspace} />
+                  )}
                 </TabsPanel>
-              ))}
-            </Tabs>
-          </main>
+                {views().map((v) => (
+                  <TabsPanel value={String(v.id)}>
+                    <IssuePanel workspace={workspace} />
+                  </TabsPanel>
+                ))}
+              </Tabs>
+            </main>
+          )}
           <EditorDialog workspace={workspace} />
         </>
       )}

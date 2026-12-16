@@ -1,0 +1,143 @@
+.home {
+  max-width: 1380px;
+  width: 100%;
+  margin: 0 auto;
+}
+.home header,
+.home header > div,
+.group h3,
+.row,
+.home > a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.home header {
+  justify-content: space-between;
+  margin-bottom: 32px;
+}
+.home header > div {
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.home time,
+.copy small,
+.group h3 span,
+.more,
+.date,
+.group p {
+  color: var(--muted);
+}
+.home header button {
+  flex: none;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 32px clamp(24px, 4vw, 64px);
+  align-items: start;
+}
+.column {
+  display: grid;
+  gap: 32px;
+  min-width: 0;
+}
+.group {
+  min-width: 0;
+}
+.group h3 {
+  font-size: 16px;
+  padding-bottom: 12px;
+  color: var(--ink);
+  border-bottom: 1px solid var(--control);
+}
+.group h3 span {
+  font-weight: 500;
+  font-size: 15px;
+}
+.row {
+  width: 100%;
+  text-align: left;
+  justify-content: space-between;
+  padding: 13px 6px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+}
+.copy {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.copy strong {
+  font-weight: 550;
+  font-size: 15px;
+}
+.copy small {
+  font-size: 13px;
+}
+.date {
+  font-size: 13px;
+  flex: none;
+  text-align: right;
+  max-width: 45%;
+}
+.date[data-late="true"] {
+  color: var(--danger);
+}
+.count {
+  flex: none;
+  background: var(--canvas);
+  padding: 2px 8px;
+  border-radius: var(--radius);
+}
+.more {
+  margin-top: 8px;
+}
+.home > a {
+  color: var(--ink);
+  text-decoration: none;
+  margin-top: 28px;
+  width: fit-content;
+  padding: 8px 0;
+}
+.home > a:hover {
+  text-decoration: underline;
+}
+@media (max-width: 1050px) {
+  .column {
+    display: contents;
+  }
+  .column:first-child > section:first-child {
+    order: -2;
+  }
+  .column:last-child > section:first-child {
+    order: -1;
+  }
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+}
+@media (max-width: 540px) {
+  .home header {
+    margin-bottom: 24px;
+  }
+  .home header h2 {
+    font-size: 18px;
+  }
+  .home header button {
+    padding: 7px 9px;
+    font-size: 13px;
+  }
+  .row {
+    flex-wrap: wrap;
+    gap: 5px 12px;
+  }
+  .date {
+    max-width: 100%;
+  }
+  .group h3 {
+    font-size: 15px;
+  }
+}

@@ -95,6 +95,14 @@ func TestPageRoutes(t *testing.T) {
 	if !strings.Contains(home, "<noscript><main>") || !strings.Contains(home, "</main></noscript>") {
 		t.Fatal("fallback markup would flash before the app loads")
 	}
+	if !strings.Contains(home, `"screen":"dashboard"`) {
+		t.Fatal("dashboard missing")
+	}
+	for _, path := range []string{"/issues", "/?mode=kanban", "/?q=status:todo"} {
+		if !strings.Contains(get(path, 200), `"screen":"list"`) {
+			t.Fatal(path)
+		}
+	}
 	if !strings.Contains(home, `"items":[]`) {
 		t.Fatal("empty list missing")
 	}

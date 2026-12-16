@@ -95,6 +95,11 @@ func (p *document) listing(u *url.URL) bool {
 func (p *document) resolve(r *http.Request) bool {
 	q := r.URL.Query()
 	p.listing(&url.URL{Path: "/"})
+	if r.URL.Path == "/" && !q.Has("q") && !q.Has("mode") {
+		p.Screen = "dashboard"
+		p.Title = "ダッシュボード"
+		return true
+	}
 	if base, err := url.ParseRequestURI(q.Get("base")); err == nil && !strings.HasPrefix(base.Path, "/views/") {
 		p.listing(base)
 	}
@@ -187,7 +192,7 @@ func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
 			http.NotFound(w, r)
 			return
 		}
-		overlay := p.Screen != "list" && p.Screen != "editor"
+		overlay := p.Screen != "list" && p.Screen != "editor" && p.Screen != "dashboard"
 		if overlay {
 			if from, err := url.ParseRequestURI(r.URL.Query().Get("from")); err == nil {
 				if base, err := url.ParseRequestURI(from.Query().Get("base")); err == nil && !strings.HasPrefix(base.Path, "/views/") {

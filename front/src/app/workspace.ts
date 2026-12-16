@@ -11,6 +11,7 @@ type ItemIdentity = Pick<Item, "id" | "version"> | { id?: never; version?: never
 export type Draft = Partial<Item> & Pick<Item, "kind"> & ItemIdentity;
 export type Workspace = ReturnType<typeof createWorkspace>;
 export function createWorkspace(page: Page) {
+  const dashboard = page.screen === "dashboard";
   const first = new Map(page.items.map((i) => [i.id, i]));
   const [all, setAll] = createSignal<Item[]>(page.items),
     [rows, setIssues] = createSignal<Item[]>(page.issues.flatMap((id) => first.get(id) ?? []));
@@ -102,7 +103,7 @@ export function createWorkspace(page: Page) {
     try {
       const [a, i] = await Promise.all([
         api.POST("/api/list", { body: { query: "archived:all" } }).then(unwrap),
-        overview
+        overview || dashboard
           ? []
           : api.POST("/api/list", { body: { kind: "issue", query: filter } }).then(unwrap),
       ]);
@@ -150,13 +151,13 @@ export function createWorkspace(page: Page) {
   watchReload();
   window.addEventListener("focus", () => {
     if (!reviewDialog?.open) refreshReviews();
-    if (page.screen === "list" && !editor?.open) refresh();
+    if ((page.screen === "list" || dashboard) && !editor?.open) refresh();
   });
   window.addEventListener("pageshow", (e) => {
     if (e.persisted) location.reload();
   });
   function edit(item: Draft, comment?: number) {
-    if (page.screen !== "list") {
+    if (page.screen !== "list" && !dashboard) {
       navigate(withReturn(itemURL(item) + (comment ? "?comment=" + comment : "")));
       return;
     }
@@ -208,6 +209,7 @@ export function createWorkspace(page: Page) {
   const active = (kind: Kind) => all().filter((x) => x.kind === kind && !x.archived_at);
 
   return {
+    dashboard,
     issueTitles,
     initiativeId,
     projects,

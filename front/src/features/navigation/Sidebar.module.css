@@ -78,7 +78,7 @@ aside:where(.sidebar) h3 button {
     display: flex;
     margin-left: auto;
   }
-  aside:where(.sidebar):not(.expanded) > :not(h1) {
+  aside.sidebar:not(.expanded) > :not(h1) {
     display: none;
   }
 }

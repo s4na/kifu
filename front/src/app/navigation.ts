@@ -39,14 +39,7 @@ let lastHomeRequest = -Infinity;
 export function goHome(e: MouseEvent) {
   if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
   e.preventDefault();
-  // Both unfiltered entry points already render the home list.
-  if (!location.search && (location.pathname === "/" || location.pathname === "/issues")) {
-    if (location.pathname !== "/" || location.hash) {
-      history.replaceState(history.state, "", "/");
-      document.title = "棋譜";
-    }
-    return;
-  }
+  if (location.pathname === "/" && !location.search) return;
   const go = () => {
     const now = performance.now();
     if (now - lastHomeRequest < 1000) return;

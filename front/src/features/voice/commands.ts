@@ -182,7 +182,8 @@ export async function command(ws: Workspace, call: Call, current?: Item): Promis
   const all = ws.all();
   function resolve(ref: string): Item {
     if (/^@[1-9]\d*$/.test(ref)) {
-      if (current || ws.mode() !== "list") throw new Error("順番はリスト表示で指定してください。");
+      if (current || ws.dashboard || ws.mode() !== "list")
+        throw new Error("順番はリスト表示で指定してください。");
       return pick(
         ref,
         tree(ws.issues()).map((r) => r.item),

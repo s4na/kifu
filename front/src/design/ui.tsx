@@ -6,6 +6,7 @@ import "./base.css";
 import styles from "./components.module.css";
 
 const paths: Record<string, string> = {
+  dashboard: "M3 3h7v10H3zM14 3h7v6h-7zM3 17h7v4H3zM14 13h7v8h-7z",
   list: "M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11",
   kanban: "M3 4h4v12H3zM10 4h4v16h-4zM17 4h4v8h-4z",
   gantt: "M3 3v18M6 6h8M10 12h11M6 18h10",

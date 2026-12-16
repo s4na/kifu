@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"log"
 	"os"
+	"path/filepath"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/s4na/kifu/internal/app"
@@ -91,7 +92,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	if err := web.Run(s, files, mode, port, cfg[mode].Query); err != nil {
+	if err := web.Run(s, files, mode, port, cfg[mode].Query, filepath.Dir(path)); err != nil {
 		log.Fatal(err)
 	}
 }

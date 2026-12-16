@@ -5,20 +5,22 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/s4na/kifu/internal/app"
 )
 
-func Run(s app.Services, files fs.FS, mode, port, query string) error {
-	handler := routes(s, files, mode, port, query)
+func Run(s app.Services, files fs.FS, mode, port, query, dataDir string) error {
+	handler := routes(s, files, mode, port, query, dataDir)
 	log.Printf("棋譜 (%s) http://127.0.0.1:%s", mode, port)
 	server := http.Server{Addr: ":" + port, Handler: handler, ReadHeaderTimeout: 5 * time.Second}
 	return serve(&server)
 }
 
-func routes(s app.Services, files fs.FS, mode, port, query string) http.Handler {
+func routes(s app.Services, files fs.FS, mode, port, query, dataDir string) http.Handler {
 	mux := http.NewServeMux()
+	imageRoutes(mux, filepath.Join(dataDir, "images", "issues"))
 	reload := reloadHandler(os.Getenv("KIFU_GENERATION"))
 	mux.Handle("GET /api/reload", reload)
 	mux.Handle("POST /api/reload", reload)
@@ -49,7 +51,7 @@ func routes(s app.Services, files fs.FS, mode, port, query string) http.Handler 
 			http.Error(w, "Invalid host", 403)
 			return
 		}
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
 		mux.ServeHTTP(w, r)
 	})
 	return http.NewCrossOriginProtection().Handler(handler)

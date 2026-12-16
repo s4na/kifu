@@ -5,7 +5,7 @@ import "github.com/s4na/kifu/internal/domain/issue"
 type Item struct {
 	PlannedStart string       `yaml:"planned_start" json:"planned_start,omitempty" jsonschema:"First planned day YYYY-MM-DD. Set or clear both planned dates together."`
 	PlannedEnd   string       `yaml:"planned_end" json:"planned_end,omitempty" jsonschema:"Last planned day inclusive YYYY-MM-DD"`
-	Body         string       `json:"body,omitempty" jsonschema:"Issue description in plain text"`
+	Body         string       `json:"body,omitempty" jsonschema:"Issue Markdown with local images and Mermaid code blocks"`
 	Todos        []issue.Todo `json:"todos,omitempty" jsonschema:"Ordered issue checklist, independent of status and subissues"`
 	BoardOrder   int          `json:"board_order,omitempty" jsonschema:"Read-only kanban position"`
 	ID           int64        `json:"id,omitempty"`

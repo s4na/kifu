@@ -7,8 +7,9 @@ import { Comments } from "../comments/Comments";
 import { command } from "../voice/commands";
 import { Voice } from "../voice/Voice";
 import { Input } from "@ui-sdk/solid/input";
-import { Textarea } from "@ui-sdk/solid/textarea";
-import { createSignal, For } from "solid-js";
+import { Body } from "../body/Body";
+import { createAttachments } from "../body/attachments";
+import { createSignal, For, onCleanup } from "solid-js";
 import { options, kinds, modes, statuses } from "../../app/items";
 import type { Todo } from "../../generated/bindings";
 import styles from "./Editor.module.css";
@@ -91,23 +92,38 @@ function Editor(props: {
       if (field instanceof HTMLInputElement) field.focus();
     });
   }
-  function save(e: SubmitEvent & { currentTarget: HTMLFormElement }) {
+  const attachments = createAttachments();
+  onCleanup(attachments.dispose);
+  const [busy, setBusy] = createSignal(false);
+  async function save(e: SubmitEvent & { currentTarget: HTMLFormElement }) {
     e.preventDefault();
     const { tags, parent_id, ...data } = Object.fromEntries(new FormData(e.currentTarget));
-    mutate("save", {
-      ...i,
-      ...(i.kind === "issue" && { todos: todos().filter((t) => t.title.trim()) }),
-      ...data,
-      title: String(data.title),
-      ...(typeof tags === "string" && {
-        tags: tags.split(/[\s,、，]+/u).filter(Boolean),
-      }),
-      ...(parent_id && { parent_id: Number(parent_id) }),
-    });
+    if (busy()) return;
+    const form = e.currentTarget;
+    setBusy(true);
+    try {
+      if (typeof data.body === "string") data.body = await attachments.persist(data.body);
+      if (!form.isConnected || !form.closest("dialog")?.open) return;
+      await mutate("save", {
+        ...i,
+        ...(i.kind === "issue" && { todos: todos().filter((t) => t.title.trim()) }),
+        ...data,
+        title: String(data.title),
+        ...(typeof tags === "string" && {
+          tags: tags.split(/[\s,、，]+/u).filter(Boolean),
+        }),
+        ...(parent_id && { parent_id: Number(parent_id) }),
+      });
+    } catch (err) {
+      if (form.isConnected) await props.workspace.handleWriteError(err);
+    } finally {
+      setBusy(false);
+    }
   }
   return (
     <>
       <form
+        inert={busy()}
         onSubmit={save}
         onInput={(event) => {
           if (
@@ -200,19 +216,7 @@ function Editor(props: {
               期限
               <input type="date" name="due" value={i.due || ""} />
             </label>
-            <div class={styles.field}>
-              <label for="body">本文</label>
-              <div class={voice.speechField}>
-                <Textarea
-                  id="body"
-                  name="body"
-                  rows={3}
-                  defaultValue={i.body || ""}
-                  placeholder="内容やメモを入力"
-                />
-                <Voice label="本文" />
-              </div>
-            </div>
+            <Body initial={i.body || ""} attachments={attachments} />
             <fieldset
               ref={(el) => {
                 todoEditor = el;

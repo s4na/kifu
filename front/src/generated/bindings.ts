@@ -1074,7 +1074,7 @@ export interface components {
       planned_start?: string;
       /** @description Last planned day inclusive YYYY-MM-DD */
       planned_end?: string;
-      /** @description Issue description in plain text */
+      /** @description Issue Markdown with local images and Mermaid code blocks */
       body?: string;
       todos?: components["schemas"]["Todo"][];
       /** @description Read-only kanban position */
@@ -1185,7 +1185,7 @@ export interface components {
           planned_start?: string;
           /** @description Last planned day inclusive YYYY-MM-DD */
           planned_end?: string;
-          /** @description Issue description in plain text */
+          /** @description Issue Markdown with local images and Mermaid code blocks */
           body?: string;
           todos?: components["schemas"]["Todo"][];
           id?: never;
@@ -1207,7 +1207,7 @@ export interface components {
           planned_start?: string;
           /** @description Last planned day inclusive YYYY-MM-DD */
           planned_end?: string;
-          /** @description Issue description in plain text */
+          /** @description Issue Markdown with local images and Mermaid code blocks */
           body?: string;
           todos?: components["schemas"]["Todo"][];
           id: number;

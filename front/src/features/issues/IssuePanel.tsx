@@ -11,6 +11,8 @@ export function IssuePanel(props: {
     | "select"
     | "mode"
     | "edit"
+    | "pending"
+    | "openReviews"
     | "mutate"
     | "issues"
     | "refresh"
@@ -58,7 +60,8 @@ export function IssuePanel(props: {
       return (
         <Board
           rows={rows}
-
+          pending={props.workspace.pending}
+          openReviews={props.workspace.openReviews}
           edit={edit}
           refresh={refresh}
           onError={handleWriteError}

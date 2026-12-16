@@ -1,6 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import type { Item, Status } from "../../generated/bindings";
 import type { Draft } from "../../app/workspace";
+import { Action } from "../../design/ui";
 import { statuses } from "../../app/items";
 import styles from "./Board.module.css";
 import { Checklist } from "./Checklist";
@@ -9,6 +10,8 @@ import { api, unwrap } from "../../api/client";
 type ColumnEvent = DragEvent & { currentTarget: HTMLElement };
 export function Board(props: {
   rows: Item[];
+  pending: (issueId: number) => number;
+  openReviews: (issueId: number) => void;
   edit: (draft: Draft) => void;
   refresh: () => Promise<void>;
   onError: (error: unknown) => void;
@@ -83,9 +86,21 @@ export function Board(props: {
                 }}
                 onDragEnd={clear}
               >
-                <button class={styles.title} onClick={() => props.edit(i)}>
-                  {i.title}
-                </button>
+                <div class={styles.heading}>
+                  <button class={styles.title} onClick={() => props.edit(i)}>
+                    {i.title}
+                  </button>
+                  {props.pending(i.id) > 0 && (
+                    <Action
+                      class={styles.pending}
+                      icon="review"
+                      label={i.title + " の未確認 " + props.pending(i.id) + "件"}
+                      onClick={() => props.openReviews(i.id)}
+                    >
+                      {props.pending(i.id)}
+                    </Action>
+                  )}
+                </div>
                 {!!i.todos?.length && <Checklist item={i} onError={props.onError} />}
                 {props.metadata(i, styles.metadata)}
                 <button

@@ -462,6 +462,72 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/parents": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["ParentQuery"];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["ParentOption"][];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Unsupported Media Type */
+        415: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/review": {
     parameters: {
       query?: never;
@@ -996,6 +1062,18 @@ export interface components {
       /** @description Answered review on this issue to follow up. One successor per review. */
       previous_id?: number;
     };
+    ParentOption: {
+      id: number;
+      kind: string;
+      title: string;
+    };
+    ParentQuery: {
+      /** @description Kind of the child being edited (issue or project) */
+      kind: string;
+      /** @description Child ID to exclude along with its descendants */
+      id?: number;
+      query: string;
+    };
     PendingCount: {
       issue_id: number;
       count: number;
@@ -1112,6 +1190,8 @@ export type Mode = components["schemas"]["Mode"];
 export type Move = components["schemas"]["Move"];
 export type NewComment = components["schemas"]["NewComment"];
 export type NewReview = components["schemas"]["NewReview"];
+export type ParentOption = components["schemas"]["ParentOption"];
+export type ParentQuery = components["schemas"]["ParentQuery"];
 export type PendingCount = components["schemas"]["PendingCount"];
 export type Review = components["schemas"]["Review"];
 export type ReviewFilter = components["schemas"]["ReviewFilter"];

@@ -1,6 +1,7 @@
 package http
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -60,6 +61,10 @@ func JSONRoutes(s app.Services, config Config) []JSONRoute {
 		post("/api/review/answer", s.Reviews.Answer),
 		post("/api/comments", s.Comments.List),
 		post("/api/comment", s.Comments.Add),
+		{
+			Method: http.MethodPost, Path: "/api/parents", Handler: contextEndpoint(s.Items.Parents),
+			Input: reflect.TypeFor[item.ParentQuery](), Output: reflect.TypeFor[[]item.ParentOption](),
+		},
 		post("/api/list", s.Items.List),
 		post("/api/save", s.Items.Save),
 		post("/api/archive", s.Items.Archive),
@@ -76,6 +81,10 @@ func post[I, O any](path string, fn func(I) (O, error)) JSONRoute {
 }
 
 func endpoint[I, O any](fn func(I) (O, error)) http.HandlerFunc {
+	return contextEndpoint(func(_ context.Context, in I) (O, error) { return fn(in) })
+}
+
+func contextEndpoint[I, O any](fn func(context.Context, I) (O, error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Content-Type") != "application/json" {
 			http.Error(w, "JSON required", 415)
@@ -88,7 +97,7 @@ func endpoint[I, O any](fn func(I) (O, error)) http.HandlerFunc {
 			http.Error(w, err.Error(), 400)
 			return
 		}
-		out, err := fn(in)
+		out, err := fn(r.Context(), in)
 		if err != nil {
 			status := http.StatusBadRequest
 			if errors.Is(err, item.ErrConflict) || errors.Is(err, review.ErrAnswered) {

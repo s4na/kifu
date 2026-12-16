@@ -1,8 +1,13 @@
 package item
 
-import "github.com/s4na/kifu/internal/domain/issue"
+import (
+	"context"
+
+	"github.com/s4na/kifu/internal/domain/issue"
+)
 
 type Repository interface {
+	FindParents(context.Context, ParentQuery) ([]ParentOption, error)
 	ListItems(Search) ([]Item, error)
 	WriteItem(func(Writer) error) error
 	SetArchive(Archive, string) error

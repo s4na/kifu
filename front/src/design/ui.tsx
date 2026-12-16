@@ -93,7 +93,7 @@ export function Tag(props: { name: string; onClick: () => void }) {
       aria-label={"タグ「" + props.name + "」で絞り込む"}
       onClick={props.onClick}
     >
-      #{props.name}
+      {props.name}
     </button>
   );
 }

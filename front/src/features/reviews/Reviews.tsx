@@ -1,3 +1,4 @@
+import { IssueText } from "../issues/IssueText";
 import { createSignal, createMemo, For } from "solid-js";
 import { api, message, unwrap } from "../../api/client";
 import type { Config, Item, Review } from "../../generated/bindings";
@@ -16,6 +17,7 @@ const date = new Intl.DateTimeFormat("ja-JP", {
 });
 
 export function Reviews(props: {
+  titles: ReadonlyMap<number, string>;
   platforms: NonNullable<Config["review_platforms"]>;
   issues: Item[];
   issueId: number;
@@ -74,7 +76,13 @@ export function Reviews(props: {
   });
   function title(id: number) {
     const issue = props.issues.find((i) => i.id === id);
-    return "#" + id + " " + (issue?.title ?? "") + (issue?.archived_at ? "（アーカイブ）" : "");
+    return (
+      (issue?.title ?? "イシュー") +
+      "（ID " +
+      id +
+      "）" +
+      (issue?.archived_at ? "（アーカイブ）" : "")
+    );
   }
   const drafts = new Map<number, FormData>();
   const [query, setQuery] = createSignal(
@@ -315,7 +323,7 @@ export function Reviews(props: {
                   <h2>{r.question}</h2>
                   {r.path && sourceLink(r)}
                   <small>
-                    確認 #{r.id} · {new Date(r.created_at).toLocaleString("ja-JP")} に依頼
+                    確認 {r.id} · {new Date(r.created_at).toLocaleString("ja-JP")} に依頼
                   </small>
                   {previous && <Action onClick={() => related(previous)}>前回の回答を見る</Action>}
                   {r.body &&
@@ -327,9 +335,12 @@ export function Reviews(props: {
                         srcdoc={staticHTML(r.body)}
                       />
                     ) : (
-                      <p class={styles.copy}>{r.body}</p>
+                      <p class={styles.copy}>
+                        <IssueText text={r.body} titles={props.titles} />
+                      </p>
                     ))}
                   <Decision
+                    titles={props.titles}
                     row={r}
                     drafts={drafts}
                     sending={sending()}

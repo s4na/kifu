@@ -6,7 +6,11 @@ import styles from "./Body.module.css";
 import { formats, type Attachments } from "./attachments";
 import { renderPreview } from "./preview";
 
-export function Body(props: { initial: string; attachments: Attachments }) {
+export function Body(props: {
+  titles: ReadonlyMap<number, string>;
+  initial: string;
+  attachments: Attachments;
+}) {
   let field!: HTMLTextAreaElement;
   let picker!: HTMLInputElement;
   const [preview, setPreview] = createSignal(false);
@@ -89,7 +93,7 @@ export function Body(props: { initial: string; attachments: Attachments }) {
       {preview() && (
         <div
           class={styles.preview}
-          ref={(el) => renderPreview(el, field.value, props.attachments)}
+          ref={(el) => renderPreview(el, field.value, props.attachments, props.titles)}
         />
       )}
     </div>

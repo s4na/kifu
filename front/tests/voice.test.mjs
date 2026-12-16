@@ -41,7 +41,7 @@ test("検索は表示を変え、更新は確認した対象と版で一度だ�
   await assert.rejects(update("current"));
   const plan = await update("#7");
   assert.equal(plan.kind, "change");
-  assert.match(plan.details.join(" "), /#7.*配色.*完了/);
+  assert.match(plan.details.join(" "), /イシュー 7.*配色.*完了/);
   assert.equal(post.mock.callCount(), 0);
   await plan.apply();
   assert.equal(post.mock.callCount(), 1);
@@ -86,7 +86,7 @@ test("表示順で確認事項を選び、選択肢の原文と理由を確認�
   assert.throws(() => answer("@2", "@2", "別の理由"));
   const plan = answer("@2", "@2");
   assert.equal(plan.kind, "change");
-  assert.match(plan.details.join(" "), /確認 #3.*青  と白.*読みやすい/);
+  assert.match(plan.details.join(" "), /確認 3.*青  と白.*読みやすい/);
   assert.equal(post.mock.callCount(), 0);
   await plan.apply();
   assert.deepEqual(post.mock.calls[0].arguments, [

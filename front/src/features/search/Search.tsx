@@ -124,7 +124,7 @@ export function Search(props: {
           {(hit) => (
             <button class={styles.hit} onClick={() => choose(hit)}>
               <small>
-                {kinds[hit.kind as keyof typeof kinds]} #{hit.item_id}
+                {kinds[hit.kind as keyof typeof kinds]} {hit.item_id}
                 {hit.comment_id ? " · コメント" : hit.review_id ? " · 確認事項" : ""}
                 {hit.archived ? " · アーカイブ" : ""}
               </small>

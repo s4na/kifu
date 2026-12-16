@@ -129,7 +129,7 @@ func (p *document) resolve(r *http.Request) bool {
 			}
 			p.Screen = "reviews"
 			p.ReviewID = n
-			p.Title = "確認 #" + id
+			p.Title = "確認 " + id
 			return true
 		}
 		kind := strings.TrimSuffix(resource, "s")

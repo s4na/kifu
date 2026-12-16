@@ -13,6 +13,14 @@ export function createWorkspace(page: Page) {
   const first = new Map(page.items.map((i) => [i.id, i]));
   const [all, setAll] = createSignal<Item[]>(page.items),
     [rows, setIssues] = createSignal<Item[]>(page.issues.flatMap((id) => first.get(id) ?? []));
+  const issueTitles = createMemo(
+    () =>
+      new Map(
+        all()
+          .filter((i) => i.kind === "issue")
+          .map((i) => [i.id, i.title]),
+      ),
+  );
   const mode = () => page.current.mode,
     query = () => page.current.query;
   const setMode = (v: Mode) =>
@@ -203,6 +211,7 @@ export function createWorkspace(page: Page) {
   const active = (kind: Kind) => all().filter((x) => x.kind === kind && !x.archived_at);
 
   return {
+    issueTitles,
     initiativeId,
     projects,
     openInitiative,

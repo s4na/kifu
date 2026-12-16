@@ -49,7 +49,7 @@ export function IssueTable(props: {
                 props.edit(item);
               }}
             >
-              <td class={styles.id}>#{item.id}</td>
+              <td class={styles.id}>{item.id}</td>
               <th scope="row">
                 <button
                   class={styles.title}

@@ -12,7 +12,7 @@ const change = (title: string, details: string[], apply: () => Promise<unknown>)
   details,
   apply,
 });
-const describe = (i: Item) => kinds[i.kind] + " #" + i.id + "　" + i.title;
+const describe = (i: Item) => kinds[i.kind] + " " + i.id + "　" + i.title;
 const question = (r: Review) => r.question;
 const unsupported = () => new Error("この画面では実行できません。対象や操作を確認してください。");
 
@@ -39,7 +39,7 @@ function answer(row: Review, args: Call["args"], title: string, screen?: ReviewS
     "回答を記録",
     [
       title,
-      "確認 #" + row.id + "　" + row.question,
+      "確認 " + row.id + "　" + row.question,
       "回答　" + label,
       "理由　" + (body.reason || "なし"),
     ],
@@ -131,7 +131,7 @@ function itemChange({ name, args }: Call, item: Item): Plan {
     if (thread_id !== undefined && (!Number.isSafeInteger(thread_id) || thread_id <= 0))
       throw unsupported();
     return change(
-      thread_id ? "コメント #" + thread_id + " に返信" : "コメントを投稿",
+      thread_id ? "コメント " + thread_id + " に返信" : "コメントを投稿",
       [target, args.body],
       () =>
         api

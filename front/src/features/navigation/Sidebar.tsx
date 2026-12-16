@@ -56,10 +56,13 @@ export function Sidebar(props: {
   return (
     <aside class={nav() ? styles.sidebar + " " + styles.expanded : styles.sidebar}>
       <h1>
-        <span class={styles.crest}>
-          <Icon name="brand" size={22} />
-        </span>
-        棋譜 <small>{config().mode}</small>
+        <a href="/" class={styles.home} aria-label="棋譜 トップページ">
+          <span class={styles.crest}>
+            <Icon name="brand" size={22} />
+          </span>
+          棋譜
+        </a>{" "}
+        <small>{config().mode}</small>
         <Action
           icon="menu"
           class={styles.navToggle}

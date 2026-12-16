@@ -31,9 +31,7 @@ export function IssuePanel(props: {
   const { select, mode, edit, mutate, issues, refresh, handleWriteError, query, all, error } =
     props.workspace;
   const tags = (i: Item) =>
-    i.tags?.map((tag) => (
-      <Tag name={tag} onClick={() => select("#" + tag, "tag:" + tag, mode())} />
-    ));
+    i.tags?.map((tag) => <Tag name={tag} onClick={() => select(tag, "tag:" + tag, mode())} />);
   const metadata = (i: Item, className = styles.metadata) => (
     <div class={className}>
       {tags(i)}
@@ -59,7 +57,7 @@ export function IssuePanel(props: {
   const card = (i: Item) => (
     <article class={styles.row}>
       <button class={styles.title} onClick={() => edit(i)}>
-        <small>#{i.id}</small> {i.title}
+        <small>{i.id}</small> {i.title}
       </button>
       {metadata(i)}
       {status(i)}

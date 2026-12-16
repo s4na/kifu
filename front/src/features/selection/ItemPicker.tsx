@@ -26,7 +26,7 @@ export function ItemPicker(props: {
   let controller: AbortController | undefined;
   let timer: number | undefined;
   let composing = false;
-  const display = () => (selected() ? "#" + selected()!.id + " " + selected()!.title : "");
+  const display = (row?: ItemOption) => (row ? row.title + "（ID " + row.id + "）" : "");
   function stop() {
     window.clearTimeout(timer);
     controller?.abort();
@@ -40,13 +40,13 @@ export function ItemPicker(props: {
   }
   function restore() {
     dismiss();
-    input.value = display();
+    input.value = display(selected());
   }
   function choose(row?: ItemOption) {
     const previous = selected();
     if (!props.action) setSelected(row);
     dismiss();
-    input.value = row && !props.action ? "#" + row.id + " " + row.title : "";
+    input.value = props.action ? "" : display(row);
     if (row?.id !== previous?.id) props.changed(row);
   }
   function search() {
@@ -75,7 +75,10 @@ export function ItemPicker(props: {
   }
   function keydown(e: KeyboardEvent) {
     if (composing || e.isComposing || e.keyCode === 229) return;
-    if (e.key === "Escape" && (options().length || notice() || input.value !== display())) {
+    if (
+      e.key === "Escape" &&
+      (options().length || notice() || input.value !== display(selected()))
+    ) {
       e.preventDefault();
       e.stopPropagation();
       restore();
@@ -107,7 +110,7 @@ export function ItemPicker(props: {
           required={props.required}
           ref={(el) => {
             input = el;
-            el.value = display();
+            el.value = display(selected());
           }}
           type="text"
           role="combobox"
@@ -160,7 +163,7 @@ export function ItemPicker(props: {
               onClick={() => choose(row)}
             >
               <span>
-                {kinds[row.kind as Kind]} #{row.id}
+                {kinds[row.kind as Kind]} {row.id}
               </span>
               {row.title}
               {row.archived_at && "（アーカイブ）"}

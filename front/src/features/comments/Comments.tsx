@@ -1,3 +1,4 @@
+import { IssueText } from "../issues/IssueText";
 import type { Comment } from "../../generated/bindings";
 import styles from "./Comments.module.css";
 import ui from "../../design/components.module.css";
@@ -8,18 +9,21 @@ import { Action } from "../../design/ui";
 import { Voice } from "../voice/Voice";
 
 const date = new Intl.DateTimeFormat("ja-JP", { dateStyle: "short", timeStyle: "short" });
-function Message(props: { comment: Comment }) {
+function Message(props: { titles: ReadonlyMap<number, string>; comment: Comment }) {
   return (
     <div class={styles.message}>
       <time datetime={props.comment.created_at}>
         {date.format(new Date(props.comment.created_at))}
       </time>
-      <p>{props.comment.body}</p>
+      <p>
+        <IssueText text={props.comment.body} titles={props.titles} />
+      </p>
     </div>
   );
 }
 
 export function Comments(props: {
+  titles: ReadonlyMap<number, string>;
   initial?: string;
   initialReply?: Comment;
   onReply?: (value: Comment | undefined) => void;
@@ -104,12 +108,12 @@ export function Comments(props: {
         <For each={comments().filter((c) => !c.thread_id)}>
           {(root) => (
             <div class={styles.thread} data-comment={root.id}>
-              <Message comment={root} />
+              <Message titles={props.titles} comment={root} />
               <div class={styles.replies}>
                 <For each={comments().filter((c) => c.thread_id === root.id)}>
                   {(child) => (
                     <div data-comment={child.id}>
-                      <Message comment={child} />
+                      <Message titles={props.titles} comment={child} />
                     </div>
                   )}
                 </For>

@@ -1,3 +1,4 @@
+import { IssueText } from "../issues/IssueText";
 import { ItemPicker } from "../selection/ItemPicker";
 import { createSignal } from "solid-js";
 import { api, message, unwrap, ConflictError } from "../../api/client";
@@ -188,6 +189,7 @@ export function RequestForm(props: {
 }
 
 export function Decision(props: {
+  titles: ReadonlyMap<number, string>;
   row: Review;
   drafts: Map<number, FormData>;
   saved: (row: Review) => void;
@@ -205,8 +207,14 @@ export function Decision(props: {
     return (
       <>
         <section class={styles.result}>
-          <strong>{answerName(r, r.answer!)}</strong>
-          {r.reason && <p>{r.reason}</p>}
+          <strong>
+            <IssueText text={answerName(r, r.answer!)} titles={props.titles} />
+          </strong>
+          {r.reason && (
+            <p>
+              <IssueText text={r.reason} titles={props.titles} />
+            </p>
+          )}
           <small>{new Date(r.answered_at).toLocaleString("ja-JP")} に回答</small>
         </section>
         {r.options && <p class={styles.options}>選択肢　{r.options.join(" ／ ")}</p>}

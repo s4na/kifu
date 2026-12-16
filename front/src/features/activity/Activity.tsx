@@ -46,7 +46,7 @@ function describe(row: EventRow) {
         statuses[row.to_status as keyof typeof statuses],
     );
   if (row.action === "check" || row.action === "uncheck") labels.push(row.related_id + " 件目");
-  if (row.action === "comment") labels.push("#" + row.related_id);
+  if (row.action === "comment") labels.push("ID " + row.related_id);
   return [actions[row.action] ?? row.action, ...labels].join(" · ");
 }
 
@@ -131,7 +131,7 @@ export function Activity(props: {
             <option value={key}>{name}</option>
           ))}
         </select>
-        {item() && <button onClick={() => load(source())}>#{item()} ×</button>}
+        {item() && <button onClick={() => load(source())}>ID {item()} ×</button>}
         <button disabled={loading()} onClick={() => load(source(), item())}>
           更新
         </button>
@@ -159,7 +159,7 @@ export function Activity(props: {
                   title="この項目の履歴に絞る"
                   onClick={() => load(source(), row.item_id)}
                 >
-                  {kinds[row.kind as keyof typeof kinds]} #{row.item_id}　{row.title}
+                  {kinds[row.kind as keyof typeof kinds]} {row.item_id}　{row.title}
                 </button>
               )}
               <div>
@@ -171,7 +171,7 @@ export function Activity(props: {
                       props.review(row.item_id!, row.related_id!);
                     }}
                   >
-                    確認 #{row.related_id} ↗
+                    確認 {row.related_id} ↗
                   </button>
                 )}
               </div>

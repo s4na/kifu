@@ -226,7 +226,7 @@ function Editor(props: {
       )}
       <h2>
         {kinds[i.kind]}
-        {i.id ? " #" + i.id : "を追加"}
+        {i.id ? " " + i.id : "を追加"}
       </h2>
       {i.kind === "issue" && i.id && (
         <button
@@ -402,7 +402,11 @@ function Editor(props: {
               <input type="date" name="due" value={i.due || ""} />
             </label>
             <div>
-              <Body initial={i.body || ""} attachments={attachments} />
+              <Body
+                titles={props.workspace.issueTitles()}
+                initial={i.body || ""}
+                attachments={attachments}
+              />
               {local.status() && <small>{local.status()}</small>}
             </div>
             <fieldset
@@ -514,6 +518,7 @@ function Editor(props: {
       </form>
       {i.id && i.kind !== "view" && (
         <Comments
+          titles={props.workspace.issueTitles()}
           initial={props.transfer?.comment}
           initialReply={props.transfer?.reply}
           onReply={(value) => {

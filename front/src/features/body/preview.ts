@@ -1,3 +1,4 @@
+import { linkIssues } from "../issues/IssueText";
 import DOMPurify from "dompurify";
 import { Marked } from "marked";
 import mermaid from "mermaid/dist/mermaid.min.js?url";
@@ -22,7 +23,12 @@ function diagram(source: string) {
   return frame;
 }
 
-export function renderPreview(root: HTMLElement, body: string, attachments: Attachments) {
+export function renderPreview(
+  root: HTMLElement,
+  body: string,
+  attachments: Attachments,
+  titles: ReadonlyMap<number, string>,
+) {
   const images: string[] = [];
   const parser = new Marked({
     breaks: true,
@@ -60,5 +66,6 @@ export function renderPreview(root: HTMLElement, body: string, attachments: Atta
   for (const code of fragment.querySelectorAll("pre > code.language-mermaid")) {
     code.parentElement!.replaceWith(diagram(code.textContent || ""));
   }
+  linkIssues(fragment, titles);
   root.replaceChildren(fragment);
 }

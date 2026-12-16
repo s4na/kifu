@@ -151,6 +151,7 @@ function App(props: { page: Page; transfer?: Transfer }) {
       >
         {workspace.reviewScope() !== undefined && (
           <Reviews
+            titles={workspace.issueTitles()}
             platforms={workspace.config().review_platforms ?? []}
             issues={workspace.all().filter((i) => i.kind === "issue")}
             issueId={workspace.reviewScope()!}

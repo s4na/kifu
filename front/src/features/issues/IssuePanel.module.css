@@ -1,41 +1,73 @@
-article:where(.row) {
-  flex-wrap: wrap;
-}
-article:where(.row) .title {
-  min-width: 120px;
-}
-.metadata {
-  display: contents;
-}
-.title {
-  flex: 1;
-  text-align: left;
-  justify-content: flex-start;
-  overflow-wrap: anywhere;
-}
-article:where(.row) {
-  display: flex;
-  gap: var(--s2);
+.schedule .row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 134px max(180px, 24%) 44px;
   align-items: center;
-  padding: var(--s2) 0;
+  column-gap: var(--s2);
+  padding: var(--s1) 0;
   border-bottom: 1px solid var(--line);
 }
-:where(.row) select {
-  font-size: 13px;
+.subject,
+.people {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s1);
+  overflow-wrap: anywhere;
 }
-article:where(.row) .title small {
-  min-width: 32px;
+.subject {
+  padding-left: var(--s2);
+}
+.title {
+  display: block;
+  max-width: 100%;
+  text-align: left;
+  padding: var(--s1);
+  font-weight: var(--weight-emphasis);
+  overflow-wrap: anywhere;
+}
+.people {
+  column-gap: var(--s3);
+  color: var(--muted);
+  font-size: var(--small);
+}
+.row[data-status="waiting"] [role="combobox"] {
+  color: var(--warning);
 }
 .schedule h3 {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   justify-content: flex-start;
-  margin-top: var(--s6);
+  gap: var(--s2);
+  margin-top: var(--s3);
   background: var(--canvas);
   padding: var(--s2) var(--s3);
   border-radius: var(--radius);
+  font-weight: var(--weight-emphasis);
+  color: var(--ink);
 }
-@media (max-width: 720px) {
-  article:where(.row) .title {
-    flex-basis: 100%;
+.today {
+  background: var(--ink);
+  color: var(--paper);
+  font-size: var(--small);
+  padding: 0 var(--s1);
+  border-radius: var(--s1);
+}
+@container (max-width: 680px) {
+  .schedule .row {
+    grid-template-columns: 120px minmax(0, 1fr) 44px;
+    column-gap: var(--s1);
+  }
+  .subject {
+    grid-column: 1 / -1;
+  }
+  .schedule .row > button {
+    min-height: 44px;
+  }
+  .schedule [role="combobox"] {
+    min-width: 0;
+    gap: var(--s1);
+    padding-right: var(--s1);
   }
 }
 .scheduleBar {
@@ -49,24 +81,25 @@ article:where(.row) .title small {
 .scheduleBar button {
   border: 1px solid var(--line);
   color: var(--ink);
+  flex: none;
 }
 .schedule {
+  container-type: inline-size;
   position: relative;
   height: calc(100dvh - 215px);
   min-height: 280px;
   overflow: auto;
+  scroll-padding-top: 44px;
   overflow-anchor: none;
 }
 .schedule > div {
   min-height: 100%;
   display: flow-root;
+  /* 最後の行の追加ボタンを音声ボタンより上までスクロールできるようにする。 */
+  padding-bottom: 64px;
 }
 .schedule section:first-child h3 {
   margin-top: 0;
-}
-.schedule > div > section:first-child h3 {
-  color: var(--ink);
-  border-left: 3px solid var(--ink);
 }
 .more:not([hidden]) {
   display: block;

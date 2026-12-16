@@ -1,3 +1,5 @@
+import { statuses } from "./items";
+import { nextSort, sortedIssues, type Column, type Sort } from "../features/issues/sort";
 import { projectProgress } from "../features/initiatives/progress";
 import { createMemo, createSignal } from "solid-js";
 import { api, message, ConflictError, save, unwrap } from "../api/client";
@@ -9,9 +11,14 @@ export type Draft = Partial<Item> & Pick<Item, "kind"> & ItemIdentity;
 export type Workspace = ReturnType<typeof createWorkspace>;
 export function createWorkspace() {
   const [all, setAll] = createSignal<Item[]>([]),
-    [issues, setIssues] = createSignal<Item[]>([]);
+    [rows, setIssues] = createSignal<Item[]>([]);
   const [mode, setMode] = createSignal<Mode>("list"),
     [query, setQuery] = createSignal("");
+  const [sort, setSort] = createSignal<Sort>();
+  const issues = createMemo(() => {
+    const order = sort();
+    return mode() === "list" && order ? sortedIssues(rows(), order, Object.keys(statuses)) : rows();
+  });
   const [name, setName] = createSignal("すべてのイシュー"),
     [error, setError] = createSignal("");
   const [config, setConfig] = createSignal({ mode: "", query: "" }),
@@ -125,6 +132,7 @@ export function createWorkspace() {
       : views().find((v) => String(v.id) === value),
   ) {
     if (!view) return;
+    setSort(undefined);
     setTab(value);
     setName(view.title);
     setQuery(view.query || "");
@@ -219,6 +227,8 @@ export function createWorkspace() {
     active,
     all,
     issues,
+    sort,
+    sortBy: (column: Column) => setSort((current) => nextSort(current, column)),
     mode,
     setMode,
     query,

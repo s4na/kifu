@@ -20,7 +20,27 @@
   background: var(--canvas);
   font-size: var(--small);
   font-weight: 600;
-  padding-block: 10px;
+  padding: 0;
+}
+.table thead button {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 10px var(--s3);
+}
+.table thead th[aria-sort] {
+  color: var(--ink);
+}
+.table thead th:not([aria-sort]) span {
+  color: var(--muted);
+}
+.table tbody tr {
+  cursor: pointer;
+}
+.table .id {
+  font:
+    500 var(--body) ui-monospace,
+    monospace;
+  letter-spacing: 0;
 }
 .table tbody tr:hover {
   background: var(--canvas);

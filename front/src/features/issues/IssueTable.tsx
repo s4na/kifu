@@ -1,3 +1,4 @@
+import { columns, type Column, type Sort } from "./sort";
 import type { JSX } from "@solidjs/web";
 import type { Item } from "../../generated/bindings";
 import { tree } from "./tree";
@@ -6,6 +7,8 @@ import styles from "./IssueTable.module.css";
 type Cell = (item: Item) => JSX.Element;
 export function IssueTable(props: {
   rows: Item[];
+  sort?: Sort;
+  sortBy: (column: Column) => void;
   edit: (item: Item) => void;
   tags: Cell;
   status: Cell;
@@ -17,21 +20,34 @@ export function IssueTable(props: {
       <table class={styles.table} aria-label="イシュー">
         <thead>
           <tr>
-            <th scope="col">ID</th>
-            <th scope="col">タイトル</th>
-            <th scope="col">ステータス</th>
-            <th scope="col">Todo</th>
-            <th scope="col">タグ</th>
-            <th scope="col">期限</th>
+            {columns.map(([column, label]) => {
+              const direction = () =>
+                props.sort?.column === column ? props.sort.direction : undefined;
+              return (
+                <th scope="col" aria-sort={direction()}>
+                  <button onClick={() => props.sortBy(column)}>
+                    {label}
+                    <span aria-hidden="true">
+                      {direction() === "ascending" ? "↑" : direction() === "descending" ? "↓" : "↕"}
+                    </span>
+                  </button>
+                </th>
+              );
+            })}
             <th scope="col" aria-label="サブイシューを追加"></th>
           </tr>
         </thead>
         <tbody>
           {tree(props.rows).map(({ item, depth }) => (
-            <tr class={props.rowClass}>
-              <td>
-                <small>#{item.id}</small>
-              </td>
+            <tr
+              class={props.rowClass}
+              onClick={(event) => {
+                if (event.target.closest("button, select")) return;
+                if (window.getSelection()?.type === "Range") return;
+                props.edit(item);
+              }}
+            >
+              <td class={styles.id}>#{item.id}</td>
               <th scope="row">
                 <button
                   class={styles.title}

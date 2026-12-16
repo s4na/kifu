@@ -14,6 +14,8 @@ export function IssuePanel(props: {
     | "pending"
     | "openReviews"
     | "mutate"
+    | "sort"
+    | "sortBy"
     | "issues"
     | "refresh"
     | "handleWriteError"
@@ -80,6 +82,8 @@ export function IssuePanel(props: {
     if (mode() === "list")
       return (
         <IssueTable
+          sort={props.workspace.sort()}
+          sortBy={props.workspace.sortBy}
           rows={rows}
           edit={edit}
           tags={tags}

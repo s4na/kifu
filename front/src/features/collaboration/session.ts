@@ -8,7 +8,13 @@ type Roster = {
   peers: Record<string, string>;
   messages?: { from: string; type: "offer" | "answer"; sdp: string }[] | null;
 };
-type Link = { pc: RTCPeerConnection; name: string; channel?: RTCDataChannel; cursor?: number };
+type Link = {
+  started: number;
+  pc: RTCPeerConnection;
+  name: string;
+  channel?: RTCDataChannel;
+  cursor?: number;
+};
 export type Revision = { issue: number; version: number };
 export function connect(
   revision: Revision,
@@ -183,7 +189,12 @@ export function connect(
         cursor();
       }
     };
-    ch.onclose = show;
+    ch.onclose = () => {
+      if (running && link.pc.signalingState !== "closed") {
+        link.pc.close();
+        show();
+      }
+    };
     let since = Date.now(),
       count = 0,
       total = 0;
@@ -251,7 +262,7 @@ export function connect(
         const pc = new RTCPeerConnection({
           iceServers: roster.stun ? [{ urls: roster.stun }] : [],
         });
-        const link = { pc, name };
+        const link = { pc, name, started: Date.now() };
         peers.set(id, link);
         pc.onconnectionstatechange = () => {
           if (pc.connectionState === "failed") stop(fallback);
@@ -268,6 +279,15 @@ export function connect(
         if (msg.type === "offer") await describe(link.pc, msg.from);
       }
       if (!running) return;
+      // Bound fast polling when a network prevents a direct connection.
+      if (
+        [...peers.values()].some(
+          (l) => l.channel?.readyState !== "open" && Date.now() - l.started > 30000,
+        )
+      ) {
+        stop(fallback);
+        return;
+      }
       if (peers.size) aloneSince = Date.now();
       if (Date.now() - aloneSince > 120000) {
         stop("ほかの参加者がいないため待機を終了しました。");

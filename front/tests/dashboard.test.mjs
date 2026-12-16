@@ -32,3 +32,22 @@ test("作業中と期間内を優先し、次の期限と日程未定を分け�
   });
   assert.deepEqual(priorities([a, b, c], "2026-12-19").urgent, [a, c]);
 });
+
+test("再開までは次の予定に載せ、期限が先なら休止中でも優先する", () => {
+  const paused = issue(1, {
+    status: "in_progress",
+    planned_start: date,
+    planned_end: "2026-12-20",
+    resume_date: "2026-12-18",
+  });
+  const waiting = issue(2, { status: "waiting", resume_date: date });
+  const urgent = issue(3, { resume_date: "2026-12-20", release_date: date });
+  const earlier = issue(4, { due: "2026-12-17" });
+  assert.deepEqual(priorities([paused, waiting, urgent, earlier], date), {
+    urgent: [urgent],
+    working: [waiting],
+    upcoming: [earlier, paused],
+    unscheduled: [],
+  });
+  assert.deepEqual(priorities([paused], "2026-12-19").working, [paused]);
+});

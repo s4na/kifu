@@ -1,0 +1,1 @@
+ALTER TABLE items ADD COLUMN resume_date TEXT NOT NULL DEFAULT '';

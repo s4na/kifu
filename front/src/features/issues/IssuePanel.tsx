@@ -32,11 +32,16 @@ export function IssuePanel(props: {
     props.workspace;
   const tags = (i: Item) =>
     i.tags?.map((tag) => <Tag name={tag} onClick={() => select(tag, "tag:" + tag, mode())} />);
-  const metadata = (i: Item, className = styles.metadata) => (
+  const metadata = (i: Item, className = styles.metadata, day?: string) => (
     <div class={className}>
       {tags(i)}
       {!!i.assignments?.length && <small>{breakdown(i.assignments)}</small>}
-      <small>{i.due}</small>
+      {i.resume_date && (!day || day === i.resume_date) && (
+        <small>
+          再開予定 <time datetime={i.resume_date}>{i.resume_date}</time>
+        </small>
+      )}
+      {i.due && (!day || day === i.due) && <small>期限 {i.due}</small>}
     </div>
   );
   const status = (i: Item) => (
@@ -54,12 +59,12 @@ export function IssuePanel(props: {
       ＋
     </button>
   );
-  const card = (i: Item) => (
+  const card = (i: Item, day: string) => (
     <article class={styles.row}>
       <button class={styles.title} onClick={() => edit(i)}>
         <small>{i.id}</small> {i.title}
       </button>
-      {metadata(i)}
+      {metadata(i, styles.metadata, day)}
       {status(i)}
       {addChild(i)}
     </article>

@@ -10,6 +10,10 @@ export function priorities(items: Item[], date: string) {
   const open = items.filter((i) => i.kind === "issue" && !i.archived_at && i.status !== "done");
   const byDate = (a: Item, b: Item) =>
     (deadline(a) || "9999-12-31").localeCompare(deadline(b) || "9999-12-31") || a.id - b.id;
+  const next = (i: Item) => {
+    const due = deadline(i);
+    return i.resume_date && (!due || i.resume_date < due) ? i.resume_date : due!;
+  };
   const urgent: Item[] = [],
     working: Item[] = [],
     upcoming: Item[] = [],
@@ -17,7 +21,10 @@ export function priorities(items: Item[], date: string) {
   for (const item of open) {
     const when = deadline(item);
     if (when && when <= date) urgent.push(item);
-    else if (
+    else if (item.resume_date) {
+      if (item.resume_date > date) upcoming.push(item);
+      else working.push(item);
+    } else if (
       item.status === "in_progress" ||
       (item.planned_start &&
         item.planned_end &&
@@ -32,6 +39,6 @@ export function priorities(items: Item[], date: string) {
     unscheduled,
     urgent: urgent.sort(byDate),
     working: working.sort(byDate),
-    upcoming: upcoming.sort(byDate),
+    upcoming: upcoming.sort((a, b) => next(a).localeCompare(next(b)) || byDate(a, b)),
   };
 }

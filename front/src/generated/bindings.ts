@@ -1311,6 +1311,8 @@ export interface components {
       query?: string;
     };
     Item: {
+      /** @description Optional planned date to resume an issue YYYY-MM-DD or empty. Does not change status. */
+      resume_date?: string;
       /** @description Issue release date YYYY-MM-DD or empty */
       release_date?: string;
       related_urls?: string[];
@@ -1438,6 +1440,8 @@ export interface components {
     };
     SaveItem:
       | {
+          /** @description Optional planned date to resume an issue YYYY-MM-DD or empty. Does not change status. */
+          resume_date?: string;
           /** @description Issue release date YYYY-MM-DD or empty */
           release_date?: string;
           related_urls?: string[];
@@ -1464,6 +1468,8 @@ export interface components {
           query?: string;
         }
       | {
+          /** @description Optional planned date to resume an issue YYYY-MM-DD or empty. Does not change status. */
+          resume_date?: string;
           /** @description Issue release date YYYY-MM-DD or empty */
           release_date?: string;
           related_urls?: string[];

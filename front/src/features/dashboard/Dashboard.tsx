@@ -20,6 +20,7 @@ function shortDate(day: string, date: string) {
 }
 function timing(item: Item, date: string) {
   const labels = [];
+  if (item.resume_date) labels.push("再開予定 " + shortDate(item.resume_date, date));
   if (item.due)
     labels.push(
       item.due < date
@@ -158,12 +159,7 @@ export function Dashboard(props: { workspace: Workspace }) {
             empty="確認待ちの依頼はありません。"
           />
           <Pace workspace={ws} date={date()} />
-          <Group
-            title="次の期限・リリース"
-            rows={groups().upcoming}
-            compact
-            empty="次の予定はありません。"
-          />
+          <Group title="次の予定" rows={groups().upcoming} compact empty="次の予定はありません。" />
         </div>
       </div>
       <a href="/issues">

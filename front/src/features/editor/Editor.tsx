@@ -423,6 +423,10 @@ function Editor(props: {
                 リリース日
                 <input type="date" name="release_date" value={i.release_date || ""} />
               </label>
+              <label>
+                再開予定日
+                <input type="date" name="resume_date" value={i.resume_date || ""} />
+              </label>
             </div>
             <RelatedLinks
               initial={i.related_urls ?? []}

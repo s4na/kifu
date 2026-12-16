@@ -39,7 +39,7 @@ func Normalize(i Item) (Item, error) {
 		if !issue.ValidStatus(i.Status) {
 			return Item{}, ErrInvalid
 		}
-		if !issue.ValidDue(i.Due) || !issue.ValidDue(i.ReleaseDate) {
+		if !issue.ValidDue(i.Due) || !issue.ValidDue(i.ReleaseDate) || !issue.ValidDue(i.ResumeDate) {
 			return Item{}, ErrInvalid
 		}
 	case "view":
@@ -49,7 +49,7 @@ func Normalize(i Item) (Item, error) {
 	default:
 		return Item{}, ErrInvalid
 	}
-	if i.Kind != "issue" && (i.Status != "" || i.Due != "" || i.ReleaseDate != "" || len(i.RelatedURLs) > 0) || i.Kind != "view" && (i.Mode != "" || i.Query != "") {
+	if i.Kind != "issue" && (i.Status != "" || i.Due != "" || i.ResumeDate != "" || i.ReleaseDate != "" || len(i.RelatedURLs) > 0) || i.Kind != "view" && (i.Mode != "" || i.Query != "") {
 		return Item{}, ErrInvalid
 	}
 	if (len(i.Assignments) > 0 || len(i.Tags) > 0 || len(i.Todos) > 0 || i.Body != "") && i.Kind != "issue" {

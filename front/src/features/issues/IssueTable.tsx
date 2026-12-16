@@ -61,6 +61,11 @@ export function IssueTable(props: {
                 </button>
                 <div style={{ "margin-inline-start": Math.min(depth, 6) * 16 + "px" }}>
                   <PlannedDates item={item} />
+                  {item.resume_date && (
+                    <small>
+                      再開予定 <time datetime={item.resume_date}>{item.resume_date}</time>
+                    </small>
+                  )}
                 </div>
               </th>
               <td class={styles.status}>{props.status(item)}</td>

@@ -58,6 +58,7 @@ func (s DB) Undo(req activity.UndoRequest) (activity.UndoRequest, error) {
 			}
 		default:
 			i.Title, i.Status, i.Due, i.Mode, i.Query, i.Body = old["title"], old["status"], old["due"], old["mode"], old["query"], old["body"]
+			i.ResumeDate = old["resume_date"]
 			i.ReleaseDate = old["release_date"]
 			if raw := old["related_urls"]; raw != "" {
 				if err := json.Unmarshal([]byte(raw), &i.RelatedURLs); err != nil {

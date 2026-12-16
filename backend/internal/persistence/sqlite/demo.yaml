@@ -95,6 +95,7 @@ items:
     parent_id: 7
     title: 配色のレビュー
     status: waiting
+    resume_date: "2026-12-17"
     due: "2026-12-17"
     tags: [デザイン]
     todos:

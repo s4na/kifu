@@ -9,7 +9,7 @@ import (
 
 func (s DB) ListItems(q item.Search) ([]item.Item, error) {
 	where, args := predicates(q)
-	rows, err := s.db.Query(`SELECT release_date,related_urls,assignments,planned_start,planned_end,body,todos,coalesce(board_order,0),id,version,kind,title,parent_id,status,due,mode,query,coalesce(archived_at,''),
+	rows, err := s.db.Query(`SELECT resume_date,release_date,related_urls,assignments,planned_start,planned_end,body,todos,coalesce(board_order,0),id,version,kind,title,parent_id,status,due,mode,query,coalesce(archived_at,''),
  coalesce(created_at,''),coalesce(completed_at,''),
  coalesce((SELECT group_concat(tag,' ') FROM issue_tags WHERE issue_id=items.id),'') FROM items`+where+" ORDER BY id", args...)
 	if err != nil {
@@ -20,7 +20,7 @@ func (s DB) ListItems(q item.Search) ([]item.Item, error) {
 	for rows.Next() {
 		var i item.Item
 		var links, assignments, tags, todos string
-		if err := rows.Scan(&i.ReleaseDate, &links, &assignments, &i.PlannedStart, &i.PlannedEnd, &i.Body, &todos, &i.BoardOrder, &i.ID, &i.Version, &i.Kind, &i.Title, &i.Parent, &i.Status, &i.Due, &i.Mode, &i.Query, &i.Archived, &i.CreatedAt, &i.CompletedAt, &tags); err != nil {
+		if err := rows.Scan(&i.ResumeDate, &i.ReleaseDate, &links, &assignments, &i.PlannedStart, &i.PlannedEnd, &i.Body, &todos, &i.BoardOrder, &i.ID, &i.Version, &i.Kind, &i.Title, &i.Parent, &i.Status, &i.Due, &i.Mode, &i.Query, &i.Archived, &i.CreatedAt, &i.CompletedAt, &tags); err != nil {
 			return nil, err
 		}
 		if !q.MatchesTitle(i.Title) {

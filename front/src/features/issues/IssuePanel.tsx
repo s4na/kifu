@@ -1,3 +1,4 @@
+import { Menu, MenuTrigger, MenuContent, MenuItem } from "@ui-sdk/solid/menu";
 import { update } from "../../api/client";
 import { LoadMore } from "./LoadMore";
 import { StatusPicker } from "./StatusPicker";
@@ -46,8 +47,9 @@ export function IssuePanel(props: {
       {i.due && <small>期限 {i.due}</small>}
     </div>
   );
-  const status = (i: Item) => (
+  const status = (i: Item, iconOnly = false) => (
     <StatusPicker
+      iconOnly={iconOnly}
       label={i.title + " のステータス"}
       value={i.status ?? "backlog"}
       change={(status) =>
@@ -67,23 +69,32 @@ export function IssuePanel(props: {
   );
   const card = (i: Item, day: string) => (
     <article class={styles.row} data-status={i.status}>
-      <div class={styles.subject}>
-        <button class={styles.title} onClick={() => edit(i)}>
-          {i.title} <small>#{i.id}</small>
-        </button>
-        {day === i.resume_date && <small>再開予定</small>}
-        {day === i.due && <small>期限</small>}
-        {tags(i)}
-      </div>
-      {status(i)}
-      <div class={styles.people}>
-        {i.assignments?.map((a) => (
-          <span>
-            {a.user} {a.hours}h
-          </span>
-        ))}
-      </div>
-      {addChild(i)}
+      {status(i, true)}
+      <button class={styles.summary} onClick={() => edit(i)}>
+        <span class={styles.title}>
+          {i.title}
+          {day === i.resume_date && <small>{day === i.due ? "再開・期限" : "再開予定"}</small>}
+        </span>
+        {!!i.assignments?.length && (
+          <span class={styles.people}>{i.assignments.map((a) => a.user).join("・")}</span>
+        )}
+      </button>
+      <Menu>
+        <MenuTrigger class={styles.actions} aria-label={i.title + " の操作"}>
+          …
+        </MenuTrigger>
+        <MenuContent class={styles.menu} align="end">
+          <MenuItem onSelect={() => edit(i)}>#{i.id} を編集</MenuItem>
+          <MenuItem onSelect={() => edit({ kind: "issue", parent_id: i.id })}>
+            サブイシューを追加
+          </MenuItem>
+          {i.tags?.map((tag) => (
+            <MenuItem onSelect={() => select(tag, "tag:" + tag, mode())}>
+              「{tag}」で絞り込む
+            </MenuItem>
+          ))}
+        </MenuContent>
+      </Menu>
     </article>
   );
   function board() {

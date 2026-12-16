@@ -1,3 +1,5 @@
+import { Recurrence } from "../calendar/Recurrence";
+import { parseRule, units } from "../calendar/rule";
 import { guardChanges, confirmLeave } from "../../app/navigation";
 import { ItemDetails } from "./ItemDetails";
 import { RelatedLinks } from "./RelatedLinks";
@@ -20,7 +22,7 @@ import { useDrafts } from "./drafts";
 import { Body } from "../body/Body";
 import { createAttachments } from "../body/attachments";
 import { createSignal, For, onCleanup } from "solid-js";
-import { options, kinds, modes, priorities, recurrences } from "../../app/items";
+import { options, kinds, modes, priorities } from "../../app/items";
 import type { Todo, Comment } from "../../generated/bindings";
 import styles from "./Editor.module.css";
 import type { Draft, Workspace } from "../../app/workspace";
@@ -147,6 +149,7 @@ function Editor(props: {
     }
   }
   const [assignments, setAssignments] = createSignal(i.assignments ?? []);
+  const [due, setDue] = createSignal(i.due ?? "");
   const [recurrence, setRecurrence] = createSignal(i.recurrence ?? "");
   const [status, setStatus] = createSignal(i.status ?? "backlog");
   const [todos, setTodos] = createSignal<Todo[]>((i.todos ?? []).map((todo) => ({ ...todo })));
@@ -184,6 +187,7 @@ function Editor(props: {
       title: String(data.title),
       ...(i.kind === "issue" && {
         status: status(),
+        recurrence: recurrence(),
         related_urls: relatedURLs(),
         assignments: assignments().map((r) => ({ ...r })),
         todos: todos().map((t) => ({ ...t })),
@@ -500,11 +504,10 @@ function Editor(props: {
             <label>
               繰り返し
               <select
-                name="recurrence"
-                value={recurrence()}
+                value={parseRule(recurrence()).unit}
                 onChange={(e) => setRecurrence(e.currentTarget.value)}
               >
-                {options(recurrences)}
+                {options(units)}
               </select>
             </label>
             {(props.workspace.config().workspace !== "personal" ||
@@ -522,7 +525,13 @@ function Editor(props: {
             <div class={styles.dates}>
               <label>
                 期限{recurrence() && "（必須）"}
-                <input type="date" name="due" value={i.due || ""} required={!!recurrence()} />
+                <input
+                  type="date"
+                  name="due"
+                  value={due()}
+                  onInput={(e) => setDue(e.currentTarget.value)}
+                  required={!!recurrence()}
+                />
               </label>
               <label>
                 リリース日（任意）
@@ -534,9 +543,15 @@ function Editor(props: {
               </label>
             </div>
             {recurrence() && (
-              <small>
-                完了すると、今回の期限を基準に次のイシューが1件作成されます。完了を取り消しても次のイシューは残ります。
-              </small>
+              <Recurrence
+                id={i.id}
+                value={recurrence()}
+                due={due()}
+                change={(v) => {
+                  dirty = true;
+                  setRecurrence(v);
+                }}
+              />
             )}
             <RelatedLinks
               initial={i.related_urls ?? []}

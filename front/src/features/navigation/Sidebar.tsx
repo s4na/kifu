@@ -1,3 +1,4 @@
+import { Calendars } from "../calendar/Calendars";
 import { People } from "../people/People";
 import { Notifications } from "../notifications/Notifications";
 import { withReturn, type Overlay } from "../../app/pages";
@@ -148,6 +149,7 @@ export function Sidebar(props: {
         アクティビティ
       </a>
       {config().directory && <People workspace={props.workspace} />}
+      <Calendars readOnly={!!config().read_only} closeNav={() => setNav(false)} />
       <a href={withReturn("/settings/sprints")} onClick={open("settings")}>
         <Icon name="schedule" />
         スプリント設定

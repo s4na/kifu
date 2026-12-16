@@ -32,6 +32,7 @@ type JSONRoute struct {
 
 // JSONRoutes supplies the same methods, paths and types to ServeMux and cmd/openapi.
 func JSONRoutes() []JSONRoute {
+	calendars := func(s app.Services) issue.CalendarRepository { return s.Calendars }
 	sprints := func(s app.Services) sprint.Service { return s.Sprints }
 	searches := func(s app.Services) search.Service { return s.Search }
 	activities := func(s app.Services) activity.Service { return s.Activity }
@@ -62,6 +63,9 @@ func JSONRoutes() []JSONRoute {
 				json.NewEncoder(w).Encode(v)
 			},
 		},
+		post("/api/calendars", calendars, issue.CalendarRepository.ListCalendars),
+		post("/api/calendar/save", calendars, issue.CalendarRepository.SaveCalendar),
+		post("/api/recurrence/preview", calendars, issue.CalendarRepository.PreviewRecurrence),
 		post("/api/sprints", sprints, sprint.Service.Save),
 		post("/api/nickname", people, directory.Service.Rename),
 		post("/api/group", people, directory.Service.Save),

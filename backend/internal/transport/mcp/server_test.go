@@ -72,6 +72,12 @@ review_platforms:
 			t.Fatal(err)
 		}
 	}
+	call("list_calendars", map[string]any{})
+	var preview struct{ Dates []string }
+	decode(call("preview_recurrence", map[string]any{"due": "2027-01-08", "recurrence": "business"}), &preview)
+	if len(preview.Dates) != 5 || preview.Dates[0] != "2027-01-12" {
+		t.Fatal(preview)
+	}
 	var rows Results
 	decode(call("list_items", map[string]any{"query": "status:backlog"}), &rows)
 	if len(rows.Items) != 1 || rows.Items[0].Title != "Draft" || rows.Items[0].Version != 1 {

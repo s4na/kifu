@@ -42,7 +42,10 @@ func Normalize(i Item) (Item, error) {
 			return Item{}, errors.New("優先度を確認してください")
 		}
 		if i.Recurrence != "" {
-			if _, _, err := issue.NextDue(i.Due, i.Recurrence, 0); err != nil {
+			if i.Due == "" {
+				return Item{}, errors.New("繰り返すイシューには期限を指定してください")
+			}
+			if _, err := issue.ParseRule(i.Recurrence); err != nil {
 				return Item{}, err
 			}
 		}

@@ -1,0 +1,99 @@
+.rule,
+.dialog form {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.rule {
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--canvas);
+  font-size: 13px;
+}
+.rule label,
+.dialog label {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  min-width: 0;
+}
+.rule select,
+.rule input {
+  min-width: 0;
+  width: 100%;
+}
+.wide {
+  grid-column: 1/-1;
+  line-height: 1.7;
+}
+.wide p {
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  overflow-wrap: anywhere;
+  margin: 4px 0;
+}
+.wide time {
+  white-space: nowrap;
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin-top: 6px;
+}
+.days button {
+  border: 1px solid var(--line);
+  padding: 7px 0;
+  background: var(--paper);
+  justify-content: center;
+}
+.days button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+dialog.dialog {
+  width: min(540px, 94vw);
+  padding: 22px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.dialog header,
+.dialog footer,
+.dialog .check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.dialog header {
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.dialog footer {
+  justify-content: flex-end;
+}
+.dialog h2 {
+  font-size: 18px;
+  margin: 0;
+}
+.dialog article {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.dialog article button {
+  background: var(--canvas);
+}
+.dialog p {
+  margin: 6px 0 12px;
+}
+.dialog textarea {
+  resize: vertical;
+  min-height: 65px;
+}
+.dialog .check input {
+  width: 16px;
+  height: 16px;
+}

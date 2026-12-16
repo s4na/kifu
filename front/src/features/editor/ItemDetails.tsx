@@ -1,7 +1,8 @@
+import { recurrenceLabel } from "../calendar/rule";
 import { createSignal } from "solid-js";
 import type { Item, ItemOption } from "../../generated/bindings";
 import { lookup } from "../../api/client";
-import { statuses, priorities, recurrences, modes } from "../../app/items";
+import { statuses, priorities, modes } from "../../app/items";
 import type { Workspace } from "../../app/workspace";
 import type { Attachments } from "../body/attachments";
 import { renderPreview } from "../body/preview";
@@ -61,7 +62,7 @@ export function ItemDetails(props: {
             <span>{statuses[i.status ?? "backlog"]}</span>
             {i.priority && <span>優先度 {priorities[i.priority]}</span>}
             {i.due && <span>期限 {i.due}</span>}
-            {i.recurrence && <span>繰り返し {recurrences[i.recurrence]}</span>}
+            {i.recurrence && <span>繰り返し {recurrenceLabel(i.recurrence)}</span>}
             {i.resume_date && <span>再開予定 {i.resume_date}</span>}
             {i.release_date && <span>リリース {i.release_date}</span>}
           </div>

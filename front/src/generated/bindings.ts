@@ -202,6 +202,147 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/calendar/save": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["Calendar"];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Calendar"];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Conflict */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Unsupported Media Type */
+        415: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/calendars": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["CalendarQuery"];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Calendars"];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Unsupported Media Type */
+        415: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/check": {
     parameters: {
       query?: never;
@@ -1094,6 +1235,72 @@ export interface paths {
           };
           content: {
             "application/json": components["schemas"]["ItemOption"][];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Unsupported Media Type */
+        415: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/recurrence/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["PreviewRequest"];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Preview"];
           };
         };
         /** @description Bad Request */
@@ -2049,6 +2256,29 @@ export interface components {
       sort?: string;
       desc?: boolean;
     };
+    Calendar: {
+      id: number;
+      version: number;
+      name: string;
+      closed: string;
+      japan: boolean;
+      holidays: null | string[];
+      open: null | string[];
+    };
+    CalendarQuery: Record<string, never>;
+    Calendars: {
+      calendars:
+        | null
+        | {
+            id: number;
+            version: number;
+            name: string;
+            closed: string;
+            japan: boolean;
+            holidays: null | string[];
+            open: null | string[];
+          }[];
+    };
     Comment: {
       author_id?: string;
       id: number;
@@ -2111,7 +2341,7 @@ export interface components {
     Item: {
       /** @description Optional issue priority: urgent, high, normal, low or empty */
       priority?: string;
-      /** @description Optional issue recurrence: daily, weekdays, weekly, monthly or empty. Requires due. Completing creates one new issue. */
+      /** @description Optional issue recurrence: daily, weekdays, business, weekly, monthly, yearly or empty. Requires due. Examples: monthly;business=-1 or yearly;month=4;day=1;adjust=next. Preview with preview_recurrence. */
       recurrence?: string;
       /** @description Optional planned date to resume an issue YYYY-MM-DD or empty. Does not change status. */
       resume_date?: string;
@@ -2157,7 +2387,7 @@ export interface components {
     ItemSummary: {
       /** @description Optional issue priority: urgent, high, normal, low or empty */
       priority?: string;
-      /** @description Optional issue recurrence: daily, weekdays, weekly, monthly or empty. Requires due. Completing creates one new issue. */
+      /** @description Optional issue recurrence: daily, weekdays, business, weekly, monthly, yearly or empty. Requires due. Examples: monthly;business=-1 or yearly;month=4;day=1;adjust=next. Preview with preview_recurrence. */
       recurrence?: string;
       /** @description Optional planned date to resume an issue YYYY-MM-DD or empty. Does not change status. */
       resume_date?: string;
@@ -2303,6 +2533,15 @@ export interface components {
       issue_id: number;
       count: number;
     };
+    Preview: {
+      dates: null | string[];
+      warning?: string;
+    };
+    PreviewRequest: {
+      id?: number;
+      due: string;
+      recurrence: string;
+    };
     ReadNotification: {
       id: number;
     };
@@ -2351,7 +2590,7 @@ export interface components {
       | {
           /** @description Optional issue priority: urgent, high, normal, low or empty */
           priority?: string;
-          /** @description Optional issue recurrence: daily, weekdays, weekly, monthly or empty. Requires due. Completing creates one new issue. */
+          /** @description Optional issue recurrence: daily, weekdays, business, weekly, monthly, yearly or empty. Requires due. Examples: monthly;business=-1 or yearly;month=4;day=1;adjust=next. Preview with preview_recurrence. */
           recurrence?: string;
           /** @description Optional planned date to resume an issue YYYY-MM-DD or empty. Does not change status. */
           resume_date?: string;
@@ -2383,7 +2622,7 @@ export interface components {
       | {
           /** @description Optional issue priority: urgent, high, normal, low or empty */
           priority?: string;
-          /** @description Optional issue recurrence: daily, weekdays, weekly, monthly or empty. Requires due. Completing creates one new issue. */
+          /** @description Optional issue recurrence: daily, weekdays, business, weekly, monthly, yearly or empty. Requires due. Examples: monthly;business=-1 or yearly;month=4;day=1;adjust=next. Preview with preview_recurrence. */
           recurrence?: string;
           /** @description Optional planned date to resume an issue YYYY-MM-DD or empty. Does not change status. */
           resume_date?: string;
@@ -2489,6 +2728,9 @@ export type AnswerReview = components["schemas"]["AnswerReview"];
 export type Archive = components["schemas"]["Archive"];
 export type Assignment = components["schemas"]["Assignment"];
 export type Browse = components["schemas"]["Browse"];
+export type Calendar = components["schemas"]["Calendar"];
+export type CalendarQuery = components["schemas"]["CalendarQuery"];
+export type Calendars = components["schemas"]["Calendars"];
 export type Comment = components["schemas"]["Comment"];
 export type CommentList = components["schemas"]["CommentList"];
 export type CommentTarget = components["schemas"]["CommentTarget"];
@@ -2518,6 +2760,8 @@ export type OverviewFilter = components["schemas"]["OverviewFilter"];
 export type Page = components["schemas"]["Page"];
 export type ParentQuery = components["schemas"]["ParentQuery"];
 export type PendingCount = components["schemas"]["PendingCount"];
+export type Preview = components["schemas"]["Preview"];
+export type PreviewRequest = components["schemas"]["PreviewRequest"];
 export type ReadNotification = components["schemas"]["ReadNotification"];
 export type Review = components["schemas"]["Review"];
 export type ReviewFilter = components["schemas"]["ReviewFilter"];

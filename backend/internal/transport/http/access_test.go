@@ -85,9 +85,11 @@ collaboration:
 			request("reader", "/api/review/answer", `{"id":1,"answer":"approve"}`, 403)
 			request("writer", "/api/review/answer", `{"id":1,"answer":"approve"}`, 200)
 			request("reader", "/api/collaboration/socket", "", 403)
-			for _, path := range []string{"collaboration", "voice", "images/issues", "group", "scoped-view/save", "comment", "sprints", "undo"} {
+			for _, path := range []string{"collaboration", "voice", "images/issues", "group", "calendar/save", "scoped-view/save", "comment", "sprints", "undo"} {
 				request("reader", "/api/"+path, "{}", 403)
 			}
+			request("reader", "/api/calendars", "{}", 200)
+			request("reader", "/api/recurrence/preview", `{"due":"2027-01-08","recurrence":"business"}`, 200)
 			const edit = `{"id":1,"version":1,"kind":"issue","title":"掲載済み"}`
 			request("reader", "/api/save", edit, 403)
 			request("writer", "/api/save", edit, 200)

@@ -18,28 +18,22 @@ func (tx writer) repeatIssue(id int64) error {
 		return err
 	}
 	i := items[0]
-	var day int
-	if i.Recurrence == "monthly" {
-		// Editing the proposed due date starts a new monthly anchor.
-		if err := tx.QueryRow(`SELECT coalesce((SELECT monthly_day FROM issue_occurrences WHERE next_id=? AND next_due=?),0)`, id, i.Due).Scan(&day); err != nil {
-			return err
-		}
-	}
-	due, day, err := issue.NextDue(i.Due, i.Recurrence, day)
-	if err != nil {
+	seq, err := upcoming(tx, issue.PreviewRequest{ID: id, Due: i.Due, Recurrence: i.Recurrence}, 1)
+	if err != nil || len(seq) == 0 {
 		return err
 	}
+	date := seq[0]
 	for n := range i.Todos {
 		i.Todos[n].Done = false
 	}
-	next, err := tx.Persist(item.Item{
+	next, err := tx.persist(item.Item{
 		Kind: "issue", Status: "todo", Title: i.Title, Parent: i.Parent, CreatedAt: i.CompletedAt,
-		Priority: i.Priority, Recurrence: i.Recurrence, Due: due,
+		Priority: i.Priority, Recurrence: i.Recurrence, Due: date.Due,
 		Assignments: i.Assignments, Body: i.Body, Tags: i.Tags, RelatedURLs: i.RelatedURLs, Todos: i.Todos,
-	})
+	}, true)
 	if err != nil {
 		return err
 	}
-	_, err = tx.Exec(`INSERT INTO issue_occurrences(previous_id,next_id,next_due,monthly_day) VALUES(?,?,?,?)`, id, next.ID, due, day)
+	_, err = tx.Exec(`INSERT INTO issue_occurrences(previous_id,next_id,next_due,monthly_day,nominal,rule) VALUES(?,?,?,?,?,?)`, id, next.ID, date.Due, date.MonthlyDay, date.Nominal, i.Recurrence)
 	return err
 }

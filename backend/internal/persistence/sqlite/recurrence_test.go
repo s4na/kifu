@@ -117,3 +117,89 @@ func TestPriorityAndRecurrenceValidation(t *testing.T) {
 		}
 	}
 }
+
+func TestCalendarPreviewAndCompletion(t *testing.T) {
+	db, err := openTest(filepath.Join(t.TempDir(), "calendar.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	c := issue.StandardCalendar()
+	c.Name = "夏季休業"
+	c.Holidays = []string{"2027-08-02..2027-08-04"}
+	c.Open = []string{"2027-08-07"}
+	c, err = db.SaveCalendar(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.ID != 1 {
+		t.Fatal(c)
+	}
+	if _, err := db.SaveCalendar(c); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.SaveCalendar(c); !errors.Is(err, item.ErrConflict) {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ due, want string }{{"2027-07-30", "2027-08-05"}, {"2027-08-06", "2027-08-07"}} {
+		preview, err := db.PreviewRecurrence(issue.PreviewRequest{Due: tc.due, Recurrence: "business;calendar=1"})
+		if err != nil || len(preview.Dates) != 5 || preview.Dates[0] != tc.want {
+			t.Fatal(preview, err)
+		}
+	}
+	i := item.Item{Kind: "issue", Title: "月末集計", Status: "todo", Due: "2027-07-01", Recurrence: "monthly;day=1;adjust=previous;calendar=99"}
+	if _, err := db.Items.Save(i); err == nil {
+		t.Fatal("unknown calendar accepted")
+	}
+	i.Recurrence = "monthly;day=1;adjust=previous;calendar=1;until=2027-09-01"
+	first, err := db.Items.Save(i)
+	if err != nil {
+		t.Fatal(err)
+	}
+	current := first
+	for _, want := range []string{"2027-07-30", "2027-09-01", ""} {
+		preview, err := db.PreviewRecurrence(issue.PreviewRequest{ID: current.ID, Due: current.Due, Recurrence: current.Recurrence})
+		if err != nil {
+			t.Fatal(err)
+		}
+		current.Status = "done"
+		if _, err := db.Items.Save(current); err != nil {
+			t.Fatal(err)
+		}
+		pending, err := db.Items.List(item.Filter{Kind: "issue", Query: "status:todo"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want == "" {
+			if len(pending) != 0 || len(preview.Dates) != 0 {
+				t.Fatal(pending, preview)
+			}
+			break
+		}
+		if len(pending) != 1 || pending[0].Due != want || len(preview.Dates) == 0 || preview.Dates[0] != want {
+			t.Fatal(pending, preview)
+		}
+		current = pending[0]
+	}
+}
+
+func TestUpdatingEndDatePreservesMonthAfterHoliday(t *testing.T) {
+	db, err := openTest(filepath.Join(t.TempDir(), "month.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	_, err = db.Items.Save(item.Item{Kind: "issue", Title: "締め", Due: "2027-01-31", Recurrence: "monthly;last=1;adjust=next", Status: "done"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err := db.Items.List(item.Filter{Kind: "issue", Query: "status:todo"})
+	if err != nil || len(rows) != 1 || rows[0].Due != "2027-03-01" {
+		t.Fatal(rows, err)
+	}
+	next := rows[0]
+	p, err := db.PreviewRecurrence(issue.PreviewRequest{ID: next.ID, Due: next.Due, Recurrence: next.Recurrence + ";until=2027-03-31"})
+	if err != nil || !slices.Equal(p.Dates, []string{"2027-03-31"}) {
+		t.Fatal(p, err)
+	}
+}

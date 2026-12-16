@@ -221,8 +221,10 @@ export function createWorkspace() {
       setDraft(null);
       await refresh();
       if ("kind" in saved && saved.kind === "view") await switchTab(String(saved.id), saved);
+      return true;
     } catch (e) {
       await handleWriteError(e);
+      return false;
     }
   }
   const active = (kind: Kind) => all().filter((x) => x.kind === kind && !x.archived_at);

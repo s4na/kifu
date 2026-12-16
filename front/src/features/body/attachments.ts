@@ -16,6 +16,16 @@ export function createAttachments() {
         })
         .join("\n");
     },
+    files(body: string): [string, File][] {
+      return [...pending]
+        .filter(([key]) => body.includes(key))
+        .map(([key, entry]) => [key, entry.file]);
+    },
+    restore(files: [string, File][]) {
+      for (const [key, file] of files) {
+        if (!pending.has(key)) pending.set(key, { file, preview: URL.createObjectURL(file) });
+      }
+    },
     preview(key: string) {
       return pending.get(key)?.preview;
     },

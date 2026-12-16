@@ -99,3 +99,21 @@ dialog:where(.editor) label,
 .heading button:hover {
   background: var(--hover);
 }
+.draft {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s1);
+  padding: var(--s2);
+  border-radius: var(--radius);
+  background: var(--canvas);
+  font-size: var(--small);
+}
+.draft span {
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+.draft button {
+  background: var(--paper);
+  border: 1px solid var(--line);
+}

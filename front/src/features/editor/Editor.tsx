@@ -7,6 +7,7 @@ import { Comments } from "../comments/Comments";
 import { command } from "../voice/commands";
 import { Voice } from "../voice/Voice";
 import { Input } from "@ui-sdk/solid/input";
+import { useDrafts } from "./drafts";
 import { Body } from "../body/Body";
 import { createAttachments } from "../body/attachments";
 import { createSignal, For, onCleanup } from "solid-js";
@@ -33,6 +34,7 @@ function onBackdrop(e: MouseEvent & { currentTarget: HTMLDialogElement }) {
 export function EditorDialog(props: { workspace: Workspace }) {
   const { draft, editorClosed, bindEditor } = props.workspace;
   let startedOutside = false;
+  let discard: () => void = () => {};
   let hasChanges = () => false;
   return (
     <dialog
@@ -46,6 +48,7 @@ export function EditorDialog(props: { workspace: Workspace }) {
           dismiss &&
           (!hasChanges() || window.confirm("保存していない変更やコメントを破棄して閉じますか？"))
         ) {
+          discard();
           props.workspace.closeEditor();
         }
       }}
@@ -60,7 +63,8 @@ export function EditorDialog(props: { workspace: Workspace }) {
     >
       {draft() && (
         <Editor
-          bindChanges={(check) => {
+          bindChanges={(check, clear) => {
+            discard = clear;
             hasChanges = check;
           }}
           item={draft()!}
@@ -73,7 +77,7 @@ export function EditorDialog(props: { workspace: Workspace }) {
 function Editor(props: {
   item: Draft;
   workspace: Workspace;
-  bindChanges: (check: () => boolean) => void;
+  bindChanges: (check: () => boolean, clear: () => void) => void;
 }) {
   const { closeEditor, error, mutate, all } = props.workspace;
   let todoEditor: HTMLFieldSetElement;
@@ -93,7 +97,7 @@ function Editor(props: {
   let dirty =
     i.kind === "view" && (i.mode !== current?.mode || (i.query ?? "") !== (current?.query ?? ""));
   let comment = "";
-  props.bindChanges(() => dirty || comment.length > 0);
+
   function addTodo() {
     dirty = true;
     setTodos((items) => [...items, { title: "", done: false }]);
@@ -104,6 +108,9 @@ function Editor(props: {
   }
   const attachments = createAttachments();
   onCleanup(attachments.dispose);
+  let formEl!: HTMLFormElement;
+  const local = useDrafts(i, props.workspace.config().mode, attachments);
+  props.bindChanges(() => dirty || comment.length > 0, local.clear);
   const [busy, setBusy] = createSignal(false);
   async function save(e: SubmitEvent & { currentTarget: HTMLFormElement }) {
     e.preventDefault();
@@ -114,7 +121,7 @@ function Editor(props: {
     try {
       if (typeof data.body === "string") data.body = await attachments.persist(data.body);
       if (!form.isConnected || !form.closest("dialog")?.open) return;
-      await mutate("save", {
+      const saved = await mutate("save", {
         ...i,
         ...(i.kind === "issue" && { todos: todos().filter((t) => t.title.trim()) }),
         ...data,
@@ -124,6 +131,7 @@ function Editor(props: {
         }),
         ...(parent_id && { parent_id: Number(parent_id) }),
       });
+      if (saved) local.clear();
     } catch (err) {
       if (form.isConnected) await props.workspace.handleWriteError(err);
     } finally {
@@ -133,9 +141,14 @@ function Editor(props: {
   return (
     <>
       <form
+        ref={(el) => {
+          formEl = el;
+        }}
         inert={busy()}
         onSubmit={save}
         onInput={(event) => {
+          if (event.target.id === "body" || event.target.id === "item-title")
+            local.save(event.currentTarget);
           if (
             event.target.id !== "parent-search" &&
             event.target.closest("dialog") === event.currentTarget.closest("dialog")
@@ -176,6 +189,26 @@ function Editor(props: {
             </button>
           )}
         </div>
+        <For each={local.previous()}>
+          {(row) => (
+            <div class={styles.draft}>
+              <span>
+                下書き · {new Date(row.updated).toLocaleString("ja-JP")}　{row.title.slice(0, 40)}
+              </span>
+              <button type="button" onClick={() => local.recover(row, formEl)}>
+                下書きを復元
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (window.confirm("この下書きを削除しますか？")) local.remove(row);
+                }}
+              >
+                破棄
+              </button>
+            </div>
+          )}
+        </For>
         <div class={styles.field}>
           <label for="item-title">タイトル</label>
           <div class={voice.speechField}>
@@ -231,7 +264,10 @@ function Editor(props: {
               期限
               <input type="date" name="due" value={i.due || ""} />
             </label>
-            <Body initial={i.body || ""} attachments={attachments} />
+            <div>
+              <Body initial={i.body || ""} attachments={attachments} />
+              {local.status() && <small>{local.status()}</small>}
+            </div>
             <fieldset
               ref={(el) => {
                 todoEditor = el;
@@ -311,7 +347,13 @@ function Editor(props: {
                 {i.archived_at ? "復元" : "アーカイブ"}
               </button>
             )}
-            <button type="button" onClick={closeEditor}>
+            <button
+              type="button"
+              onClick={() => {
+                local.clear();
+                closeEditor();
+              }}
+            >
               キャンセル
             </button>
             <button class={ui.primary}>保存</button>

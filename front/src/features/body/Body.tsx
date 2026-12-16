@@ -60,6 +60,9 @@ export function Body(props: { initial: string; attachments: Attachments }) {
       />
       <div
         hidden={preview()}
+        onInput={() => {
+          if (preview()) setPreview(false);
+        }}
         onPaste={(e) => {
           const files = e.clipboardData?.files;
           if (files?.length) {

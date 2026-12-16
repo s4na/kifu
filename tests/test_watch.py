@@ -11,7 +11,7 @@ class WatchTest(unittest.TestCase):
     def test_sources_and_versions(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            for name in ["VERSION", ".dockerignore", "Dockerfile"]:
+            for name in ["VERSION", ".dockerignore", "Dockerfile", "LICENSE"]:
                 (root / name).write_text("1.0.0")
             production = watch.snapshot(root, "production")
             for mode in ("development", "demo"):

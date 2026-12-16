@@ -197,3 +197,7 @@ JSON API を変更したら、[Go のルート定義](backend/internal/transport
 | [コマンドライン](docs/cli.md) | [操作一覧](docs/cli.md#操作一覧)、親子関係、Todo、検索と保存ビュー |
 | [MCP 連携](docs/mcp.md) | クライアントの設定、[ツール一覧](docs/mcp.md#ツール一覧)、[既存の項目の更新](docs/mcp.md#既存の項目を更新する) |
 | [開発ガイド](docs/development.md) | 構成、開発環境、[OpenAPI と型生成](docs/development.md#api-の型を更新する)、テスト、リリース |
+
+## ライセンス
+
+棋譜は [MIT ライセンス](LICENSE) で公開しています。

@@ -17,4 +17,5 @@ RUN --mount=type=cache,target=/root/.cache/go-build go test ./... && go build -l
 
 FROM alpine:3.25
 COPY --from=build /kifu /kifu
+COPY LICENSE /usr/share/licenses/kifu/LICENSE
 ENTRYPOINT ["/kifu"]

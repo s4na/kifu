@@ -4,10 +4,11 @@ class Kifu < Formula
   url "https://github.com/s4na/kifu.git",
       revision: "f2429f4320edfb21a1cfb599f203c469b10d5506"
   version "1.6.2"
+  license "MIT"
   head "https://github.com/s4na/kifu.git", branch: "main"
 
   def install
-    libexec.install "VERSION", "bin", "Dockerfile", ".dockerignore"
+    libexec.install "VERSION", "LICENSE", "bin", "Dockerfile", ".dockerignore"
     if File.directory?("front")
       libexec.install "front", "backend"
     else

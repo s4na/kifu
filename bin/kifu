@@ -98,7 +98,7 @@ fi
 export LC_ALL=C
 digest=$(
   {
-    shasum -a 256 VERSION Dockerfile .dockerignore
+    shasum -a 256 VERSION LICENSE Dockerfile .dockerignore
     find backend front \
       \( -name node_modules -o -name dist -o -name .DS_Store \) -prune -o \
       -type f -exec shasum -a 256 {} + | sort

@@ -25,7 +25,7 @@ def snapshot(root, mode):
     version = (root / "VERSION").read_text().strip()
     if mode == "production":
         return root, version
-    files = [root / "Dockerfile", root / ".dockerignore"]
+    files = [root / "Dockerfile", root / ".dockerignore", root / "LICENSE"]
     for folder in ("front", "backend"):
         for directory, dirs, names in os.walk(root / folder):
             dirs[:] = [d for d in dirs if d not in ("node_modules", "dist")]

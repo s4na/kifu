@@ -3,9 +3,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 help_text() {
   cat <<'HELP'
-kifu [--mode production|prd|development|dev|test|demo] [--web] [serve|mcp|build]
+kifu [--mode production|prd|development|dev|test|demo|personal] [--web] [serve|mcp|build]
 kifu [--mode MODE] config
 kifu [--mode MODE] user password ID  (パスワードは標準入力)
+kifu [--mode MODE] directory import | export  (JSON 名簿の全置換・出力)
+kifu [--mode MODE] user show ID | save  (ユーザーの取得・JSON での登録と変更)
 kifu [--mode MODE] search [--offset N] キーワード
 kifu [--mode MODE] backup create | list | restore ファイル名 --confirm
 kifu [--mode MODE] activity list [--item ID] [--source web|cli|mcp] [--before ID]
@@ -40,7 +42,7 @@ while (( $# )); do
   case "$1" in
     --version) cat VERSION; exit 0 ;;
     -h|--help|help) help_text; exit 0 ;;
-    initiative|project|issue|view|review|activity|search|backup|config|user)
+    initiative|project|issue|view|review|activity|search|backup|config|user|directory)
       [[ -z $command && $web == false ]] || usage
       if [[ ${2:-} == --help || ${2:-} == -h ]]; then help_text; exit 0; fi
       command=cli
@@ -58,7 +60,8 @@ case "$mode" in
   development|dev) mode=development; port=7411 ;;
   test) port=7412 ;;
   demo) port=7413 ;;
-  *) echo 'Expected production (prd), development (dev), test or demo' >&2; exit 2 ;;
+  personal) port=7414 ;;
+  *) echo 'Expected production (prd), development (dev), test, demo or personal' >&2; exit 2 ;;
 esac
 
 url="http://127.0.0.1:$port/"
@@ -128,14 +131,19 @@ umask 077
 data="$HOME/.kifu/$mode"
 mkdir -p "$data"
 mount=/data
-if [[ $mode == demo ]]; then mount=/demo; fi
+if [[ $mode == demo || $mode == personal ]]; then mount=/$mode; fi
 args=(--user "$(id -u):$(id -g)" -v "$data:$mount" -e "KIFU_ENV=$mode" -e "PORT=$port")
-if [[ -d "$HOME/.kifu/directory" ]]; then args+=(-v "$HOME/.kifu/directory:/directory:ro"); fi
-if [[ -f "$HOME/kifu.yaml" ]]; then args+=(-v "$HOME/kifu.yaml:/kifu.yaml:ro"); fi
+if [[ $mode != personal ]]; then
+ if [[ -d "$HOME/.kifu/directory" ]]; then args+=(-v "$HOME/.kifu/directory:/directory:ro"); fi
+ if [[ -f "$HOME/kifu.yaml" ]]; then args+=(-v "$HOME/kifu.yaml:/kifu.yaml:ro"); fi
+fi
 if [[ $command == serve ]]; then
  args+=(-p "127.0.0.1:$port:$port")
 elif [[ $command == cli ]]; then
  args+=(--rm --network none --log-driver=none)
+ if [[ ( ${1:-} == directory && ${2:-} == import ) || ( ${1:-} == user && ${2:-} == save ) ]]; then
+   args+=(-i)
+ fi
  if [[ ${1:-} == user && ${2:-} == password ]]; then
    args+=(-i)
    if [[ -t 0 ]]; then

@@ -1,4 +1,5 @@
 import { guardChanges, confirmLeave } from "../../app/navigation";
+import { ItemDetails } from "./ItemDetails";
 import { RelatedLinks } from "./RelatedLinks";
 import { Assignments } from "./Assignments";
 import { StatusPicker } from "../issues/StatusPicker";
@@ -66,7 +67,7 @@ export function EditorDialog(props: { workspace: Workspace }) {
       }}
       ref={bindEditor}
       class={styles.editor}
-      aria-label="項目を編集"
+      aria-label={props.workspace.config().read_only ? "項目の詳細" : "項目を編集"}
       onClose={() => {
         startedOutside = false;
         hasChanges = () => false;
@@ -126,6 +127,7 @@ function Editor(props: {
   let relatedURLs = () => i.related_urls ?? [];
   let todoEditor: HTMLFieldSetElement;
   const i = props.item;
+  const readOnly = props.workspace.config().read_only;
   // Only a shared view can be transferred to the full-page editor.
   const [scope, setScope] = createSignal(
     i.scopedView?.team_id
@@ -173,8 +175,6 @@ function Editor(props: {
   if (props.transfer) attachments.restore(props.transfer.images);
   onCleanup(attachments.dispose);
   let formEl!: HTMLFormElement;
-  const local = useDrafts(i, props.workspace.config().mode, attachments, props.transfer?.draftId);
-  props.bindChanges(() => dirty || comment.length > 0, local.clear);
   const [busy, setBusy] = createSignal(false);
   function values(): Draft {
     const { tags, parent_id, ...data } = Object.fromEntries(new FormData(formEl));
@@ -280,7 +280,7 @@ function Editor(props: {
           <span>{copied() ? "コピーしました" : "リンクをコピー"}</span>
         </button>
       )}
-      {scope() === "shared" && (current || !i.id) && (
+      {!readOnly && scope() === "shared" && (current || !i.id) && (
         <Voice
           label="この項目を音声で操作"
           onConflict={props.workspace.handleWriteError}
@@ -313,17 +313,77 @@ function Editor(props: {
         </button>
       )}
       {!props.detail && scope() === "shared" && (
-        <button type="button" aria-label="最大化" title="詳細ページで開く" onClick={expand}>
+        <button
+          type="button"
+          aria-label="最大化"
+          title="詳細ページで開く"
+          onClick={readOnly ? () => location.assign(withReturn(itemURL(i))) : expand}
+        >
           <Icon name="maximize" />
         </button>
       )}
-      {props.detail && (
+      {!readOnly && props.detail && (
         <button class={ui.primary} type="submit" form="detail-form" disabled={busy()}>
           保存
         </button>
       )}
     </header>
   );
+  const timestamps = () =>
+    i.id &&
+    i.kind === "issue" && (
+      <dl class={styles.timestamps}>
+        <dt>作成日時</dt>
+        <dd>{timestamp(i.created_at)}</dd>
+        <dt>完了日時</dt>
+        <dd>{i.status === "done" ? timestamp(i.completed_at) : "未完了"}</dd>
+      </dl>
+    );
+  const comments = () =>
+    i.id &&
+    i.kind !== "view" && (
+      <Comments
+        config={props.workspace.config()}
+        titles={props.workspace.issueTitles()}
+        initial={props.transfer?.comment}
+        initialReply={props.transfer?.reply}
+        onReply={(value) => {
+          reply = value;
+        }}
+        target={props.workspace.commentTarget()}
+        itemId={i.id}
+        onDraft={(value) => {
+          comment = value;
+        }}
+      />
+    );
+  if (readOnly) {
+    if (!i.id)
+      return (
+        <div>
+          <p>閲覧のみのため、項目を追加できません。</p>
+          <button onClick={closeEditor}>戻る</button>
+        </div>
+      );
+    return (
+      <>
+        {props.detail && heading()}
+        <article class={styles.viewer}>
+          {!props.detail && heading()}
+          <ItemDetails item={i} workspace={props.workspace} attachments={attachments} />
+          {timestamps()}
+          {!props.detail && (
+            <button type="button" onClick={props.dismiss}>
+              閉じる
+            </button>
+          )}
+        </article>
+        {comments()}
+      </>
+    );
+  }
+  const local = useDrafts(i, props.workspace.config().mode, attachments, props.transfer?.draftId);
+  props.bindChanges(() => dirty || comment.length > 0, local.clear);
   return (
     <>
       {props.detail && heading()}
@@ -447,14 +507,18 @@ function Editor(props: {
                 {options(recurrences)}
               </select>
             </label>
-            <Assignments
-              rows={assignments()}
-              users={props.workspace.config().users ?? []}
-              change={(rows) => {
-                dirty = true;
-                setAssignments(rows);
-              }}
-            />
+            {(props.workspace.config().workspace !== "personal" ||
+              !!props.workspace.config().users?.length ||
+              assignments().length > 0) && (
+              <Assignments
+                rows={assignments()}
+                users={props.workspace.config().users ?? []}
+                change={(rows) => {
+                  dirty = true;
+                  setAssignments(rows);
+                }}
+              />
+            )}
             <div class={styles.dates}>
               <label>
                 期限{recurrence() && "（必須）"}
@@ -550,14 +614,7 @@ function Editor(props: {
                 ＋ Todoを追加
               </button>
             </fieldset>
-            {i.id && (
-              <dl class={styles.timestamps}>
-                <dt>作成日時</dt>
-                <dd>{timestamp(i.created_at)}</dd>
-                <dt>完了日時</dt>
-                <dd>{i.status === "done" ? timestamp(i.completed_at) : "未完了"}</dd>
-              </dl>
-            )}
+            {timestamps()}
           </>
         )}
         {i.kind === "view" && (
@@ -636,22 +693,7 @@ function Editor(props: {
           </div>
         </footer>
       </form>
-      {i.id && i.kind !== "view" && (
-        <Comments
-          config={props.workspace.config()}
-          titles={props.workspace.issueTitles()}
-          initial={props.transfer?.comment}
-          initialReply={props.transfer?.reply}
-          onReply={(value) => {
-            reply = value;
-          }}
-          target={props.workspace.commentTarget()}
-          itemId={i.id}
-          onDraft={(value) => {
-            comment = value;
-          }}
-        />
-      )}
+      {comments()}
     </>
   );
 }

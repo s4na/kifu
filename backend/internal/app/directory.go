@@ -23,12 +23,21 @@ func (s Services) MemberID(user account.User) (string, bool) {
 	return user.ID, true
 }
 
+func (s Services) ReadOnly(id string) bool {
+	return slices.ContainsFunc(s.roster.Users, func(u directory.User) bool {
+		return u.ID == id && u.Access == "read"
+	})
+}
+
 func (s *Services) configureDirectory(cfg directory.Settings) error {
 	root, err := cfg.Load(os.DirFS("/directory"))
 	if err != nil {
 		return err
 	}
 	s.logins = cfg.Logins
+	if !s.Auth.Password && !s.Collaboration.Enabled && slices.ContainsFunc(root.Users, func(u directory.User) bool { return u.Access != "" }) {
+		return errors.New("ユーザーごとに権限を設定するにはログインを有効にしてください")
+	}
 	if s.Auth.Password || s.Collaboration.Enabled {
 		if cfg.Logins == nil && (len(root.Users) > 0 || len(cfg.Files) > 0) {
 			return errors.New("ログインIDと名簿のユーザーIDの対応を directory.logins に指定してください")
@@ -105,6 +114,8 @@ func (s Services) ForMember(id string) (Services, error) {
 	}
 	s.Config.Directory = &d
 	s.Config.Me = id
+	s.Config.ReadOnly = s.ReadOnly(id)
+	s.Config.Collaboration = s.Collaboration.Enabled && !s.Config.ReadOnly
 	s.bind(s.scoped(id, d))
 	s.People.Actor = id
 	s.People.Directory = d

@@ -38,11 +38,13 @@ export function ViewBar(props: {
       />
       {!props.workspace.initiativeId() && (
         <>
-          <Action
-            icon="plus"
-            label="ビューを保存"
-            onClick={() => edit({ kind: "view", mode: mode(), query: query() })}
-          />
+          {!props.workspace.config().read_only && (
+            <Action
+              icon="plus"
+              label="ビューを保存"
+              onClick={() => edit({ kind: "view", mode: mode(), query: query() })}
+            />
+          )}
           <div class={styles.tools}>
             <Popover open={filterOpen()} onOpenChange={setFilterOpen}>
               <PopoverTrigger class={styles.tool} title={query() || "絞り込み"}>
@@ -115,7 +117,7 @@ export function ViewBar(props: {
                     </SegmentedControlItem>
                   ))}
                 </SegmentedControl>
-                {(currentView() || currentScopedView()) && (
+                {!props.workspace.config().read_only && (currentView() || currentScopedView()) && (
                   <Action
                     onClick={() => {
                       setSettingsOpen(false);

@@ -91,7 +91,7 @@ export function RequestForm(props: {
           <select name="reviewer" value={prev?.reviewer_id ?? ""}>
             <option value="">指定しない</option>
             {props.config.directory.users
-              .filter((user) => !user.unlinked)
+              .filter((user) => !user.unlinked && user.access !== "read")
               .map((user) => (
                 <option value={user.id}>
                   {user.nickname}（{user.email || user.id}）
@@ -209,6 +209,7 @@ export function RequestForm(props: {
 
 export function Decision(props: {
   me?: string;
+  readOnly?: boolean;
   titles: ReadonlyMap<number, string>;
   row: Review;
   drafts: Map<number, FormData>;
@@ -243,6 +244,8 @@ export function Decision(props: {
         {r.options && <p class={styles.options}>選択肢　{r.options.join(" ／ ")}</p>}
       </>
     );
+  if (props.readOnly)
+    return r.options && <p class={styles.options}>選択肢　{r.options.join(" ／ ")}</p>;
   if (r.reviewer_id && r.reviewer_id !== props.me)
     return (
       <p class={styles.result}>

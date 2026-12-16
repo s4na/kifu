@@ -33,8 +33,18 @@ export function StatusPicker(props: {
   value: Status;
   label: string;
   iconOnly?: boolean;
+  readOnly?: boolean;
   change: (value: Status) => void;
 }) {
+  if (props.readOnly) {
+    const label = statuses[props.value];
+    return (
+      <span class={styles.staticStatus} title={label} aria-label={props.label + "、" + label}>
+        <Mark value={props.value} />
+        {!props.iconOnly && label}
+      </span>
+    );
+  }
   return (
     <Select<Status>
       value={props.value}

@@ -130,9 +130,11 @@ export function Dashboard(props: { workspace: Workspace }) {
           <h2>ダッシュボード</h2>
           <time datetime={date()}>{dayLabel.format(new Date(date()))}</time>
         </div>
-        <Action icon="plus" variant="primary" onClick={() => ws.edit({ kind: "issue" })}>
-          イシューを追加
-        </Action>
+        {!ws.config().read_only && (
+          <Action icon="plus" variant="primary" onClick={() => ws.edit({ kind: "issue" })}>
+            イシューを追加
+          </Action>
+        )}
       </header>
       <p role="alert">{ws.error()}</p>
       <div class={styles.layout}>

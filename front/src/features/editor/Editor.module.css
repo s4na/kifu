@@ -212,3 +212,28 @@ main.detail {
   min-width: 0;
   width: 100%;
 }
+
+.viewer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+  overflow-wrap: anywhere;
+  min-width: 0;
+  align-self: start;
+  font-size: var(--body);
+}
+dialog:has(> section) > .viewer {
+  padding: var(--s6);
+}
+.viewer > button {
+  justify-self: end;
+  background: var(--canvas);
+}
+.viewer a {
+  color: var(--focus);
+}
+.info {
+  display: flex;
+  gap: var(--s1) var(--s4);
+  flex-wrap: wrap;
+}

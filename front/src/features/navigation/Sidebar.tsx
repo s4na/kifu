@@ -70,7 +70,13 @@ export function Sidebar(props: {
           </span>
           棋譜
         </a>{" "}
-        <small>{config().mode}</small>
+        <span class={styles.mode}>
+          <small>{config().mode}</small>
+          <span>
+            {config().workspace === "team" ? "チーム" : "個人"}
+            {config().read_only && "・閲覧のみ"}
+          </span>
+        </span>
         <Action
           icon="menu"
           class={styles.navToggle}
@@ -150,9 +156,11 @@ export function Sidebar(props: {
         <section>
           <h3>
             {kinds[kind]}{" "}
-            <button aria-label={kinds[kind] + "を追加"} onClick={() => edit({ kind })}>
-              ＋
-            </button>
+            {!config().read_only && (
+              <button aria-label={kinds[kind] + "を追加"} onClick={() => edit({ kind })}>
+                ＋
+              </button>
+            )}
           </h3>
           {shortcuts(kind).map((i) => (
             <div class={bar}>
@@ -164,7 +172,10 @@ export function Sidebar(props: {
                 <Icon name={kind} />
                 {i.title}
               </a>
-              <button aria-label={i.title + " を編集"} onClick={() => edit(i)}>
+              <button
+                aria-label={i.title + (config().read_only ? " の詳細" : " を編集")}
+                onClick={() => edit(i)}
+              >
                 …
               </button>
             </div>

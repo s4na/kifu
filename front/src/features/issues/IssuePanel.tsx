@@ -15,6 +15,7 @@ import styles from "./IssuePanel.module.css";
 export function IssuePanel(props: {
   workspace: Pick<
     Workspace,
+    | "config"
     | "select"
     | "mode"
     | "edit"
@@ -33,6 +34,7 @@ export function IssuePanel(props: {
 }) {
   const { select, mode, edit, issues, refresh, handleWriteError, query, all, error } =
     props.workspace;
+  const readOnly = props.workspace.config().read_only;
   const tags = (i: Item) =>
     i.tags?.map((tag) => <Tag name={tag} onClick={() => select(tag, "tag:" + tag, mode())} />);
   const metadata = (i: Item, className: string) => (
@@ -63,6 +65,7 @@ export function IssuePanel(props: {
   );
   const status = (i: Item, iconOnly = false) => (
     <StatusPicker
+      readOnly={readOnly}
       iconOnly={iconOnly}
       label={i.title + " のステータス"}
       value={i.status ?? "backlog"}
@@ -104,10 +107,14 @@ export function IssuePanel(props: {
           …
         </MenuTrigger>
         <MenuContent class={styles.menu} align="end">
-          <MenuItem onSelect={() => edit(i)}>#{i.id} を編集</MenuItem>
-          <MenuItem onSelect={() => edit({ kind: "issue", parent_id: i.id })}>
-            サブイシューを追加
+          <MenuItem onSelect={() => edit(i)}>
+            #{i.id} {readOnly ? "の詳細" : "を編集"}
           </MenuItem>
+          {!readOnly && (
+            <MenuItem onSelect={() => edit({ kind: "issue", parent_id: i.id })}>
+              サブイシューを追加
+            </MenuItem>
+          )}
           {i.tags?.map((tag) => (
             <MenuItem onSelect={() => select(tag, "tag:" + tag, mode())}>
               「{tag}」で絞り込む
@@ -123,6 +130,7 @@ export function IssuePanel(props: {
     if (mode() === "kanban")
       return (
         <Board
+          readOnly={readOnly}
           rows={issues()}
           paging={props.workspace.paging}
           pending={props.workspace.pending}
@@ -147,7 +155,12 @@ export function IssuePanel(props: {
               edit={edit}
               tags={tags}
               status={status}
-              addChild={addChild}
+              addChild={readOnly ? undefined : addChild}
+              showAssignments={
+                props.workspace.config().workspace !== "personal" ||
+                !!props.workspace.config().users?.length ||
+                issues().some((i) => i.assignments?.length)
+              }
               rowClass={styles.row}
             />
           )}

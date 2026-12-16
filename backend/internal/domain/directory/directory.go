@@ -22,6 +22,7 @@ type User struct {
 	Nickname string   `json:"nickname"`
 	Email    string   `json:"email"`
 	Jobs     []string `json:"jobs,omitempty"`
+	Access   string   `json:"access,omitempty"`
 	Unlinked bool     `json:"unlinked,omitzero" yaml:"-"`
 }
 
@@ -81,6 +82,9 @@ func (cfg Settings) Load(files fs.FS) (Directory, error) {
 		if !externalID(u.ID) || ids[u.ID] || !validLabel(u.Nickname, 256) {
 			return Directory{}, errors.New("名簿のユーザーID、重複、ニックネームを確認してください")
 		}
+		if u.Access != "" && u.Access != "read" && u.Access != "write" {
+			return Directory{}, errors.New("ユーザーの access には read または write を指定してください")
+		}
 		if u.Email != "" {
 			a, err := mail.ParseAddress(u.Email)
 			if err != nil || a.Address != u.Email {
@@ -136,7 +140,7 @@ func (d Directory) Has(id string) bool {
 }
 
 func (d Directory) CanReview(id string) bool {
-	return slices.ContainsFunc(d.Users, func(u User) bool { return u.ID == id && !u.Unlinked })
+	return slices.ContainsFunc(d.Users, func(u User) bool { return u.ID == id && !u.Unlinked && u.Access != "read" })
 }
 
 type Nickname struct {

@@ -13,6 +13,7 @@ export function People(props: {
 }) {
   const ws = props.workspace;
   const me = ws.config().me;
+  const canEdit = me && !ws.config().read_only;
   const directory = () => ws.config().directory!;
   const self = () => directory().users.find((u) => u.id === me);
   let dialog: HTMLDialogElement;
@@ -96,6 +97,7 @@ export function People(props: {
               <div>
                 <Profile id={u.id} />
                 {u.id === me && "（自分）"}
+                {u.access === "read" && <small>閲覧のみ</small>}
                 <small>{u.email}</small>
               </div>
               {!!u.jobs?.length && <span>{u.jobs.join("・")}</span>}
@@ -153,7 +155,7 @@ export function People(props: {
           <p role="alert">{error()}</p>
           {tab() === "メンバー" && (
             <>
-              {me && (
+              {canEdit && (
                 <div class={styles.personal}>
                   <label>
                     自分のニックネーム
@@ -186,9 +188,9 @@ export function People(props: {
                 <p>
                   {tab() === "チーム"
                     ? "チームは外部の名簿か設定ファイルで管理します。"
-                    : "グループのメンバー全員にまとめてメンションできます。"}
+                    : "グループをメンションすると、メンバー全員に通知されます。"}
                 </p>
-                {me && tab() === "グループ" && (
+                {canEdit && tab() === "グループ" && (
                   <button
                     class={ui.primary}
                     onClick={() => edit({ id: "", name: "", members: [] })}
@@ -214,7 +216,7 @@ export function People(props: {
                         >
                           担当を見る
                         </a>
-                        {me && g.owner === me && <button onClick={() => edit(g)}>編集</button>}
+                        {canEdit && g.owner === me && <button onClick={() => edit(g)}>編集</button>}
                       </div>
                       <div class={styles.members}>
                         {g.members.map((id) => (

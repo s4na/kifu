@@ -35,7 +35,11 @@ export function createWorkspace(page: Page) {
   const [config, setConfig] = createSignal(page.config);
   async function refreshConfig() {
     const updated = await api.GET("/api/config").then(unwrap);
-    if (updated.me !== page.config.me) {
+    if (
+      updated.me !== page.config.me ||
+      updated.read_only !== page.config.read_only ||
+      updated.workspace !== page.config.workspace
+    ) {
       location.reload();
       return;
     }

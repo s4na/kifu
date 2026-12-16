@@ -204,22 +204,24 @@ export function Reviews(props: {
     <>
       <header class={styles.head}>
         <h2>{props.issueId ? title(props.issueId) : "確認事項"}</h2>
-        <Voice
-          label="確認事項を音声で操作"
-          disabled={busy()}
-          command={(call) =>
-            reviewCommand(call, {
-              rows: [...groups().values()].flat(),
-              current: detail?.getClientRects().length ? current() : undefined,
-              drafts,
-              conflict,
-              title,
-              select,
-              saved,
-              tab,
-            })
-          }
-        />
+        {!props.config.read_only && (
+          <Voice
+            label="確認事項を音声で操作"
+            disabled={busy()}
+            command={(call) =>
+              reviewCommand(call, {
+                rows: [...groups().values()].flat(),
+                current: detail?.getClientRects().length ? current() : undefined,
+                drafts,
+                conflict,
+                title,
+                select,
+                saved,
+                tab,
+              })
+            }
+          />
+        )}
         {!request() && (
           <>
             <Action
@@ -229,14 +231,16 @@ export function Reviews(props: {
             >
               更新
             </Action>
-            <Action
-              disabled={busy()}
-              variant="primary"
-              icon="plus"
-              onClick={() => setRequest("new")}
-            >
-              確認を追加
-            </Action>
+            {!props.config.read_only && (
+              <Action
+                disabled={busy()}
+                variant="primary"
+                icon="plus"
+                onClick={() => setRequest("new")}
+              >
+                確認を追加
+              </Action>
+            )}
           </>
         )}
         <Action label="閉じる" icon="close" onClick={props.close} />
@@ -390,6 +394,7 @@ export function Reviews(props: {
                     ))}
                   <Decision
                     me={props.config.me}
+                    readOnly={props.config.read_only}
                     titles={props.titles}
                     row={r}
                     drafts={drafts}
@@ -403,7 +408,7 @@ export function Reviews(props: {
                         : undefined
                     }
                   />
-                  {r.answered_at && (
+                  {r.answered_at && (next || !props.config.read_only) && (
                     <footer>
                       {next ? (
                         <Action onClick={() => related(next)}>再確認の内容を見る</Action>

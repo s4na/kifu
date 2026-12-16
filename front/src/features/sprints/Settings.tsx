@@ -10,6 +10,7 @@ import styles from "./Sprint.module.css";
 export const loadSettings = () => api.GET("/api/sprints").then(unwrap);
 
 export function Settings(props: {
+  readOnly?: boolean;
   close: () => void;
   floating: () => JSX.Element;
   bind: (open: () => void) => void;
@@ -63,6 +64,7 @@ export function Settings(props: {
             <label>
               開始曜日
               <select
+                disabled={props.readOnly}
                 value={settings()!.start_day}
                 onChange={(e) =>
                   setSettings({ ...settings()!, start_day: Number(e.currentTarget.value) })
@@ -76,6 +78,7 @@ export function Settings(props: {
             <label>
               スプリントの長さ
               <select
+                disabled={props.readOnly}
                 value={settings()!.weeks}
                 onChange={(e) =>
                   setSettings({ ...settings()!, weeks: Number(e.currentTarget.value) })
@@ -102,10 +105,12 @@ export function Settings(props: {
       )}
       <p role="alert">{error()}</p>
       <div class={styles.actions}>
-        <button onClick={() => dialog.close()}>キャンセル</button>
-        <button class={ui.primary} disabled={!settings() || busy()} onClick={save}>
-          保存
-        </button>
+        <button onClick={() => dialog.close()}>{props.readOnly ? "閉じる" : "キャンセル"}</button>
+        {!props.readOnly && (
+          <button class={ui.primary} disabled={!settings() || busy()} onClick={save}>
+            保存
+          </button>
+        )}
       </div>
       {props.floating()}
     </dialog>

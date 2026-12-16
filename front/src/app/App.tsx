@@ -66,14 +66,15 @@ function App(props: { page: Page; transfer?: Transfer }) {
     workspace.refresh();
     workspace.refreshReviews();
   }
-  const Floating = () => (
-    <Voice
-      label="音声で操作"
-      command={(call) => command(workspace, call)}
-      changed={reload}
-      onConflict={reload}
-    />
-  );
+  const Floating = () =>
+    !page.config.read_only && (
+      <Voice
+        label="音声で操作"
+        command={(call) => command(workspace, call)}
+        changed={reload}
+        onConflict={reload}
+      />
+    );
   const { initiativeId, projects, issues, edit, active, query, tab, switchTab, views } = workspace;
   return (
     <Profiles value={profiles}>
@@ -82,6 +83,7 @@ function App(props: { page: Page; transfer?: Transfer }) {
         {(page.screen === "list" || workspace.dashboard) && <Floating />}
         {overlay() === "activity" && (
           <Activity
+            readOnly={page.config.read_only}
             changed={reload}
             bind={start}
             close={closeOverlay}
@@ -93,7 +95,12 @@ function App(props: { page: Page; transfer?: Transfer }) {
           <Search workspace={workspace} bind={start} close={closeOverlay} floating={Floating} />
         )}
         {overlay() === "settings" && (
-          <Settings bind={start} close={closeOverlay} floating={Floating} />
+          <Settings
+            readOnly={page.config.read_only}
+            bind={start}
+            close={closeOverlay}
+            floating={Floating}
+          />
         )}
         {page.screen === "editor" && page.editor && (
           <Detail workspace={workspace} item={page.editor} transfer={props.transfer} />
@@ -113,29 +120,32 @@ function App(props: { page: Page; transfer?: Transfer }) {
                         : issues().length + (workspace.hasMore() ? "+" : "")}
                     </small>
                   </h2>
-                  <div class={ui.bar}>
-                    <button
-                      class={ui.primary}
-                      aria-label={initiativeId() ? "プロジェクトを追加" : "イシューを追加"}
-                      onClick={() =>
-                        initiativeId()
-                          ? edit({ kind: "project", parent_id: initiativeId() })
-                          : edit({
-                              kind: "issue",
-                              parent_id:
-                                active("project").find((p) => query() === "under:" + p.id)?.id || 0,
-                            })
-                      }
-                    >
-                      <Icon name="plus" />
-                      <span>
-                        <span class={styles.subject}>
-                          {initiativeId() ? "プロジェクト" : "イシュー"}を
+                  {!page.config.read_only && (
+                    <div class={ui.bar}>
+                      <button
+                        class={ui.primary}
+                        aria-label={initiativeId() ? "プロジェクトを追加" : "イシューを追加"}
+                        onClick={() =>
+                          initiativeId()
+                            ? edit({ kind: "project", parent_id: initiativeId() })
+                            : edit({
+                                kind: "issue",
+                                parent_id:
+                                  active("project").find((p) => query() === "under:" + p.id)?.id ||
+                                  0,
+                              })
+                        }
+                      >
+                        <Icon name="plus" />
+                        <span>
+                          <span class={styles.subject}>
+                            {initiativeId() ? "プロジェクト" : "イシュー"}を
+                          </span>
+                          追加
                         </span>
-                        追加
-                      </span>
-                    </button>
-                  </div>
+                      </button>
+                    </div>
+                  )}
                 </div>
                 <Tabs value={tab()} onValueChange={(v) => v && switchTab(v)}>
                   <ViewBar workspace={workspace} />
@@ -181,10 +191,10 @@ function App(props: { page: Page; transfer?: Transfer }) {
   );
 }
 async function mount() {
-  monitorVoice();
-
   const page: Page = JSON.parse(document.getElementById("page")!.textContent!);
-  const transfer = page.editor ? await takeTransfer(page.editor) : undefined;
+  if (!page.config.read_only) monitorVoice();
+  const transfer =
+    page.editor && !page.config.read_only ? await takeTransfer(page.editor) : undefined;
   const root = document.getElementById("app")!;
   root.replaceChildren();
   render(() => <App page={page} transfer={transfer} />, root);

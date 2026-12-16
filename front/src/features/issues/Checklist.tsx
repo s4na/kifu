@@ -3,7 +3,11 @@ import styles from "./Checklist.module.css";
 import { Check } from "../../design/ui";
 import { createSignal, For } from "solid-js";
 import { api, unwrap } from "../../api/client";
-export function Checklist(props: { item: Item; onError: (error: unknown) => void }) {
+export function Checklist(props: {
+  item: Item;
+  readOnly?: boolean;
+  onError: (error: unknown) => void;
+}) {
   const item = props.item;
   const todos = item.todos ?? [];
   const [states, setStates] = createSignal(todos.map((todo) => todo.done));
@@ -51,7 +55,7 @@ export function Checklist(props: { item: Item; onError: (error: unknown) => void
           <label class={styles.task}>
             <Check
               label={todo.title}
-              pending={pending()}
+              pending={props.readOnly || pending()}
               checked={states()[n()]}
               change={(done) => change(n(), done)}
             />

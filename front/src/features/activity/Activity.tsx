@@ -57,6 +57,7 @@ function describe(row: EventRow) {
 }
 
 export function Activity(props: {
+  readOnly?: boolean;
   changed: () => void;
   close: () => void;
   floating: () => JSX.Element;
@@ -152,7 +153,7 @@ export function Activity(props: {
                 </time>
                 <span>
                   {row.actor_id && <Profile id={row.actor_id} />} {sources[row.source]}{" "}
-                  {row.can_undo && (
+                  {row.can_undo && !props.readOnly && (
                     <button class={styles.link} disabled={loading()} onClick={() => undo(row)}>
                       取り消す
                     </button>

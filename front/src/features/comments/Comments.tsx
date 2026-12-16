@@ -161,44 +161,8 @@ export function Comments(props: {
       setSending(false);
     }
   }
-  return (
-    <section class={styles.comments} aria-label="コメント">
-      <header>
-        <h3>
-          コメント <small>{comments().length}</small>
-        </h3>
-        <Action label="コメントを更新" disabled={sending() || loading()} onClick={load}>
-          更新
-        </Action>
-      </header>
-      <div
-        class={styles.threads}
-        ref={(el) => {
-          list = el;
-        }}
-      >
-        {loading() && <p>読み込み中…</p>}
-        {!loading() && !comments().length && !error() && <p>まだコメントはありません。</p>}
-        <For each={comments().filter((c) => !c.thread_id)}>
-          {(root) => (
-            <div class={styles.thread} data-comment={root.id}>
-              <Message targets={targets()} titles={props.titles} comment={root} />
-              <div class={styles.replies}>
-                <For each={comments().filter((c) => c.thread_id === root.id)}>
-                  {(child) => (
-                    <div data-comment={child.id}>
-                      <Message targets={targets()} titles={props.titles} comment={child} />
-                    </div>
-                  )}
-                </For>
-              </div>
-              <Action disabled={sending()} onClick={() => choose(root)}>
-                返信
-              </Action>
-            </div>
-          )}
-        </For>
-      </div>
+  function Composer() {
+    return (
       <form onSubmit={submit}>
         {reply() && (
           <div class={styles.replying}>
@@ -300,6 +264,49 @@ export function Comments(props: {
           </footer>
         </fieldset>
       </form>
+    );
+  }
+  return (
+    <section class={styles.comments} aria-label="コメント">
+      <header>
+        <h3>
+          コメント <small>{comments().length}</small>
+        </h3>
+        <Action label="コメントを更新" disabled={sending() || loading()} onClick={load}>
+          更新
+        </Action>
+      </header>
+      <div
+        class={styles.threads}
+        ref={(el) => {
+          list = el;
+        }}
+      >
+        {loading() && <p>読み込み中…</p>}
+        {!loading() && !comments().length && !error() && <p>まだコメントはありません。</p>}
+        <For each={comments().filter((c) => !c.thread_id)}>
+          {(root) => (
+            <div class={styles.thread} data-comment={root.id}>
+              <Message targets={targets()} titles={props.titles} comment={root} />
+              <div class={styles.replies}>
+                <For each={comments().filter((c) => c.thread_id === root.id)}>
+                  {(child) => (
+                    <div data-comment={child.id}>
+                      <Message targets={targets()} titles={props.titles} comment={child} />
+                    </div>
+                  )}
+                </For>
+              </div>
+              {!props.config.read_only && (
+                <Action disabled={sending()} onClick={() => choose(root)}>
+                  返信
+                </Action>
+              )}
+            </div>
+          )}
+        </For>
+      </div>
+      {props.config.read_only ? <p role="alert">{error()}</p> : <Composer />}
     </section>
   );
 }

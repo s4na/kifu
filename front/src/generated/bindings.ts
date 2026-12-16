@@ -2064,6 +2064,9 @@ export interface components {
       item_id: number;
     };
     Config: {
+      workspace: string;
+      directory_source?: string;
+      read_only?: boolean;
       me?: string;
       directory?: components["schemas"]["Directory"];
       collaboration?: boolean;
@@ -2470,6 +2473,7 @@ export interface components {
       nickname: string;
       email: string;
       jobs?: null | string[];
+      access?: string;
       unlinked?: boolean;
     };
   };

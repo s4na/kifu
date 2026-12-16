@@ -69,10 +69,7 @@ export function Board(props: {
     >
       {(Object.keys(statuses) as Status[]).map((status) => (
         <section data-column={status} onDragOver={preview} onDrop={(e) => drop(e, status)}>
-          <h3>
-            <span>{statuses[status]}</span>
-            <small>{group(status).length}</small>
-          </h3>
+          <h3>{statuses[status]}</h3>
           <For each={group(status)}>
             {(i) => (
               <article

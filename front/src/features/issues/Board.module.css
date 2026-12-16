@@ -23,9 +23,6 @@
   border-radius: 50%;
   background: var(--dot, #a3a3a3);
 }
-.kanban h3 small {
-  margin-left: auto;
-}
 .kanban article {
   position: relative;
   display: block;
@@ -49,13 +46,13 @@
   padding: 2px 6px;
   min-height: 24px;
   border-radius: 999px;
-  background: var(--ink);
-  color: var(--paper);
+  background: #fff2dc;
+  color: #834507;
   font-size: var(--small);
   font-weight: 600;
 }
 .pending:hover {
-  background: var(--focus);
+  background: #ffe4b6;
 }
 .kanban .title {
   padding: 0;

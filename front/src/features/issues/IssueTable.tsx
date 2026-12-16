@@ -44,7 +44,7 @@ export function IssueTable(props: {
             <tr
               class={props.rowClass}
               onClick={(event) => {
-                if (event.target.closest("button, select")) return;
+                if (event.target.closest('button, select, [role="listbox"]')) return;
                 if (window.getSelection()?.type === "Range") return;
                 props.edit(item);
               }}

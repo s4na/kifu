@@ -114,6 +114,17 @@ func (types schemas) model(t reflect.Type) *schema {
 		fields["comments"] = types.model(reflect.TypeFor[[]comment.Comment]())
 	case reflect.TypeFor[issue.Move]():
 		fields["status"] = ref("Status")
+	case reflect.TypeFor[item.Overview]():
+		types.model(reflect.TypeFor[item.Item]())
+		summary := types["Item"].CloneSchemas()
+		delete(summary.Properties, "body")
+		delete(summary.Properties, "related_urls")
+		types["ItemSummary"] = summary
+		fields["items"] = &schema{Type: "array", Items: ref("ItemSummary")}
+		fields["issues"] = &schema{Type: "array", Items: &schema{Type: "integer"}}
+	case reflect.TypeFor[item.ItemUpdate]():
+		fields["status"], fields["mode"] = ref("Status"), ref("Mode")
+		fields["tags"] = &schema{Type: "array", Items: &schema{Type: "string"}}
 	case reflect.TypeFor[item.Filter]():
 		fields["kind"] = ref("Kind")
 	case reflect.TypeFor[item.Item]():

@@ -14,14 +14,15 @@ import (
 	"github.com/s4na/kifu/internal/persistence/sqlite"
 )
 
-func TestCompletionAcrossSaveAndMove(t *testing.T) {
+func testAPI(t *testing.T) func(string, string) *httptest.ResponseRecorder {
+	t.Helper()
 	db, err := sqlite.Open(filepath.Join(t.TempDir(), "web.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
+	t.Cleanup(func() { db.Close() })
 	handler := routes(app.New(db), fstest.MapFS{}, "test", "7412", t.TempDir())
-	request := func(path, body string) *httptest.ResponseRecorder {
+	return func(path, body string) *httptest.ResponseRecorder {
 		t.Helper()
 		req := httptest.NewRequest(http.MethodPost, "http://127.0.0.1:7412/api/"+path, strings.NewReader(body))
 		req.Header.Set("Content-Type", "application/json")
@@ -29,6 +30,10 @@ func TestCompletionAcrossSaveAndMove(t *testing.T) {
 		handler.ServeHTTP(w, req)
 		return w
 	}
+}
+
+func TestCompletionAcrossSaveAndMove(t *testing.T) {
+	request := testAPI(t)
 	post := func(path, body string, out any) {
 		t.Helper()
 		w := request(path, body)
@@ -67,6 +72,57 @@ func TestCompletionAcrossSaveAndMove(t *testing.T) {
 	post("save", `{"id":1,"version":3,"kind":"issue","title":"A","status":"todo","completed_at":"stale"}`, &reopened)
 	if reopened.CompletedAt != "" || reopened.CreatedAt != created.CreatedAt {
 		t.Fatalf("unexpected timestamps: %+v", reopened)
+	}
+}
+
+func TestOverviewAndPartialUpdate(t *testing.T) {
+	request := testAPI(t)
+	post := func(path, body string) string {
+		t.Helper()
+		w := request(path, body)
+		if w.Code != http.StatusOK {
+			t.Fatalf("%s: %d %s", path, w.Code, w.Body.String())
+		}
+		return w.Body.String()
+	}
+	post("save", `{"kind":"issue","title":"親","body":"過去の本文"}`)
+	post("archive", `{"id":1,"archived":true}`)
+	post("save", `{"kind":"issue","parent_id":1,"title":"子","tags":["UI"],"body":"編集前","related_urls":["https://example.org"],"todos":[{"title":"準備"}]}`)
+	overview := post("overview", `{"query":"under:1 tag:UI 子"}`)
+	if strings.Contains(overview, `"body"`) || strings.Contains(overview, `"related_urls"`) {
+		t.Fatal(overview)
+	}
+	var result item.Overview
+	if err := json.Unmarshal([]byte(overview), &result); err != nil || len(result.Items) != 2 ||
+		len(result.Issues) != 1 || result.Issues[0] != 2 || len(result.Items[1].Todos) != 1 {
+		t.Fatalf("unexpected overview: %s, %v", overview, err)
+	}
+	if !strings.Contains(post("overview", `{}`), `"issues":[]`) ||
+		!strings.Contains(post("overview", `{"query":""}`), `"issues":[2]`) {
+		t.Fatal("omitted query must skip matching, empty query must include active issues")
+	}
+	saved := post("update", `{"id":2,"version":1,"status":"done"}`)
+	if strings.Contains(saved, "編集前") || !strings.Contains(saved, `"version":2`) {
+		t.Fatal(saved)
+	}
+	if w := request("update", `{"id":2,"version":1,"body":"古い版"}`); w.Code != http.StatusConflict {
+		t.Fatalf("stale update: %d", w.Code)
+	}
+	post("update", `{"id":2,"version":2,"add_todo":"確認"}`)
+	var rows []item.Item
+	if err := json.Unmarshal([]byte(post("list", `{"id":2}`)), &rows); err != nil || len(rows) != 1 {
+		t.Fatal(rows, err)
+	}
+	got := rows[0]
+	if got.Body != "編集前" || len(got.RelatedURLs) != 1 || got.CompletedAt == "" || len(got.Todos) != 2 || got.Todos[1].Title != "確認" {
+		t.Fatalf("partial update changed unrelated fields: %+v", got)
+	}
+	post("update", `{"id":2,"version":3,"body":"","tags":[],"parent_id":0}`)
+	cleared := post("list", `{"id":2}`)
+	for _, key := range []string{`"body"`, `"tags"`, `"parent_id"`} {
+		if strings.Contains(cleared, key) {
+			t.Fatalf("failed to clear %s: %s", key, cleared)
+		}
 	}
 }
 
@@ -113,10 +169,15 @@ func TestPageRoutes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	for _, path := range []string{"/", "/issues", "/archive", "/search", "/issues/new"} {
+		if strings.Contains(get(path, 200), `"body":`) {
+			t.Errorf("%s includes the issue body", path)
+		}
+	}
 	page := get("/issues/1", 200)
 	_, data, _ := strings.Cut(page, `id="page">`)
 	data, _, _ = strings.Cut(data, "</script>")
-	if !json.Valid([]byte(data)) || strings.Contains(page, "<script>alert") || !strings.Contains(page, "&lt;body&gt;") {
+	if !json.Valid([]byte(data)) || strings.Count(data, `"body":`) != 1 || strings.Contains(page, "<script>alert") || !strings.Contains(page, "&lt;body&gt;") {
 		t.Fatal("unsafe document or missing detail")
 	}
 	modal := get("/reviews/history?from=%2Fissues%3Fmode%3Dkanban", 200)

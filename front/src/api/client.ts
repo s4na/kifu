@@ -1,5 +1,5 @@
 import createClient from "openapi-fetch";
-import type { Item, paths, SaveItem } from "../generated/bindings";
+import type { Item, ItemUpdate, paths, SaveItem } from "../generated/bindings";
 
 export const api = createClient<paths>();
 export class ConflictError extends Error {}
@@ -10,7 +10,19 @@ export function unwrap<T>(result: { data?: T; response: Response; error?: string
   throw new Error(result.error);
 }
 
-// Editors and inline updates both start from a complete item.
+export async function loadItem(id: number, signal?: AbortSignal) {
+  const [item] = await api
+    .POST("/api/list", { body: { id, query: "archived:all" }, signal })
+    .then(unwrap);
+  if (!item) throw new Error("項目が見つかりません。");
+  return item;
+}
+
+export function update(body: ItemUpdate) {
+  return api.POST("/api/update", { body }).then(unwrap);
+}
+
+// Only full editor drafts and new items use the replacement API.
 export function save(item: SaveItem & Partial<Item>) {
   const {
     board_order: _order,

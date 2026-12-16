@@ -67,6 +67,8 @@ func JSONRoutes(s app.Services, config Config) []JSONRoute {
 		postContext("/api/parents", s.Items.Parents),
 		postContext("/api/item-options", s.Items.Options),
 		post("/api/list", s.Items.List),
+		post("/api/overview", s.Items.Overview),
+		post("/api/update", s.Items.Update),
 		post("/api/save", s.Items.Save),
 		post("/api/archive", s.Items.Archive),
 		post("/api/move", s.Board.Move),

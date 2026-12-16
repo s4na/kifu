@@ -3,8 +3,9 @@ package item
 import "github.com/s4na/kifu/internal/domain/view"
 
 type Search struct {
-	ID   int64
-	Kind string
+	ID      int64
+	Kind    string
+	Summary bool
 	view.Query
 }
 

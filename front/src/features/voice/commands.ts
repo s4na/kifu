@@ -1,7 +1,7 @@
-import { api, ConflictError, save, unwrap } from "../../api/client";
+import { api, ConflictError, save, unwrap, update } from "../../api/client";
 import { kinds, modes, statuses } from "../../app/items";
 import type { Workspace } from "../../app/workspace";
-import type { Item, Review, SaveItem } from "../../generated/bindings";
+import type { Item, Review, SaveItem, ItemUpdate } from "../../generated/bindings";
 import { tree } from "../issues/tree";
 import { option, pick, reviewAnswer, type Call, type Plan } from "./call";
 
@@ -72,7 +72,9 @@ export function reviewCommand({ name, args }: Call, screen: ReviewScreen): Plan 
 
 function itemSave(args: Call["args"], resolve: (ref: string) => Item, item?: Item): Plan {
   const kind = item?.kind ?? option(kinds, args.kind);
-  const data: SaveItem = item ? { ...item } : { kind, title: args.title };
+  const data: SaveItem | ItemUpdate = item
+    ? { id: item.id, version: item.version }
+    : { kind, title: args.title };
   const details = item ? [describe(item)] : [];
   if (args.title !== undefined) {
     if (!args.title) throw unsupported();
@@ -113,7 +115,9 @@ function itemSave(args: Call["args"], resolve: (ref: string) => Item, item?: Ite
     details.push("絞り込み　" + (data.query || "なし"));
   }
   if (item && details.length === 1) throw unsupported();
-  return change(kinds[kind] + (item ? "を更新" : "を追加"), details, () => save(data));
+  return change(kinds[kind] + (item ? "を更新" : "を追加"), details, () =>
+    "kind" in data ? save(data) : update(data),
+  );
 }
 
 function itemChange({ name, args }: Call, item: Item): Plan {
@@ -144,7 +148,7 @@ function itemChange({ name, args }: Call, item: Item): Plan {
   switch (name) {
     case "add_todo":
       return change("Todo を追加", [target, args.title], () =>
-        save({ ...item, todos: [...todos, { title: args.title, done: false }] }),
+        update({ id, version, add_todo: args.title }),
       );
     case "check_todo": {
       const todo = pick(args.todo, todos, (t) => t.title);
@@ -238,7 +242,8 @@ export async function command(ws: Workspace, call: Call, current?: Item): Promis
     default: {
       const item = resolve(args.target);
       if (current && item.id !== current.id) throw unsupported();
-      return name === "update_item" ? itemSave(args, resolve, item) : itemChange(call, item);
+      const target = current ?? item;
+      return name === "update_item" ? itemSave(args, resolve, target) : itemChange(call, target);
     }
   }
 }

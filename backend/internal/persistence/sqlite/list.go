@@ -9,7 +9,12 @@ import (
 
 func (s DB) ListItems(q item.Search) ([]item.Item, error) {
 	where, args := predicates(q)
-	rows, err := s.db.Query(`SELECT resume_date,release_date,related_urls,assignments,planned_start,planned_end,body,todos,coalesce(board_order,0),id,version,kind,title,parent_id,status,due,mode,query,coalesce(archived_at,''),
+	details := "body,related_urls"
+	if q.Summary {
+		// Keep the scan order without reading either detail column.
+		details = "'',''"
+	}
+	rows, err := s.db.Query(`SELECT `+details+`,resume_date,release_date,assignments,planned_start,planned_end,todos,coalesce(board_order,0),id,version,kind,title,parent_id,status,due,mode,query,coalesce(archived_at,''),
  coalesce(created_at,''),coalesce(completed_at,''),
  coalesce((SELECT group_concat(tag,' ') FROM issue_tags WHERE issue_id=items.id),'') FROM items`+where+" ORDER BY id", args...)
 	if err != nil {
@@ -20,14 +25,16 @@ func (s DB) ListItems(q item.Search) ([]item.Item, error) {
 	for rows.Next() {
 		var i item.Item
 		var links, assignments, tags, todos string
-		if err := rows.Scan(&i.ResumeDate, &i.ReleaseDate, &links, &assignments, &i.PlannedStart, &i.PlannedEnd, &i.Body, &todos, &i.BoardOrder, &i.ID, &i.Version, &i.Kind, &i.Title, &i.Parent, &i.Status, &i.Due, &i.Mode, &i.Query, &i.Archived, &i.CreatedAt, &i.CompletedAt, &tags); err != nil {
+		if err := rows.Scan(&i.Body, &links, &i.ResumeDate, &i.ReleaseDate, &assignments, &i.PlannedStart, &i.PlannedEnd, &todos, &i.BoardOrder, &i.ID, &i.Version, &i.Kind, &i.Title, &i.Parent, &i.Status, &i.Due, &i.Mode, &i.Query, &i.Archived, &i.CreatedAt, &i.CompletedAt, &tags); err != nil {
 			return nil, err
 		}
 		if !q.MatchesTitle(i.Title) {
 			continue
 		}
-		if err := json.Unmarshal([]byte(links), &i.RelatedURLs); err != nil {
-			return nil, err
+		if !q.Summary {
+			if err := json.Unmarshal([]byte(links), &i.RelatedURLs); err != nil {
+				return nil, err
+			}
 		}
 		if err := json.Unmarshal([]byte(assignments), &i.Assignments); err != nil {
 			return nil, err
@@ -39,6 +46,28 @@ func (s DB) ListItems(q item.Search) ([]item.Item, error) {
 		out = append(out, i)
 	}
 	return out, rows.Err()
+}
+
+// Match the same filters as ListItems without decoding the same items twice.
+func (s DB) MatchingIDs(q item.Search) ([]int64, error) {
+	where, args := predicates(q)
+	rows, err := s.db.Query("SELECT id,title FROM items"+where+" ORDER BY id", args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	ids := []int64{}
+	for rows.Next() {
+		var id int64
+		var title string
+		if err := rows.Scan(&id, &title); err != nil {
+			return nil, err
+		}
+		if q.MatchesTitle(title) {
+			ids = append(ids, id)
+		}
+	}
+	return ids, rows.Err()
 }
 
 // Narrow the rows before loading bodies, tags and Todo lists.

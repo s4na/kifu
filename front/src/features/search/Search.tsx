@@ -76,17 +76,18 @@ export function Search(props: {
     }
   }
   async function choose(hit: Hit) {
-    const row = await api
-      .POST("/api/list", { body: { id: hit.item_id, query: "archived:all" } })
-      .then(unwrap)
-      .then((rows) => rows[0])
-      .catch((e) => {
-        setError(message(e));
-        return undefined;
-      });
-    if (!row || !dialog.open) return;
-    if (hit.review_id) props.workspace.openReviews(hit.item_id, false, hit.review_id);
-    else props.workspace.edit(row, hit.comment_id);
+    cancel();
+    if (hit.review_id) {
+      props.workspace.openReviews(hit.item_id, false, hit.review_id);
+      return;
+    }
+    const request = new AbortController();
+    controller = request;
+    try {
+      await props.workspace.editById(hit.item_id, hit.comment_id, request.signal);
+    } catch (e) {
+      if (!request.signal.aborted) setError(message(e));
+    }
   }
   return (
     <dialog

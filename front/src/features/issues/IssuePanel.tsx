@@ -1,3 +1,4 @@
+import { update } from "../../api/client";
 import { StatusPicker } from "./StatusPicker";
 import { breakdown } from "./effort";
 import { Schedule } from "./Schedule";
@@ -17,7 +18,6 @@ export function IssuePanel(props: {
     | "edit"
     | "pending"
     | "openReviews"
-    | "mutate"
     | "sort"
     | "sortBy"
     | "issues"
@@ -28,7 +28,7 @@ export function IssuePanel(props: {
     | "error"
   >;
 }) {
-  const { select, mode, edit, mutate, issues, refresh, handleWriteError, query, all, error } =
+  const { select, mode, edit, issues, refresh, handleWriteError, query, all, error } =
     props.workspace;
   const tags = (i: Item) =>
     i.tags?.map((tag) => <Tag name={tag} onClick={() => select(tag, "tag:" + tag, mode())} />);
@@ -48,7 +48,11 @@ export function IssuePanel(props: {
     <StatusPicker
       label={i.title + " のステータス"}
       value={i.status ?? "backlog"}
-      change={(status) => mutate("save", { ...i, status })}
+      change={(status) =>
+        update({ id: i.id, version: i.version, status })
+          .then(() => refresh())
+          .catch(handleWriteError)
+      }
     />
   );
   const addChild = (i: Item) => (

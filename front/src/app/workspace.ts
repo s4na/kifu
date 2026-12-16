@@ -3,18 +3,29 @@ import { statuses } from "./items";
 import { nextSort, sortedIssues, type Column, type Sort } from "../features/issues/sort";
 import { projectProgress } from "../features/initiatives/progress";
 import { createMemo, createSignal } from "solid-js";
-import { api, message, ConflictError, save, unwrap } from "../api/client";
-import type { Item, Kind, Mode, Archive, SaveItem } from "../generated/bindings";
+import { api, message, ConflictError, loadItem, save, unwrap } from "../api/client";
+import type {
+  Item,
+  ItemSummary,
+  Overview,
+  Kind,
+  Mode,
+  Archive,
+  SaveItem,
+} from "../generated/bindings";
 import { watchReload } from "../api/reload";
 import { changeListing, leave, itemURL, viewURL, withReturn, type Page } from "./pages";
-type ItemIdentity = Pick<Item, "id" | "version"> | { id?: never; version?: never };
-export type Draft = Partial<Item> & Pick<Item, "kind"> & ItemIdentity;
+export type Draft = Item | (Partial<Item> & Pick<Item, "kind"> & { id?: never; version?: never });
 export type Workspace = ReturnType<typeof createWorkspace>;
+function matchingIssues({ items, issues }: Overview) {
+  const ids = new Set(issues);
+  return items.filter((i) => ids.has(i.id));
+}
+
 export function createWorkspace(page: Page) {
   const dashboard = page.screen === "dashboard";
-  const first = new Map(page.items.map((i) => [i.id, i]));
-  const [all, setAll] = createSignal<Item[]>(page.items),
-    [rows, setIssues] = createSignal<Item[]>(page.issues.flatMap((id) => first.get(id) ?? []));
+  const [all, setAll] = createSignal<ItemSummary[]>(page.items),
+    [rows, setIssues] = createSignal(matchingIssues(page));
   const issueTitles = createMemo(
     () =>
       new Map(
@@ -103,20 +114,20 @@ export function createWorkspace(page: Page) {
   async function refresh(filter = query(), overview = initiativeId()): Promise<void> {
     const current = ++revision;
     try {
-      const [a, i] = await Promise.all([
-        api.POST("/api/list", { body: { query: "archived:all" } }).then(unwrap),
-        overview || dashboard
-          ? []
-          : api.POST("/api/list", { body: { kind: "issue", query: filter } }).then(unwrap),
-      ]);
+      const result = await api
+        .POST("/api/overview", {
+          body: overview || dashboard ? {} : { query: filter },
+        })
+        .then(unwrap);
       if (current === revision) {
-        const next = a.filter((i) => i.kind === "view" && !i.archived_at);
+        const { items } = result;
+        const next = items.filter((i) => i.kind === "view" && !i.archived_at);
         const previous = currentView();
         if (JSON.stringify(next) !== JSON.stringify(views())) setViews(next);
-        setAll(a);
+        setAll(items);
         if (
           page.screen === "list" &&
-          ((overview && !a.some((i) => i.id === overview && !i.archived_at)) ||
+          ((overview && !items.some((i) => i.id === overview && !i.archived_at)) ||
             (page.viewId && !next.some((i) => i.id === page.viewId)))
         ) {
           location.replace("/issues");
@@ -129,7 +140,7 @@ export function createWorkspace(page: Page) {
           location.reload();
           return;
         }
-        setIssues(i);
+        setIssues(matchingIssues(result));
         setError("");
       }
     } catch (e) {
@@ -158,7 +169,25 @@ export function createWorkspace(page: Page) {
   window.addEventListener("pageshow", (e) => {
     if (e.persisted) location.reload();
   });
+  let editRequest = 0;
+  async function editById(id: number, comment?: number, signal?: AbortSignal) {
+    const request = ++editRequest;
+    try {
+      const item = await loadItem(id, signal);
+      if (request === editRequest && !signal?.aborted) showEditor(item, comment);
+    } catch (e) {
+      if (request === editRequest && !signal?.aborted) throw e;
+    }
+  }
   function edit(item: Draft, comment?: number) {
+    if (item.id && item.kind === "issue" && (page.screen === "list" || dashboard)) {
+      void editById(item.id, comment).catch((e) => setError(message(e)));
+      return;
+    }
+    ++editRequest;
+    showEditor(item, comment);
+  }
+  function showEditor(item: Draft, comment?: number) {
     if (page.screen !== "list" && !dashboard) {
       navigate(withReturn(itemURL(item) + (comment ? "?comment=" + comment : "")));
       return;
@@ -251,6 +280,7 @@ export function createWorkspace(page: Page) {
     error,
     handleWriteError,
     edit,
+    editById,
     draft,
     editorClosed,
     commentTarget,

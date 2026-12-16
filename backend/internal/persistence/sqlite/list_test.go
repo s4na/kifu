@@ -39,5 +39,14 @@ func TestQueryWithArchivedAncestor(t *testing.T) {
 		if err != nil || len(rows) != tc.count {
 			t.Errorf("%q: got %v, %v", tc.query, rows, err)
 		}
+		ids, err := s.Items.IssueIDs(tc.query)
+		if err != nil || len(ids) != len(rows) {
+			t.Fatalf("%q: IDs %v, %v", tc.query, ids, err)
+		}
+		for n, id := range ids {
+			if id != rows[n].ID {
+				t.Errorf("%q: ID %d, want %d", tc.query, id, rows[n].ID)
+			}
+		}
 	}
 }

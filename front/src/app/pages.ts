@@ -1,14 +1,12 @@
 import { navigate } from "./navigation";
-import type { Config, Item, Mode, PendingCount } from "../generated/bindings";
+import type { Config, Overview, Mode, PendingCount } from "../generated/bindings";
 import type { Draft } from "./workspace";
 
 type Section = { title: string; mode: Mode; query: string; initiativeId?: number };
 export type Overlay = "search" | "activity" | "settings" | "reviews";
-export type Page = {
+export type Page = Overview & {
   screen: "dashboard" | "list" | "editor" | Overlay;
   config: Config;
-  items: Item[];
-  issues: number[];
   pending?: PendingCount[];
   base: Section;
   current: Section;

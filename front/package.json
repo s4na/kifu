@@ -25,7 +25,8 @@
     "mermaid": "^12.4.1",
     "openapi-fetch": "^0.17.0",
     "solid-js": "^2.0.5",
-    "vite": "^8.4.2"
+    "vite": "^8.4.2",
+    "yjs": "^13.6.33"
   },
   "devDependencies": {
     "oxfmt": "^0.82.0",

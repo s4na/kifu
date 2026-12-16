@@ -1,4 +1,5 @@
-import { createSignal } from "solid-js";
+import type { Revision } from "../collaboration/session";
+import { createSignal, onCleanup } from "solid-js";
 import { Textarea } from "@ui-sdk/solid/textarea";
 import { Voice } from "../voice/Voice";
 import voice from "../voice/Voice.module.css";
@@ -9,12 +10,58 @@ import { renderPreview } from "./preview";
 export function Body(props: {
   titles: ReadonlyMap<number, string>;
   initial: string;
+  revision?: Revision;
+  bindStop: (stop: () => void) => void;
   attachments: Attachments;
 }) {
   let field!: HTMLTextAreaElement;
   let picker!: HTMLInputElement;
   const [preview, setPreview] = createSignal(false);
   const [error, setError] = createSignal("");
+  const [sharing, setSharing] = createSignal(false);
+  const [notice, setNotice] = createSignal("");
+  let disconnect: (() => void) | undefined;
+  let generation = 0;
+  function stop() {
+    generation++;
+    disconnect?.();
+    disconnect = undefined;
+    setSharing(false);
+    setNotice("");
+  }
+  onCleanup(stop);
+  props.bindStop(stop);
+  async function toggle() {
+    if (sharing()) {
+      stop();
+      return;
+    }
+    const revision = props.revision;
+    if (!revision) return;
+    const initial = props.initial.replace(/\r\n?/g, "\n");
+    if (field.value !== initial || initial.includes("attachment:") || initial.length > 100000) {
+      setNotice("保存済みの本文から参加してください。共同編集は10万文字までです。");
+      return;
+    }
+    const id = ++generation;
+    setSharing(true);
+    setNotice("接続中…");
+    try {
+      const { connect } = await import("../collaboration/session");
+      if (id !== generation) return;
+      if (field.value !== initial) throw Error();
+      disconnect = connect(revision, field, setNotice, (reason) => {
+        disconnect = undefined;
+        setSharing(false);
+        setNotice(reason);
+      });
+    } catch {
+      if (id === generation) {
+        setNotice("共同編集を開始できません。通常の編集を続けられます。");
+        setSharing(false);
+      }
+    }
+  }
   function insert(text: string) {
     field.focus();
     field.setRangeText(text, field.selectionStart, field.selectionEnd, "end");
@@ -32,6 +79,11 @@ export function Body(props: {
     <div>
       <div class={styles.toolbar}>
         <label for="body">本文</label>
+        {props.revision && (
+          <button type="button" aria-pressed={sharing() ? "true" : "false"} onClick={toggle}>
+            {sharing() ? "共同編集を終了" : "共同編集に参加"}
+          </button>
+        )}
         {!preview() && (
           <>
             <button type="button" onClick={() => picker.click()}>
@@ -49,6 +101,14 @@ export function Body(props: {
           {preview() ? "編集" : "プレビュー"}
         </button>
       </div>
+      {notice() && (
+        <div class={styles.sharing}>
+          <span>{notice()}</span>
+          {sharing() && (
+            <small>本文とカーソル位置を参加者に共有します。保存は代表者が行ってください。</small>
+          )}
+        </div>
+      )}
       <input
         hidden
         type="file"

@@ -50,10 +50,29 @@ func routes(s app.Services, files fs.FS, mode, port, dataDir string) http.Handle
 	}
 	mux.HandleFunc("POST /api/voice", voice)
 	mux.HandleFunc("POST /api/voice/status", voice)
+	if s.Collaboration.Enabled {
+		mux.Handle("POST /api/collaboration", newBroker(s))
+	}
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Host != "127.0.0.1:"+port && r.Host != "localhost:"+port {
+		local := r.Host == "127.0.0.1:"+port || r.Host == "localhost:"+port
+		c := s.Collaboration
+		if !local && !(c.Enabled && c.Host != "" && r.Host == c.Host && (r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https")) {
 			http.Error(w, "Invalid host", 403)
 			return
+		}
+		if c.Enabled {
+			w.Header().Set("Cache-Control", "no-store")
+			name, token, ok := r.BasicAuth()
+			if !ok || !c.Authenticate(name, token) {
+				w.Header().Set("WWW-Authenticate", `Basic realm="Kifu"`)
+				w.Header().Set("X-Kifu-Mode", mode)
+				http.Error(w, "Unauthorized", 401)
+				return
+			}
+			if c.Host != "" && (r.URL.Path == "/api/voice" || r.URL.Path == "/api/voice/status" || r.URL.Path == "/api/demo/reset") {
+				http.NotFound(w, r)
+				return
+			}
 		}
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self' blob: https://*:*/favicon.ico; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
 		mux.ServeHTTP(w, r)

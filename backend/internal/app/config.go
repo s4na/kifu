@@ -10,9 +10,10 @@ import (
 
 func (s *Services) Configure(mode string, data []byte) error {
 	var cfg struct {
-		Users     []string                   `yaml:"users"`
-		Platforms map[string]review.Platform `yaml:"review_platforms"`
-		Modes     map[string]struct {
+		Collaboration Collaboration              `yaml:"collaboration"`
+		Users         []string                   `yaml:"users"`
+		Platforms     map[string]review.Platform `yaml:"review_platforms"`
+		Modes         map[string]struct {
 			Query string `yaml:"default_query"`
 		} `yaml:",inline"`
 	}
@@ -38,8 +39,12 @@ func (s *Services) Configure(mode string, data []byte) error {
 			seen[name] = true
 		}
 	}
+	if err := cfg.Collaboration.validate(); err != nil {
+		return err
+	}
+	s.Collaboration = cfg.Collaboration
 	s.Items.Users = users
-	s.Config = Config{Users: users, Mode: mode, Query: cfg.Modes[mode].Query, Platforms: platforms}
+	s.Config = Config{Collaboration: cfg.Collaboration.Enabled, Users: users, Mode: mode, Query: cfg.Modes[mode].Query, Platforms: platforms}
 	s.Reviews.Platforms = platforms
 	return nil
 }

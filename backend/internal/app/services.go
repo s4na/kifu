@@ -11,22 +11,24 @@ import (
 )
 
 type Config struct {
-	Users     []string         `json:"users,omitempty"`
-	Platforms review.Platforms `json:"review_platforms"`
-	Mode      string           `json:"mode"`
-	Query     string           `json:"query"`
+	Collaboration bool             `json:"collaboration,omitempty"`
+	Users         []string         `json:"users,omitempty"`
+	Platforms     review.Platforms `json:"review_platforms"`
+	Mode          string           `json:"mode"`
+	Query         string           `json:"query"`
 }
 
 type Services struct {
-	Search    search.Service
-	Activity  activity.Service
-	Sprints   sprint.Service
-	Config    Config
-	Items     item.Service
-	Board     issue.Service
-	Comments  comment.Service
-	Reviews   review.Service
-	ResetDemo func() error
+	Collaboration Collaboration `json:"-"`
+	Search        search.Service
+	Activity      activity.Service
+	Sprints       sprint.Service
+	Config        Config
+	Items         item.Service
+	Board         issue.Service
+	Comments      comment.Service
+	Reviews       review.Service
+	ResetDemo     func() error
 }
 
 type Repositories interface {

@@ -1573,6 +1573,7 @@ export interface components {
       item_id: number;
     };
     Config: {
+      collaboration?: boolean;
       users?: null | string[];
       review_platforms:
         | null

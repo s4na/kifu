@@ -64,7 +64,10 @@ url="http://127.0.0.1:$port/"
 web_ready() {
   local current
   current=$(curl --noproxy '*' -fs --max-time 1 "${url}api/config" |
-    plutil -extract mode raw -o - - 2>/dev/null) || return 1
+    plutil -extract mode raw -o - - 2>/dev/null) || {
+    curl --noproxy '*' -sI --max-time 1 "$url" | tr -d '\r' | grep -Fxi "X-Kifu-Mode: $mode" >/dev/null
+    return
+  }
   [[ $current == "$mode" ]] &&
     curl --noproxy '*' -fs --max-time 1 "$url" | grep -F '<title>棋譜</title>' >/dev/null
 }
@@ -77,7 +80,7 @@ open_web() {
 if [[ $web == true ]]; then
   [[ $command == serve ]] || usage
   if web_ready; then
-    if [[ $mode == demo ]]; then
+    if [[ $mode == demo ]] && ! curl --noproxy '*' -sI --max-time 1 "$url" | tr -d '\r' | grep -Fxi "X-Kifu-Mode: demo" >/dev/null; then
       curl --noproxy '*' -fsS --max-time 15 -H 'Content-Type: application/json' \
         -d '{}' "${url}api/demo/reset" >/dev/null
     fi

@@ -44,3 +44,14 @@
   background: var(--canvas);
   padding: var(--s2);
 }
+.sharing {
+  display: grid;
+  gap: var(--s1);
+  padding: var(--s2);
+  margin-bottom: var(--s2);
+  background: var(--canvas);
+  overflow-wrap: anywhere;
+}
+.sharing small {
+  color: var(--muted);
+}

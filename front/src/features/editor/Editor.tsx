@@ -200,6 +200,7 @@ function Editor(props: {
       setExpandError("詳細ページに移動できません。編集中の内容はこの画面に残っています。");
     }
   }
+  let stopSharing = () => {};
   async function save(e: SubmitEvent & { currentTarget: HTMLFormElement }) {
     e.preventDefault();
     if (busy()) return;
@@ -211,6 +212,7 @@ function Editor(props: {
       ))
     )
       return;
+    stopSharing();
     const form = formEl;
     setBusy(true);
     try {
@@ -444,6 +446,18 @@ function Editor(props: {
             />
             <div>
               <Body
+                revision={
+                  props.workspace.config().collaboration &&
+                  i.id &&
+                  i.version &&
+                  !i.archived_at &&
+                  !props.transfer
+                    ? { issue: i.id, version: i.version }
+                    : undefined
+                }
+                bindStop={(stop) => {
+                  stopSharing = stop;
+                }}
                 titles={props.workspace.issueTitles()}
                 initial={i.body || ""}
                 attachments={attachments}

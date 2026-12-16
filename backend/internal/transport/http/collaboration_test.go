@@ -121,7 +121,7 @@ func TestCollaboration(t *testing.T) {
 	request(endpoint, "b", turn, 403)
 	old := http.DefaultTransport
 	t.Cleanup(func() { http.DefaultTransport = old })
-	status := 200
+	status := http.StatusCreated
 	http.DefaultTransport = turnTransport(func(r *http.Request) (*http.Response, error) {
 		if r.URL.String() != "https://rtc.live.cloudflare.com/v1/turn/keys/example/credentials/generate-ice-servers" || r.Header.Get("Authorization") != "Bearer private-test-token" || r.Method != "POST" {
 			t.Fatal("invalid credential request")

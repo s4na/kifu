@@ -46,7 +46,10 @@ func turnServers(ctx context.Context, cfg app.CloudflareTURN) []iceServer {
 	var result struct {
 		Servers []iceServer `json:"iceServers"`
 	}
-	if resp.StatusCode != http.StatusOK || json.NewDecoder(io.LimitReader(resp.Body, 32<<10)).Decode(&result) != nil {
+	if resp.StatusCode != http.StatusCreated && resp.StatusCode != http.StatusOK {
+		return nil
+	}
+	if json.NewDecoder(io.LimitReader(resp.Body, 32<<10)).Decode(&result) != nil {
 		return nil
 	}
 	var servers []iceServer

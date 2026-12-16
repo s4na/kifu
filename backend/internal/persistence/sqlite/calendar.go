@@ -85,9 +85,21 @@ func upcoming(q queryer, req issue.PreviewRequest, count int) ([]issue.Occurrenc
 	}
 	first := issue.Occurrence{Due: req.Due}
 	if req.ID != 0 {
-		err = q.QueryRow("SELECT nominal,monthly_day FROM issue_occurrences WHERE next_id=? AND next_due=? AND rule=?", req.ID, req.Due, req.Recurrence).Scan(&first.Nominal, &first.MonthlyDay)
+		var original string
+		err = q.QueryRow("SELECT nominal,monthly_day,rule FROM issue_occurrences WHERE next_id=? AND next_due=?", req.ID, req.Due).Scan(&first.Nominal, &first.MonthlyDay, &original)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return nil, err
+		}
+		if err == nil {
+			// A new end date or calendar must not lose the original month or leap day.
+			old, parseErr := issue.ParseRule(original)
+			if parseErr != nil {
+				return nil, parseErr
+			}
+			old.Until, old.Adjust, old.CalendarID = rule.Until, rule.Adjust, rule.CalendarID
+			if old != rule {
+				first = issue.Occurrence{Due: req.Due}
+			}
 		}
 	}
 	return rule.Upcoming(first, c, count)

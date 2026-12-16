@@ -182,3 +182,24 @@ func TestCalendarPreviewAndCompletion(t *testing.T) {
 		current = pending[0]
 	}
 }
+
+func TestUpdatingEndDatePreservesMonthAfterHoliday(t *testing.T) {
+	db, err := openTest(filepath.Join(t.TempDir(), "month.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	_, err = db.Items.Save(item.Item{Kind: "issue", Title: "締め", Due: "2027-01-31", Recurrence: "monthly;last=1;adjust=next", Status: "done"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, err := db.Items.List(item.Filter{Kind: "issue", Query: "status:todo"})
+	if err != nil || len(rows) != 1 || rows[0].Due != "2027-03-01" {
+		t.Fatal(rows, err)
+	}
+	next := rows[0]
+	p, err := db.PreviewRecurrence(issue.PreviewRequest{ID: next.ID, Due: next.Due, Recurrence: next.Recurrence + ";until=2027-03-31"})
+	if err != nil || !slices.Equal(p.Dates, []string{"2027-03-31"}) {
+		t.Fatal(p, err)
+	}
+}

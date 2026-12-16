@@ -31,6 +31,8 @@ kifu --mode test issue list --query 'status:todo tag:UI'
 
 ## 操作一覧
 
+`kifu search '公開 日程'` で[全文検索](usage.md#全文検索と直接リンク)できます。次の 30 件を取得するには、結果の `next` を `--offset` に指定します。例として `kifu search --offset 30 '公開 日程'` で続きを取得できます。[バックアップと復元](setup.md#バックアップと復元)には `kifu backup` を使います。
+
 `kifu [--mode モード] 種類 操作 [ID] [オプション]` の順に指定します。下表は `initiative`、`project`、`issue`、`view` の操作です。[確認事項](#確認事項と回答)には `review` を使います。`kifu --help` で概要を、`kifu issue create --help` で作成時のオプションを確認できます。
 
 | 操作 | 対象 | 用途 |

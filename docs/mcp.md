@@ -53,6 +53,7 @@
 | `archive_item` | アーカイブ・復元 | `id`、`archived` |
 | `list_comments` | コメントを投稿順に取得 | `item_id` |
 | `add_comment` | スレッドの作成・返信 | `item_id`、`body`、返信時は `thread_id` |
+| `search` | [全文検索](usage.md#全文検索と直接リンク)。続きは `next` を `offset` に指定 | `query`、`offset` |
 | `list_activity` | 変更履歴の取得 | `item_id`、`source`、`before` |
 | `list_reviews` | 未確認の質問や回答の検索 | `issue_id`、`id`、`state`、`query` |
 | `create_review` | イシューに確認事項を追加 | `issue_id`、`question`、`platform`、`path`、`body`、`format`、`kind`、`options`、`previous_id` |

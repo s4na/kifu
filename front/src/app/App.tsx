@@ -29,6 +29,7 @@ function App() {
   return (
     <div class={styles.app}>
       <Activity
+        changed={reload}
         bind={(open) => {
           openActivity = open;
         }}

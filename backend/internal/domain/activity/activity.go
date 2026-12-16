@@ -8,7 +8,11 @@ type ActivityFilter struct {
 	Before int64  `json:"before,omitempty" jsonschema:"Exclusive activity ID cursor for older records."`
 	Source string `json:"source,omitempty" jsonschema:"web, cli or mcp. Omit for all."`
 }
+type UndoRequest struct {
+	ID int64 `json:"id"`
+}
 type Activity struct {
+	CanUndo    bool     `json:"can_undo,omitempty"`
 	ID         int64    `json:"id"`
 	CreatedAt  string   `json:"created_at"`
 	Source     string   `json:"source"`
@@ -26,6 +30,7 @@ type ActivityList struct {
 	Next       int64      `json:"next,omitempty"`
 }
 type Repository interface {
+	Undo(UndoRequest) (UndoRequest, error)
 	ListActivity(ActivityFilter) (ActivityList, error)
 }
 type Service struct{ Repo Repository }
@@ -36,3 +41,5 @@ func (s Service) List(f ActivityFilter) (ActivityList, error) {
 	}
 	return s.Repo.ListActivity(f)
 }
+
+func (s Service) Undo(req UndoRequest) (UndoRequest, error) { return s.Repo.Undo(req) }

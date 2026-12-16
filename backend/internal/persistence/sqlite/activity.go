@@ -26,13 +26,13 @@ func (tx writer) record(a activity.Activity) error {
 	return err
 }
 
-// Compare editable values inside the write transaction. Never persist copies of bodies or checklists.
+// Compare editable values inside the write transaction. Only the latest undo slot keeps prior values.
 func (tx writer) snapshot(id int64) (map[string]string, error) {
 	if id == 0 || tx.source == "" {
 		return nil, nil
 	}
 	var raw string
-	err := tx.QueryRow(`SELECT json_object('title',title,'parent_id',cast(parent_id as text),'status',status,'due',due,
+	err := tx.QueryRow(`SELECT json_object('completed_at',coalesce(completed_at,''),'title',title,'parent_id',cast(parent_id as text),'status',status,'due',due,
  'planned_start',planned_start,'planned_end',planned_end,'body',body,'todos',todos,'query',query,'mode',mode,
  'tags',coalesce((SELECT group_concat(tag,' ' ORDER BY tag) FROM issue_tags WHERE issue_id=items.id),''))
  FROM items WHERE id=?`, id).Scan(&raw)
@@ -53,7 +53,7 @@ func (tx writer) changed(id int64, before map[string]string) error {
 		}
 		a.Action = "edit"
 		for key, v := range after {
-			if before[key] != v {
+			if key != "completed_at" && before[key] != v {
 				a.Fields = append(a.Fields, key)
 			}
 		}
@@ -66,12 +66,13 @@ func (tx writer) changed(id int64, before map[string]string) error {
 			a.ToStatus = after["status"]
 		}
 	}
-	return tx.record(a)
+	return tx.reversible(a, before)
 }
 
 func (s DB) ListActivity(f activity.ActivityFilter) (activity.ActivityList, error) {
 	out := activity.ActivityList{Activities: []activity.Activity{}}
-	q := `SELECT id,created_at,source,action,item_id,kind,title,related_id,fields,from_status,to_status FROM activity WHERE 1=1`
+	q := `SELECT id,created_at,source,action,item_id,kind,title,related_id,fields,from_status,to_status,
+ EXISTS(SELECT 1 FROM item_undo u JOIN items i ON i.id=u.item_id AND u.version=i.version WHERE u.activity_id=activity.id) FROM activity WHERE 1=1`
 	var args []any
 	if f.ItemID != 0 {
 		q += " AND item_id=?"
@@ -97,7 +98,7 @@ func (s DB) ListActivity(f activity.ActivityFilter) (activity.ActivityList, erro
 		}
 		var a activity.Activity
 		var fields string
-		if err := rows.Scan(&a.ID, &a.CreatedAt, &a.Source, &a.Action, &a.ItemID, &a.Kind, &a.Title, &a.RelatedID, &fields, &a.FromStatus, &a.ToStatus); err != nil {
+		if err := rows.Scan(&a.ID, &a.CreatedAt, &a.Source, &a.Action, &a.ItemID, &a.Kind, &a.Title, &a.RelatedID, &fields, &a.FromStatus, &a.ToStatus, &a.CanUndo); err != nil {
 			return out, err
 		}
 		if fields != "" {

@@ -7,6 +7,7 @@ import styles from "./Activity.module.css";
 
 type EventRow = NonNullable<ActivityList["activities"]>[number];
 const actions: Record<string, string> = {
+  undo: "変更を取り消し",
   create: "作成",
   edit: "編集",
   archive: "アーカイブ",
@@ -47,6 +48,7 @@ function describe(row: EventRow) {
 }
 
 export function Activity(props: {
+  changed: () => void;
   bind: (open: () => void) => void;
   review: (item: number, id: number) => void;
 }) {
@@ -79,6 +81,20 @@ export function Activity(props: {
       if (request === serial) setError(message(e));
     } finally {
       if (request === serial) setLoading(false);
+    }
+  }
+  async function undo(row: EventRow) {
+    const text =
+      row.action === "create" ? "作成した項目をアーカイブしますか？" : "この変更を取り消しますか？";
+    if (!window.confirm(row.title + "\n" + describe(row) + "\n" + text)) return;
+    setLoading(true);
+    try {
+      await api.POST("/api/undo", { body: { id: row.id } }).then(unwrap);
+      props.changed();
+      await load(source(), item());
+    } catch (e) {
+      setError(message(e));
+      setLoading(false);
     }
   }
   props.bind(() => {
@@ -123,7 +139,14 @@ export function Activity(props: {
                 <time datetime={row.created_at}>
                   {new Date(row.created_at).toLocaleString("ja-JP")}
                 </time>
-                <span>{sources[row.source]}</span>
+                <span>
+                  {sources[row.source]}{" "}
+                  {row.can_undo && (
+                    <button class={styles.link} disabled={loading()} onClick={() => undo(row)}>
+                      取り消す
+                    </button>
+                  )}
+                </span>
               </div>
               {row.item_id && (
                 <button

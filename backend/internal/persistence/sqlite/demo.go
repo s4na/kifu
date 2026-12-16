@@ -53,7 +53,7 @@ func (s DB) loadDemo(data []byte, reset bool) error {
 		return errors.New("demo.yaml requires created_at and items")
 	}
 	if reset {
-		if _, err := tx.Exec("DELETE FROM activity;DELETE FROM sprint_settings; INSERT INTO sprint_settings(id) VALUES(1); DELETE FROM reviews; DELETE FROM comments; DELETE FROM issue_tags; DELETE FROM items"); err != nil {
+		if _, err := tx.Exec("DELETE FROM item_undo;DELETE FROM activity;DELETE FROM sprint_settings; INSERT INTO sprint_settings(id) VALUES(1); DELETE FROM reviews; DELETE FROM comments; DELETE FROM issue_tags; DELETE FROM items"); err != nil {
 			return err
 		}
 	}

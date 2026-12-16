@@ -1098,6 +1098,72 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/undo": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["UndoRequest"];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["UndoRequest"];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Unsupported Media Type */
+        415: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1113,6 +1179,7 @@ export interface components {
       activities:
         | null
         | {
+            can_undo?: boolean;
             id: number;
             created_at: string;
             source: string;
@@ -1357,6 +1424,9 @@ export interface components {
       title: string;
       done: boolean;
     };
+    UndoRequest: {
+      id: number;
+    };
   };
   responses: never;
   parameters: never;
@@ -1391,5 +1461,6 @@ export type SprintSettings = components["schemas"]["SprintSettings"];
 export type Status = components["schemas"]["Status"];
 export type Todo = components["schemas"]["Todo"];
 export type TodoCheck = components["schemas"]["TodoCheck"];
+export type UndoRequest = components["schemas"]["UndoRequest"];
 export type $defs = Record<string, never>;
 export type operations = Record<string, never>;

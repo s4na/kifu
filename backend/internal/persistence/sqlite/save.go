@@ -28,6 +28,11 @@ func (tx writer) Persist(i item.Item) (item.Item, error) {
 	if err != nil {
 		return item.Item{}, err
 	}
+	if before != nil && i.Kind == "issue" && before["status"] != i.Status {
+		if err := tx.rememberPosition(before, i.ID); err != nil {
+			return item.Item{}, err
+		}
+	}
 	todos := "[]"
 	if len(i.Todos) > 0 {
 		encoded, err := json.Marshal(i.Todos)
@@ -65,11 +70,11 @@ func (tx writer) Persist(i item.Item) (item.Item, error) {
 
 func (s DB) SetArchive(a item.Archive, now string) error {
 	return s.write(func(tx writer) error {
-		var archived bool
-		if err := tx.QueryRow("SELECT archived_at IS NOT NULL FROM items WHERE id=?", a.ID).Scan(&archived); err != nil {
+		var archived string
+		if err := tx.QueryRow("SELECT coalesce(archived_at,'') FROM items WHERE id=?", a.ID).Scan(&archived); err != nil {
 			return err
 		}
-		if a.Archived == archived {
+		if a.Archived == (archived != "") {
 			return nil
 		}
 		action := "restore"
@@ -79,6 +84,6 @@ func (s DB) SetArchive(a item.Archive, now string) error {
 		if _, err := tx.Exec("UPDATE items SET archived_at=CASE WHEN ? THEN ? END WHERE id=?", a.Archived, now, a.ID); err != nil {
 			return err
 		}
-		return tx.record(activity.Activity{ItemID: a.ID, Action: action})
+		return tx.reversible(activity.Activity{ItemID: a.ID, Action: action}, map[string]string{"archived_at": archived})
 	})
 }

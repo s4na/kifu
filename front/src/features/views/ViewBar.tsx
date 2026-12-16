@@ -20,12 +20,10 @@ export function ViewBar(props: {
     | "query"
     | "setQuery"
     | "edit"
-    | "refresh"
     | "currentView"
   >;
 }) {
-  const { mode, setMode, tab, base, views, query, setQuery, edit, refresh, currentView } =
-    props.workspace;
+  const { mode, setMode, tab, base, views, query, setQuery, edit, currentView } = props.workspace;
   const [filterOpen, setFilterOpen] = createSignal(false),
     [settingsOpen, setSettingsOpen] = createSignal(false);
   return (
@@ -55,7 +53,6 @@ export function ViewBar(props: {
                     e.preventDefault();
                     const q = String(new FormData(e.currentTarget).get("query") || "").trim();
                     setQuery(q);
-                    refresh(q);
                     setFilterOpen(false);
                   }}
                 >
@@ -65,7 +62,6 @@ export function ViewBar(props: {
                     <Action
                       onClick={() => {
                         setQuery("");
-                        refresh("");
                         setFilterOpen(false);
                       }}
                     >

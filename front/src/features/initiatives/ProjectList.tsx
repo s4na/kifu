@@ -6,7 +6,7 @@ import styles from "./ProjectList.module.css";
 export function ProjectList(props: {
   workspace: Pick<Workspace, "active" | "initiativeId" | "projects" | "select" | "edit" | "error">;
 }) {
-  const { projects, select, edit, error } = props.workspace;
+  const { projects, edit, error } = props.workspace;
   return (
     <>
       <PlannedDates
@@ -31,10 +31,10 @@ export function ProjectList(props: {
             {projects().map(({ project, done, total }) => (
               <tr>
                 <th scope="row">
-                  <button onClick={() => select(project.title, "under:" + project.id)}>
+                  <a href={"/projects/" + project.id}>
                     <Icon name="project" />
                     {project.title}
-                  </button>
+                  </a>
                   <PlannedDates item={project} />
                 </th>
                 <td>

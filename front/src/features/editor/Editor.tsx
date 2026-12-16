@@ -1,3 +1,6 @@
+import { maximize, type Transfer } from "./transfer";
+import { itemURL, leave, withReturn } from "../../app/pages";
+import { Icon } from "../../design/ui";
 import { QueryField } from "../selection/QueryField";
 import { ItemPicker } from "../selection/ItemPicker";
 import { Period } from "../sprints/Period";
@@ -12,7 +15,7 @@ import { Body } from "../body/Body";
 import { createAttachments } from "../body/attachments";
 import { createSignal, For, onCleanup } from "solid-js";
 import { options, kinds, modes, statuses } from "../../app/items";
-import type { Todo } from "../../generated/bindings";
+import type { Todo, Comment } from "../../generated/bindings";
 import styles from "./Editor.module.css";
 import type { Draft, Workspace } from "../../app/workspace";
 const bar = `${ui.bar} ${styles.bar}`;
@@ -74,9 +77,46 @@ export function EditorDialog(props: { workspace: Workspace }) {
     </dialog>
   );
 }
+export function Detail(props: { workspace: Workspace; item: Draft; transfer?: Transfer }) {
+  let hasChanges = () => false;
+  return (
+    <main class={styles.detail}>
+      <button
+        class={styles.back}
+        onClick={() => {
+          if (!hasChanges() || window.confirm("未保存の変更があります。元の画面に戻りますか？"))
+            leave();
+        }}
+      >
+        ← 一覧に戻る
+      </button>
+      <div
+        class={styles.editor}
+        data-detail-editor=""
+        data-edited={props.transfer ? "" : undefined}
+        onInput={(e) => e.currentTarget.setAttribute("data-edited", "")}
+        onClick={(e) => {
+          if (hasChanges()) e.currentTarget.setAttribute("data-edited", "");
+        }}
+      >
+        <Editor
+          item={props.transfer?.item ?? props.item}
+          workspace={props.workspace}
+          transfer={props.transfer}
+          detail
+          bindChanges={(check) => {
+            hasChanges = check;
+          }}
+        />
+      </div>
+    </main>
+  );
+}
 function Editor(props: {
   item: Draft;
   workspace: Workspace;
+  transfer?: Transfer;
+  detail?: boolean;
   bindChanges: (check: () => boolean, clear: () => void) => void;
 }) {
   const { closeEditor, error, mutate, all } = props.workspace;
@@ -84,7 +124,7 @@ function Editor(props: {
   const i = props.item;
   const [copied, setCopied] = createSignal(false);
   async function copyLink() {
-    const link = location.origin + "/?issue=" + i.id;
+    const link = location.origin + itemURL(i);
     try {
       await navigator.clipboard.writeText(link);
       setCopied(true);
@@ -96,7 +136,9 @@ function Editor(props: {
   const current = all().find((row) => row.id === i.id);
   let dirty =
     i.kind === "view" && (i.mode !== current?.mode || (i.query ?? "") !== (current?.query ?? ""));
-  let comment = "";
+  let comment = props.transfer?.comment ?? "";
+  let reply: Comment | undefined = props.transfer?.reply;
+  if (props.transfer) dirty = true;
 
   function addTodo() {
     dirty = true;
@@ -107,29 +149,56 @@ function Editor(props: {
     });
   }
   const attachments = createAttachments();
+  if (props.transfer) attachments.restore(props.transfer.images);
   onCleanup(attachments.dispose);
   let formEl!: HTMLFormElement;
-  const local = useDrafts(i, props.workspace.config().mode, attachments);
+  const local = useDrafts(i, props.workspace.config().mode, attachments, props.transfer?.draftId);
   props.bindChanges(() => dirty || comment.length > 0, local.clear);
   const [busy, setBusy] = createSignal(false);
+  function values(): Draft {
+    const { tags, parent_id, ...data } = Object.fromEntries(new FormData(formEl));
+    return {
+      ...i,
+      ...data,
+      title: String(data.title),
+      ...(i.kind === "issue" && { todos: todos().map((t) => ({ ...t })) }),
+      ...(typeof tags === "string" && { tags: tags.split(/[\s,、，]+/u).filter(Boolean) }),
+      ...(parent_id && { parent_id: Number(parent_id) }),
+    } as Draft;
+  }
+  const [expandError, setExpandError] = createSignal("");
+  async function expand() {
+    if (busy()) return;
+    const item = values();
+    setBusy(true);
+    try {
+      if (dirty || comment || !i.id)
+        await maximize({
+          item,
+          images: attachments.files(item.body ?? ""),
+          comment,
+          reply,
+          draftId: local.id,
+        });
+      else location.assign(withReturn(itemURL(i)));
+    } catch {
+      setBusy(false);
+      setExpandError("詳細ページに移動できません。編集中の内容はこの画面に残っています。");
+    }
+  }
   async function save(e: SubmitEvent & { currentTarget: HTMLFormElement }) {
     e.preventDefault();
-    const { tags, parent_id, ...data } = Object.fromEntries(new FormData(e.currentTarget));
     if (busy()) return;
     const form = e.currentTarget;
     setBusy(true);
     try {
+      const data = values();
       if (typeof data.body === "string") data.body = await attachments.persist(data.body);
-      if (!form.isConnected || !form.closest("dialog")?.open) return;
+      if (!form.isConnected || (!props.detail && !form.closest("dialog")?.open)) return;
       const saved = await mutate("save", {
-        ...i,
-        ...(i.kind === "issue" && { todos: todos().filter((t) => t.title.trim()) }),
         ...data,
-        title: String(data.title),
-        ...(typeof tags === "string" && {
-          tags: tags.split(/[\s,、，]+/u).filter(Boolean),
-        }),
-        ...(parent_id && { parent_id: Number(parent_id) }),
+        title: data.title!,
+        todos: data.todos?.filter((t) => t.title.trim()),
       });
       if (saved) local.clear();
     } catch (err) {
@@ -166,7 +235,7 @@ function Editor(props: {
               {copied() ? "コピーしました" : "リンクをコピー"}
             </button>
           )}
-          {current && (
+          {(current || !i.id) && (
             <Voice
               label="この項目を音声で操作"
               onConflict={props.workspace.handleWriteError}
@@ -188,7 +257,13 @@ function Editor(props: {
               確認事項 <small>未確認 {props.workspace.pending(i.id)}</small>
             </button>
           )}
+          {!props.detail && (
+            <button type="button" aria-label="最大化" title="詳細ページで開く" onClick={expand}>
+              <Icon name="maximize" />
+            </button>
+          )}
         </div>
+        {expandError() && <p role="alert">{expandError()}</p>}
         <For each={local.previous()}>
           {(row) => (
             <div class={styles.draft}>
@@ -362,6 +437,11 @@ function Editor(props: {
       </form>
       {i.id && i.kind !== "view" && (
         <Comments
+          initial={props.transfer?.comment}
+          initialReply={props.transfer?.reply}
+          onReply={(value) => {
+            reply = value;
+          }}
           target={props.workspace.commentTarget()}
           itemId={i.id}
           onDraft={(value) => {

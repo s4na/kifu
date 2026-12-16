@@ -69,3 +69,48 @@ func TestCompletionAcrossSaveAndMove(t *testing.T) {
 		t.Fatalf("unexpected timestamps: %+v", reopened)
 	}
 }
+
+func TestPageRoutes(t *testing.T) {
+	db, err := sqlite.Open(filepath.Join(t.TempDir(), "pages.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	services := app.New(db)
+	files := fstest.MapFS{"index.html": {Data: []byte(`<title>棋譜</title><div id="app"></div>`)}}
+	handler := routes(services, files, "test", "7412", t.TempDir())
+	get := func(path string, code int) string {
+		t.Helper()
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, httptest.NewRequest("GET", "http://localhost:7412"+path, nil))
+		if w.Code != code {
+			t.Fatalf("%s: %d", path, w.Code)
+		}
+		if code == 302 {
+			return w.Header().Get("Location")
+		}
+		return w.Body.String()
+	}
+	if !strings.Contains(get("/", 200), `"items":[]`) {
+		t.Fatal("empty list missing")
+	}
+	_, err = services.Items.Save(item.Item{Kind: "issue", Title: "</script><script>alert(1)</script>", Body: "<body>"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := get("/issues/1", 200)
+	_, data, _ := strings.Cut(page, `id="page">`)
+	data, _, _ = strings.Cut(data, "</script>")
+	if !json.Valid([]byte(data)) || strings.Contains(page, "<script>alert") || !strings.Contains(page, "&lt;body&gt;") {
+		t.Fatal("unsafe document or missing detail")
+	}
+	if get("/?issue=1", 302) != "/issues/1" {
+		t.Fatal("legacy link")
+	}
+	for _, path := range []string{"/issues", "/issues/new", "/reviews/history", "/activity", "/settings/sprints", "/search", "/archive"} {
+		get(path, 200)
+	}
+	for _, path := range []string{"/issues/2", "/projects/1", "/reviews/2", "/views/0", "/issues/invalid"} {
+		get(path, 404)
+	}
+}

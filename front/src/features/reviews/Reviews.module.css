@@ -298,3 +298,6 @@ dialog.dialog {
   border: 1px solid var(--control);
   background: var(--paper);
 }
+dialog.dialog:modal {
+  margin: auto;
+}

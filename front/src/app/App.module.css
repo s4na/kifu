@@ -55,3 +55,13 @@
     display: none;
   }
 }
+.app:not([data-screen="list"]) {
+  display: block;
+}
+.app:not([data-screen="list"], [data-screen="editor"]) > dialog[open]:not(:modal) {
+  position: relative;
+  margin: var(--s6) auto;
+  max-height: none;
+  box-shadow: none;
+  border: 1px solid var(--line);
+}

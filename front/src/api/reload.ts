@@ -2,7 +2,11 @@
 export function watchReload(beforeReload = () => {}) {
   let generation = "";
   const editing = () =>
-    Boolean(document.querySelector("dialog[open], [data-view-options] input, [data-dragging]"));
+    Boolean(
+      document.querySelector(
+        "dialog:modal, [data-detail-editor]:focus-within, [data-detail-editor][data-edited], dialog[open]:focus-within, [data-view-options] input, [data-dragging]",
+      ),
+    );
   function notifyEdit() {
     if (editing()) {
       void fetch("/api/reload", { method: "POST" }).catch(() => {});

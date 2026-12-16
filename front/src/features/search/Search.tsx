@@ -1,3 +1,4 @@
+import { leave } from "../../app/pages";
 import { createSignal, For, onCleanup } from "solid-js";
 import { api, message, unwrap } from "../../api/client";
 import { kinds } from "../../app/items";
@@ -23,27 +24,14 @@ export function Search(props: { workspace: Workspace; bind: (open: () => void) =
   }
   function open() {
     props.workspace.setNav(false);
-    dialog.showModal();
+    dialog.show();
+    input.value = new URLSearchParams(location.search).get("q") ?? "";
     input.focus();
     input.select();
     schedule();
   }
   props.bind(open);
-  function shortcut(e: KeyboardEvent) {
-    if (
-      (e.metaKey || e.ctrlKey) &&
-      e.key.toLowerCase() === "k" &&
-      !document.querySelector("dialog[open]")
-    ) {
-      e.preventDefault();
-      open();
-    }
-  }
-  window.addEventListener("keydown", shortcut);
-  onCleanup(() => {
-    cancel();
-    window.removeEventListener("keydown", shortcut);
-  });
+  onCleanup(cancel);
   function schedule() {
     cancel();
     setNext(undefined);
@@ -51,6 +39,13 @@ export function Search(props: { workspace: Workspace; bind: (open: () => void) =
     setError("");
     const q = input.value.trim();
     setTerm(q);
+    if (!composing) {
+      const url = new URL(location.href);
+      if (q) url.searchParams.set("q", q);
+      else url.searchParams.delete("q");
+      history.replaceState(null, "", url);
+    }
+
     if (!q || composing) return;
     setBusy(true);
     timer = window.setTimeout(() => load(q), 180);
@@ -83,7 +78,6 @@ export function Search(props: { workspace: Workspace; bind: (open: () => void) =
         return undefined;
       });
     if (!row || !dialog.open) return;
-    dialog.close();
     if (hit.review_id) props.workspace.openReviews(hit.item_id, false, hit.review_id);
     else props.workspace.edit(row, hit.comment_id);
   }
@@ -94,7 +88,7 @@ export function Search(props: { workspace: Workspace; bind: (open: () => void) =
       }}
       class={styles.dialog}
       aria-label="全文検索"
-      onClose={cancel}
+      onClose={leave}
     >
       <header>
         <input

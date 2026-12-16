@@ -23,7 +23,7 @@ function database() {
   }));
 }
 
-async function transaction<T>(run: (store: IDBObjectStore) => IDBRequest<T>) {
+export async function transaction<T>(run: (store: IDBObjectStore) => IDBRequest<T>) {
   const db = await database();
   return new Promise<T>((resolve, reject) => {
     const tx = db.transaction("drafts", "readwrite");
@@ -33,9 +33,9 @@ async function transaction<T>(run: (store: IDBObjectStore) => IDBRequest<T>) {
   });
 }
 
-export function useDrafts(item: Draft, mode: string, attachments: Attachments) {
+export function useDrafts(item: Draft, mode: string, attachments: Attachments, resumeId?: string) {
   const issue = mode + ":" + (item.id ?? "new");
-  const id = crypto.randomUUID();
+  const id = resumeId ?? crypto.randomUUID();
   const [previous, setPrevious] = createSignal<LocalDraft[]>([]);
   const [status, setStatus] = createSignal("");
   let restored: LocalDraft | undefined;
@@ -46,13 +46,15 @@ export function useDrafts(item: Draft, mode: string, attachments: Attachments) {
     };
     return read;
   }
-  let revision = 0;
+  let revision = resumeId ? 1 : 0;
   function failed() {
     setStatus("下書きを保存できません。閉じる前に本文をコピーしてください。");
   }
   if (item.kind === "issue") {
     transaction<LocalDraft[]>((store) => store.index("issue").getAll(issue))
-      .then((rows) => setPrevious(rows.sort((a, b) => b.updated - a.updated)))
+      .then((rows) =>
+        setPrevious(rows.filter((row) => row.id !== id).sort((a, b) => b.updated - a.updated)),
+      )
       .catch(failed);
   }
   function save(form: HTMLFormElement) {
@@ -109,5 +111,5 @@ export function useDrafts(item: Draft, mode: string, attachments: Attachments) {
     revision++;
     void transaction((store) => store.delete(id)).catch(failed);
   }
-  return { previous, status, save, recover, remove, clear };
+  return { id, previous, status, save, recover, remove, clear };
 }

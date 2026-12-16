@@ -31,13 +31,13 @@ aside:where(.sidebar) {
   border-radius: 5px;
   font-size: 11px;
 }
-aside:where(.sidebar) button {
+aside:where(.sidebar) :is(button, a) {
   font-size: 13px;
   gap: 10px;
   justify-content: flex-start;
   min-height: 34px;
 }
-aside:where(.sidebar) > button {
+aside:where(.sidebar) > :is(button, a) {
   width: 100%;
 }
 aside:where(.sidebar) svg:not(.crest svg) {
@@ -75,4 +75,17 @@ aside:where(.sidebar) h3 button {
   aside:where(.sidebar):not(.expanded) > :not(h1) {
     display: none;
   }
+}
+
+.sidebar a {
+  display: flex;
+  align-items: center;
+  padding: 6px 10px;
+  text-decoration: none;
+  color: inherit;
+  border-radius: var(--radius);
+}
+.sidebar a:hover,
+.sidebar a[aria-current] {
+  background: var(--hover);
 }

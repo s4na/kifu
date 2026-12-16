@@ -31,10 +31,10 @@
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
-dialog:where(.editor):has(.todoEditor) {
+:where(.editor):has(.todoEditor) {
   width: min(660px, 95vw);
 }
-dialog:where(.editor) form > .actions {
+:where(.editor) form > .actions {
   position: sticky;
   bottom: -28px;
   padding: 12px 0;
@@ -45,30 +45,28 @@ dialog:where(.editor) form > .actions {
     padding-inline: 6px;
   }
 }
-dialog:where(.editor) form:has(.todoEditor) > :is(label, .field) {
+:where(.editor) form:has(.todoEditor) > :is(label, .field) {
   margin: 0;
 }
-dialog:where(.editor) form:has(.todoEditor) {
+:where(.editor) form:has(.todoEditor) {
   display: grid;
   gap: 14px;
 }
-dialog:where(.editor) form:has(.todoEditor) > * {
+:where(.editor) form:has(.todoEditor) > * {
   min-width: 0;
 }
 .actions p {
   margin: 0 0 var(--s2);
 }
 @media (min-width: 650px) {
-  dialog:where(.editor) form:has(.todoEditor) {
+  :where(.editor) form:has(.todoEditor) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  dialog:where(.editor) form:has(.todoEditor) > * {
+  :where(.editor) form:has(.todoEditor) > * {
     grid-column: 1/-1;
   }
-  dialog:where(.editor) form:has(.todoEditor) > :is(label, .field):has(select),
-  dialog:where(.editor)
-    form:has(.todoEditor)
-    > :is(label, .field):has([name="tags"], [name="due"]) {
+  :where(.editor) form:has(.todoEditor) > :is(label, .field):has(select),
+  :where(.editor) form:has(.todoEditor) > :is(label, .field):has([name="tags"], [name="due"]) {
     grid-column: auto;
   }
   .timestamps {
@@ -76,7 +74,7 @@ dialog:where(.editor) form:has(.todoEditor) > * {
     grid-template-columns: auto 1fr auto 1fr;
   }
 }
-dialog:where(.editor) label,
+:where(.editor) label,
 :where(.editor) legend {
   font-size: 13px;
   color: #424240;
@@ -92,11 +90,11 @@ dialog:where(.editor) label,
   gap: var(--s2);
   flex-wrap: wrap;
 }
-.heading button {
+.heading button:not([data-floating]) {
   background: var(--canvas);
   border: 1px solid var(--line);
 }
-.heading button:hover {
+.heading button:not([data-floating]):hover {
   background: var(--hover);
 }
 .draft {
@@ -116,4 +114,36 @@ dialog:where(.editor) label,
 .draft button {
   background: var(--paper);
   border: 1px solid var(--line);
+}
+
+main.detail {
+  max-width: 1400px;
+  margin: auto;
+  width: 100%;
+  padding-bottom: 90px;
+}
+.detail .editor {
+  border: 1px solid var(--line);
+  border-radius: var(--panel);
+  width: 100%;
+}
+.detail .editor > form {
+  padding: var(--s6);
+  min-width: 0;
+}
+.detail .editor textarea[name="body"] {
+  min-height: 30vh;
+}
+.detail .editor form > .actions {
+  bottom: 0;
+}
+.back {
+  margin-bottom: var(--s4);
+  color: var(--muted);
+}
+@media (min-width: 851px) {
+  .detail .editor:has(> section) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(310px, 35%);
+  }
 }

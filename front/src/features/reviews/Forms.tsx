@@ -143,7 +143,7 @@ export function RequestForm(props: {
       </div>
       <div class={styles.field}>
         <label for="review-body">確認してほしい内容</label>
-        <div class={format() === "text" ? voice.speechField : undefined}>
+        <div class={voice.speechField}>
           <textarea
             id="review-body"
             name="body"
@@ -151,7 +151,7 @@ export function RequestForm(props: {
             defaultValue={prev?.body ?? ""}
             aria-describedby={format() === "html" ? "review-html-help" : undefined}
           />
-          {format() === "text" && <Voice label="確認してほしい内容" />}
+          <Voice label="確認してほしい内容" />
         </div>
         {format() === "html" && (
           <small id="review-html-help">
@@ -160,16 +160,18 @@ export function RequestForm(props: {
         )}
       </div>
       <div hidden={kind() !== "choice"}>
-        <label>
-          選択肢（1行に1件、2件以上）
+        <label for="review-options">選択肢（1行に1件、2件以上）</label>
+        <div class={voice.speechField}>
           <textarea
+            id="review-options"
             name="options"
             disabled={kind() !== "choice"}
             required
             rows={3}
             defaultValue={prev?.options?.join("\n") ?? ""}
           />
-        </label>
+          <Voice label="選択肢" />
+        </div>
       </div>
       {prev && <p>前回の資料と回答は履歴に残ります。</p>}
       <p role="alert">{error()}</p>

@@ -51,3 +51,24 @@ func TestVoiceCommandMode(t *testing.T) {
 		}
 	}
 }
+
+func TestStatusChecksOnceWithoutRecording(t *testing.T) {
+	var out bytes.Buffer
+	handler := voiceHandler(strings.NewReader("{\"ready\":true}\n"), &out)
+	for _, origin := range []string{"http://localhost", "http://other", "http://localhost"} {
+		req := httptest.NewRequest("POST", "http://localhost/api/voice/status", nil)
+		req.Header.Set("Origin", origin)
+		w := httptest.NewRecorder()
+		handler(w, req)
+		if origin == "http://other" {
+			if w.Code != 403 {
+				t.Fatal(w.Code)
+			}
+		} else if w.Code != 200 || w.Body.String() != "{\"ready\":true}\n" {
+			t.Fatal(w.Code)
+		}
+	}
+	if out.String() != "status\n" {
+		t.Fatal(out.String())
+	}
+}

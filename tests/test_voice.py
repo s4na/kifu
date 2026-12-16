@@ -35,6 +35,11 @@ def sent(server):
 
 
 class VoiceTest(unittest.IsolatedAsyncioTestCase):
+    async def test_status_without_audio_or_turn(self):
+        server = app_server("")
+        self.assertEqual(await voice.dictate(server, None), {"ready": True, "command": True})
+        self.assertEqual(list(sent(server)), ["initialize", "initialized", "account/read", "model/list"])
+
     async def test_command_uses_bundled_functions_only(self):
         server = app_server(json.dumps(SEARCH))
         self.assertEqual(await voice.dictate(server, *voice.decode_recording(b"command:AAA=\n")), SEARCH)

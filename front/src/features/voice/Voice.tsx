@@ -1,3 +1,4 @@
+import { availability, voiceFailed, activeField, canUseFloating } from "./availability";
 import ui from "../../design/components.module.css";
 import voice from "./Voice.module.css";
 import { ConflictError, message } from "../../api/client";
@@ -31,6 +32,7 @@ export function Voice(props: {
   changed?: () => void;
   onConflict?: (error: ConflictError) => void;
 }) {
+  const [isCommand, setIsCommand] = createSignal(!!props.command);
   const [proposal, setProposal] = createSignal<Change>();
   const [transcript, setTranscript] = createSignal("");
   const [phase, setPhase] = createSignal<
@@ -65,6 +67,7 @@ export function Voice(props: {
   function fail(s: Recording, message: string) {
     if (session !== s) return;
     cleanup();
+    voiceFailed();
     setError(message);
     setPhase("error");
   }
@@ -77,7 +80,7 @@ export function Voice(props: {
     try {
       const body = await pcm(blob);
       if (session !== s) return;
-      const response = await fetch(props.command ? "/api/voice?mode=command" : "/api/voice", {
+      const response = await fetch(isCommand() ? "/api/voice?mode=command" : "/api/voice", {
         method: "POST",
         headers: { "Content-Type": "audio/pcm" },
         body,
@@ -89,7 +92,7 @@ export function Voice(props: {
       if (session !== s) return;
       if (typeof result.text !== "string" || !result.text.trim())
         return fail(s, result.error || "音声を聞き取れませんでした。");
-      if (props.command) {
+      if (isCommand() && props.command) {
         setTranscript(result.text);
         const plan = await props.command(parseCall(result.call));
         if (session !== s) return;
@@ -108,7 +111,7 @@ export function Voice(props: {
       preview.value = result.text;
       requestAnimationFrame(() => preview.focus());
     } catch (e) {
-      fail(s, props.command ? message(e) : "文字起こしに失敗しました。");
+      fail(s, isCommand() ? message(e) : "文字起こしに失敗しました。");
     }
   }
   async function apply() {
@@ -134,13 +137,18 @@ export function Voice(props: {
     if (session?.recorder?.state === "recording") session.recorder.stop();
   }
   async function start(e: MouseEvent & { currentTarget: HTMLButtonElement }) {
-    if (!props.command) {
+    if (session || !availability().ready) return;
+    if (props.command) {
+      target = activeField();
+      if (!target && !availability().command) return;
+    } else {
       const field = e.currentTarget.parentElement?.querySelector<Field>(
         "input[type=text],textarea",
       );
       if (!field) return;
       target = field;
     }
+    setIsCommand(!!props.command && !target);
     const s: Recording = {
       controller: new AbortController(),
       stream: null,
@@ -189,28 +197,39 @@ export function Voice(props: {
   }
   return (
     <>
-      <Action
-        icon="mic"
+      <button
+        type="button"
+        data-floating={props.command ? "" : undefined}
         class={props.command ? voice.command : voice.microphone}
-        disabled={props.disabled}
-        label={props.command ? props.label : props.label + "を音声入力"}
+        disabled={props.disabled || !availability().ready || (!!props.command && !canUseFloating())}
+        aria-label={props.command ? props.label : props.label + "を音声入力"}
+        title={
+          availability().ready
+            ? props.command
+              ? "入力欄に音声入力 / 音声で操作"
+              : props.label + "を音声入力"
+            : availability().error || "音声入力の接続を確認中"
+        }
+        onPointerDown={(e) => e.preventDefault()}
+        onMouseDown={(e) => e.preventDefault()}
         onClick={start}
       >
-        {props.command && <span>音声操作</span>}
-      </Action>
+        <Icon name="mic" size={props.command ? 20 : 16} />
+      </button>
       <dialog
         ref={(el) => {
           popup = el;
         }}
+        data-voice=""
         class={voice.voice}
-        aria-label={props.command ? "音声操作" : "音声入力"}
+        aria-label={isCommand() ? "音声操作" : "音声入力"}
         onCancel={(e) => {
           e.preventDefault();
           cancel();
         }}
       >
         <h2>
-          <Icon name="mic" size={20} /> {props.command ? "音声操作" : "音声入力"}
+          <Icon name="mic" size={20} /> {isCommand() ? "音声操作" : "音声入力"}
         </h2>
         <p role="status">
           {
@@ -218,7 +237,7 @@ export function Voice(props: {
               "": "",
               permission: "マイクを準備しています…",
               record: "録音中です。話し終わると録音が自動で止まります。",
-              busy: props.command ? "Codex で操作を読み取り中…" : "Codex で文字起こし中…",
+              busy: isCommand() ? "Codex で操作を読み取り中…" : "Codex で文字起こし中…",
               confirm: "対象と変更内容を確認してください。",
               applying: "変更を保存しています…",
               review: "内容を確認し、Enter キーで入力欄に反映してください。",
@@ -249,7 +268,7 @@ export function Voice(props: {
             }
           }}
         />
-        {(phase() === "permission" || phase() === "record") && props.command && (
+        {(phase() === "permission" || phase() === "record") && isCommand() && (
           <p>表示と検索はすぐに実行されます。変更する場合は、先に内容が表示されます。</p>
         )}
         <small>録音は最長60秒です。録音後に音声が Codex に送信されます。</small>

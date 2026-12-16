@@ -1,3 +1,4 @@
+import { leave } from "../../app/pages";
 import { createSignal, For } from "solid-js";
 import { api, unwrap, message } from "../../api/client";
 import { statuses, kinds } from "../../app/items";
@@ -98,13 +99,14 @@ export function Activity(props: {
     }
   }
   props.bind(() => {
-    dialog.showModal();
+    dialog.show();
     load("");
   });
   return (
     <dialog
       aria-label="アクティビティ"
       class={styles.dialog}
+      onClose={leave}
       ref={(el) => {
         dialog = el;
       }}
@@ -163,7 +165,6 @@ export function Activity(props: {
                   <button
                     class={styles.link}
                     onClick={() => {
-                      dialog.close();
                       props.review(row.item_id!, row.related_id!);
                     }}
                   >

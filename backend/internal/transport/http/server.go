@@ -20,6 +20,7 @@ func Run(s app.Services, files fs.FS, mode, port, dataDir string) error {
 
 func routes(s app.Services, files fs.FS, mode, port, dataDir string) http.Handler {
 	mux := http.NewServeMux()
+	pageRoutes(mux, files, s)
 	imageRoutes(mux, filepath.Join(dataDir, "images", "issues"))
 	reload := reloadHandler(os.Getenv("KIFU_GENERATION"))
 	mux.Handle("GET /api/reload", reload)
@@ -39,13 +40,16 @@ func routes(s app.Services, files fs.FS, mode, port, dataDir string) http.Handle
 			return struct{}{}, s.ResetDemo()
 		}))
 	}
+	var voice http.HandlerFunc
 	if os.Getenv("KIFU_VOICE") == "stdio" {
-		mux.HandleFunc("POST /api/voice", voiceHandler(os.Stdin, os.Stdout))
+		voice = voiceHandler(os.Stdin, os.Stdout)
 	} else {
-		mux.HandleFunc("POST /api/voice", func(w http.ResponseWriter, r *http.Request) {
+		voice = func(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "音声入力には Mac の Command Line Tools が必要です。", 503)
-		})
+		}
 	}
+	mux.HandleFunc("POST /api/voice", voice)
+	mux.HandleFunc("POST /api/voice/status", voice)
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Host != "127.0.0.1:"+port && r.Host != "localhost:"+port {
 			http.Error(w, "Invalid host", 403)

@@ -3,34 +3,36 @@ import { nextSort, sortedIssues, type Column, type Sort } from "../features/issu
 import { projectProgress } from "../features/initiatives/progress";
 import { createMemo, createSignal } from "solid-js";
 import { api, message, ConflictError, save, unwrap } from "../api/client";
-import type { Config, Item, Kind, Mode, Archive, SaveItem } from "../generated/bindings";
+import type { Item, Kind, Mode, Archive, SaveItem } from "../generated/bindings";
 import { watchReload } from "../api/reload";
-type Page = Pick<Item, "title" | "mode" | "query"> & { initiativeId?: number };
+import { changeListing, leave, itemURL, viewURL, withReturn, type Page } from "./pages";
 type ItemIdentity = Pick<Item, "id" | "version"> | { id?: never; version?: never };
 export type Draft = Partial<Item> & Pick<Item, "kind"> & ItemIdentity;
 export type Workspace = ReturnType<typeof createWorkspace>;
-export function createWorkspace() {
-  const [all, setAll] = createSignal<Item[]>([]),
-    [rows, setIssues] = createSignal<Item[]>([]);
-  const [mode, setMode] = createSignal<Mode>("list"),
-    [query, setQuery] = createSignal("");
+export function createWorkspace(page: Page) {
+  const first = new Map(page.items.map((i) => [i.id, i]));
+  const [all, setAll] = createSignal<Item[]>(page.items),
+    [rows, setIssues] = createSignal<Item[]>(page.issues.flatMap((id) => first.get(id) ?? []));
+  const mode = () => page.current.mode,
+    query = () => page.current.query;
+  const setMode = (v: Mode) =>
+    page.screen === "list" ? changeListing("mode", v) : location.assign("/issues?mode=" + v);
+  const setQuery = (q: string) => changeListing("q", q);
   const [sort, setSort] = createSignal<Sort>();
   const issues = createMemo(() => {
     const order = sort();
     return mode() === "list" && order ? sortedIssues(rows(), order, Object.keys(statuses)) : rows();
   });
-  const [name, setName] = createSignal("すべてのイシュー"),
-    [error, setError] = createSignal("");
-  const [config, setConfig] = createSignal<Config>({ mode: "", query: "", review_platforms: [] }),
-    [draft, setDraft] = createSignal<Draft | null>(null);
+  const name = () => page.current.title;
+  const [error, setError] = createSignal("");
+  const config = () => page.config;
+  const [draft, setDraft] = createSignal<Draft | null>(null);
   const [nav, setNav] = createSignal(false);
-  const [views, setViews] = createSignal<Item[]>([]);
-  const [tab, setTab] = createSignal("base");
-  const [base, setBase] = createSignal<Page>({
-    title: "すべてのイシュー",
-    query: "",
-    mode: "list",
-  });
+  const [views, setViews] = createSignal(
+    page.items.filter((i) => i.kind === "view" && !i.archived_at),
+  );
+  const tab = () => (page.viewId ? String(page.viewId) : "base");
+  const base = () => page.base;
   const initiativeId = () => (tab() === "base" ? base().initiativeId : undefined);
   const projects = createMemo(() => {
     const id = initiativeId();
@@ -43,11 +45,17 @@ export function createWorkspace() {
   const [pending, setPending] = createSignal(new Map<number, number>());
   let reviewDialog: HTMLDialogElement;
   function openReviews(issueId = 0, history = false, id?: number) {
+    if (!draft() && page.screen !== "editor" && page.screen !== "reviews") {
+      const target = id ? "/reviews/" + id : history ? "/reviews/history" : "/reviews";
+      location.assign(withReturn(target + (issueId ? "?issue=" + issueId : "")));
+      return;
+    }
     setReviewHistory(history);
     setReviewId(id);
     setNav(false);
     setReviewScope(issueId);
-    reviewDialog.showModal();
+    if (page.screen === "reviews") reviewDialog.show();
+    else reviewDialog.showModal();
   }
   let countRequest = 0;
   async function refreshReviews() {
@@ -60,14 +68,9 @@ export function createWorkspace() {
     }
   }
   refreshReviews();
-  let linkedIssue = new URL(location.href).searchParams.get("issue");
-  const [commentTarget, setCommentTarget] = createSignal<number>();
-  function address(id?: number) {
-    const url = new URL(location.href);
-    if (id) url.searchParams.set("issue", String(id));
-    else url.searchParams.delete("issue");
-    history.replaceState(history.state, "", url);
-  }
+  const [commentTarget, setCommentTarget] = createSignal<number | undefined>(
+    Number(new URLSearchParams(location.search).get("comment")) || undefined,
+  );
   let revision = 0;
   let editor: HTMLDialogElement;
   function bindEditor(element: HTMLDialogElement) {
@@ -75,7 +78,6 @@ export function createWorkspace() {
   }
   let refreshOnClose = false;
   function editorClosed() {
-    address();
     setCommentTarget(undefined);
     setDraft(null);
     if (refreshOnClose) {
@@ -84,6 +86,10 @@ export function createWorkspace() {
     }
   }
   function closeEditor() {
+    if (page.screen === "editor") {
+      leave();
+      return;
+    }
     editor.close();
     setDraft(null);
     setError("");
@@ -102,103 +108,64 @@ export function createWorkspace() {
         const previous = currentView();
         if (JSON.stringify(next) !== JSON.stringify(views())) setViews(next);
         setAll(a);
-        if (overview) {
-          const parent = a.find(
-            (row) => row.id === overview && row.kind === "initiative" && !row.archived_at,
-          );
-          if (!parent) return select("すべてのイシュー", config().query);
-          if (parent.title !== base().title) {
-            setBase({ ...base(), title: parent.title });
-            setName(parent.title);
-          }
+        if (
+          page.screen === "list" &&
+          ((overview && !a.some((i) => i.id === overview && !i.archived_at)) ||
+            (page.viewId && !next.some((i) => i.id === page.viewId)))
+        ) {
+          location.replace("/issues");
+          return;
         }
-        const selected = next.find((v) => String(v.id) === tab());
-        if (tab() !== "base" && !selected) return switchTab("base");
-        if (selected && previous && JSON.stringify(selected) !== JSON.stringify(previous))
-          return switchTab(tab(), selected);
+        if (
+          previous &&
+          JSON.stringify(next.find((i) => i.id === previous.id)) !== JSON.stringify(previous)
+        ) {
+          location.reload();
+          return;
+        }
         setIssues(i);
         setError("");
-        if (linkedIssue !== null) {
-          const id = linkedIssue;
-          linkedIssue = null;
-          const target = a.find((row) => row.kind === "issue" && String(row.id) === id);
-          if (target && !editor.open) edit(target);
-          else if (!target) {
-            address();
-            setError("リンク先のイシューが見つかりません。");
-          }
-        }
       }
     } catch (e) {
       setError(message(e));
     }
   }
   function openInitiative(row: Item) {
-    setNav(false);
-    const page: Page = { title: row.title, mode: "list", initiativeId: row.id };
-    setBase(page);
-    switchTab("base", page);
+    location.assign("/initiatives/" + row.id);
   }
   function select(title: string, q: string, m: Mode = "list") {
-    setNav(false);
-    const page = { title, query: q, mode: m };
-    setBase(page);
-    switchTab("base", page);
+    const project = /^under:(\d+)$/.exec(q);
+    if (project && title !== "検索結果") {
+      location.assign("/projects/" + project[1]);
+      return;
+    }
+    location.assign("/issues?" + new URLSearchParams({ q, mode: m }));
   }
-  function switchTab(
-    value: string,
-    view: Page | undefined = value === "base"
-      ? base()
-      : views().find((v) => String(v.id) === value),
-  ) {
-    if (!view) return;
-    setSort(undefined);
-    setTab(value);
-    setName(view.title);
-    setQuery(view.query || "");
-    setMode(view.mode ?? "list");
-    setIssues([]);
-    return refresh(view.query || "", view.initiativeId ?? 0);
+  function switchTab(value: string) {
+    if (value !== tab()) location.assign(viewURL(value));
   }
-  api
-    .GET("/api/config")
-    .then(unwrap)
-    .then((c) => {
-      setConfig(c);
-      const previous = history.state?.kifuReload;
-      if (previous) {
-        history.replaceState(null, "");
-        setBase(previous.base);
-        switchTab(previous.tab, previous.view);
-      } else select("すべてのイシュー", c.query);
-      watchReload(() => {
-        history.replaceState(
-          {
-            kifuReload: {
-              base: base(),
-              tab: tab(),
-              view: { initiativeId: initiativeId(), title: name(), query: query(), mode: mode() },
-            },
-          },
-          "",
-        );
-      });
-    })
-    .catch((e) => setError(message(e)));
+  watchReload();
   window.addEventListener("focus", () => {
-    if (!reviewDialog.open) refreshReviews();
-    if (!editor.open) refresh();
+    if (!reviewDialog?.open) refreshReviews();
+    if (page.screen === "list" && !editor?.open) refresh();
+  });
+  window.addEventListener("pageshow", (e) => {
+    if (e.persisted) location.reload();
   });
   function edit(item: Draft, comment?: number) {
+    if (page.screen !== "list") {
+      location.assign(withReturn(itemURL(item) + (comment ? "?comment=" + comment : "")));
+      return;
+    }
     setCommentTarget(comment);
-    if (item.kind === "issue" && item.id) address(item.id);
+
     setError("");
     setDraft({ ...item });
     editor.showModal();
   }
   async function handleWriteError(e: unknown) {
     if (e instanceof ConflictError) {
-      if (editor.open) {
+      if (editor?.open || page.screen === "editor") {
         refreshOnClose = true;
         setError(
           "他の操作で更新されたため、保存できませんでした。変更内容をコピーし、「キャンセル」で閉じてから開き直してください。",
@@ -217,10 +184,17 @@ export function createWorkspace() {
         path === "save"
           ? await save(data)
           : await api.POST("/api/archive", { body: data }).then(unwrap);
+      if ("kind" in saved && saved.kind === "view") {
+        location.replace("/views/" + saved.id);
+        return true;
+      }
+      if (page.screen === "editor") {
+        leave();
+        return true;
+      }
       editor.close();
       setDraft(null);
       await refresh();
-      if ("kind" in saved && saved.kind === "view") await switchTab(String(saved.id), saved);
       return true;
     } catch (e) {
       await handleWriteError(e);
@@ -245,6 +219,10 @@ export function createWorkspace() {
     },
     closeReviews: () => reviewDialog.close(),
     reviewsClosed: () => {
+      if (page.screen === "reviews") {
+        leave();
+        return;
+      }
       setReviewScope(undefined);
       refreshReviews();
     },

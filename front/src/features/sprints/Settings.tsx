@@ -1,3 +1,4 @@
+import { leave } from "../../app/pages";
 import { createSignal } from "solid-js";
 import { api, message, unwrap } from "../../api/client";
 import ui from "../../design/components.module.css";
@@ -15,7 +16,7 @@ export function Settings(props: { bind: (open: () => void) => void }) {
   props.bind(async () => {
     setError("");
     setSettings(undefined);
-    dialog.showModal();
+    dialog.show();
     try {
       setSettings(await loadSettings());
     } catch (e) {
@@ -42,6 +43,7 @@ export function Settings(props: { bind: (open: () => void) => void }) {
       }}
       aria-label="スプリント設定"
       class={styles.settings}
+      onClose={leave}
     >
       <h2>スプリント設定</h2>
       {settings() && (

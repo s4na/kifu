@@ -125,6 +125,8 @@ async def dictate(server, pcm, command=False):
     model = next((m["model"] for m in models if "audio" in (m.get("inputModalities") or [])), None)
     if not model:
         raise Unavailable("Codex で音声入力に対応したモデルが見つかりませんでした。")
+    if pcm is None:
+        return {"ready": True, "command": bool(FUNCTIONS)}
     instructions = INSTRUCTIONS
     turn = {}
     if command:
@@ -201,8 +203,11 @@ async def bridge(args):
 
     async def respond(line):
         try:
-            pcm, command = decode_recording(line)
-            result = await asyncio.wait_for(transcribe(pcm, command), 55)
+            if line == b"status\n":
+                result = await asyncio.wait_for(transcribe(None, False), 8)
+            else:
+                pcm, command = decode_recording(line)
+                result = await asyncio.wait_for(transcribe(pcm, command), 55)
         except asyncio.CancelledError:
             result = {"error": "キャンセルしました。"}
         except Unavailable as e:

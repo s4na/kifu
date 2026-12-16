@@ -1,0 +1,52 @@
+import type { Config, Item, Mode } from "../generated/bindings";
+import type { Draft } from "./workspace";
+
+type Section = { title: string; mode: Mode; query: string; initiativeId?: number };
+export type Page = {
+  screen: "list" | "editor" | "search" | "activity" | "settings" | "reviews";
+  config: Config;
+  items: Item[];
+  issues: number[];
+  base: Section;
+  current: Section;
+  viewId?: number;
+  editor?: Draft;
+  reviewId?: number;
+};
+export const here = () => location.pathname + location.search;
+export function backTo(value: string | null) {
+  if (
+    value &&
+    /^\/(?:issues|archive|projects\/\d+|initiatives\/\d+|views\/\d+|activity|search|reviews(?:\/history|\/\d+)?)?(?:\?[^#]*)?$/.test(
+      value,
+    )
+  )
+    return value;
+  return "/issues";
+}
+export function leave() {
+  location.replace(backTo(new URLSearchParams(location.search).get("from")));
+}
+export function withReturn(path: string) {
+  const url = new URL(path, location.origin);
+  if (here() !== "/" && here() !== "/issues") url.searchParams.set("from", here());
+  return url.pathname + url.search;
+}
+export function itemURL(item: Draft) {
+  const suffix = item.id && item.kind !== "issue" ? "/edit" : "";
+  return "/" + item.kind + "s/" + (item.id ?? "new") + suffix;
+}
+export function viewURL(id: string) {
+  const base = location.pathname.startsWith("/views/")
+    ? backTo(new URLSearchParams(location.search).get("base"))
+    : here();
+  if (id === "base") return base;
+  return (
+    "/views/" + id + (base === "/" || base === "/issues" ? "" : "?base=" + encodeURIComponent(base))
+  );
+}
+export function changeListing(key: "q" | "mode", value: string) {
+  const url = new URL(location.href);
+  url.searchParams.set(key, value);
+  location.assign(url);
+}

@@ -30,14 +30,28 @@
 .voice textarea:not([hidden]) {
   display: block;
 }
-.command {
-  background: var(--canvas);
-  border: 1px solid var(--line);
-  padding: 6px 10px;
-  white-space: nowrap;
+button.command {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--canvas);
+  box-shadow: var(--floating);
 }
-.command:hover {
-  background: var(--hover);
+button.command:disabled {
+  background: var(--canvas);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  opacity: 1;
+}
+body:has(dialog:modal) button.command:not(dialog:modal *) {
+  display: none;
 }
 .voice {
   overflow-wrap: anywhere;
@@ -54,9 +68,4 @@
   background: var(--canvas);
   border-radius: 10px;
   white-space: pre-wrap;
-}
-@media (max-width: 720px) {
-  .command span {
-    display: none;
-  }
 }

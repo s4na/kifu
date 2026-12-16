@@ -104,11 +104,11 @@ Homebrew 版では、環境変数 `KIFU_ENV` が未設定なら `kifu --web` で
 
 ## 音声で操作する
 
-画面上部の「音声操作」を押して、「未確認を見せて」「7 番のイシューの期限を金曜日に変更して」などと話します。**表示と検索はすぐに実行されます。** 更新や回答は、対象と内容を確認して「実行する」を押すと保存されます。
+入力欄からカーソルを外し、画面右下のマイクを押して、「未確認を見せて」「7 番のイシューの期限を金曜日に変更して」などと話します。**表示と検索はすぐに実行されます。** 更新や回答は、対象と内容を確認して「実行する」を押すと保存されます。
 
 ![イシューのステータスと期限を音声で指定し、保存前に確認する画面](docs/screenshots/commands.png)
 
-入力欄のマイクを使うと、回答や理由を文章として入力し、保存前に修正できます。どちらも録音後に Codex を通じて音声が端末外に送信されます。
+本文やコメントにカーソルを置くと、右下のマイクもその欄への音声入力に切り替わります。欄内のマイクも使えます。文字起こしを確認し、Enter で挿入します。音声操作と音声入力のどちらも録音後に Codex を通じて音声が端末外に送信されます。
 
 [音声で指示できる操作と入力手順](docs/usage.md#音声入力) · [Codex の設定](docs/setup.md#音声入力を使うには)
 
@@ -170,7 +170,9 @@ flowchart TD
 
 ### TypeScript と Solid のフロントエンド
 
-[App.tsx](front/src/app/App.tsx) が画面を組み立て、[workspace.ts](front/src/app/workspace.ts) が選択中のタブ、絞り込み条件、イシュー一覧、編集中の内容を Solid のシグナルで管理します。機能ごとの画面と CSS Modules は [features](front/src/features/)、共通の部品とスタイルは [design](front/src/design/) にあります。
+[Go のページルート](backend/internal/transport/http/pages.go)が URL に応じた HTML と初期データを返します。イシューのモーダルで「最大化」を押すと、編集中の内容を引き継いで詳細ページ（例 `/issues/7`）に移ります。
+
+[App.tsx](front/src/app/App.tsx) が指定された画面を組み立て、[workspace.ts](front/src/app/workspace.ts) が選択中のタブ、絞り込み条件、イシュー一覧、編集中の内容を Solid のシグナルで管理します。機能ごとの画面と CSS Modules は [features](front/src/features/)、共通の部品とスタイルは [design](front/src/design/) にあります。
 
 ```mermaid
 sequenceDiagram

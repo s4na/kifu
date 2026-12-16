@@ -20,13 +20,16 @@ function Message(props: { comment: Comment }) {
 }
 
 export function Comments(props: {
+  initial?: string;
+  initialReply?: Comment;
+  onReply?: (value: Comment | undefined) => void;
   target?: number;
   itemId: number;
   onDraft?: (value: string) => void;
 }) {
   const item_id = props.itemId;
   const [comments, setComments] = createSignal<Comment[]>([]);
-  const [reply, setReply] = createSignal<Comment | null>(null);
+  const [reply, setReply] = createSignal<Comment | null>(props.initialReply ?? null);
   const [error, setError] = createSignal("");
   const [loading, setLoading] = createSignal(true);
   const [sending, setSending] = createSignal(false);
@@ -51,6 +54,7 @@ export function Comments(props: {
   load();
   function choose(root: Comment | null) {
     setReply(root);
+    props.onReply?.(root ?? undefined);
     field.focus();
   }
   async function submit(e: SubmitEvent) {
@@ -67,6 +71,7 @@ export function Comments(props: {
       field.value = "";
       props.onDraft?.("");
       setReply(null);
+      props.onReply?.(undefined);
       requestAnimationFrame(() => {
         list
           .querySelector('[data-comment="' + saved.id + '"]')
@@ -129,6 +134,7 @@ export function Comments(props: {
           <div class={voice.speechField}>
             <textarea
               aria-label="コメント本文"
+              defaultValue={props.initial ?? ""}
               onInput={(e) => props.onDraft?.(e.currentTarget.value)}
               ref={(el) => {
                 field = el;

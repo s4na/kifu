@@ -77,7 +77,11 @@ export function Reviews(props: {
     return "#" + id + " " + (issue?.title ?? "") + (issue?.archived_at ? "（アーカイブ）" : "");
   }
   const drafts = new Map<number, FormData>();
-  const [query, setQuery] = createSignal("");
+  const [query, setQuery] = createSignal(
+    location.pathname.startsWith("/reviews")
+      ? (new URLSearchParams(location.search).get("q") ?? "")
+      : "",
+  );
   let input: HTMLInputElement | undefined;
   async function load(term = query(), search = false) {
     setLoading(true);
@@ -94,7 +98,9 @@ export function Reviews(props: {
         select();
         const hasPending = result.reviews.some((r) => !r.answered_at);
         const hasAnswers = result.reviews.some((r) => r.answered_at);
-        if (hasPending !== hasAnswers) setHistory(hasAnswers);
+        const show = hasPending !== hasAnswers ? hasAnswers : history();
+        setHistory(show);
+        reviewAddress(show ? "/reviews/history" : "/reviews", term);
       } else if (selected() !== undefined) {
         const row = result.reviews.find((r) => r.id === selected());
         if (row) setHistory(!!row.answered_at);
@@ -107,7 +113,16 @@ export function Reviews(props: {
     }
   }
   load();
+  function reviewAddress(path: string, term = query()) {
+    if (!location.pathname.startsWith("/reviews")) return;
+    const url = new URL(location.href);
+    url.pathname = path;
+    if (term) url.searchParams.set("q", term);
+    else url.searchParams.delete("q");
+    window.history.replaceState(null, "", url);
+  }
   function select(row?: Review) {
+    if (row) reviewAddress("/reviews/" + row.id);
     setNotice("");
     setSelected(row?.id);
     if (row) setHistory(!!row.answered_at);
@@ -124,6 +139,7 @@ export function Reviews(props: {
     load("");
   }
   function saved(row: Review) {
+    reviewAddress(row.answered_at ? "/reviews" : "/reviews/" + row.id, "");
     drafts.delete(row.id);
     setRequest(undefined);
     setRows((old) => [
@@ -149,6 +165,7 @@ export function Reviews(props: {
     load("");
   }
   function tab(value: boolean) {
+    reviewAddress(value ? "/reviews/history" : "/reviews");
     setHistory(value);
     select();
   }
@@ -156,24 +173,24 @@ export function Reviews(props: {
     <>
       <header class={styles.head}>
         <h2>{props.issueId ? title(props.issueId) : "確認事項"}</h2>
+        <Voice
+          label="確認事項を音声で操作"
+          disabled={busy()}
+          command={(call) =>
+            reviewCommand(call, {
+              rows: [...groups().values()].flat(),
+              current: detail?.getClientRects().length ? current() : undefined,
+              drafts,
+              conflict,
+              title,
+              select,
+              saved,
+              tab,
+            })
+          }
+        />
         {!request() && (
           <>
-            <Voice
-              label="確認事項を音声で操作"
-              disabled={busy()}
-              command={(call) =>
-                reviewCommand(call, {
-                  rows: [...groups().values()].flat(),
-                  current: detail?.getClientRects().length ? current() : undefined,
-                  drafts,
-                  conflict,
-                  title,
-                  select,
-                  saved,
-                  tab,
-                })
-              }
-            />
             <Action
               disabled={busy()}
               onClick={() => load(input?.value.trim() ?? query(), input?.value.trim() !== query())}

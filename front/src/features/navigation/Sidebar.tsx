@@ -1,15 +1,12 @@
 import { ItemPicker } from "../selection/ItemPicker";
 import type { ItemOption } from "../../generated/bindings";
-import { createSignal } from "solid-js";
+
 import ui from "../../design/components.module.css";
 import { Action, Icon } from "../../design/ui";
 import { kinds } from "../../app/items";
 import type { Workspace } from "../../app/workspace";
 import styles from "./Sidebar.module.css";
 export function Sidebar(props: {
-  openSettings: () => void;
-  openActivity: () => void;
-  openSearch: () => void;
   workspace: Pick<
     Workspace,
     | "active"
@@ -29,7 +26,7 @@ export function Sidebar(props: {
 }) {
   const { active, config, nav, setNav, name, select, edit, tab } = props.workspace;
   const bar = `${ui.bar} ${styles.bar}`;
-  const [recent, setRecent] = createSignal<number>();
+
   function navigate(option?: ItemOption) {
     if (!option) return;
     const row = props.workspace.all().find((i) => i.id === option.id);
@@ -39,13 +36,13 @@ export function Sidebar(props: {
       edit(row);
       return;
     }
-    setRecent(row.id);
+
     if (row.kind === "initiative") props.workspace.openInitiative(row);
     else select(row.title, "under:" + row.id);
   }
   function shortcuts(kind: "initiative" | "project") {
     const rows = active(kind);
-    const picked = rows.find((i) => i.id === recent());
+    const picked = rows.find((i) => location.pathname === "/" + kind + "s/" + i.id);
     const first = rows.slice(0, 6);
     return picked && !first.includes(picked) ? [picked, ...first.slice(0, 5)] : first;
   }
@@ -74,35 +71,36 @@ export function Sidebar(props: {
           changed={navigate}
         />
       </div>
-      <button onClick={props.openSearch}>
+      <a href="/search">
         <Icon name="search" />
         全文検索 <small>⌘K</small>
-      </button>
-      <button
+      </a>
+      <a
+        href="/issues"
         aria-current={tab() === "base" && name() === "すべてのイシュー" ? "page" : undefined}
-        onClick={() => select("すべてのイシュー", config().query)}
       >
         <Icon name="issue" />
         すべてのイシュー
-      </button>
-      <button onClick={() => props.workspace.openReviews()}>
-        <Icon name="review" /> 未確認 <small>{props.workspace.pending()}</small>
-      </button>
-      <button
+      </a>
+      <a href="/reviews">
+        <Icon name="review" />
+        未確認 <small>{props.workspace.pending()}</small>
+      </a>
+      <a
+        href="/archive"
         aria-current={tab() === "base" && name() === "アーカイブ" ? "page" : undefined}
-        onClick={() => select("アーカイブ", "archived:true")}
       >
         <Icon name="archive" />
         アーカイブ
-      </button>
-      <button onClick={props.openActivity}>
+      </a>
+      <a href="/activity">
         <Icon name="activity" />
         アクティビティ
-      </button>
-      <button onClick={props.openSettings}>
+      </a>
+      <a href="/settings/sprints">
         <Icon name="schedule" />
         スプリント設定
-      </button>
+      </a>
       {(["initiative", "project"] as const).map((kind) => (
         <section>
           <h3>
@@ -113,26 +111,14 @@ export function Sidebar(props: {
           </h3>
           {shortcuts(kind).map((i) => (
             <div class={bar}>
-              <button
+              <a
                 class={styles.title}
-                aria-current={
-                  (
-                    kind === "initiative"
-                      ? props.workspace.initiativeId() === i.id
-                      : !props.workspace.initiativeId() && tab() === "base" && name() === i.title
-                  )
-                    ? "page"
-                    : undefined
-                }
-                onClick={() =>
-                  kind === "initiative"
-                    ? props.workspace.openInitiative(i)
-                    : select(i.title, "under:" + i.id)
-                }
+                href={"/" + kind + "s/" + i.id}
+                aria-current={location.pathname === "/" + kind + "s/" + i.id ? "page" : undefined}
               >
                 <Icon name={kind} />
                 {i.title}
-              </button>
+              </a>
               <button aria-label={i.title + " を編集"} onClick={() => edit(i)}>
                 …
               </button>

@@ -1,0 +1,78 @@
+.pace {
+  min-width: 0;
+}
+.pace h3 {
+  font-size: 16px;
+  color: var(--ink);
+  border-bottom: 1px solid var(--control);
+  padding-bottom: 12px;
+}
+.pace h3 span {
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--muted);
+}
+.summary,
+.axis {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 13px;
+}
+.summary {
+  margin: 12px 0;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.summary span:last-child {
+  text-align: right;
+}
+.summary strong {
+  color: var(--ink);
+  font-size: 30px;
+  font-weight: 600;
+}
+.chart {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  border-bottom: 1px solid var(--control);
+}
+.chart button {
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  height: 106px;
+  font-size: 12px;
+  padding: 0;
+  gap: 3px;
+  border-radius: 4px 4px 0 0;
+}
+.chart i {
+  width: 68%;
+  background: var(--ink);
+  border-radius: 3px 3px 0 0;
+}
+.chart [data-week="previous"] i {
+  background: #a7a7a4;
+}
+.chart button[aria-pressed="true"] {
+  background: var(--hover);
+}
+.chart button:disabled {
+  background: transparent;
+}
+.axis {
+  font-size: 12px;
+  margin-top: 5px;
+}
+.detail {
+  margin-top: 14px;
+}
+.detail button {
+  display: block;
+  text-align: left;
+  width: 100%;
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+}

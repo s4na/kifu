@@ -63,6 +63,7 @@ items:
     parent_id: 7
     title: 表紙の比率を揃える
     status: done
+    completed_at: "2026-12-15T05:00:00Z"
     due: "2026-12-15"
     tags: [UI]
     todos:
@@ -185,6 +186,7 @@ items:
     parent_id: 2
     title: 試作画面を公開する
     status: done
+    completed_at: "2026-12-14T05:00:00Z"
     due: "2026-12-15"
     tags: [公開]
     todos:
@@ -215,6 +217,7 @@ items:
     parent_id: 17
     title: 読了日を月ごとにまとめる
     status: done
+    completed_at: "2026-12-12T05:00:00Z"
     due: "2026-12-14"
     tags: [集計]
     assignments:
@@ -246,6 +249,7 @@ items:
     parent_id: 3
     title: 再読した本の数え方を決める
     status: done
+    completed_at: "2026-12-15T05:00:00Z"
     due: "2026-12-15"
     tags: [集計]
     assignments:
@@ -303,6 +307,7 @@ items:
     parent_id: 24
     title: 冬の特集に載せる本を選ぶ
     status: done
+    completed_at: "2026-12-08T05:00:00Z"
     due: "2026-12-12"
     tags: [選書]
     assignments:
@@ -319,6 +324,7 @@ items:
     parent_id: 24
     title: 特集の紹介文を書く
     status: done
+    completed_at: "2026-12-10T05:00:00Z"
     due: "2026-12-14"
     tags: [文言]
     assignments:
@@ -350,6 +356,7 @@ items:
     parent_id: 27
     title: 本棚に追加するボタンを置く
     status: done
+    completed_at: "2026-12-13T05:00:00Z"
     due: "2026-12-15"
     tags: [UI]
     assignments:
@@ -401,6 +408,7 @@ items:
     parent_id: 31
     title: 推薦に使うジャンルを整理する
     status: done
+    completed_at: "2026-12-06T05:00:00Z"
     due: "2026-12-13"
     tags: [検索]
     assignments:
@@ -505,6 +513,7 @@ items:
     parent_id: 39
     title: 端末のタイムゾーンを取得する
     status: done
+    completed_at: "2026-12-11T05:00:00Z"
     due: "2026-12-14"
     tags: [通知]
     assignments:
@@ -572,6 +581,7 @@ items:
     parent_id: 44
     title: 月の目標冊数を設定する
     status: done
+    completed_at: "2026-12-09T05:00:00Z"
     due: "2026-12-13"
     tags: [UI]
     assignments:
@@ -587,6 +597,7 @@ items:
     parent_id: 44
     title: 読了記録から達成率を計算する
     status: done
+    completed_at: "2026-12-15T05:00:00Z"
     due: "2026-12-15"
     tags: [集計]
     assignments:
@@ -639,6 +650,7 @@ items:
     parent_id: 2
     title: 旧版の本棚と表示を比較する
     status: done
+    completed_at: "2026-12-08T05:00:00Z"
     archived: "2026-12-15T08:00:00Z"
     planned_start: "2026-12-10"
     planned_end: "2026-12-11"

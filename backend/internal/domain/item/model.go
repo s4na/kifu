@@ -22,7 +22,7 @@ type Item struct {
 	Mode         string             `json:"mode,omitempty" jsonschema:"list, kanban, schedule or gantt for views"`
 	Query        string             `json:"query,omitempty" jsonschema:"Space separated title terms, status:todo, tag:design, under:ID, due:YYYY-MM-DD, archived:true for views"`
 	CreatedAt    string             `json:"created_at,omitempty" jsonschema:"Read-only issue creation timestamp in UTC"`
-	CompletedAt  string             `json:"completed_at,omitempty" jsonschema:"Read-only issue completion timestamp in UTC"`
+	CompletedAt  string             `yaml:"completed_at" json:"completed_at,omitempty" jsonschema:"Read-only issue completion timestamp in UTC"`
 	Archived     string             `json:"archived_at,omitempty"`
 }
 

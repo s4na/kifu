@@ -1,3 +1,4 @@
+import { Pace } from "./Pace";
 import { createMemo, createSignal, onCleanup, For } from "solid-js";
 import type { Workspace } from "../../app/workspace";
 import type { Item } from "../../generated/bindings";
@@ -156,6 +157,7 @@ export function Dashboard(props: { workspace: Workspace }) {
             review
             empty="確認待ちの依頼はありません。"
           />
+          <Pace workspace={ws} date={date()} />
           <Group
             title="次の期限・リリース"
             rows={groups().upcoming}

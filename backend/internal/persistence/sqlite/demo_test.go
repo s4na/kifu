@@ -25,6 +25,15 @@ func TestDemoReset(t *testing.T) {
 		t.Fatal(err)
 	}
 	initial := snapshot()
+	dates := map[string]bool{}
+	for _, i := range initial {
+		if i.Status == "done" && len(i.CompletedAt) >= 10 {
+			dates[i.CompletedAt[:10]] = true
+		}
+	}
+	if len(dates) < 2 {
+		t.Fatal("expected demo completions on multiple days")
+	}
 	if len(initial) == 0 {
 		t.Fatal("missing demo items")
 	}

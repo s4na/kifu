@@ -70,6 +70,15 @@ func (s DB) loadDemo(data []byte, reset bool) error {
 		if err != nil {
 			return fmt.Errorf("demo.yaml item %d: %w", n+1, err)
 		}
+		if record.CompletedAt != "" {
+			completed, err := time.Parse(time.RFC3339Nano, record.CompletedAt)
+			if err != nil || record.Kind != "issue" || record.Status != "done" || completed.Before(seed.CreatedAt) {
+				return fmt.Errorf("demo.yaml item %d: invalid completed_at", saved.ID)
+			}
+			if _, err := tx.Exec("UPDATE items SET completed_at=? WHERE id=?", completed.UTC().Format(time.RFC3339Nano), saved.ID); err != nil {
+				return err
+			}
+		}
 		if record.Archived != "" {
 			if _, err := tx.Exec("UPDATE items SET archived_at=? WHERE id=?", record.Archived, saved.ID); err != nil {
 				return err

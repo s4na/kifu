@@ -10,9 +10,11 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/s4na/kifu/internal/app"
+	"github.com/s4na/kifu/internal/backup"
 	"github.com/s4na/kifu/internal/persistence/sqlite"
 	"github.com/s4na/kifu/internal/transport/cli"
 	web "github.com/s4na/kifu/internal/transport/http"
@@ -33,6 +35,36 @@ func main() {
 		path = "/demo/kifu.sqlite3"
 	default:
 		log.Fatal("Use bin/kifu")
+	}
+	store := backup.Store{Dir: filepath.Dir(path)}
+	command := len(os.Args) > 2 && os.Args[1] == "cli" && os.Args[2] == "backup"
+	lock, err := store.Lock(command && len(os.Args) > 3 && os.Args[3] == "restore")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer lock.Close()
+	if command {
+		out, err := store.Run(os.Args[3:])
+		if err != nil {
+			log.Fatal(err)
+		}
+		if err := json.NewEncoder(os.Stdout).Encode(out); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+	if mode != "demo" {
+		daily := func() {
+			if err := store.Daily(); err != nil {
+				log.Printf("自動バックアップ失敗: %v", err)
+			}
+		}
+		daily()
+		go func() {
+			for range time.Tick(time.Hour) {
+				daily()
+			}
+		}()
 	}
 	data, err := os.ReadFile("/kifu.yaml")
 	if err != nil && !os.IsNotExist(err) {

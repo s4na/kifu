@@ -301,3 +301,22 @@ dialog.dialog {
 dialog.dialog:modal {
   margin: auto;
 }
+.search .mine,
+.participants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  font-size: 13px;
+  color: var(--muted);
+  align-items: center;
+  margin: var(--s1) 0;
+}
+.search .mine {
+  flex-basis: 100%;
+  cursor: pointer;
+}
+.search .mine input {
+  flex: none;
+  accent-color: var(--ink);
+  margin: 0;
+}

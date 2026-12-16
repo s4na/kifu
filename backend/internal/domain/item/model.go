@@ -3,6 +3,8 @@ package item
 import "github.com/s4na/kifu/internal/domain/issue"
 
 type Item struct {
+	Priority     string             `json:"priority,omitempty" jsonschema:"Optional issue priority: urgent, high, normal, low or empty"`
+	Recurrence   string             `json:"recurrence,omitempty" jsonschema:"Optional issue recurrence: daily, weekdays, weekly, monthly or empty. Requires due. Completing creates one new issue."`
 	ResumeDate   string             `json:"resume_date,omitempty" yaml:"resume_date" jsonschema:"Optional planned date to resume an issue YYYY-MM-DD or empty. Does not change status."`
 	ReleaseDate  string             `json:"release_date,omitempty" yaml:"release_date" jsonschema:"Issue release date YYYY-MM-DD or empty"`
 	RelatedURLs  []string           `json:"related_urls,omitempty" yaml:"related_urls" jsonschema:"Issue HTTP or HTTPS links. Send an empty array to clear."`
@@ -21,7 +23,7 @@ type Item struct {
 	Status       string             `json:"status,omitempty" jsonschema:"backlog, todo, in_progress, waiting or done"`
 	Due          string             `json:"due,omitempty" jsonschema:"YYYY-MM-DD or empty"`
 	Mode         string             `json:"mode,omitempty" jsonschema:"list, kanban, schedule or gantt for views"`
-	Query        string             `json:"query,omitempty" jsonschema:"Space separated title terms, status:todo, tag:design, under:ID, due:YYYY-MM-DD, archived:true for views"`
+	Query        string             `json:"query,omitempty" jsonschema:"Space separated title terms, status:todo, tag:design, assignee:ID, memberof:ID, priority:high, under:ID, due:YYYY-MM-DD, archived:true for views"`
 	CreatedAt    string             `json:"created_at,omitempty" jsonschema:"Read-only issue creation timestamp in UTC"`
 	CompletedAt  string             `yaml:"completed_at" json:"completed_at,omitempty" jsonschema:"Read-only issue completion timestamp in UTC"`
 	Archived     string             `json:"archived_at,omitempty"`
@@ -30,7 +32,7 @@ type Item struct {
 type Filter struct {
 	Kind  string `json:"kind,omitempty"`
 	ID    int64  `json:"id,omitempty"`
-	Query string `json:"query,omitempty" jsonschema:"Space separated title terms, status:todo, tag:design, under:ID, due:YYYY-MM-DD, archived:true or archived:all. Default active."`
+	Query string `json:"query,omitempty" jsonschema:"Space separated title terms, status:todo, tag:design, assignee:ID, memberof:ID, priority:high, under:ID, due:YYYY-MM-DD, archived:true or archived:all. Default active."`
 }
 
 type Archive struct {

@@ -11,6 +11,7 @@ type NewComment struct {
 }
 
 type Comment struct {
+	AuthorID  string `json:"author_id,omitempty"`
 	ID        int64  `json:"id"`
 	ItemID    int64  `json:"item_id"`
 	ThreadID  int64  `json:"thread_id,omitempty"`

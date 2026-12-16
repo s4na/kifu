@@ -6,6 +6,8 @@ import "./base.css";
 import styles from "./components.module.css";
 
 const paths: Record<string, string> = {
+  people:
+    "M15 20v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0M16 4a3.5 3.5 0 0 1 0 7M17 13a5 5 0 0 1 5 5v2",
   dashboard: "M3 3h7v10H3zM14 3h7v6h-7zM3 17h7v4H3zM14 13h7v8h-7z",
   list: "M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11",
   kanban: "M3 4h4v12H3zM10 4h4v16h-4zM17 4h4v8h-4z",
@@ -17,6 +19,7 @@ const paths: Record<string, string> = {
   project: "M3 5h7l2 3h9v11H3z",
   initiative: "M5 21V4c5-4 9 4 15 0v10c-6 4-10-4-15 0",
   issue: "M21 12a9 9 0 1 1-9-9m-4 9 4 4 9-12",
+  bell: "M18 8a6 6 0 0 0-12 0c0 5-2 7-3 9h18c-1-2-3-4-3-9M10 21h4",
   review: "M3 13l3-9h12l3 9v7H3zM3 13h5l2 3h4l2-3h5",
   close: "M6 6l12 12M18 6 6 18",
   link: "M10 13a5 5 0 0 0 7 .4l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.4l-3 3a5 5 0 0 0 7 7l2-2",

@@ -47,7 +47,7 @@ func (s DB) Lookup(ctx context.Context, q item.Lookup) ([]item.ItemOption, error
 }
 
 func (s DB) Browse(ctx context.Context, q item.Search, b item.Browse) (item.Page, error) {
-	where, args := predicates(q)
+	where, args := s.predicates(q)
 	if b.Mode == "dashboard" {
 		where += " AND (coalesce(archived_at,'')='' OR status='done')"
 	}
@@ -104,6 +104,7 @@ func treeIDs(where string, b item.Browse) (string, error) {
 	key := map[string]string{
 		"": "id", "id": "id", "title": "kifu_sort(title)",
 		"status":      "CASE status WHEN 'backlog' THEN 1 WHEN 'todo' THEN 2 WHEN 'in_progress' THEN 3 WHEN 'waiting' THEN 4 WHEN 'done' THEN 5 END",
+		"priority":    "CASE priority WHEN 'urgent' THEN 1 WHEN 'high' THEN 2 WHEN 'normal' THEN 3 WHEN 'low' THEN 4 END",
 		"due":         "nullif(due,'')",
 		"todos":       "(SELECT avg(json_extract(value,'$.done')) FROM json_each(todos))",
 		"tags":        "(SELECT group_concat(kifu_sort(tag),', ') FROM issue_tags WHERE issue_id=items.id)",

@@ -1,5 +1,5 @@
 import { navigate } from "./navigation";
-import type { Config, Overview, Mode, PendingCount } from "../generated/bindings";
+import type { Config, Overview, Mode, PendingCount, ScopedView } from "../generated/bindings";
 import type { Draft } from "./workspace";
 
 type Section = { title: string; mode: Mode; query: string; initiativeId?: number };
@@ -12,6 +12,8 @@ export type Page = Overview & {
   base: Section;
   current: Section;
   viewId?: number;
+  scopedViewId?: number;
+  scopedViews?: ScopedView[];
   editor?: Draft;
   reviewId?: number;
 };
@@ -19,7 +21,7 @@ export const here = () => location.pathname + location.search;
 export function backTo(value: string | null) {
   if (
     value &&
-    /^\/(?:issues(?:\/(?:new|\d+))?|archive|(?:projects|initiatives|views)\/(?:new|\d+(?:\/edit)?)|activity|search|reviews(?:\/history|\/\d+)?)?(?:\?[^#]*)?$/.test(
+    /^\/(?:issues(?:\/(?:new|\d+))?|archive|views\/s\d+|(?:projects|initiatives|views)\/(?:new|\d+(?:\/edit)?)|activity|search|reviews(?:\/history|\/\d+)?)?(?:\?[^#]*)?$/.test(
       value,
     )
   )

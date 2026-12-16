@@ -152,6 +152,7 @@ func runReview(s review.Service, action string, fs *flag.FlagSet, args []string)
 	case "create":
 		var r review.NewReview
 		decimalFlag(fs, &r.IssueID, "issue", "イシュー ID")
+		fs.StringVar(&r.ReviewerID, "reviewer", "", "回答者の名簿 ID（指定した本人だけが Web で回答できます）")
 		fs.StringVar(&r.Platform, "platform", "", "config にあるプラットフォーム ID")
 		fs.StringVar(&r.Path, "path", "", "参照先の相対パスまたは HTTPS URL")
 		fs.StringVar(&r.Question, "question", "", "質問")
@@ -218,6 +219,8 @@ func save(s item.Service, i item.Item, fs *flag.FlagSet, args []string) (item.It
 	case "issue":
 		fs.StringVar(&i.Body, "body", i.Body, "本文")
 		fs.StringVar(&i.Status, "status", i.Status, strings.Join(issue.Statuses(), ", "))
+		fs.StringVar(&i.Priority, "priority", i.Priority, "優先度（urgent, high, normal, low、空文字で解除）")
+		fs.StringVar(&i.Recurrence, "recurrence", i.Recurrence, "繰り返し（daily, weekdays, weekly, monthly、空文字で解除。期限が必要です）")
 		fs.StringVar(&i.ResumeDate, "resume-date", i.ResumeDate, "再開予定日（YYYY-MM-DD、空文字で解除）")
 		fs.StringVar(&i.ReleaseDate, "release-date", i.ReleaseDate, "リリース日（YYYY-MM-DD、空文字で解除）")
 		fs.Func("related-urls", "関連URLの JSON 配列（[] で解除）", func(v string) error {

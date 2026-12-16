@@ -1,4 +1,5 @@
-import { For } from "solid-js";
+import { Profile, Profiles } from "../people/Profile";
+import { For, useContext } from "solid-js";
 import type { Assignment } from "../../generated/bindings";
 import { totalHours } from "../issues/effort";
 import styles from "./Assignments.module.css";
@@ -7,6 +8,12 @@ export function Assignments(props: {
   rows: Assignment[];
   change: (rows: Assignment[]) => void;
 }) {
+  const profiles = useContext(Profiles);
+  const label = (id: string) => profiles().get(id)?.nickname ?? id;
+  const option = (id: string) => {
+    const user = profiles().get(id);
+    return user ? user.nickname + "（" + (user.email || id) + "）" : id;
+  };
   const unused = () => props.users.filter((user) => !props.rows.some((row) => row.user === user));
   return (
     <fieldset class={styles.assignments}>
@@ -14,9 +21,11 @@ export function Assignments(props: {
       <For each={props.rows.map((r) => r.user)}>
         {(user) => (
           <div class={styles.row}>
-            <span>{user}</span>
+            <span>
+              <Profile id={user} />
+            </span>
             <input
-              aria-label={user + " の工数（時間）"}
+              aria-label={label(user) + " の工数（時間）"}
               type="number"
               min="0"
               step="any"
@@ -34,7 +43,7 @@ export function Assignments(props: {
             時間
             <button
               type="button"
-              aria-label={user + " を担当から外す"}
+              aria-label={label(user) + " を担当から外す"}
               onClick={() => props.change(props.rows.filter((row) => row.user !== user))}
             >
               ×
@@ -56,7 +65,7 @@ export function Assignments(props: {
           >
             <option value="">＋ 担当者を追加</option>
             {unused().map((user) => (
-              <option value={user}>{user}</option>
+              <option value={user}>{option(user)}</option>
             ))}
           </select>
         )}

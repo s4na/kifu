@@ -130,6 +130,7 @@ mkdir -p "$data"
 mount=/data
 if [[ $mode == demo ]]; then mount=/demo; fi
 args=(--user "$(id -u):$(id -g)" -v "$data:$mount" -e "KIFU_ENV=$mode" -e "PORT=$port")
+if [[ -d "$HOME/.kifu/directory" ]]; then args+=(-v "$HOME/.kifu/directory:/directory:ro"); fi
 if [[ -f "$HOME/kifu.yaml" ]]; then args+=(-v "$HOME/kifu.yaml:/kifu.yaml:ro"); fi
 if [[ $command == serve ]]; then
  args+=(-p "127.0.0.1:$port:$port")

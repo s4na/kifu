@@ -77,7 +77,7 @@ aside:where(.sidebar) h3 button {
     display: flex;
     margin-left: auto;
   }
-  aside.sidebar:not(.expanded) > :not(h1) {
+  aside.sidebar:not(.expanded) > :not(h1, dialog) {
     display: none;
   }
 }

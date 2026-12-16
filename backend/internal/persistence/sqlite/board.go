@@ -80,7 +80,13 @@ func (tx writer) SetPosition(m issue.Move, completed string, ids []int64) (int64
 		a.FromStatus = before["status"]
 		a.ToStatus = m.Status
 	}
-	return version, tx.reversible(a, before)
+	if err := tx.reversible(a, before); err != nil {
+		return 0, err
+	}
+	if a.ToStatus == "done" && before["recurrence"] != "" {
+		return version, tx.repeatIssue(m.ID)
+	}
+	return version, nil
 }
 func (tx writer) rememberPosition(before map[string]string, id int64) error {
 	ids, err := tx.Column(before["status"], 0)

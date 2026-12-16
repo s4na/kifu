@@ -1,3 +1,5 @@
+import { People } from "../people/People";
+import { Notifications } from "../notifications/Notifications";
 import { withReturn, type Overlay } from "../../app/pages";
 import { ItemPicker } from "../selection/ItemPicker";
 import type { ItemOption } from "../../generated/bindings";
@@ -25,6 +27,8 @@ export function Sidebar(props: {
     | "tab"
     | "openInitiative"
     | "initiativeId"
+    | "openReviews"
+    | "refreshConfig"
     | "pending"
   >;
 }) {
@@ -107,6 +111,21 @@ export function Sidebar(props: {
         <Icon name="issue" />
         すべてのイシュー
       </a>
+      {config().me && (
+        <a
+          href="/issues?q=assignee:me"
+          aria-current={
+            location.pathname === "/issues" &&
+            new URLSearchParams(location.search).get("q") === "assignee:me"
+              ? "page"
+              : undefined
+          }
+        >
+          <Icon name="check" />
+          自分の担当
+        </a>
+      )}
+      <Notifications workspace={props.workspace} />
       <a href={withReturn("/reviews")} onClick={open("reviews")}>
         <Icon name="review" />
         未確認 <small class={styles.count}>{props.workspace.pending()}</small>
@@ -122,6 +141,7 @@ export function Sidebar(props: {
         <Icon name="activity" />
         アクティビティ
       </a>
+      {config().directory && <People workspace={props.workspace} />}
       <a href={withReturn("/settings/sprints")} onClick={open("settings")}>
         <Icon name="schedule" />
         スプリント設定

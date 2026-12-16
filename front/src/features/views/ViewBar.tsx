@@ -21,9 +21,12 @@ export function ViewBar(props: {
     | "setQuery"
     | "edit"
     | "currentView"
+    | "currentScopedView"
+    | "config"
   >;
 }) {
-  const { mode, setMode, tab, base, views, query, setQuery, edit, currentView } = props.workspace;
+  const { mode, setMode, tab, base, views, query, setQuery, edit, currentView, currentScopedView } =
+    props.workspace;
   const [filterOpen, setFilterOpen] = createSignal(false),
     [settingsOpen, setSettingsOpen] = createSignal(false);
   return (
@@ -56,8 +59,15 @@ export function ViewBar(props: {
                     setFilterOpen(false);
                   }}
                 >
-                  <QueryField initial={query()} field="filter-scope" />
-                  <small>status:todo　tag:UI　under:1</small>
+                  <QueryField
+                    initial={query()}
+                    field="filter-scope"
+                    config={props.workspace.config()}
+                  />
+                  <small>
+                    status:todo　tag:UI　under:1　priority:high
+                    {props.workspace.config().me && "　assignee:me　memberof:ID"}
+                  </small>
                   <div class={ui.bar}>
                     <Action
                       onClick={() => {
@@ -105,11 +115,20 @@ export function ViewBar(props: {
                     </SegmentedControlItem>
                   ))}
                 </SegmentedControl>
-                {currentView() && (
+                {(currentView() || currentScopedView()) && (
                   <Action
                     onClick={() => {
                       setSettingsOpen(false);
-                      edit({ ...currentView()!, mode: mode(), query: query() });
+                      const scoped = currentScopedView();
+                      if (scoped)
+                        edit({
+                          kind: "view",
+                          title: scoped.title,
+                          scopedView: scoped,
+                          mode: mode(),
+                          query: query(),
+                        });
+                      else edit({ ...currentView()!, mode: mode(), query: query() });
                     }}
                   >
                     ビューを編集

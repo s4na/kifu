@@ -1,0 +1,13 @@
+.filters {
+  display: flex;
+  gap: var(--s2);
+  margin-bottom: var(--s2);
+}
+.filters label {
+  flex: 1;
+  min-width: 0;
+}
+.filters select {
+  display: block;
+  width: 100%;
+}

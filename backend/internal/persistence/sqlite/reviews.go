@@ -11,9 +11,16 @@ import (
 
 func (s DB) ListReviews(f review.Search) (review.ReviewList, error) {
 	result := review.ReviewList{Reviews: []review.Review{}}
-	query := `SELECT id,issue_id,coalesce(previous_id,0),platform,path,question,body,format,kind,options,
+	query := `SELECT id,issue_id,requester_id,reviewer_id,answerer_id,coalesce(previous_id,0),platform,path,question,body,format,kind,options,
  created_at,answer,reason,coalesce(answered_at,''),coalesce((SELECT child.id FROM reviews child WHERE child.previous_id=reviews.id),0) FROM reviews WHERE 1=1`
 	var args []any
+	if f.Mine {
+		if s.actor == "" {
+			return result, errLoginRequired
+		}
+		query += " AND reviewer_id=? AND reviewer_id<>''"
+		args = append(args, s.actor)
+	}
 	if f.ID != 0 {
 		query += " AND id=?"
 		args = append(args, f.ID)
@@ -57,7 +64,7 @@ func (s DB) ListReviews(f review.Search) (review.ReviewList, error) {
 	for rows.Next() {
 		var r review.Review
 		var options []byte
-		if err := rows.Scan(&r.ID, &r.IssueID, &r.PreviousID, &r.Platform, &r.Path, &r.Question, &r.Body, &r.Format, &r.Kind, &options, &r.CreatedAt, &r.Answer, &r.Reason, &r.AnsweredAt, &r.NextID); err != nil {
+		if err := rows.Scan(&r.ID, &r.IssueID, &r.RequesterID, &r.ReviewerID, &r.AnswererID, &r.PreviousID, &r.Platform, &r.Path, &r.Question, &r.Body, &r.Format, &r.Kind, &options, &r.CreatedAt, &r.Answer, &r.Reason, &r.AnsweredAt, &r.NextID); err != nil {
 			return result, err
 		}
 		if err := json.Unmarshal(options, &r.Options); err != nil {
@@ -71,8 +78,15 @@ func (s DB) ListReviews(f review.Search) (review.ReviewList, error) {
 func (s DB) InsertReview(r review.Review) (review.Review, error) {
 	err := s.write(func(tx writer) error {
 		var err error
+		if r.ReviewerID != "" && !tx.directory.CanReview(r.ReviewerID) {
+			return errors.New("回答者にはログインIDと紐づいたメンバーを指定してください")
+		}
+		r.RequesterID = tx.actor
 		r, err = insertReview(tx, r)
 		if err != nil {
+			return err
+		}
+		if err := tx.notify("review", r.IssueID, r.ID, r.ReviewerID); err != nil {
 			return err
 		}
 		return tx.record(activity.Activity{ItemID: r.IssueID, Action: "review", RelatedID: r.ID})
@@ -85,29 +99,40 @@ func insertReview(db interface{ QueryRow(string, ...any) *sql.Row }, r review.Re
 	if err != nil {
 		return review.Review{}, err
 	}
-	err = db.QueryRow(`INSERT INTO reviews(issue_id,previous_id,platform,path,question,body,format,kind,options,created_at)
- SELECT id,nullif(?,0),?,?,?,?,?,?,?,? FROM items WHERE id=? AND kind='issue'
+	err = db.QueryRow(`INSERT INTO reviews(issue_id,previous_id,platform,path,question,body,format,kind,options,created_at,requester_id,reviewer_id)
+ SELECT id,nullif(?,0),?,?,?,?,?,?,?,?,?,? FROM items WHERE id=? AND kind='issue'
  AND (?=0 OR EXISTS(SELECT 1 FROM reviews WHERE id=? AND issue_id=items.id AND answered_at IS NOT NULL))
- ON CONFLICT(previous_id) DO NOTHING RETURNING id`, r.PreviousID, r.Platform, r.Path, r.Question, r.Body, r.Format, r.Kind, string(options), r.CreatedAt, r.IssueID, r.PreviousID, r.PreviousID).Scan(&r.ID)
+ ON CONFLICT(previous_id) DO NOTHING RETURNING id`, r.PreviousID, r.Platform, r.Path, r.Question, r.Body, r.Format, r.Kind, string(options), r.CreatedAt, r.RequesterID, r.ReviewerID, r.IssueID, r.PreviousID, r.PreviousID).Scan(&r.ID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return review.Review{}, errors.New("対象のイシューが見つからないか、指定した確認事項には再依頼できません")
 	}
 	return r, err
 }
 
-func (s DB) RecordAnswer(r review.Review) error {
-	return s.write(func(tx writer) error {
-		var id int64
-		err := tx.QueryRow(`UPDATE reviews SET answer=?,reason=?,answered_at=?
- WHERE id=? AND answered_at IS NULL RETURNING id`, r.Answer, r.Reason, r.AnsweredAt, r.ID).Scan(&id)
+func (s DB) RecordAnswer(r review.Review) (review.Review, error) {
+	err := s.write(func(tx writer) error {
+		if r.ReviewerID != "" && r.ReviewerID != tx.actor {
+			return errors.New("この確認事項には指定された回答者だけが回答できます")
+		}
+		r.AnswererID = tx.actor
+		err := tx.QueryRow(`UPDATE reviews SET answer=?,reason=?,answered_at=?,answerer_id=?
+ WHERE id=? AND answered_at IS NULL AND (reviewer_id='' OR reviewer_id=?) RETURNING issue_id,requester_id`,
+			r.Answer, r.Reason, r.AnsweredAt, tx.actor, r.ID, tx.actor).Scan(&r.IssueID, &r.RequesterID)
 		if errors.Is(err, sql.ErrNoRows) {
 			return review.ErrAnswered
 		}
 		if err != nil {
 			return err
 		}
-		return tx.record(activity.Activity{ItemID: r.IssueID, Action: "answer", RelatedID: id})
+		if err := tx.notify("answer", r.IssueID, r.ID, r.RequesterID); err != nil {
+			return err
+		}
+		return tx.record(activity.Activity{ItemID: r.IssueID, Action: "answer", RelatedID: r.ID})
 	})
+	if err != nil {
+		return review.Review{}, err
+	}
+	return r, nil
 }
 
 // Keep large HTML documents out of the workspace's badge refresh.

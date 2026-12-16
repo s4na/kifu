@@ -4,12 +4,14 @@ import (
 	"errors"
 	"strings"
 
+	"github.com/s4na/kifu/internal/domain/directory"
 	"github.com/s4na/kifu/internal/domain/review"
 	"go.yaml.in/yaml/v3"
 )
 
 func (s *Services) Configure(mode string, data []byte) error {
 	var cfg struct {
+		Directory     directory.Settings         `yaml:"directory"`
 		Auth          Auth                       `yaml:"auth"`
 		Collaboration Collaboration              `yaml:"collaboration"`
 		Users         []string                   `yaml:"users"`
@@ -71,8 +73,10 @@ func (s *Services) Configure(mode string, data []byte) error {
 	}
 	s.Auth = cfg.Auth
 	s.Collaboration = cfg.Collaboration
-	s.Items.Users = users
 	s.Config = Config{Collaboration: cfg.Collaboration.Enabled, Users: users, Mode: mode, Query: cfg.Modes[mode].Query, Platforms: platforms}
-	s.Reviews.Platforms = platforms
-	return nil
+	if s.scoped == nil {
+		return nil
+	}
+	s.bind(s.scoped("", directory.Directory{}))
+	return s.configureDirectory(cfg.Directory)
 }

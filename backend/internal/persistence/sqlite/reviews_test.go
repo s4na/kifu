@@ -60,7 +60,7 @@ func TestReviewHistory(t *testing.T) {
 	}
 	stale := before.Reviews[0]
 	stale.Answer, stale.AnsweredAt = "月曜", answered.AnsweredAt
-	if err := b.RecordAnswer(stale); !errors.Is(err, review.ErrAnswered) {
+	if _, err := b.RecordAnswer(stale); !errors.Is(err, review.ErrAnswered) {
 		t.Fatal("二重回答", err)
 	}
 	pending, err := b.Reviews.List(review.ReviewFilter{})

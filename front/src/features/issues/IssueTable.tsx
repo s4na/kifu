@@ -1,3 +1,5 @@
+import { priorities, recurrences } from "../../app/items";
+import { Profile } from "../people/Profile";
 import { totalHours } from "./effort";
 import { PlannedDates } from "../sprints/PlannedDates";
 import { columns, type Column, type Sort } from "./sort";
@@ -86,11 +88,15 @@ export function IssueTable(props: {
                   <td>
                     <div class={styles.tags}>{item.tags?.length ? props.tags(item) : "—"}</div>
                   </td>
+                  <td data-priority={item.priority}>
+                    {item.priority ? priorities[item.priority] : "—"}
+                  </td>
                   <td class={styles.people}>
                     {item.assignments?.length
                       ? item.assignments.map((row) => (
                           <div>
-                            {row.user} <span class={styles.number}>{row.hours}h</span>
+                            <Profile id={row.user} /> 
+                            <span class={styles.number}>{row.hours}h</span>
                           </div>
                         ))
                       : "—"}
@@ -100,6 +106,9 @@ export function IssueTable(props: {
                   </td>
                   <td class={styles.number}>
                     {item.due ? <time datetime={item.due}>{item.due}</time> : "—"}
+                    {item.recurrence && (
+                      <small class={styles.recurrence}>{recurrences[item.recurrence]}</small>
+                    )}
                   </td>
                   <td>{props.addChild(item)}</td>
                 </tr>

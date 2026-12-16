@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""Export Google Workspace Directory data for Kifu without Google client libraries."""
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import sys
+import tempfile
+from http.client import HTTPException
+from urllib.error import HTTPError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+
+
+def records(token, path, fields, **params):
+    key = path.rsplit("/", 1)[-1]
+    params.update(fields=f"nextPageToken,{key}({fields})", maxResults=200)
+    seen = set()
+    while True:
+        request = Request(f"https://admin.googleapis.com/admin/directory/v1/{path}?{urlencode(params)}")
+        request.add_unredirected_header("Authorization", "Bearer " + token)
+        with urlopen(request, timeout=30) as response:
+            page = json.load(response)
+        # The API can omit an empty result list, e.g. for an empty group.
+        rows = page.get(key, [])
+        if not isinstance(rows, list):
+            raise ValueError
+        yield from rows
+        cursor = page.get("nextPageToken")
+        if not cursor:
+            return
+        if not isinstance(cursor, str) or cursor in seen:
+            raise ValueError
+        seen.add(cursor)
+        params["pageToken"] = cursor
+
+
+def google_id(row):
+    value = row["id"]
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,121}", value):
+        raise ValueError
+    return "google:" + value
+
+
+def snapshot(token, teams, groups, everyone):
+    users = {}
+    for user in records(token, "users", "id,primaryEmail,name,organizations,suspended,archived,"
+                        "includeInGlobalAddressList,isGuestUser", customer="my_customer", viewType="admin_view"):
+        if (user.get("suspended") or user.get("archived") or user.get("isGuestUser")
+                or user.get("includeInGlobalAddressList") is False):
+            continue
+        uid = google_id(user)
+        email = user["primaryEmail"].strip()
+        name = user.get("name", {})
+        nickname = name.get("displayName", "").strip() or name.get("fullName", "").strip()
+        jobs = {org.get("title", "").strip() for org in user.get("organizations", [])}
+        if uid in users or not email:
+            raise ValueError
+        users[uid] = dict(id=uid, nickname=nickname or email.split("@")[0],
+                          email=email, jobs=sorted(jobs - {""}))
+
+    result = {"teams": [], "groups": []}
+    selected = set()
+    found = set()
+    for group in records(token, "groups", "id,name,email", customer="my_customer"):
+        gid = google_id(group)
+        key = group["id"]
+        if not everyone and key not in teams and key not in groups:
+            continue
+        if key in found:
+            raise ValueError
+        found.add(key)
+        members = records(token, f"groups/{key}/members", "id,type", includeDerivedMembership="true")
+        ids = {google_id(m) for m in members if m["type"] == "USER"} & users.keys()
+        selected.update(ids)
+        target = "teams" if key in teams else "groups"
+        name = group.get("name", "").strip() or group["email"].strip()
+        result[target].append(dict(id=gid, name=name, members=sorted(ids)))
+    if (teams | groups) - found:
+        sys.exit("指定したグループが見つかりません。Google グループの ID と閲覧権限を確認してください。")
+    result["users"] = [users[uid] for uid in sorted(users if everyone else selected)]
+    if not result["users"]:
+        sys.exit("対象のユーザーが 0 件のため、名簿を更新しませんでした。")
+    # Match directory.Load before replacing a working snapshot.
+    for user in result["users"]:
+        if not re.fullmatch(r"[^@\s]+@[^@\s]+", user["email"]):
+            raise ValueError
+        check_label(user["nickname"])
+        for job in user["jobs"]:
+            check_label(job)
+    for group in result["teams"] + result["groups"]:
+        check_label(group["name"])
+    return result
+
+
+def check_label(text):
+    if not text or len(text) > 256 or re.search(r"[\x00-\x1f\x7f-\x9f]", text):
+        sys.exit("名前と職種は制御文字を含まない 1〜256 文字にしてください。名簿は更新されませんでした。")
+
+
+def save(data, path):
+    # Keep the current snapshot intact until every response and the write succeeded.
+    temp = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False)
+    try:
+        with temp:
+            json.dump(data, temp, ensure_ascii=False, indent=2)
+            temp.write("\n")
+        os.replace(temp.name, path)
+    finally:
+        Path(temp.name).unlink(missing_ok=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Google Workspace から棋譜用の名簿を作成します。")
+    parser.add_argument("--team", action="append", default=[], help="チームとして取り込む Google グループ ID")
+    parser.add_argument("--group", action="append", default=[], help="グループとして取り込む Google グループ ID")
+    parser.add_argument("--all", action="store_true", help="全ユーザーと全グループを対象にする")
+    parser.add_argument("--output", required=True, type=Path, help="出力先の JSON ファイル")
+    args = parser.parse_args()
+    teams, groups = set(args.team), set(args.group)
+    if not (args.all or teams or groups):
+        parser.error("--team、--group、--all のいずれかを指定してください。")
+    if teams & groups:
+        parser.error("同じグループ ID を --team と --group の両方に指定できません。")
+    token = os.environ.get("KIFU_GOOGLE_ACCESS_TOKEN", "").strip()
+    if not token:
+        parser.error("環境変数 KIFU_GOOGLE_ACCESS_TOKEN を設定してください。")
+    try:
+        save(snapshot(token, teams, groups, args.all), args.output)
+    except HTTPError as exc:
+        sys.exit(f"Google Directory API から HTTP {exc.code} が返されました。")
+    except (HTTPException, OSError):
+        sys.exit("Google Directory API との通信またはファイルの保存に失敗しました。")
+    except (ValueError, KeyError, AttributeError, TypeError):
+        sys.exit("Google Directory API の応答を読み取れませんでした。")
+
+
+if __name__ == "__main__":
+    main()

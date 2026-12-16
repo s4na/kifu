@@ -2,14 +2,14 @@ import { Menu, MenuTrigger, MenuContent, MenuItem } from "@ui-sdk/solid/menu";
 import { update } from "../../api/client";
 import { LoadMore } from "./LoadMore";
 import { StatusPicker } from "./StatusPicker";
-import { breakdown } from "./effort";
+import { Profile } from "../people/Profile";
 import { Schedule } from "./Schedule";
 import { Gantt } from "./Gantt";
 import { Tag } from "../../design/ui";
 import { Board } from "./Board";
 import { IssueTable } from "./IssueTable";
 import type { Item } from "../../generated/bindings";
-import { kinds } from "../../app/items";
+import { kinds, priorities, recurrences } from "../../app/items";
 import type { Workspace } from "../../app/workspace";
 import styles from "./IssuePanel.module.css";
 export function IssuePanel(props: {
@@ -38,13 +38,27 @@ export function IssuePanel(props: {
   const metadata = (i: Item, className: string) => (
     <div class={className}>
       {tags(i)}
-      {!!i.assignments?.length && <small>{breakdown(i.assignments)}</small>}
+      {i.priority && (
+        <small class={styles.priority} data-priority={i.priority}>
+          優先度 {priorities[i.priority]}
+        </small>
+      )}
+      {i.assignments?.map((a) => (
+        <small>
+          <Profile id={a.user} /> {a.hours}h
+        </small>
+      ))}
       {i.resume_date && (
         <small>
           再開予定 <time datetime={i.resume_date}>{i.resume_date}</time>
         </small>
       )}
-      {i.due && <small>期限 {i.due}</small>}
+      {i.due && (
+        <small>
+          期限 {i.due}
+          {i.recurrence && " · " + recurrences[i.recurrence]}
+        </small>
+      )}
     </div>
   );
   const status = (i: Item, iconOnly = false) => (
@@ -70,12 +84,21 @@ export function IssuePanel(props: {
   const card = (i: Item) => (
     <article class={styles.row} data-status={i.status}>
       {status(i, true)}
-      <button class={styles.summary} onClick={() => edit(i)}>
-        <span class={styles.title}>{i.title}</span>
+      <div class={styles.summary}>
+        <button class={styles.title} onClick={() => edit(i)}>
+          {i.title}
+        </button>
         {!!i.assignments?.length && (
-          <span class={styles.people}>{i.assignments.map((a) => a.user).join("・")}</span>
+          <span class={styles.people}>
+            {i.assignments.map((a, idx) => (
+              <>
+                {idx > 0 && "・"}
+                <Profile id={a.user} />
+              </>
+            ))}
+          </span>
         )}
-      </button>
+      </div>
       <Menu>
         <MenuTrigger class={styles.actions} aria-label={i.title + " の操作"}>
           …

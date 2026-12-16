@@ -4,6 +4,7 @@ export const columns = [
   ["status", "ステータス"],
   ["todos", "Todo"],
   ["tags", "タグ"],
+  ["priority", "優先度"],
   ["assignments", "担当者"],
   ["hours", "工数"],
   ["due", "期限"],

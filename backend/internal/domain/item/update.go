@@ -5,17 +5,19 @@ import "github.com/s4na/kifu/internal/domain/issue"
 // The list and voice commands send only the fields the user changed.
 // An empty string or a zero parent clears the value, omission preserves it.
 type ItemUpdate struct {
-	ID      int64    `json:"id"`
-	Version int64    `json:"version"`
-	Title   *string  `json:"title,omitempty"`
-	Parent  *int64   `json:"parent_id,omitempty"`
-	Status  *string  `json:"status,omitempty"`
-	Due     *string  `json:"due,omitempty"`
-	Body    *string  `json:"body,omitempty"`
-	Tags    []string `json:"tags,omitempty"`
-	Mode    *string  `json:"mode,omitempty"`
-	Query   *string  `json:"query,omitempty"`
-	AddTodo *string  `json:"add_todo,omitempty"`
+	ID         int64    `json:"id"`
+	Version    int64    `json:"version"`
+	Title      *string  `json:"title,omitempty"`
+	Parent     *int64   `json:"parent_id,omitempty"`
+	Status     *string  `json:"status,omitempty"`
+	Due        *string  `json:"due,omitempty"`
+	Priority   *string  `json:"priority,omitempty"`
+	Recurrence *string  `json:"recurrence,omitempty"`
+	Body       *string  `json:"body,omitempty"`
+	Tags       []string `json:"tags,omitempty"`
+	Mode       *string  `json:"mode,omitempty"`
+	Query      *string  `json:"query,omitempty"`
+	AddTodo    *string  `json:"add_todo,omitempty"`
 }
 
 type ItemVersion struct {
@@ -43,6 +45,12 @@ func (s Service) Update(u ItemUpdate) (ItemVersion, error) {
 	}
 	if u.Due != nil {
 		i.Due = *u.Due
+	}
+	if u.Priority != nil {
+		i.Priority = *u.Priority
+	}
+	if u.Recurrence != nil {
+		i.Recurrence = *u.Recurrence
 	}
 	if u.Body != nil {
 		i.Body = *u.Body

@@ -4,7 +4,13 @@
   align-items: center;
   border-bottom: 1px solid var(--line);
 }
+.priority[data-priority="urgent"] {
+  color: var(--danger);
+  font-weight: var(--weight-emphasis);
+}
 .summary {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
   text-align: left;
   flex-wrap: wrap;
@@ -14,6 +20,12 @@
   gap: var(--s1) var(--s2);
 }
 .title {
+  justify-content: flex-start;
+  flex: 1 1 auto;
+  text-align: left;
+  padding: 0;
+  min-height: 28px;
+  overflow-wrap: anywhere;
   font-weight: var(--weight-emphasis);
 }
 .people,

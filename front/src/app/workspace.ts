@@ -1,12 +1,16 @@
+import { scopeLabel } from "../features/views/scoped";
 import { navigate } from "./navigation";
 import { browse, createListing } from "./listing";
 import { projectProgress } from "../features/initiatives/progress";
 import { createMemo, createSignal } from "solid-js";
 import { api, message, ConflictError, loadItem, save, unwrap } from "../api/client";
-import type { Item, Kind, Mode, Archive, SaveItem } from "../generated/bindings";
+import type { Item, Kind, Mode, Archive, SaveItem, ScopedView } from "../generated/bindings";
 import { watchReload } from "../api/reload";
 import { changeListing, leave, itemURL, viewURL, withReturn, type Page } from "./pages";
-export type Draft = Item | (Partial<Item> & Pick<Item, "kind"> & { id?: never; version?: never });
+export type Draft = (
+  | Item
+  | (Partial<Item> & Pick<Item, "kind"> & { id?: never; version?: never })
+) & { scopedView?: ScopedView };
 export type Workspace = ReturnType<typeof createWorkspace>;
 export function createWorkspace(page: Page) {
   const dashboard = page.screen === "dashboard";
@@ -28,20 +32,39 @@ export function createWorkspace(page: Page) {
     page.screen === "list" ? changeListing("mode", v) : navigate("/issues?mode=" + v);
   const setQuery = (q: string) => changeListing("q", q);
   const name = () => page.current.title;
-  const config = () => page.config;
+  const [config, setConfig] = createSignal(page.config);
+  async function refreshConfig() {
+    const updated = await api.GET("/api/config").then(unwrap);
+    if (updated.me !== page.config.me) {
+      location.reload();
+      return;
+    }
+    setConfig(updated);
+  }
   const [draft, setDraft] = createSignal<Draft | null>(null);
   const [nav, setNav] = createSignal(false);
-  const [views, setViews] = createSignal(
+  const [sharedViews, setSharedViews] = createSignal(
     page.items.filter((i) => i.kind === "view" && !i.archived_at),
   );
-  const tab = () => (page.viewId ? String(page.viewId) : "base");
+  const [scopedViews, setScopedViews] = createSignal(page.scopedViews ?? []);
+  const views = createMemo(() => [
+    ...sharedViews(),
+    ...scopedViews().map((v) => ({
+      id: "s" + v.id,
+      title: scopeLabel(config(), v.team_id) + " · " + v.title,
+      mode: v.mode,
+    })),
+  ]);
+  const tab = () =>
+    page.scopedViewId ? "s" + page.scopedViewId : page.viewId ? String(page.viewId) : "base";
   const base = () => page.base;
   const initiativeId = () => (tab() === "base" ? base().initiativeId : undefined);
   const projects = createMemo(() => {
     const id = initiativeId();
     return id ? projectProgress(all(), id) : [];
   });
-  const currentView = () => views().find((v) => String(v.id) === tab());
+  const currentView = () => sharedViews().find((v) => v.id === page.viewId);
+  const currentScopedView = () => scopedViews().find((v) => v.id === page.scopedViewId);
   const [reviewScope, setReviewScope] = createSignal<number>();
   const [reviewHistory, setReviewHistory] = createSignal(false);
   const [reviewId, setReviewId] = createSignal<number>();
@@ -98,27 +121,34 @@ export function createWorkspace(page: Page) {
     const overview = initiativeId();
     if (page.screen === "editor") return;
     try {
-      const [nav] = await Promise.all([
+      const [nav, scoped] = await Promise.all([
         browse({ mode: "navigation", query: query() === "archived:true" ? "archived:all" : "" }),
+        page.config.me && !dashboard
+          ? api.POST("/api/scoped-views", { body: {} }).then(unwrap)
+          : scopedViews(),
         listing.refresh(),
       ]);
       if (current !== revision) return;
       const a = nav.items;
       const next = a.filter((i) => i.kind === "view" && !i.archived_at);
       const previous = currentView();
-      if (JSON.stringify(next) !== JSON.stringify(views())) setViews(next);
+      if (JSON.stringify(next) !== JSON.stringify(sharedViews())) setSharedViews(next);
+      const previousScoped = currentScopedView();
+      if (JSON.stringify(scoped) !== JSON.stringify(scopedViews())) setScopedViews(scoped);
       setNavigation(a);
       if (
         page.screen === "list" &&
         ((overview && !a.some((i) => i.id === overview && !i.archived_at)) ||
-          (page.viewId && !next.some((i) => i.id === page.viewId)))
+          (page.viewId && !next.some((i) => i.id === page.viewId)) ||
+          (page.scopedViewId && !scoped.some((v) => v.id === page.scopedViewId)))
       ) {
         location.replace("/issues");
         return;
       }
       if (
-        previous &&
-        JSON.stringify(next.find((i) => i.id === previous.id)) !== JSON.stringify(previous)
+        (previous &&
+          JSON.stringify(next.find((i) => i.id === previous.id)) !== JSON.stringify(previous)) ||
+        (previousScoped && currentScopedView()?.version !== previousScoped.version)
       )
         location.reload();
     } catch (e) {
@@ -254,6 +284,7 @@ export function createWorkspace(page: Page) {
     query,
     setQuery,
     config,
+    refreshConfig,
     nav,
     setNav,
     name,
@@ -273,6 +304,7 @@ export function createWorkspace(page: Page) {
     base,
     views,
     currentView,
+    currentScopedView,
     switchTab,
   };
 }

@@ -2,6 +2,7 @@
 package review
 
 type NewReview struct {
+	ReviewerID string   `json:"reviewer_id,omitempty" yaml:"reviewer_id" jsonschema:"Only this user can answer when a directory ID is provided."`
 	Platform   string   `json:"platform,omitempty" jsonschema:"Platform ID from get_config.review_platforms when known. Omit both platform and path if unknown."`
 	Path       string   `json:"path,omitempty" jsonschema:"Relative path following the configured platform rule. A supported HTTPS URL also supplies platform."`
 	IssueID    int64    `json:"issue_id" yaml:"issue_id"`
@@ -14,7 +15,9 @@ type NewReview struct {
 }
 
 type Review struct {
-	NextID int64 `json:"next_id,omitempty" jsonschema:"Follow-up review ID when present."`
+	RequesterID string `json:"requester_id,omitempty"`
+	AnswererID  string `json:"answerer_id,omitempty"`
+	NextID      int64  `json:"next_id,omitempty" jsonschema:"Follow-up review ID when present."`
 	NewReview
 	ID         int64  `json:"id"`
 	CreatedAt  string `json:"created_at"`
@@ -30,6 +33,7 @@ type AnswerReview struct {
 }
 
 type ReviewFilter struct {
+	Mine    bool   `json:"mine,omitzero" jsonschema:"Only requests addressed to the current user."`
 	Query   string `json:"query,omitempty" jsonschema:"Space separated keywords, platform:github, path:owner/repo, state:answered, answered:YYYY-MM (UTC). Searches default to all states."`
 	ID      int64  `json:"id,omitempty"`
 	IssueID int64  `json:"issue_id,omitempty"`

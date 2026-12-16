@@ -11,6 +11,7 @@ export function Period(props: { start?: string; end?: string; changed: () => voi
   const [start, setStart] = createSignal(props.start || "");
   const [end, setEnd] = createSignal(props.end || "");
   const now = today();
+  const [expanded, setExpanded] = createSignal(false);
   loadSettings()
     .then((v) => setSettings(v))
     .catch((e) => setError(message(e)));
@@ -25,11 +26,22 @@ export function Period(props: { start?: string; end?: string; changed: () => voi
   }
   function picker(side: "start" | "end") {
     const first = side === "start";
-    const value = first ? start : end;
+    const date = first ? start : end;
+    const value = () => {
+      const day = date(),
+        config = settings();
+      return day.length === 10 && config && sprintAt(day, config)[side] === day ? day : "";
+    };
     const list = createMemo(() =>
-      settings() ? choices(value() || start() || now, settings()!) : [],
+      settings()
+        ? choices(
+            date().length === 10 ? date() : start().length === 10 ? start() : now,
+            settings()!,
+          )
+        : [],
     );
     function change(date: string) {
+      if (!date) return;
       const s = sprintAt(date, settings()!);
       if (first)
         update(
@@ -49,11 +61,8 @@ export function Period(props: { start?: string; end?: string; changed: () => voi
           onChange={(e) => change(e.currentTarget.value)}
         >
           <option value="" disabled>
-            未設定
+            選択してください
           </option>
-          {value() && !list().some((s) => s[side] === value()) && (
-            <option value={value()}>{value()}（保存済み）</option>
-          )}
           {list().map((s) => (
             <option value={s[side]} selected={s[side] === value()}>
               {label(s)}
@@ -66,6 +75,31 @@ export function Period(props: { start?: string; end?: string; changed: () => voi
   return (
     <fieldset class={styles.period}>
       <legend>作業予定期間</legend>
+      <div class={styles.pair}>
+        <label>
+          開始日
+          <input
+            type="date"
+            name="planned_start"
+            max="9999-12-31"
+            value={start()}
+            required={!!end()}
+            onInput={(e) => setStart(e.currentTarget.value)}
+          />
+        </label>
+        <label>
+          終了日
+          <input
+            type="date"
+            name="planned_end"
+            max="9999-12-31"
+            value={end()}
+            required={!!start()}
+            min={start()}
+            onInput={(e) => setEnd(e.currentTarget.value)}
+          />
+        </label>
+      </div>
       <div class={styles.quick}>
         <button type="button" disabled={!settings()} onClick={() => quick(0)}>
           今のスプリント
@@ -73,23 +107,25 @@ export function Period(props: { start?: string; end?: string; changed: () => voi
         <button type="button" disabled={!settings()} onClick={() => quick(1)}>
           次のスプリント
         </button>
-        {start() && (
+        <button
+          type="button"
+          aria-expanded={expanded() ? "true" : "false"}
+          onClick={() => setExpanded(!expanded())}
+        >
+          スプリントを指定 {expanded() ? "⌃" : "⌄"}
+        </button>
+        {(start() || end()) && (
           <button type="button" onClick={() => update("", "")}>
             解除
           </button>
         )}
       </div>
-      <div class={styles.pair}>
-        {picker("start")}
-        {picker("end")}
-      </div>
-      {start() && (
-        <output>
-          {start()} 〜 {end()}
-        </output>
+      {expanded() && (
+        <div class={styles.pair}>
+          {picker("start")}
+          {picker("end")}
+        </div>
       )}
-      <input type="hidden" name="planned_start" value={start()} />
-      <input type="hidden" name="planned_end" value={end()} />
       <p role="alert">{error()}</p>
     </fieldset>
   );

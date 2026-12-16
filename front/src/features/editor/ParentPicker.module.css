@@ -1,0 +1,52 @@
+.picker {
+  position: relative;
+  min-width: 0;
+}
+.picker label {
+  margin: 0 0 var(--s1);
+}
+.controls {
+  display: flex;
+  gap: var(--s1);
+}
+.controls input {
+  width: 100%;
+  font-size: 13px;
+}
+.controls button {
+  color: var(--muted);
+}
+.menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 5;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  box-shadow: var(--floating);
+  padding: var(--s1);
+  max-height: min(32vh, 280px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.menu [role="option"],
+.menu [role="status"]:not(:empty) {
+  padding: var(--s2);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.menu [role="option"] {
+  cursor: pointer;
+  border-radius: var(--radius);
+}
+.menu [role="option"]:hover,
+.menu [aria-selected="true"] {
+  background: var(--hover);
+}
+.menu span {
+  font-size: var(--small);
+  color: var(--muted);
+  margin-right: var(--s2);
+}

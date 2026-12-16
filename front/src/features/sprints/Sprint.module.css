@@ -5,6 +5,7 @@
   margin: var(--s3) 0;
 }
 .period legend {
+  margin-bottom: var(--s1);
   padding: 0;
   font-weight: 600;
 }
@@ -34,15 +35,11 @@
   font-size: 13px;
   color: var(--muted);
 }
+.pair input,
 .pair select {
   width: 100%;
   color: var(--ink);
   padding-inline: 6px;
-}
-.period output {
-  display: block;
-  margin-top: var(--s2);
-  font-size: 13px;
 }
 .settings h2 {
   margin-bottom: var(--s5);

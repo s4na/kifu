@@ -1,3 +1,4 @@
+import { ParentPicker } from "./ParentPicker";
 import { Period } from "../sprints/Period";
 import ui from "../../design/components.module.css";
 import voice from "../voice/Voice.module.css";
@@ -103,13 +104,15 @@ function Editor(props: {
       ...(parent_id && { parent_id: Number(parent_id) }),
     });
   }
-  const parents = i.kind === "project" ? ["initiative"] : ["project", "issue"];
   return (
     <>
       <form
         onSubmit={save}
         onInput={(event) => {
-          if (event.target.closest("dialog") === event.currentTarget.closest("dialog"))
+          if (
+            event.target.id !== "parent-search" &&
+            event.target.closest("dialog") === event.currentTarget.closest("dialog")
+          )
             dirty = true;
         }}
       >
@@ -149,19 +152,14 @@ function Editor(props: {
           </div>
         </div>
         {["project", "issue"].includes(i.kind) && (
-          <label>
-            親
-            <select name="parent_id" value={i.parent_id || 0}>
-              <option value="0">なし</option>
-              {all()
-                .filter((p) => p.id !== i.id && parents.includes(p.kind))
-                .map((p) => (
-                  <option value={p.id}>
-                    #{p.id} {p.title}
-                  </option>
-                ))}
-            </select>
-          </label>
+          <ParentPicker
+            id={i.id}
+            kind={i.kind}
+            initial={i.parent_id ? all().find((row) => row.id === i.parent_id) : undefined}
+            changed={() => {
+              dirty = true;
+            }}
+          />
         )}
         {i.kind !== "view" && (
           <Period
@@ -277,21 +275,23 @@ function Editor(props: {
             </label>
           </>
         )}
-        <p role="alert">{error()}</p>
-        <div class={bar}>
-          {i.id && (
-            <button
-              type="button"
-              onClick={() => mutate("archive", { id: i.id!, archived: !i.archived_at })}
-            >
-              {i.archived_at ? "復元" : "アーカイブ"}
+        <footer class={styles.actions}>
+          <p role="alert">{error()}</p>
+          <div class={bar}>
+            {i.id && (
+              <button
+                type="button"
+                onClick={() => mutate("archive", { id: i.id!, archived: !i.archived_at })}
+              >
+                {i.archived_at ? "復元" : "アーカイブ"}
+              </button>
+            )}
+            <button type="button" onClick={closeEditor}>
+              キャンセル
             </button>
-          )}
-          <button type="button" onClick={closeEditor}>
-            キャンセル
-          </button>
-          <button class={ui.primary}>保存</button>
-        </div>
+            <button class={ui.primary}>保存</button>
+          </div>
+        </footer>
       </form>
       {i.id && i.kind !== "view" && (
         <Comments

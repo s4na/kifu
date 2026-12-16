@@ -34,7 +34,7 @@
 dialog:where(.editor):has(.todoEditor) {
   width: min(660px, 95vw);
 }
-dialog:where(.editor) form > .bar {
+dialog:where(.editor) form > .actions {
   position: sticky;
   bottom: -28px;
   padding: 12px 0;
@@ -55,8 +55,8 @@ dialog:where(.editor) form:has(.todoEditor) {
 dialog:where(.editor) form:has(.todoEditor) > * {
   min-width: 0;
 }
-dialog:where(.editor) form:has(.todoEditor) > p:empty {
-  display: none;
+.actions p {
+  margin: 0 0 var(--s2);
 }
 @media (min-width: 650px) {
   dialog:where(.editor) form:has(.todoEditor) {

@@ -50,7 +50,7 @@ func TestComments(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err = s.Comments.List(comment.CommentTarget{ItemID: 2})
-	if err != nil || len(got.Comments) != 1 || got.Comments[0].Body == "root" {
+	if err != nil || len(got.Comments) < 2 || got.Comments[0].Body == "root" || got.Comments[1].ThreadID != got.Comments[0].ID {
 		t.Fatal(got, err)
 	}
 }

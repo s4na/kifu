@@ -1,9 +1,11 @@
+import { connectionConfig } from "./ice";
 import { sharedBody } from "./document";
 import * as Y from "yjs";
 
 type Roster = {
   id: string;
   session: string;
+  relay: boolean;
   stun?: string;
   peers: Record<string, string>;
   messages?: { from: string; type: "offer" | "answer"; sdp: string }[] | null;
@@ -37,11 +39,13 @@ export function connect(
   const controller = new AbortController();
   const options = { signal: controller.signal };
   const fallback = "共同編集を終了しました。入力内容はこの画面で確認して保存できます。";
-  async function signal(action: string, to?: string, sdp?: string): Promise<Roster> {
+  async function signal(action: "turn"): Promise<{ iceServers: RTCIceServer[] }>;
+  async function signal(action: string, to?: string, sdp?: string): Promise<Roster>;
+  async function signal(action: string, to?: string, sdp?: string) {
     const response = await fetch("/api/collaboration", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...revision, session, action, to, sdp }),
+      body: JSON.stringify({ ...revision, session, action, to, sdp, relayCapable: true }),
       keepalive: action === "leave",
       signal:
         action === "leave"
@@ -243,6 +247,7 @@ export function connect(
     const d = pc.localDescription!;
     await signal(d.type, to, d.sdp);
   }
+  const config = connectionConfig(async () => (await signal("turn")).iceServers);
   let aloneSince = Date.now();
   async function poll() {
     try {
@@ -259,9 +264,9 @@ export function connect(
         }
       for (const [id, name] of Object.entries(roster.peers)) {
         if (peers.has(id)) continue;
-        const pc = new RTCPeerConnection({
-          iceServers: roster.stun ? [{ urls: roster.stun }] : [],
-        });
+        const settings = await config(roster.relay, roster.stun);
+        if (!running) return;
+        const pc = new RTCPeerConnection(settings);
         const link = { pc, name, started: Date.now() };
         peers.set(id, link);
         pc.onconnectionstatechange = () => {

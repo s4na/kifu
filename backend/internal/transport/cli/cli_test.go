@@ -34,9 +34,9 @@ func TestTaskCommands(t *testing.T) {
 	initiative := run("initiative", "create", "--title", "読書").(item.Item)
 	project := run("project", "create", "--title", "本棚", "--parent", id(initiative)).(item.Item)
 	task := run("issue", "create", "--parent", id(project), "--title", "検索", "--body", "手順\nを確認", "--tags", "検索,UI", "--todos", `[{"title":"確認","done":false}]`).(item.Item)
-	sub := run("issue", "create", "--title", "子", "--parent", id(task)).(item.Item)
+	sub := run("issue", "create", "--title", "子", "--parent", id(task), "--status", "todo").(item.Item)
 	view := run("view", "create", "--title", "作業中", "--display", "schedule", "--query", "under:"+id(initiative)+" status:todo").(item.Item)
-	edited := run("issue", "edit", id(task), "--status", "todo", "--due", "2027-01-01", "--version", "1").(item.Item)
+	edited := run("issue", "edit", id(task), "--status", "todo", "--due", "2027-01-01", "--release-date", "2027-01-08", "--version", "1").(item.Item)
 	if edited.Version != 2 || edited.Parent != project.ID || edited.Body != task.Body || len(edited.Tags) != 2 || len(edited.Todos) != 1 {
 		t.Fatal(edited)
 	}

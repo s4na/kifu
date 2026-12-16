@@ -1,3 +1,4 @@
+import { Menu, MenuTrigger, MenuContent, MenuItem } from "@ui-sdk/solid/menu";
 import { update } from "../../api/client";
 import { LoadMore } from "./LoadMore";
 import { StatusPicker } from "./StatusPicker";
@@ -34,20 +35,21 @@ export function IssuePanel(props: {
     props.workspace;
   const tags = (i: Item) =>
     i.tags?.map((tag) => <Tag name={tag} onClick={() => select(tag, "tag:" + tag, mode())} />);
-  const metadata = (i: Item, className = styles.metadata, day?: string) => (
+  const metadata = (i: Item, className: string) => (
     <div class={className}>
       {tags(i)}
       {!!i.assignments?.length && <small>{breakdown(i.assignments)}</small>}
-      {i.resume_date && (!day || day === i.resume_date) && (
+      {i.resume_date && (
         <small>
           再開予定 <time datetime={i.resume_date}>{i.resume_date}</time>
         </small>
       )}
-      {i.due && (!day || day === i.due) && <small>期限 {i.due}</small>}
+      {i.due && <small>期限 {i.due}</small>}
     </div>
   );
-  const status = (i: Item) => (
+  const status = (i: Item, iconOnly = false) => (
     <StatusPicker
+      iconOnly={iconOnly}
       label={i.title + " のステータス"}
       value={i.status ?? "backlog"}
       change={(status) =>
@@ -65,14 +67,31 @@ export function IssuePanel(props: {
       ＋
     </button>
   );
-  const card = (i: Item, day: string) => (
-    <article class={styles.row}>
-      <button class={styles.title} onClick={() => edit(i)}>
-        <small>{i.id}</small> {i.title}
+  const card = (i: Item) => (
+    <article class={styles.row} data-status={i.status}>
+      {status(i, true)}
+      <button class={styles.summary} onClick={() => edit(i)}>
+        <span class={styles.title}>{i.title}</span>
+        {!!i.assignments?.length && (
+          <span class={styles.people}>{i.assignments.map((a) => a.user).join("・")}</span>
+        )}
       </button>
-      {metadata(i, styles.metadata, day)}
-      {status(i)}
-      {addChild(i)}
+      <Menu>
+        <MenuTrigger class={styles.actions} aria-label={i.title + " の操作"}>
+          …
+        </MenuTrigger>
+        <MenuContent class={styles.menu} align="end">
+          <MenuItem onSelect={() => edit(i)}>#{i.id} を編集</MenuItem>
+          <MenuItem onSelect={() => edit({ kind: "issue", parent_id: i.id })}>
+            サブイシューを追加
+          </MenuItem>
+          {i.tags?.map((tag) => (
+            <MenuItem onSelect={() => select(tag, "tag:" + tag, mode())}>
+              「{tag}」で絞り込む
+            </MenuItem>
+          ))}
+        </MenuContent>
+      </Menu>
     </article>
   );
   function board() {
@@ -117,7 +136,8 @@ export function IssuePanel(props: {
   return (
     <>
       <p role="alert">{error()}</p>
-      {query() === "archived:true" &&
+      {mode() !== "schedule" &&
+        query() === "archived:true" &&
         all()
           .filter((i) => i.archived_at && i.kind !== "issue")
           .map((i) => (

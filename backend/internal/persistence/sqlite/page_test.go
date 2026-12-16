@@ -21,6 +21,8 @@ func TestBrowseAcrossPages(t *testing.T) {
  (4,'issue','作業3',0,'todo','','2026-12-02','','','[{"title":"準備","done":true}]','[{"user":"アオ","hours":3}]',1),
  (5,'issue','孫',3,'todo','','','','','[]','[]',null),
  (6,'issue','過去',0,'todo','','','','','[]','[]',null);
+ UPDATE items SET release_date='2026-12-21' WHERE id IN (2,3,6);
+ UPDATE items SET resume_date='2026-12-21' WHERE id=5;
  UPDATE items SET archived_at='2026-12-10' WHERE id=6;
  INSERT INTO issue_tags VALUES(1,'b'),(4,'a');`)
 	if err != nil {
@@ -74,6 +76,8 @@ func TestBrowseAcrossPages(t *testing.T) {
 		{item.Browse{Mode: "kanban", Status: "todo", Limit: 2, Offset: 2}, []int64{1, 5}, 0},
 		{item.Browse{Mode: "kanban", Status: "done", Query: "status:todo"}, nil, 0},
 		{item.Browse{Mode: "list", Query: "archived:true"}, []int64{6}, 0},
+		{item.Browse{Mode: "schedule"}, []int64{2, 3}, 0},
+		{item.Browse{Mode: "schedule", Query: "under:1"}, []int64{3}, 0},
 		{item.Browse{Mode: "list", Query: "孫"}, []int64{5}, 0},
 		{item.Browse{Mode: "list", Query: "under:1"}, []int64{3, 5}, 0},
 	} {

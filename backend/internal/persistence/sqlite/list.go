@@ -88,6 +88,9 @@ func predicates(q item.Search) (string, []any) {
 	if q.Kind != "" {
 		add("kind=?", q.Kind)
 	}
+	if q.HasReleaseDate {
+		clauses = append(clauses, "release_date != ''")
+	}
 	switch q.Archived {
 	case "false":
 		clauses = append(clauses, "coalesce(archived_at,'')=''")

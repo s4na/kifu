@@ -32,6 +32,7 @@ function Mark(props: { value: Status }) {
 export function StatusPicker(props: {
   value: Status;
   label: string;
+  iconOnly?: boolean;
   change: (value: Status) => void;
 }) {
   return (
@@ -41,12 +42,22 @@ export function StatusPicker(props: {
         if (v && v !== props.value) props.change(v);
       }}
     >
-      <SelectTrigger class={styles.trigger} aria-label={props.label} type="button">
+      <SelectTrigger
+        class={styles.trigger}
+        data-icon-only={props.iconOnly || undefined}
+        title={props.iconOnly ? statuses[props.value] : undefined}
+        aria-label={props.iconOnly ? props.label + "、" + statuses[props.value] : props.label}
+        type="button"
+      >
         <Mark value={props.value} />
-        {statuses[props.value]}
-        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-          <path d="m2 4 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.4" />
-        </svg>
+        {!props.iconOnly && (
+          <>
+            {statuses[props.value]}
+            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+              <path d="m2 4 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.4" />
+            </svg>
+          </>
+        )}
       </SelectTrigger>
       <SelectContent class={styles.menu}>
         <SelectList>

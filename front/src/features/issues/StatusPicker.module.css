@@ -15,7 +15,7 @@
   border: 1px solid var(--control);
   min-width: 134px;
 }
-.trigger svg:last-child {
+.trigger svg:not(:first-child) {
   margin-left: auto;
   color: var(--muted);
 }
@@ -58,4 +58,10 @@ td .trigger[aria-expanded="true"] {
 article .trigger {
   width: auto;
   border: 0;
+}
+.trigger[data-icon-only] {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  color: inherit;
 }

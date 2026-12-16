@@ -130,7 +130,7 @@
 
 ## 保存ビューを使う
 
-`save_item` で保存したビューの ID を `run_view` に渡すと、設定と該当するイシューをまとめて取得できます。
+`save_item` で保存したビューの ID を `run_view` に渡すと、設定と該当するイシューをまとめて取得できます。`schedule` のビューでは、リリース日を設定したイシューだけが対象です。
 
 ```json
 { "kind": "view", "title": "見積の確認", "mode": "list", "query": "tag:見積 status:todo" }

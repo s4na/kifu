@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/s4na/kifu/internal/domain/issue"
-	"github.com/s4na/kifu/internal/domain/view"
 )
 
 // Browse is the Web read model. List and Get still return complete editable items.
@@ -27,7 +26,7 @@ func (s Service) Browse(ctx context.Context, b Browse) (Page, error) {
 	if b.Offset < 0 || b.Limit < 0 || b.Limit > 200 {
 		return Page{}, ErrInvalid
 	}
-	q := Search{Kind: "issue", Query: view.Parse(b.Query)}
+	q := viewSearch(b.Mode, b.Query)
 	switch b.Mode {
 	case "navigation":
 		q.Kind = ""

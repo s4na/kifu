@@ -141,12 +141,12 @@ Web と同じ[絞り込み条件](usage.md#絞り込み)を使えます。Web �
 
 ```sh
 kifu --mode test issue list --query 'under:3 tag:UI'
-kifu --mode test view create --title '今週の作業' --display schedule --query 'under:3'
+kifu --mode test view create --title 'リリース予定' --display schedule --query 'under:3'
 kifu --mode test view edit 6 --query 'under:3 status:backlog'
 kifu --mode test view run 6
 ```
 
-`--display` は Web で開いたときの表示方法です。`list`（既定）、`kanban`、`schedule`、`gantt` から選びます。`view run` ではビューの設定と、条件に一致するイシューが ID 順で返されます。
+`--display` は Web で開いたときの表示方法です。`list`（既定）、`kanban`、`schedule`、`gantt` から選びます。`view run` ではビューの設定と、条件に一致するイシューが ID 順で返されます。`schedule` の場合は、リリース日を設定したイシューだけが対象です。
 
 ## アーカイブと復元
 

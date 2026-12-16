@@ -29,7 +29,7 @@ items:
     query: status:waiting
   - id: 6
     kind: view
-    title: 公開スケジュール
+    title: リリーススケジュール
     mode: schedule
     query: under:2
   - id: 7
@@ -73,6 +73,7 @@ items:
       - {user: ミドリ, hours: 2}
     body: 縦長と横長の表紙を混ぜても、書名の先頭が同じ高さに来るようにする。
   - id: 9
+    release_date: "2026-12-23"
     planned_start: "2026-12-15"
     planned_end: "2026-12-17"
     kind: issue
@@ -105,6 +106,7 @@ items:
       - {user: コハク, hours: 4}
     body: 白背景とグレー背景の両方で文字の読みやすさを確認する。
   - id: 11
+    release_date: "2026-12-18"
     planned_start: "2026-12-16"
     planned_end: "2026-12-21"
     kind: issue
@@ -121,6 +123,7 @@ items:
       - {user: ミドリ, hours: 1.5}
     body: 書名に加え、著者の姓だけでも候補にたどり着けるようにする。
   - id: 12
+    release_date: "2026-12-18"
     planned_start: "2026-12-17"
     planned_end: "2026-12-18"
     kind: issue
@@ -136,6 +139,7 @@ items:
       - {user: ミドリ, hours: 2}
     body: かな入力と漢字入力で同じ著者の本が見つかることを確認する。
   - id: 13
+    release_date: "2026-12-28"
     kind: issue
     parent_id: 11
     title: 検索履歴を保存する
@@ -166,6 +170,7 @@ items:
       - {user: コハク, hours: 4}
     body: 新着順と読了日の近い順を比較し、初めて使う人に分かりやすい方を選ぶ。
   - id: 15
+    release_date: "2026-12-25"
     kind: issue
     parent_id: 2
     title: 本棚の共有リンク
@@ -181,6 +186,7 @@ items:
     due: "2026-12-24"
     body: 公開した本棚だけを共有する。個人のメモや読書履歴は含めない。
   - id: 16
+    release_date: "2026-12-15"
     planned_start: "2026-12-14"
     planned_end: "2026-12-15"
     kind: issue

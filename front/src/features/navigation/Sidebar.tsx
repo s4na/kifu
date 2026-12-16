@@ -9,6 +9,7 @@ import styles from "./Sidebar.module.css";
 export function Sidebar(props: {
   openSettings: () => void;
   openActivity: () => void;
+  openSearch: () => void;
   workspace: Pick<
     Workspace,
     | "active"
@@ -73,6 +74,10 @@ export function Sidebar(props: {
           changed={navigate}
         />
       </div>
+      <button onClick={props.openSearch}>
+        <Icon name="search" />
+        全文検索 <small>⌘K</small>
+      </button>
       <button
         aria-current={tab() === "base" && name() === "すべてのイシュー" ? "page" : undefined}
         onClick={() => select("すべてのイシュー", config().query)}

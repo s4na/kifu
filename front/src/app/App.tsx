@@ -1,4 +1,5 @@
 import { Activity } from "../features/activity/Activity";
+import { Search } from "../features/search/Search";
 import { Settings } from "../features/sprints/Settings";
 import { Voice } from "../features/voice/Voice";
 import { command } from "../features/voice/commands";
@@ -18,6 +19,7 @@ import { ViewBar } from "../features/views/ViewBar";
 import { IssuePanel } from "../features/issues/IssuePanel";
 const bar = `${ui.bar} ${styles.bar}`;
 function App() {
+  let openSearch: () => void;
   let openActivity: () => void;
   let openSettings: () => void;
   const workspace = createWorkspace();
@@ -35,7 +37,14 @@ function App() {
         }}
         review={(item, id) => workspace.openReviews(item, false, id)}
       />
+      <Search
+        workspace={workspace}
+        bind={(open) => {
+          openSearch = open;
+        }}
+      />
       <Sidebar
+        openSearch={() => openSearch()}
         openActivity={() => {
           workspace.setNav(false);
           openActivity();

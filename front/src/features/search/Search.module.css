@@ -1,0 +1,28 @@
+dialog.dialog {
+  width: min(660px, 94vw);
+  padding: 0;
+}
+.dialog header {
+  display: flex;
+  gap: var(--s2);
+  padding: var(--s4);
+  border-bottom: 1px solid var(--line);
+}
+.dialog section {
+  height: min(56dvh, 540px);
+  overflow: auto;
+  padding: var(--s2) var(--s4);
+}
+.hit {
+  display: grid;
+  justify-content: stretch;
+  text-align: left;
+  width: 100%;
+  padding: var(--s3);
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.hit span {
+  font-size: 13px;
+  color: var(--muted);
+}

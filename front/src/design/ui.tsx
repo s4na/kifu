@@ -17,6 +17,7 @@ const paths: Record<string, string> = {
   initiative: "M5 21V4c5-4 9 4 15 0v10c-6 4-10-4-15 0",
   issue: "M21 12a9 9 0 1 1-9-9m-4 9 4 4 9-12",
   review: "M3 13l3-9h12l3 9v7H3zM3 13h5l2 3h4l2-3h5",
+  search: "M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M16 16l6 6",
   activity: "M3 10a9 9 0 1 1 1 7M3 4v6h6m3-3v5l3 2",
   archive: "M3 4h18v4H3zM5 8v12h14V8m-9 4h4",
   mic: "M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 10v1a7 7 0 0 0 14 0v-1m-7 8v3m-3 0h6",

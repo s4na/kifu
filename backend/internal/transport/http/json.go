@@ -44,6 +44,7 @@ func JSONRoutes(s app.Services, config Config) []JSONRoute {
 			},
 		},
 		post("/api/sprints", s.Sprints.Save),
+		post("/api/search", s.Search.Find),
 		post("/api/undo", s.Activity.Undo),
 		post("/api/activity", s.Activity.List),
 		post("/api/reviews", s.Reviews.List),

@@ -6,6 +6,7 @@ import (
 	"github.com/s4na/kifu/internal/domain/issue"
 	"github.com/s4na/kifu/internal/domain/item"
 	"github.com/s4na/kifu/internal/domain/review"
+	"github.com/s4na/kifu/internal/domain/search"
 	"github.com/s4na/kifu/internal/domain/sprint"
 )
 
@@ -16,6 +17,7 @@ type Config struct {
 }
 
 type Services struct {
+	Search    search.Service
 	Activity  activity.Service
 	Sprints   sprint.Service
 	Config    Config
@@ -27,6 +29,7 @@ type Services struct {
 }
 
 type Repositories interface {
+	search.Repository
 	activity.Repository
 	sprint.Repository
 	item.Repository
@@ -38,6 +41,7 @@ type Repositories interface {
 
 func New(db Repositories) Services {
 	return Services{
+		Search:    search.Service{Repo: db},
 		Activity:  activity.Service{Repo: db},
 		Sprints:   sprint.Service{Repo: db},
 		Items:     item.Service{Repo: db},

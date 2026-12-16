@@ -995,6 +995,72 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/search": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["SearchRequest"];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["SearchResults"];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Unsupported Media Type */
+        415: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/sprints": {
     parameters: {
       query?: never;
@@ -1405,6 +1471,25 @@ export interface components {
           /** @description Space separated title terms, status:todo, tag:design, under:ID, due:YYYY-MM-DD, archived:true for views */
           query?: string;
         };
+    SearchRequest: {
+      /** @description Space-separated words. All must appear in the same item, comment or review. */
+      query: string;
+      offset?: number;
+    };
+    SearchResults: {
+      hits:
+        | null
+        | {
+            item_id: number;
+            title: string;
+            kind: string;
+            archived: boolean;
+            comment_id?: number;
+            review_id?: number;
+            snippet: string;
+          }[];
+      next?: number;
+    };
     SprintSettings: {
       /** @description Sunday is 0 and Saturday is 6 */
       start_day: number;
@@ -1457,6 +1542,8 @@ export type Review = components["schemas"]["Review"];
 export type ReviewFilter = components["schemas"]["ReviewFilter"];
 export type ReviewList = components["schemas"]["ReviewList"];
 export type SaveItem = components["schemas"]["SaveItem"];
+export type SearchRequest = components["schemas"]["SearchRequest"];
+export type SearchResults = components["schemas"]["SearchResults"];
 export type SprintSettings = components["schemas"]["SprintSettings"];
 export type Status = components["schemas"]["Status"];
 export type Todo = components["schemas"]["Todo"];

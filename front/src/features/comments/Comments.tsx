@@ -19,7 +19,11 @@ function Message(props: { comment: Comment }) {
   );
 }
 
-export function Comments(props: { itemId: number; onDraft?: (value: string) => void }) {
+export function Comments(props: {
+  target?: number;
+  itemId: number;
+  onDraft?: (value: string) => void;
+}) {
   const item_id = props.itemId;
   const [comments, setComments] = createSignal<Comment[]>([]);
   const [reply, setReply] = createSignal<Comment | null>(null);
@@ -32,6 +36,12 @@ export function Comments(props: { itemId: number; onDraft?: (value: string) => v
     setError("");
     try {
       setComments((await api.POST("/api/comments", { body: { item_id } }).then(unwrap)).comments);
+      if (props.target)
+        requestAnimationFrame(() => {
+          const hit = list.querySelector<HTMLElement>('[data-comment="' + props.target + '"]');
+          hit?.scrollIntoView({ block: "center" });
+          hit?.classList.add(styles.match);
+        });
     } catch (e) {
       setError(message(e));
     } finally {

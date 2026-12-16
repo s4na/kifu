@@ -78,6 +78,16 @@ function Editor(props: {
   const { closeEditor, error, mutate, all } = props.workspace;
   let todoEditor: HTMLFieldSetElement;
   const i = props.item;
+  const [copied, setCopied] = createSignal(false);
+  async function copyLink() {
+    const link = location.origin + "/?issue=" + i.id;
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+    } catch {
+      window.prompt("イシューへのリンク", link);
+    }
+  }
   const [todos, setTodos] = createSignal<Todo[]>((i.todos ?? []).map((todo) => ({ ...todo })));
   const current = all().find((row) => row.id === i.id);
   let dirty =
@@ -138,6 +148,11 @@ function Editor(props: {
             {kinds[i.kind]}
             {i.id ? " #" + i.id : "を追加"}
           </h2>
+          {i.kind === "issue" && i.id && (
+            <button type="button" onClick={copyLink}>
+              {copied() ? "コピーしました" : "リンクをコピー"}
+            </button>
+          )}
           {current && (
             <Voice
               label="この項目を音声で操作"
@@ -305,6 +320,7 @@ function Editor(props: {
       </form>
       {i.id && i.kind !== "view" && (
         <Comments
+          target={props.workspace.commentTarget()}
           itemId={i.id}
           onDraft={(value) => {
             comment = value;

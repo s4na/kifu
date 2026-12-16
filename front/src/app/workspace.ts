@@ -60,6 +60,14 @@ export function createWorkspace() {
     }
   }
   refreshReviews();
+  let linkedIssue = new URL(location.href).searchParams.get("issue");
+  const [commentTarget, setCommentTarget] = createSignal<number>();
+  function address(id?: number) {
+    const url = new URL(location.href);
+    if (id) url.searchParams.set("issue", String(id));
+    else url.searchParams.delete("issue");
+    history.replaceState(history.state, "", url);
+  }
   let revision = 0;
   let editor: HTMLDialogElement;
   function bindEditor(element: HTMLDialogElement) {
@@ -67,6 +75,8 @@ export function createWorkspace() {
   }
   let refreshOnClose = false;
   function editorClosed() {
+    address();
+    setCommentTarget(undefined);
     setDraft(null);
     if (refreshOnClose) {
       refreshOnClose = false;
@@ -108,6 +118,16 @@ export function createWorkspace() {
           return switchTab(tab(), selected);
         setIssues(i);
         setError("");
+        if (linkedIssue !== null) {
+          const id = linkedIssue;
+          linkedIssue = null;
+          const target = a.find((row) => row.kind === "issue" && String(row.id) === id);
+          if (target && !editor.open) edit(target);
+          else if (!target) {
+            address();
+            setError("リンク先のイシューが見つかりません。");
+          }
+        }
       }
     } catch (e) {
       setError(message(e));
@@ -169,7 +189,9 @@ export function createWorkspace() {
     if (!reviewDialog.open) refreshReviews();
     if (!editor.open) refresh();
   });
-  function edit(item: Draft) {
+  function edit(item: Draft, comment?: number) {
+    setCommentTarget(comment);
+    if (item.kind === "issue" && item.id) address(item.id);
     setError("");
     setDraft({ ...item });
     editor.showModal();
@@ -242,6 +264,7 @@ export function createWorkspace() {
     edit,
     draft,
     editorClosed,
+    commentTarget,
     bindEditor,
     closeEditor,
     mutate,

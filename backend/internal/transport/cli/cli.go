@@ -15,6 +15,7 @@ import (
 	"github.com/s4na/kifu/internal/domain/issue"
 	"github.com/s4na/kifu/internal/domain/item"
 	"github.com/s4na/kifu/internal/domain/review"
+	"github.com/s4na/kifu/internal/domain/search"
 )
 
 var errUsage = errors.New("コマンドを確認してください。使い方は kifu --help で確認できます")
@@ -22,6 +23,16 @@ var errUsage = errors.New("コマンドを確認してください。使い方�
 func Run(s app.Services, args []string) (any, error) {
 	if len(args) == 1 && args[0] == "config" {
 		return s.Config, nil
+	}
+	if len(args) > 0 && args[0] == "search" {
+		var r search.SearchRequest
+		fs := flag.NewFlagSet("kifu search", flag.ContinueOnError)
+		fs.IntVar(&r.Offset, "offset", 0, "検索開始位置")
+		if err := fs.Parse(args[1:]); err != nil {
+			return nil, err
+		}
+		r.Query = strings.Join(fs.Args(), " ")
+		return s.Search.Find(r)
 	}
 	if len(args) < 2 {
 		return nil, errUsage

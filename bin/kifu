@@ -5,6 +5,7 @@ help_text() {
   cat <<'HELP'
 kifu [--mode production|prd|development|dev|test|demo] [--web] [serve|mcp|build]
 kifu [--mode MODE] config
+kifu [--mode MODE] search [--offset N] キーワード
 kifu [--mode MODE] backup create | list | restore ファイル名 --confirm
 kifu [--mode MODE] activity list [--item ID] [--source web|cli|mcp] [--before ID]
 kifu [--mode MODE] {initiative|project|issue|view} 操作 [ID] [オプション]
@@ -38,7 +39,7 @@ while (( $# )); do
   case "$1" in
     --version) cat VERSION; exit 0 ;;
     -h|--help|help) help_text; exit 0 ;;
-    initiative|project|issue|view|review|activity|backup|config)
+    initiative|project|issue|view|review|activity|search|backup|config)
       [[ -z $command && $web == false ]] || usage
       if [[ ${2:-} == --help || ${2:-} == -h ]]; then help_text; exit 0; fi
       command=cli

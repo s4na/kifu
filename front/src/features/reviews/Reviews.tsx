@@ -1,6 +1,6 @@
 import { createSignal, createMemo, For } from "solid-js";
 import { api, message, unwrap } from "../../api/client";
-import type { Item, Review } from "../../generated/bindings";
+import type { Config, Item, Review } from "../../generated/bindings";
 import { Action } from "../../design/ui";
 import { Decision, methods, RequestForm } from "./Forms";
 import { staticHTML } from "./material";
@@ -15,16 +15,30 @@ const date = new Intl.DateTimeFormat("ja-JP", {
   minute: "2-digit",
 });
 
-function sourceLabel(r: Review) {
-  return (r.platform === "github" ? "GitHub" : "Notion") + " · " + r.path;
-}
 export function Reviews(props: {
+  platforms: NonNullable<Config["review_platforms"]>;
   issues: Item[];
   issueId: number;
   history: boolean;
   selected?: number;
   close: () => void;
 }) {
+  const source = (r: Review) => props.platforms.find((p) => p.id === r.platform);
+  const sourceLabel = (r: Review) => (source(r)?.name ?? r.platform) + " · " + r.path;
+  const sourceLink = (r: Review) => {
+    const platform = source(r);
+    if (!platform) return <span class={styles.source}>{sourceLabel(r)}</span>;
+    return (
+      <a
+        class={styles.source}
+        href={platform.base_url + r.path}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {sourceLabel(r)}
+      </a>
+    );
+  };
   const [rows, setRows] = createSignal<Review[]>([]);
   const [loading, setLoading] = createSignal(true);
   const [sending, setSending] = createSignal(false);
@@ -151,6 +165,7 @@ export function Reviews(props: {
       </div>
       {request() ? (
         <RequestForm
+          platforms={props.platforms}
           title={title}
           issueId={props.issueId}
           previous={request() === "new" ? undefined : (request() as Review)}
@@ -219,20 +234,7 @@ export function Reviews(props: {
                     {title(r.issue_id)} <span>{r.answered_at ? "回答済み" : "未確認"}</span>
                   </h3>
                   <h2>{r.question}</h2>
-                  {r.path && (
-                    <a
-                      class={styles.source}
-                      href={
-                        (r.platform === "github"
-                          ? "https://github.com/"
-                          : "https://www.notion.so/") + r.path
-                      }
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {sourceLabel(r)}
-                    </a>
-                  )}
+                  {r.path && sourceLink(r)}
                   <small>
                     確認 #{r.id} · {new Date(r.created_at).toLocaleString("ja-JP")} に依頼
                   </small>

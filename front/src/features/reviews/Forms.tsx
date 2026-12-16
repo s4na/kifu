@@ -2,7 +2,7 @@ import { ItemPicker } from "../selection/ItemPicker";
 import { createSignal } from "solid-js";
 import { api, message, unwrap, ConflictError } from "../../api/client";
 import { options } from "../../app/items";
-import type { NewReview, Review } from "../../generated/bindings";
+import type { Config, NewReview, Review } from "../../generated/bindings";
 import ui from "../../design/components.module.css";
 import { Voice } from "../voice/Voice";
 import voice from "../voice/Voice.module.css";
@@ -15,6 +15,7 @@ function answerName(row: Review, value: string) {
 }
 
 export function RequestForm(props: {
+  platforms: NonNullable<Config["review_platforms"]>;
   title: (id: number) => string;
   issueId: number;
   previous?: Review;
@@ -22,7 +23,8 @@ export function RequestForm(props: {
   saved: (row: Review) => void;
 }) {
   const prev = props.previous;
-  const [platform, setPlatform] = createSignal(prev?.platform ?? "");
+  const previousSource = props.platforms.find((p) => p.id === prev?.platform);
+  const [platform, setPlatform] = createSignal(previousSource?.id ?? "");
   const [kind, setKind] = createSignal(prev?.kind ?? "approval");
   const [format, setFormat] = createSignal(prev?.format ?? "text");
   const [error, setError] = createSignal("");
@@ -101,8 +103,9 @@ export function RequestForm(props: {
             onChange={(e) => setPlatform(e.currentTarget.value)}
           >
             <option value="">URL から判定</option>
-            <option value="github">GitHub</option>
-            <option value="notion">Notion</option>
+            {props.platforms.map((p) => (
+              <option value={p.id}>{p.name}</option>
+            ))}
           </select>
         </label>
         <label>
@@ -110,13 +113,10 @@ export function RequestForm(props: {
           <input
             name="path"
             type="text"
-            defaultValue={prev?.path ?? ""}
+            defaultValue={previousSource ? prev?.path : ""}
             placeholder={
-              platform() === "github"
-                ? "owner/repo または PR・Issue の URL"
-                : platform() === "notion"
-                  ? "ページ ID または URL"
-                  : "GitHub・Notion の URL"
+              props.platforms.find((p) => p.id === platform())?.hint ||
+              (platform() ? "相対パスまたは URL" : "参照先の URL")
             }
           />
         </label>

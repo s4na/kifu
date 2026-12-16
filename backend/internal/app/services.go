@@ -9,8 +9,9 @@ import (
 )
 
 type Config struct {
-	Mode  string `json:"mode"`
-	Query string `json:"query"`
+	Platforms review.Platforms `json:"review_platforms"`
+	Mode      string           `json:"mode"`
+	Query     string           `json:"query"`
 }
 
 type Services struct {

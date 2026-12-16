@@ -3,7 +3,7 @@ import { nextSort, sortedIssues, type Column, type Sort } from "../features/issu
 import { projectProgress } from "../features/initiatives/progress";
 import { createMemo, createSignal } from "solid-js";
 import { api, message, ConflictError, save, unwrap } from "../api/client";
-import type { Item, Kind, Mode, Archive, SaveItem } from "../generated/bindings";
+import type { Config, Item, Kind, Mode, Archive, SaveItem } from "../generated/bindings";
 import { watchReload } from "../api/reload";
 type Page = Pick<Item, "title" | "mode" | "query"> & { initiativeId?: number };
 type ItemIdentity = Pick<Item, "id" | "version"> | { id?: never; version?: never };
@@ -21,7 +21,7 @@ export function createWorkspace() {
   });
   const [name, setName] = createSignal("すべてのイシュー"),
     [error, setError] = createSignal("");
-  const [config, setConfig] = createSignal({ mode: "", query: "" }),
+  const [config, setConfig] = createSignal<Config>({ mode: "", query: "", review_platforms: [] }),
     [draft, setDraft] = createSignal<Draft | null>(null);
   const [nav, setNav] = createSignal(false);
   const [views, setViews] = createSignal<Item[]>([]);

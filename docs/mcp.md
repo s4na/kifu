@@ -45,7 +45,7 @@
 
 | ツール | 用途 | 主な引数 |
 | --- | --- | --- |
-| `get_config` | 接続中のモードと Web の初期検索条件を確認 | なし |
+| `get_config` | 接続中のモード、Web の初期検索条件、確認事項の参照先一覧を確認 | なし |
 | `list_items` | 項目の検索 | `kind`、`id`、`query` |
 | `save_item` | 項目の新規作成・更新 | `kind`、`title`、更新時は `id` と `version` を含む編集内容全体 |
 | `check_todo` | Todo のチェック・解除 | `id`、`version`、`index`、`title`、`done` |
@@ -101,7 +101,7 @@
 
 ## 確認事項を追加して回答を読む
 
-出典が分かる場合は[プラットフォーム別の形式](usage.md#確認事項と回答履歴)で `"platform":"github","path":"example/books/pull/12"` のように指定します。出典が不明な場合は両方省略します。
+追加の参照先は `get_config` の [`review_platforms`](setup.md#確認事項の参照先を追加する) で確認できます。出典が分かる場合は[プラットフォーム別の形式](usage.md#確認事項と回答履歴)で `"platform":"github","path":"example/books/pull/12"` のように指定します。出典が不明な場合は両方省略します。
 
 `create_review` で同じイシューに複数の質問を追加できます。回答は人が Web または [CLI](cli.md#確認事項と回答) で記録します。MCP に回答用のツールはありません。
 

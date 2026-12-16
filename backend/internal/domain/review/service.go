@@ -17,7 +17,10 @@ type Repository interface {
 	RecordAnswer(Review) error
 }
 
-type Service struct{ Repo Repository }
+type Service struct {
+	Repo      Repository
+	Platforms Platforms
+}
 
 func (s Service) List(f ReviewFilter) (ReviewList, error) {
 	f.State = cmp.Or(f.State, "pending")
@@ -28,15 +31,15 @@ func (s Service) List(f ReviewFilter) (ReviewList, error) {
 }
 
 func (s Service) Create(input NewReview) (Review, error) {
-	r, err := Prepare(input, time.Now())
+	r, err := Prepare(input, time.Now(), s.Platforms)
 	if err != nil {
 		return Review{}, err
 	}
 	return s.Repo.InsertReview(r)
 }
 
-func Prepare(in NewReview, now time.Time) (Review, error) {
-	if err := in.normalizeSource(); err != nil {
+func Prepare(in NewReview, now time.Time, ps Platforms) (Review, error) {
+	if err := in.normalizeSource(ps); err != nil {
 		return Review{}, err
 	}
 	in.Question = strings.TrimSpace(in.Question)

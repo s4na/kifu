@@ -11,14 +11,14 @@ import (
 	"github.com/s4na/kifu/internal/app"
 )
 
-func Run(s app.Services, files fs.FS, mode, port, query, dataDir string) error {
-	handler := routes(s, files, mode, port, query, dataDir)
+func Run(s app.Services, files fs.FS, mode, port, dataDir string) error {
+	handler := routes(s, files, mode, port, dataDir)
 	log.Printf("棋譜 (%s) http://127.0.0.1:%s", mode, port)
 	server := http.Server{Addr: ":" + port, Handler: handler, ReadHeaderTimeout: 5 * time.Second}
 	return serve(&server)
 }
 
-func routes(s app.Services, files fs.FS, mode, port, query, dataDir string) http.Handler {
+func routes(s app.Services, files fs.FS, mode, port, dataDir string) http.Handler {
 	mux := http.NewServeMux()
 	imageRoutes(mux, filepath.Join(dataDir, "images", "issues"))
 	reload := reloadHandler(os.Getenv("KIFU_GENERATION"))
@@ -31,7 +31,7 @@ func routes(s app.Services, files fs.FS, mode, port, query, dataDir string) http
 	designRedirect := http.RedirectHandler("/design", http.StatusPermanentRedirect)
 	mux.Handle("GET /design.html", designRedirect)
 	mux.Handle("GET /design/{$}", designRedirect)
-	for _, route := range JSONRoutes(s, Config{Mode: mode, Query: query}) {
+	for _, route := range JSONRoutes(s, s.Config) {
 		mux.HandleFunc(route.Method+" "+route.Path, route.Handler)
 	}
 	if mode == "demo" {

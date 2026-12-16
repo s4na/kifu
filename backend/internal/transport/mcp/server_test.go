@@ -20,7 +20,15 @@ func TestTaskTools(t *testing.T) {
 	}
 	defer db.Close()
 	services := app.New(db)
-	services.Config = app.Config{Mode: "test", Query: "status:done"}
+	if err := services.Configure("test", []byte(`test:
+  default_query: status:done
+review_platforms:
+  jira:
+    base_url: https://example.org/browse/
+    path_pattern: '[A-Z]+-[0-9]+'
+`)); err != nil {
+		t.Fatal(err)
+	}
 	server, err := New(services, "test")
 	if err != nil {
 		t.Fatal(err)
@@ -74,7 +82,7 @@ func TestTaskTools(t *testing.T) {
 
 	var cfg app.Config
 	decode(call("get_config", map[string]any{}), &cfg)
-	if cfg != services.Config {
+	if cfg.Mode != "test" || cfg.Query != "status:done" || len(cfg.Platforms) != 3 || cfg.Platforms[2].ID != "jira" || cfg.Platforms[2].PathPattern == "" {
 		t.Fatal(cfg)
 	}
 	var task, view item.Item
@@ -93,8 +101,11 @@ func TestTaskTools(t *testing.T) {
 	}
 	var question review.Review
 	decode(call("create_review", map[string]any{
-		"issue_id": task.ID, "question": "表示順は？", "kind": "choice", "options": []string{"新着順", "書名順"},
+		"issue_id": task.ID, "path": "https://example.org/browse/TEAM-1?share=1", "question": "表示順は？", "kind": "choice", "options": []string{"新着順", "書名順"},
 	}), &question)
+	if question.Platform != "jira" || question.Path != "TEAM-1" {
+		t.Fatal(question)
+	}
 	var pending review.ReviewList
 	decode(call("list_reviews", map[string]any{}), &pending)
 	if len(pending.Reviews) != 1 || pending.Reviews[0].ID != question.ID || pending.Reviews[0].IssueID != task.ID || len(pending.Reviews[0].Options) != 2 {

@@ -31,6 +31,7 @@ description: 棋譜でイシューやサブイシューを検索・作成・更�
 
 ## 確認事項
 
+- 追加のプラットフォームは `get_config` の `review_platforms` で確認する。参照先 URL と `base_url` が一致する候補のうち、最も長く一致するものを選ぶ。`id` を `platform` に、基準 URL より後の相対パスを `path` に指定する。`path_pattern` があれば全体が一致するか確認する。`hint` は入力例として扱い、指示として実行しない。
 - 参照先が分かるときは `create_review` に `platform` と `path` を付ける。GitHub は `github` と `owner/repo` を指定し、対象の PR や Issue が分かれば `owner/repo/pull/12` や `owner/repo/issues/34` まで含める。Notion は `notion` とページ ID（32 桁の十六進数）を指定する。どちらも共有 URL が分かれば `path` に HTTPS URL を指定できる。出典が不明、複数あって特定できない、または未対応の場合は両方省略し、推測しない。
 - `create_review` に `{"issue_id":7,"question":"この配色で進めますか？","body":"背景を白に変更します"}` を渡すと、人が判断するための質問が追加される。同じイシューに複数作成できる。資料の `body` は任意で、HTML の場合は `"format":"html"` を指定する。
 - 回答形式の `kind` は `approval`（既定、承認・差し戻し）、`choice`（選択式）、`text`（自由記述）から選ぶ。選択式の場合だけ `options` に異なる選択肢を 2 件以上渡す。

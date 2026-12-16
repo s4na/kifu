@@ -20,7 +20,7 @@ func TestCompletionAcrossSaveAndMove(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	handler := routes(app.New(db), fstest.MapFS{}, "test", "7412", "", t.TempDir())
+	handler := routes(app.New(db), fstest.MapFS{}, "test", "7412", t.TempDir())
 	request := func(path, body string) *httptest.ResponseRecorder {
 		t.Helper()
 		req := httptest.NewRequest(http.MethodPost, "http://127.0.0.1:7412/api/"+path, strings.NewReader(body))

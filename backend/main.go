@@ -17,7 +17,6 @@ import (
 	"github.com/s4na/kifu/internal/transport/cli"
 	web "github.com/s4na/kifu/internal/transport/http"
 	mcpserver "github.com/s4na/kifu/internal/transport/mcp"
-	"go.yaml.in/yaml/v3"
 )
 
 var version = "dev"
@@ -35,14 +34,8 @@ func main() {
 	default:
 		log.Fatal("Use bin/kifu")
 	}
-	cfg := map[string]struct {
-		Query string `yaml:"default_query"`
-	}{}
-	if b, err := os.ReadFile("/kifu.yaml"); err == nil {
-		if err := yaml.Unmarshal(b, &cfg); err != nil {
-			log.Fatal(err)
-		}
-	} else if !os.IsNotExist(err) {
+	data, err := os.ReadFile("/kifu.yaml")
+	if err != nil && !os.IsNotExist(err) {
 		log.Fatal(err)
 	}
 	db, err := sqlite.Open(path)
@@ -51,7 +44,9 @@ func main() {
 	}
 	defer db.Close()
 	s := app.New(db)
-	s.Config = app.Config{Mode: mode, Query: cfg[mode].Query}
+	if err := s.Configure(mode, data); err != nil {
+		log.Fatal(err)
+	}
 	if len(os.Args) > 1 && os.Args[1] == "cli" {
 		log.SetFlags(0)
 		if mode == "demo" {
@@ -92,7 +87,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	if err := web.Run(s, files, mode, port, cfg[mode].Query, filepath.Dir(path)); err != nil {
+	if err := web.Run(s, files, mode, port, filepath.Dir(path)); err != nil {
 		log.Fatal(err)
 	}
 }

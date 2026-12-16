@@ -80,7 +80,7 @@ func (s DB) loadDemo(data []byte, reset bool) error {
 		}
 	}
 	for n, input := range seed.Reviews {
-		prepared, err := review.Prepare(input, seed.CreatedAt.Add(time.Duration(n+1)*time.Hour))
+		prepared, err := review.Prepare(input, seed.CreatedAt.Add(time.Duration(n+1)*time.Hour), nil)
 		if err == nil {
 			_, err = insertReview(tx, prepared)
 		}

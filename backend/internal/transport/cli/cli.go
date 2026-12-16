@@ -118,8 +118,8 @@ func runReview(s review.Service, action string, fs *flag.FlagSet, args []string)
 	case "create":
 		var r review.NewReview
 		decimalFlag(fs, &r.IssueID, "issue", "イシュー ID")
-		fs.StringVar(&r.Platform, "platform", "", "github または notion")
-		fs.StringVar(&r.Path, "path", "", "GitHub の owner/repo、Notion のページ ID、または参照先 URL")
+		fs.StringVar(&r.Platform, "platform", "", "config にあるプラットフォーム ID")
+		fs.StringVar(&r.Path, "path", "", "参照先の相対パスまたは HTTPS URL")
 		fs.StringVar(&r.Question, "question", "", "質問")
 		fs.StringVar(&r.Body, "body", "", "判断に使う資料")
 		fs.StringVar(&r.Format, "format", "", "text（既定）, html")

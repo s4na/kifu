@@ -91,6 +91,7 @@ function App() {
       >
         {workspace.reviewScope() !== undefined && (
           <Reviews
+            platforms={workspace.config().review_platforms ?? []}
             issues={workspace.all().filter((i) => i.kind === "issue")}
             issueId={workspace.reviewScope()!}
             history={workspace.reviewHistory()}

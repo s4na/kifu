@@ -26,7 +26,7 @@ kifu --mode test issue list --query 'status:todo tag:UI'
 
 成功すると結果が標準出力に JSON で返されます。イシューの一覧は配列です。失敗すると標準エラー出力に理由が表示され、終了コードは 0 以外になります。以下の例では、ID と版番号を実際に返された `id` と `version` に置き換えてください。
 
-`--mode` は対象の種類より前に指定します。[モード](setup.md#モードと保存先)が同じなら、Web、CLI、MCP で同じデータを使います。Homebrew 版の既定は `production`、リポジトリの `bin/kifu` は `development` です。`config` で現在のモードと Web の初期検索条件を確認できます。
+`--mode` は対象の種類より前に指定します。[モード](setup.md#モードと保存先)が同じなら、Web、CLI、MCP で同じデータを使います。Homebrew 版の既定は `production`、リポジトリの `bin/kifu` は `development` です。`config` で現在のモード、Web の初期検索条件、[確認事項の参照先一覧](setup.md#確認事項の参照先を追加する)を確認できます。
 
 ## 操作一覧
 

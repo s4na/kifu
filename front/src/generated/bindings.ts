@@ -1060,6 +1060,15 @@ export interface components {
       item_id: number;
     };
     Config: {
+      review_platforms:
+        | null
+        | {
+            id: string;
+            name: string;
+            base_url: string;
+            path_pattern?: string;
+            hint?: string;
+          }[];
       mode: string;
       query: string;
     };
@@ -1122,9 +1131,9 @@ export interface components {
       body: string;
     };
     NewReview: {
-      /** @description github or notion when known. Omit both platform and path if unknown. */
+      /** @description Platform ID from get_config.review_platforms when known. Omit both platform and path if unknown. */
       platform?: string;
-      /** @description GitHub owner/repo optionally followed by /pull/N or /issues/N or Notion page ID. A supported HTTPS URL also supplies platform. */
+      /** @description Relative path following the configured platform rule. A supported HTTPS URL also supplies platform. */
       path?: string;
       issue_id: number;
       question: string;
@@ -1157,9 +1166,9 @@ export interface components {
       count: number;
     };
     Review: {
-      /** @description github or notion when known. Omit both platform and path if unknown. */
+      /** @description Platform ID from get_config.review_platforms when known. Omit both platform and path if unknown. */
       platform?: string;
-      /** @description GitHub owner/repo optionally followed by /pull/N or /issues/N or Notion page ID. A supported HTTPS URL also supplies platform. */
+      /** @description Relative path following the configured platform rule. A supported HTTPS URL also supplies platform. */
       path?: string;
       issue_id: number;
       question: string;

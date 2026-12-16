@@ -1,3 +1,4 @@
+import { Period } from "../sprints/Period";
 import ui from "../../design/components.module.css";
 import voice from "../voice/Voice.module.css";
 import { Comments } from "../comments/Comments";
@@ -161,6 +162,15 @@ function Editor(props: {
                 ))}
             </select>
           </label>
+        )}
+        {i.kind !== "view" && (
+          <Period
+            start={i.planned_start}
+            end={i.planned_end}
+            changed={() => {
+              dirty = true;
+            }}
+          />
         )}
         {i.kind === "issue" && (
           <>

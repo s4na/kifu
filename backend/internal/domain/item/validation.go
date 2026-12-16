@@ -20,6 +20,11 @@ func Normalize(i Item) (Item, error) {
 	if i.Title == "" || i.ID < 0 || i.Parent < 0 {
 		return Item{}, ErrInvalid
 	}
+	if i.PlannedStart != "" || i.PlannedEnd != "" {
+		if i.Kind == "view" || i.PlannedStart == "" || i.PlannedEnd < i.PlannedStart || !issue.ValidDue(i.PlannedStart) || !issue.ValidDue(i.PlannedEnd) {
+			return Item{}, errors.New("作業予定期間の開始日と終了日を確認してください")
+		}
+	}
 	switch i.Kind {
 	case "initiative":
 		if !initiative.ValidParent(i.Parent) {

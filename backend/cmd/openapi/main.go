@@ -15,6 +15,7 @@ import (
 	"github.com/s4na/kifu/internal/domain/issue"
 	"github.com/s4na/kifu/internal/domain/item"
 	"github.com/s4na/kifu/internal/domain/review"
+	"github.com/s4na/kifu/internal/domain/sprint"
 	"github.com/s4na/kifu/internal/domain/view"
 	web "github.com/s4na/kifu/internal/transport/http"
 )
@@ -35,7 +36,7 @@ func main() {
 			"200": object{"description": "OK", "content": content("application/json", types.model(route.Output))},
 			"403": failure(http.StatusForbidden),
 		}
-		if route.Output == reflect.TypeFor[[]review.PendingCount]() {
+		if route.Method == http.MethodGet && (route.Output == reflect.TypeFor[[]review.PendingCount]() || route.Output == reflect.TypeFor[sprint.SprintSettings]()) {
 			responses["500"] = failure(http.StatusInternalServerError)
 		}
 		op := object{"responses": responses}

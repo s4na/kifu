@@ -5,6 +5,7 @@ import (
 	"github.com/s4na/kifu/internal/domain/issue"
 	"github.com/s4na/kifu/internal/domain/item"
 	"github.com/s4na/kifu/internal/domain/review"
+	"github.com/s4na/kifu/internal/domain/sprint"
 )
 
 type Config struct {
@@ -13,6 +14,7 @@ type Config struct {
 }
 
 type Services struct {
+	Sprints   sprint.Service
 	Config    Config
 	Items     item.Service
 	Board     issue.Service
@@ -22,6 +24,7 @@ type Services struct {
 }
 
 type Repositories interface {
+	sprint.Repository
 	item.Repository
 	issue.Repository
 	comment.Repository
@@ -31,6 +34,7 @@ type Repositories interface {
 
 func New(db Repositories) Services {
 	return Services{
+		Sprints:   sprint.Service{Repo: db},
 		Items:     item.Service{Repo: db},
 		Board:     issue.Service{Repo: db},
 		Comments:  comment.Service{Repo: db},

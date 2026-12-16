@@ -1,3 +1,4 @@
+import { PlannedDates } from "../sprints/PlannedDates";
 import { columns, type Column, type Sort } from "./sort";
 import type { JSX } from "@solidjs/web";
 import type { Item } from "../../generated/bindings";
@@ -57,6 +58,9 @@ export function IssueTable(props: {
                   {depth > 0 && <span aria-hidden="true" />}
                   {item.title}
                 </button>
+                <div style={{ "margin-inline-start": Math.min(depth, 6) * 16 + "px" }}>
+                  <PlannedDates item={item} />
+                </div>
               </th>
               <td>{props.status(item)}</td>
               <td>

@@ -1,3 +1,4 @@
+import { Settings } from "../features/sprints/Settings";
 import { Voice } from "../features/voice/Voice";
 import { command } from "../features/voice/commands";
 import { Reviews } from "../features/reviews/Reviews";
@@ -16,6 +17,7 @@ import { ViewBar } from "../features/views/ViewBar";
 import { IssuePanel } from "../features/issues/IssuePanel";
 const bar = `${ui.bar} ${styles.bar}`;
 function App() {
+  let openSettings: () => void;
   const workspace = createWorkspace();
   function reload() {
     workspace.refresh();
@@ -24,7 +26,12 @@ function App() {
   const { initiativeId, projects, issues, edit, active, query, tab, switchTab, views } = workspace;
   return (
     <div class={styles.app}>
-      <Sidebar workspace={workspace} />
+      <Sidebar workspace={workspace} openSettings={() => openSettings()} />
+      <Settings
+        bind={(open) => {
+          openSettings = open;
+        }}
+      />
       <main>
         <div class={bar}>
           <h2>

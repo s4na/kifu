@@ -1,0 +1,82 @@
+.period {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: var(--s3) 0;
+}
+.period legend {
+  padding: 0;
+  font-weight: 600;
+}
+.quick,
+.actions {
+  display: flex;
+  gap: var(--s1);
+  flex-wrap: wrap;
+  margin: var(--s2) 0;
+}
+.quick button {
+  background: var(--canvas);
+  font-size: var(--small);
+  padding: 4px 8px;
+}
+.quick button:hover {
+  background: var(--hover);
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s2);
+}
+.pair label {
+  margin: 0;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.pair select {
+  width: 100%;
+  color: var(--ink);
+  padding-inline: 6px;
+}
+.period output {
+  display: block;
+  margin-top: var(--s2);
+  font-size: 13px;
+}
+.settings h2 {
+  margin-bottom: var(--s5);
+}
+.settings p {
+  font-size: 13px;
+}
+.preview {
+  display: grid;
+  gap: var(--s2);
+  background: var(--canvas);
+  padding: var(--s3);
+  border-radius: var(--radius);
+}
+.preview span {
+  display: inline-block;
+  min-width: 65px;
+  color: var(--muted);
+}
+.actions {
+  justify-content: flex-end;
+  margin: var(--s5) 0 0;
+}
+@media (max-width: 560px) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .preview {
+    font-size: var(--small);
+  }
+}
+.dates {
+  font-size: var(--small);
+  font-weight: 400;
+  color: var(--muted);
+  margin-bottom: var(--s1);
+}

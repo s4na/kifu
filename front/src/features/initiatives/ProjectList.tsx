@@ -1,13 +1,19 @@
+import { PlannedDates } from "../sprints/PlannedDates";
 import { Icon } from "../../design/ui";
 import type { Workspace } from "../../app/workspace";
 import styles from "./ProjectList.module.css";
 
 export function ProjectList(props: {
-  workspace: Pick<Workspace, "projects" | "select" | "edit" | "error">;
+  workspace: Pick<Workspace, "active" | "initiativeId" | "projects" | "select" | "edit" | "error">;
 }) {
   const { projects, select, edit, error } = props.workspace;
   return (
     <>
+      <PlannedDates
+        item={props.workspace
+          .active("initiative")
+          .find((row) => row.id === props.workspace.initiativeId())}
+      />
       <p role="alert">{error()}</p>
       {projects().length === 0 ? (
         <p>このイニシアチブにはまだプロジェクトがありません。</p>
@@ -29,6 +35,7 @@ export function ProjectList(props: {
                     <Icon name="project" />
                     {project.title}
                   </button>
+                  <PlannedDates item={project} />
                 </th>
                 <td>
                   {total ? (

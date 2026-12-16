@@ -4,6 +4,7 @@ import { kinds } from "../../app/items";
 import type { Workspace } from "../../app/workspace";
 import styles from "./Sidebar.module.css";
 export function Sidebar(props: {
+  openSettings: () => void;
   workspace: Pick<
     Workspace,
     | "active"
@@ -52,6 +53,10 @@ export function Sidebar(props: {
       >
         <Icon name="archive" />
         アーカイブ
+      </button>
+      <button onClick={props.openSettings}>
+        <Icon name="schedule" />
+        スプリント設定
       </button>
       {(["initiative", "project"] as const).map((kind) => (
         <section>

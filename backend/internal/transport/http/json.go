@@ -9,6 +9,7 @@ import (
 	"github.com/s4na/kifu/internal/app"
 	"github.com/s4na/kifu/internal/domain/item"
 	"github.com/s4na/kifu/internal/domain/review"
+	"github.com/s4na/kifu/internal/domain/sprint"
 )
 
 type Config = app.Config
@@ -29,6 +30,19 @@ func JSONRoutes(s app.Services, config Config) []JSONRoute {
 				json.NewEncoder(w).Encode(config)
 			},
 		},
+		{
+			Method: http.MethodGet, Path: "/api/sprints", Output: reflect.TypeFor[sprint.SprintSettings](),
+			Handler: func(w http.ResponseWriter, r *http.Request) {
+				v, err := s.Sprints.Load()
+				if err != nil {
+					http.Error(w, "スプリント設定を取得できませんでした", http.StatusInternalServerError)
+					return
+				}
+				w.Header().Set("Content-Type", "application/json")
+				json.NewEncoder(w).Encode(v)
+			},
+		},
+		post("/api/sprints", s.Sprints.Save),
 		post("/api/reviews", s.Reviews.List),
 		{
 			Method: http.MethodGet, Path: "/api/reviews/counts", Output: reflect.TypeFor[[]review.PendingCount](),

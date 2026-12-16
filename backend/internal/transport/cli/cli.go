@@ -167,6 +167,10 @@ func targetID(args []string) (int64, error) {
 // Save compares the version with SQLite, including when no --version was given.
 func save(s item.Service, i item.Item, fs *flag.FlagSet, args []string) (item.Item, error) {
 	fs.StringVar(&i.Title, "title", i.Title, "タイトル")
+	if i.Kind != "view" {
+		fs.StringVar(&i.PlannedStart, "planned-start", i.PlannedStart, "作業予定の開始日（YYYY-MM-DD）")
+		fs.StringVar(&i.PlannedEnd, "planned-end", i.PlannedEnd, "作業予定の終了日（YYYY-MM-DD）")
+	}
 	expected := i.Version
 	if i.ID != 0 {
 		decimalFlag(fs, &expected, "version", "取得時の版番号")

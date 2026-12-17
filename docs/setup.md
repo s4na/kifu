@@ -57,7 +57,7 @@
 
 イシューが「やってる」に変わったら Notion のチケットを更新し、「完了」に変わったら GitHub の Issue を閉じる、といった処理を Mac 上の CLI で実行できます。**Web サーバー、CLI、MCP ともに既定では無効です。**
 
-`~/kifu.yaml` の使いたいモードにだけ `hooks` を追加し、`enabled: true` を指定します。次の例では個人用の「完了」で 2 つのコマンドが上から順に実行されます。使わないステータスは省略できます。
+`~/kifu.yaml` の使いたいモードにだけ `hooks` を追加し、`enabled: true` を指定します。[関連URLで連携先を選ぶ](#関連urlで連携先を選ぶ)場合は組み込みアダプターも使えます。次の例では個人用の「完了」で 2 つのコマンドが上から順に実行されます。使わないステータスは省略できます。
 
 ```yaml
 personal:
@@ -83,25 +83,64 @@ personal:
 
 `command` には実行ファイル名かパスを指定します。固定の引数は同じ項目に `args: ["--sync", "ticket"]` のように書きます。シェルによる展開はありません。設定を変更したら Web サーバーと MCP を再起動してください。CLI は実行ごとに設定を読み込みます。Mac の `/usr/bin/python3` と `/usr/bin/ruby` を使います。
 
+### 関連URLで連携先を選ぶ
+
+イシューの「関連URL」に GitHub の Issue や Notion のチケットの URL を登録しておくと、棋譜の ID と外部の ID の対応表を用意せずに連携できます。次の例では「完了」に変えたときに、`example/app` の Issue を閉じ、Notion の「ステータス」を「完了」に変更します。登録していないサービスの処理は実行されません。
+
+```yaml
+personal:
+  hooks:
+    enabled: true
+    on_status:
+      done:
+        - adapter: github.close
+          match: "github.com/example/app/issues/*"
+        - adapter: notion.status
+          property: ステータス
+          status: 完了
+```
+
+| 組み込みアダプター | 対象と準備 |
+| --- | --- |
+| `github.close` | `github.com/所有者/リポジトリ/issues/番号` に対して `gh issue close` を実行します。事前に `gh` でログインしてください。`match` を省略すると全リポジトリが対象です。 |
+| `notion.status` | `www.notion.so` と `notion.so` の URL からページ ID を取り出し、付属の CLI が [Notion API](https://developers.notion.com/reference/patch-page) でステータスを更新します。起動環境の `NOTION_TOKEN` に対象ページを更新できるトークンを設定してください。`property` はステータス型のプロパティ名（既定は `Status`）、`status` は変更先の選択肢名です。 |
+
+同じ Issue やページへのリンクが複数あっても、組み込みアダプターは設定項目ごとに同じ対象を 1 回だけ更新します。Notion のデータベースで開いたチケットの URL では、`?p=` のページ ID が優先されます。共有環境では編集者が追加したリンクも対象になるため、`match` でリポジトリを絞り、Notion の接続には連携したいページだけを共有してください。
+
+### 自作のアダプターを使う
+
+`hooks.adapters` に名前を付けておくと、複数のステータスで同じ処理を使えます。1 か所でしか使わない場合は `match`、`command`、`args` をそのままステータスの下に書けます。
+
+```yaml
+personal:
+  hooks:
+    enabled: true
+    adapters:
+      sync-ticket:
+        match: "tickets.example.org/tasks/*"
+        command: ~/.kifu/scripts/sync-ticket.sh
+        args: ["{url}"]
+    on_status:
+      in_progress:
+        - adapter: sync-ticket
+      done:
+        - adapter: sync-ticket
+        - match: "github.com/example/app/issues/*"
+          command: gh
+          args: ["issue", "close", "{url}"]
+```
+
+- `match` にはスキームを除いたホスト名とパスを書きます。ホスト名は大文字と小文字を区別せず完全一致で比較します。パスは大文字と小文字を区別し、`*` は `/` を含む任意の文字列に一致します。クエリとフラグメントは比較しません。
+- 一致した URL ごとに登録順に 1 回実行されます。同一の URL は重複を除きます。`args` の独立した要素 `"{url}"` に、クエリやフラグメントも含む元の URL が 1 引数として渡されます。URL はシェルの命令として評価しないでください。
+- `match` がない通常の `command` は、関連URLの有無や件数にかかわらず従来どおり 1 回実行されます。どのコマンドにも更新時の JSON が標準入力に渡されます。
+
 ### 更新内容を CLI に渡す
 
 各コマンドの標準入力に同じ JSON が 1 件ずつ渡されます。`issue` は保存した時点のイシューです。ステータスの変更時には `from_status` と `to_status` が、アーカイブ時には `entered_archive: true` が含まれます。
 
 ```json
-{"source":"web","action":"move","from_status":"todo","to_status":"done","issue":{"id":42,"version":3,"kind":"issue","title":"表示を確認する","status":"done"}}
+{"source":"web","action":"move","from_status":"todo","to_status":"done","issue":{"id":42,"version":3,"kind":"issue","title":"表示を確認する","status":"done","related_urls":["https://github.com/example/app/issues/123"]}}
 ```
-
-たとえば `close-github-issue.sh` では、イシュー 42 に対応する GitHub の Issue 123 だけを閉じます。事前に `jq` をインストールし、`gh` でログインしてください。番号とリポジトリは連携先に合わせて変更します。
-
-```sh
-#!/bin/sh
-set -eu
-if jq -e '.issue.id == 42 and .to_status == "done"' >/dev/null; then
-  gh issue close 123 --repo example/project
-fi
-```
-
-Notion 用のスクリプトでは `issue.id` に対応するページを選び、`issue.title` や `issue.status` を利用中の CLI に渡してください。各スクリプトを用意したら `chmod 700 ~/.kifu/scripts/close-github-issue.sh` のように実行権限を付け、`kifu --mode personal --web` で起動します。
 
 - 従来の更新全般を対象にするには、`on_status` と同じ階層の `issue_updated` にコマンドのリストを指定します。編集、かんばん移動、Todo のチェックと解除、アーカイブと復元、取り消しの際に、ステータス別のコマンドより先に実行されます。
 - モードに `hooks` がない場合は、1.30.0 と同じく `KIFU_ENABLE_HOOKS=1` と `~/.config/kifu/hooks/<モード名>/issue-updated` を併用できます。`KIFU_ENABLE_HOOKS=0` で YAML の設定も一時的に無効にできます。

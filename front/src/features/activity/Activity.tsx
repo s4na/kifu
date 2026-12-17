@@ -142,7 +142,10 @@ export function Activity(props: { readOnly?: boolean; changed: () => void }) {
                   title="この項目の履歴に絞る"
                   onClick={() => load(source(), row.item_id)}
                 >
-                  {kinds[row.kind as keyof typeof kinds]} {row.item_id}　{row.title}
+                  {row.title}{" "}
+                  <small>
+                    {kinds[row.kind as keyof typeof kinds]} #{row.item_id}
+                  </small>
                 </button>
               )}
               <div>

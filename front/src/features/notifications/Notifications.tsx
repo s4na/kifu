@@ -134,8 +134,13 @@ export function Notifications(props: {
                   </time>
                 </div>
                 <div>
-                  <button class={styles.title} disabled={busy()} onClick={() => read(row(), true)}>
-                    {row().title}（ID {row().item_id}）
+                  <button
+                    class={styles.title}
+                    title={"イシュー #" + row().item_id}
+                    disabled={busy()}
+                    onClick={() => read(row(), true)}
+                  >
+                    {row().title || "イシュー #" + row().item_id}
                   </button>
                   {!row().read_at && (
                     <Action disabled={busy()} onClick={() => read(row(), false)}>

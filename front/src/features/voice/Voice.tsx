@@ -14,7 +14,7 @@ import voice from "./Voice.module.css";
 import { ConflictError, message } from "../../api/client";
 import { parseCall, type Call, type Plan } from "./call";
 import { createSignal, onCleanup } from "solid-js";
-import { Action, Icon } from "../../design/ui";
+import { Dialog, Action, Icon } from "../../design/ui";
 
 type Recording = {
   local?: Awaited<ReturnType<typeof localDictation>>;
@@ -339,17 +339,14 @@ export function Voice(props: {
           </span>
         )}
       </Action>
-      <dialog
-        ref={(el) => {
+      <Dialog
+        bind={(el) => {
           popup = el;
         }}
         data-voice=""
         class={voice.voice}
         aria-label={isCommand() ? "音声操作" : "音声入力"}
-        onCancel={(e) => {
-          e.preventDefault();
-          cancel();
-        }}
+        onDismiss={cancel}
       >
         <h2>
           <Icon name="mic" size={20} /> {isCommand() ? "音声操作" : "音声入力"}
@@ -452,7 +449,7 @@ export function Voice(props: {
               </Action>
             )}
         </div>
-      </dialog>
+      </Dialog>
     </>
   );
 }

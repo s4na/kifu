@@ -1,5 +1,5 @@
 import { render } from "@solidjs/web";
-import { Action } from "../design/ui";
+import { Action, Dialog } from "../design/ui";
 import { browserURL } from "./route";
 import { onCleanup } from "solid-js";
 import ui from "../design/components.module.css";
@@ -9,34 +9,37 @@ export function confirmLeave(
   action = "移動する",
   description = "このまま続けると、変更は保存されず、未投稿のコメントも失われます。",
 ) {
-  const dialog = document.createElement("dialog");
-  dialog.className = styles.confirmLeave;
-  dialog.setAttribute("aria-label", "未保存の変更があります");
-  const heading = document.createElement("h2");
-  heading.textContent = "未保存の変更があります";
-  const text = document.createElement("p");
-  text.textContent = description;
-  const buttons = document.createElement("div");
-  buttons.className = ui.bar;
-  const dispose = render(
-    () => (
-      <>
-        <Action onClick={() => dialog.close()}>編集を続ける</Action>
-        <Action variant="primary" onClick={() => dialog.close(action)}>
-          {action}
-        </Action>
-      </>
-    ),
-    buttons,
-  );
-  dialog.append(heading, text, buttons);
-  document.querySelector("." + styles.app)!.append(dialog);
+  const host = document.createElement("div");
+  document.querySelector("." + styles.app)!.append(host);
   return new Promise<boolean>((resolve) => {
-    dialog.onclose = () => {
-      dispose();
-      dialog.remove();
-      resolve(dialog.returnValue === action);
-    };
+    let dialog!: HTMLDialogElement;
+    const dispose = render(
+      () => (
+        <Dialog
+          bind={(el) => {
+            dialog = el;
+          }}
+          class={styles.confirmLeave}
+          aria-label="未保存の変更があります"
+          onClose={() => {
+            const accepted = dialog.returnValue === action;
+            dispose();
+            host.remove();
+            resolve(accepted);
+          }}
+        >
+          <h2>未保存の変更があります</h2>
+          <p>{description}</p>
+          <div class={ui.bar}>
+            <Action onClick={() => dialog.close()}>編集を続ける</Action>
+            <Action variant="primary" onClick={() => dialog.close(action)}>
+              {action}
+            </Action>
+          </div>
+        </Dialog>
+      ),
+      host,
+    );
     dialog.showModal();
   });
 }

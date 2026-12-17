@@ -41,7 +41,7 @@ export function Gantt(props: {
       <div class={styles.row}>
         <Action
           class={styles.name}
-          style={{ "padding-left": 12 + Math.min(depth, 5) * 12 + "px" }}
+          style={{ "padding-left": `calc(${1 + Math.min(depth, 5)} * var(--s3))` }}
           onClick={() => props.edit(item)}
         >
           <span>

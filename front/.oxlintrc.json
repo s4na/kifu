@@ -1,0 +1,29 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "jsPlugins": ["./lint/design.mjs"],
+  "overrides": [
+    {
+      "files": ["src/**/*.{js,jsx,ts,tsx}"],
+      "rules": {
+        "kifu/no-token-override": "error",
+        "kifu/use-action": "error",
+        "kifu/use-check": "error",
+        "kifu/use-color": "error",
+        "kifu/use-dialog": "error",
+        "kifu/use-radius": "error",
+        "kifu/use-spacing": "error",
+        "kifu/use-typography": "error",
+        "kifu/use-view-tabs": "error"
+      }
+    },
+    {
+      "files": ["src/design/ui.tsx"],
+      "rules": {
+        "kifu/use-action": "off",
+        "kifu/use-check": "off",
+        "kifu/use-dialog": "off",
+        "kifu/use-view-tabs": "off"
+      }
+    }
+  ]
+}

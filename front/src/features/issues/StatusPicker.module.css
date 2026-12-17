@@ -28,12 +28,12 @@
   background: var(--paper);
   border: 1px solid var(--line);
   box-shadow: var(--floating);
-  border-radius: 12px;
+  border-radius: var(--panel);
   padding: 5px;
   min-width: 162px;
 }
 .option {
-  border-radius: 7px;
+  border-radius: var(--radius);
 }
 .option:hover,
 .option[data-highlighted],

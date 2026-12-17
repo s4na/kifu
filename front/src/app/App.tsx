@@ -1,7 +1,6 @@
 import { currentURL, pagesDemo } from "./route";
 import { Profiles } from "../features/people/Profile";
 import { createMemo, createSignal, onCleanup } from "solid-js";
-import { dismissBackdrop } from "../design/dialog";
 import { monitorVoice } from "../features/voice/availability";
 import { Activity } from "../features/activity/Activity";
 import { Search } from "../features/search/Search";
@@ -16,7 +15,7 @@ import ui from "../design/components.module.css";
 import styles from "./App.module.css";
 import { Tabs, TabsPanel } from "@ui-sdk/solid/tabs";
 import { render } from "@solidjs/web";
-import { Action, Icon } from "../design/ui";
+import { Dialog, Action, Icon } from "../design/ui";
 import { handlePageLinks } from "./navigation";
 import { createWorkspace } from "./workspace";
 import { Sidebar } from "../features/navigation/Sidebar";
@@ -161,10 +160,9 @@ function App(props: { page: Page; transfer?: Transfer }) {
             <EditorDialog workspace={workspace} />
           </>
         )}
-        <dialog
-          ref={workspace.bindReviews}
+        <Dialog
+          bind={workspace.bindReviews}
           class={reviews.dialog}
-          onClick={dismissBackdrop}
           onClose={workspace.reviewsClosed}
           aria-label="確認事項"
         >
@@ -179,7 +177,7 @@ function App(props: { page: Page; transfer?: Transfer }) {
               close={workspace.closeReviews}
             />
           )}
-        </dialog>
+        </Dialog>
       </div>
     </Profiles>
   );

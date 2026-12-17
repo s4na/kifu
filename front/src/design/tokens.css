@@ -1,5 +1,9 @@
 @layer ui-sdk;
 :root {
+  --confetti-green: #16a085;
+  --confetti-orange: #e89a24;
+  --confetti-purple: #8878dc;
+  --confetti-red: #e76c68;
   --paper: #fff;
   --canvas: #f7f7f6;
   --hover: #ededeb;

@@ -55,6 +55,61 @@ export function StatusDot(props: { label: string }) {
   return <small class={styles.statusDot} role="img" aria-label={props.label} />;
 }
 
+function onBackdrop(e: MouseEvent & { currentTarget: HTMLDialogElement }) {
+  if (e.target !== e.currentTarget) return false;
+  const rect = e.currentTarget.getBoundingClientRect();
+  return (
+    e.clientX < rect.left ||
+    e.clientX >= rect.right ||
+    e.clientY < rect.top ||
+    e.clientY >= rect.bottom
+  );
+}
+
+export function Dialog(props: {
+  bind: (element: HTMLDialogElement) => void;
+  "aria-label": string;
+  "data-voice"?: string;
+  class?: string;
+  onDismiss?: () => void;
+  onClose?: () => void;
+  children: JSX.Element;
+}) {
+  let startedOutside = false;
+  function dismiss(dialog: HTMLDialogElement) {
+    if (props.onDismiss) props.onDismiss();
+    else dialog.close();
+  }
+  return (
+    <dialog
+      ref={props.bind}
+      class={props.class}
+      aria-label={props["aria-label"]}
+      data-voice={props["data-voice"]}
+      onPointerDown={(e) => {
+        startedOutside = onBackdrop(e);
+      }}
+      onClick={(e) => {
+        const outside = startedOutside && onBackdrop(e);
+        startedOutside = false;
+        if (outside) dismiss(e.currentTarget);
+      }}
+      onCancel={(e) => {
+        if (e.target !== e.currentTarget) return;
+        e.preventDefault();
+        dismiss(e.currentTarget);
+      }}
+      onClose={(e) => {
+        if (e.target !== e.currentTarget) return;
+        startedOutside = false;
+        props.onClose?.();
+      }}
+    >
+      {props.children}
+    </dialog>
+  );
+}
+
 export function Action(
   props: JSX.IntrinsicElements["button"] & {
     icon?: string;

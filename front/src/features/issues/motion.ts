@@ -28,7 +28,12 @@ export function completeTodo(row: HTMLElement, count: HTMLElement, allDone: bool
   count.animate({ transform: ["scale(1)", "scale(1.2)", "scale(1)"] }, 260);
   if (!allDone) return;
 
-  const colors = ["#16a085", "#e89a24", "#8878dc", "#e76c68"];
+  const colors = [
+    "var(--confetti-green)",
+    "var(--confetti-orange)",
+    "var(--confetti-purple)",
+    "var(--confetti-red)",
+  ];
   for (let i = 0; i < 16; i++) {
     const piece = document.createElement("i");
     piece.setAttribute("aria-hidden", "true");

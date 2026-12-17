@@ -1,3 +1,4 @@
+import { landCard } from "./motion";
 import { LoadMore } from "./LoadMore";
 import type { Paging } from "../../app/listing";
 import type { JSX } from "@solidjs/web";
@@ -56,6 +57,7 @@ export function Board(props: {
     try {
       await api.POST("/api/move", { body: { id, version, status, before_id } }).then(unwrap);
       await props.refresh();
+      landCard(board, id, status);
     } catch (err) {
       props.onError(err);
     }

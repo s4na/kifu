@@ -8,24 +8,17 @@
   color: var(--muted);
   margin: 9px 0;
 }
-.progress progress {
+.track {
   flex: 1;
-  width: 0;
   height: 5px;
-  appearance: none;
-  border: 0;
   border-radius: 4px;
   overflow: hidden;
   background: #eee;
 }
-.progress progress::-webkit-progress-bar {
-  background: #eee;
-}
-.progress progress::-webkit-progress-value {
+.fill {
+  height: 100%;
   background: #272727;
-}
-.progress progress::-moz-progress-bar {
-  background: #272727;
+  transform-origin: left;
 }
 .task {
   display: flex;
@@ -39,4 +32,12 @@
 .task:has([data-checked]) span:last-child {
   color: #6b6b6b;
   text-decoration: line-through;
+}
+.progress span {
+  position: relative;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fill {
+    transition: transform 240ms ease-out;
+  }
 }

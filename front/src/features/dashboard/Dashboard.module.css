@@ -76,8 +76,6 @@
 }
 .row[data-leading] {
   background: var(--canvas);
-  border-left: 3px solid var(--focus);
-  padding-inline: var(--s3);
 }
 .row[data-leading] .copy > span {
   font-size: var(--medium);

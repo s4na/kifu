@@ -89,6 +89,7 @@ collaboration:
 				request("reader", "/api/"+path, "{}", 403)
 			}
 			request("reader", "/api/calendars", "{}", 200)
+			request("reader", "/api/calendar/holidays", `{"year":2027}`, 200)
 			request("reader", "/api/recurrence/preview", `{"due":"2027-01-08","recurrence":"business"}`, 200)
 			const edit = `{"id":1,"version":1,"kind":"issue","title":"掲載済み"}`
 			request("reader", "/api/save", edit, 403)

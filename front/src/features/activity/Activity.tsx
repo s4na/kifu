@@ -129,45 +129,74 @@ export function ActivityFeed(props: { changed?: () => void }) {
         </Action>
       </div>
       <section aria-label="変更履歴">
-        <For each={rows()}>
-          {(row) => (
-            <article>
-              <div class={styles.meta}>
-                <time datetime={row.created_at}>
-                  {new Date(row.created_at).toLocaleString("ja-JP")}
-                </time>
-                <span>
-                  {row.actor_id && <Profile id={row.actor_id} />} {sources[row.source]}{" "}
-                  {row.can_undo && props.changed && (
-                    <Action class={styles.link} disabled={loading()} onClick={() => undo(row)}>
-                      取り消す
-                    </Action>
+        {!!rows().length && (
+          <div class={styles.scroll} role="region" tabindex={0} aria-label="変更履歴一覧">
+            <table aria-label="変更履歴">
+              <thead>
+                <tr>
+                  <th scope="col">日時</th>
+                  <th scope="col">操作した人</th>
+                  <th scope="col">操作元</th>
+                  <th scope="col">対象</th>
+                  <th scope="col">変更内容</th>
+                  {props.changed && <th scope="col">取り消し</th>}
+                </tr>
+              </thead>
+              <tbody>
+                <For each={rows()}>
+                  {(row) => (
+                    <tr>
+                      <td>
+                        <time datetime={row.created_at}>
+                          {new Date(row.created_at).toLocaleString("ja-JP")}
+                        </time>
+                      </td>
+                      <td>{row.actor_id && <Profile id={row.actor_id} />}</td>
+                      <td>{sources[row.source]}</td>
+                      <td>
+                        {row.item_id && (
+                          <Action
+                            class={styles.target}
+                            title="この項目の履歴に絞る"
+                            onClick={() => load(source(), row.item_id)}
+                          >
+                            {row.title}{" "}
+                            <small>
+                              {kinds[row.kind as keyof typeof kinds]} #{row.item_id}
+                            </small>
+                          </Action>
+                        )}
+                      </td>
+                      <td>
+                        {describe(row)}{" "}
+                        {row.item_id &&
+                          row.related_id &&
+                          ["answer", "review"].includes(row.action) && (
+                            <a class={styles.link} href={browserURL("/reviews/" + row.related_id)}>
+                              確認 {row.related_id} ↗
+                            </a>
+                          )}
+                      </td>
+                      {props.changed && (
+                        <td>
+                          {row.can_undo && (
+                            <Action
+                              class={styles.link}
+                              disabled={loading()}
+                              onClick={() => undo(row)}
+                            >
+                              取り消す
+                            </Action>
+                          )}
+                        </td>
+                      )}
+                    </tr>
                   )}
-                </span>
-              </div>
-              {row.item_id && (
-                <Action
-                  class={styles.target}
-                  title="この項目の履歴に絞る"
-                  onClick={() => load(source(), row.item_id)}
-                >
-                  {row.title}{" "}
-                  <small>
-                    {kinds[row.kind as keyof typeof kinds]} #{row.item_id}
-                  </small>
-                </Action>
-              )}
-              <div>
-                {describe(row)}{" "}
-                {row.item_id && row.related_id && ["answer", "review"].includes(row.action) && (
-                  <a class={styles.link} href={browserURL("/reviews/" + row.related_id)}>
-                    確認 {row.related_id} ↗
-                  </a>
-                )}
-              </div>
-            </article>
-          )}
-        </For>
+                </For>
+              </tbody>
+            </table>
+          </div>
+        )}
         <p role="alert">{error()}</p>
         {loading() ? (
           <p role="status">読み込み中…</p>

@@ -4,7 +4,7 @@ import { guardChanges } from "../../app/navigation";
 import { createSignal } from "solid-js";
 import { api, message, unwrap } from "../../api/client";
 import type { SprintSettings } from "../../generated/bindings";
-import { label, sprintAt, today } from "./calendar";
+import { sprintAt, today } from "./calendar";
 import styles from "./Sprint.module.css";
 
 export const loadSettings = () => api.GET("/api/sprints").then(unwrap);
@@ -47,46 +47,81 @@ export function Settings(props: { readOnly: boolean; directory: boolean }) {
         <h3>スプリント</h3>
         {settings() && (
           <>
-            <div class={styles.pair}>
-              <label>
-                開始曜日
-                <select
-                  disabled={props.readOnly || busy()}
-                  value={settings()!.start_day}
-                  onChange={(e) => {
-                    setNotice("");
-                    setSettings({ ...settings()!, start_day: Number(e.currentTarget.value) });
-                  }}
-                >
-                  {Array.from("日月火水木金土").map((name, index) => (
-                    <option value={index}>{name}曜日</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                スプリントの長さ
-                <select
-                  disabled={props.readOnly || busy()}
-                  value={settings()!.weeks}
-                  onChange={(e) => {
-                    setNotice("");
-                    setSettings({ ...settings()!, weeks: Number(e.currentTarget.value) });
-                  }}
-                >
-                  <option value="1">1週間</option>
-                  <option value="2">2週間</option>
-                </select>
-              </label>
-            </div>
+            <table aria-label="スプリント設定">
+              <tbody>
+                <tr>
+                  <th scope="row">
+                    <label for="sprint-start">開始曜日</label>
+                  </th>
+                  <td>
+                    <select
+                      id="sprint-start"
+                      disabled={props.readOnly || busy()}
+                      value={settings()!.start_day}
+                      onChange={(e) => {
+                        setNotice("");
+                        setSettings({ ...settings()!, start_day: Number(e.currentTarget.value) });
+                      }}
+                    >
+                      {Array.from("日月火水木金土").map((name, index) => (
+                        <option value={index}>{name}曜日</option>
+                      ))}
+                    </select>
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">
+                    <label for="sprint-length">スプリントの長さ</label>
+                  </th>
+                  <td>
+                    <select
+                      id="sprint-length"
+                      disabled={props.readOnly || busy()}
+                      value={settings()!.weeks}
+                      onChange={(e) => {
+                        setNotice("");
+                        setSettings({ ...settings()!, weeks: Number(e.currentTarget.value) });
+                      }}
+                    >
+                      <option value="1">1週間</option>
+                      <option value="2">2週間</option>
+                    </select>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
             <p>1月1日を含む期間がスプリント1です。保存済みの作業予定日は変わりません。</p>
-            <div class={styles.preview} aria-live="polite">
-              {[0, 1, 2].map((n) => (
-                <div>
-                  <span>{["現在", "次回", "次々回"][n]}</span>
-                  {label(sprintAt(today(), settings()!, n))}
-                </div>
-              ))}
-            </div>
+            <table aria-label="スプリントの予定" aria-live="polite">
+              <thead>
+                <tr>
+                  <th scope="col">時期</th>
+                  <th scope="col">スプリント</th>
+                  <th scope="col">開始日</th>
+                  <th scope="col">終了日</th>
+                </tr>
+              </thead>
+              <tbody>
+                {["現在", "次回", "次々回"].map((name, n) => {
+                  const sprint = sprintAt(today(), settings()!, n);
+                  return (
+                    <tr>
+                      <th scope="row">{name}</th>
+                      <td>
+                        {sprint.year}年 S{sprint.number}
+                      </td>
+                      <td>
+                        <time datetime={sprint.start}>
+                          {sprint.start.slice(5).replace("-", "/")}
+                        </time>
+                      </td>
+                      <td>
+                        <time datetime={sprint.end}>{sprint.end.slice(5).replace("-", "/")}</time>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </>
         )}
         <p role="alert">{error()}</p>

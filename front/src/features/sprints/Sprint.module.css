@@ -46,17 +46,30 @@
 .settings p {
   font-size: var(--compact);
 }
-.preview {
-  display: grid;
-  gap: var(--s2);
-  background: var(--canvas);
-  padding: var(--s3);
-  border-radius: var(--radius);
+.settings table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
 }
-.preview span {
-  display: inline-block;
-  min-width: 65px;
+.settings th,
+.settings td {
+  padding: var(--s2);
+  border-bottom: 1px solid var(--line);
+}
+.settings th {
+  font-weight: var(--weight-normal);
   color: var(--muted);
+  background: var(--canvas);
+}
+.settings label {
+  margin: 0;
+}
+.settings select {
+  width: 100%;
+}
+.settings tbody:first-child th {
+  width: 40%;
 }
 .actions {
   justify-content: flex-end;
@@ -66,7 +79,7 @@
   .pair {
     grid-template-columns: minmax(0, 1fr);
   }
-  .preview {
+  .settings table {
     font-size: var(--small);
   }
 }
@@ -93,12 +106,12 @@ main.settings {
   color: var(--ink);
 }
 .settings a {
-  display: flex;
+  display: grid;
+  grid-template-columns: 40% 1fr;
   align-items: center;
-  justify-content: space-between;
+  overflow-wrap: anywhere;
   gap: var(--s2);
-  flex-wrap: wrap;
-  padding: 14px;
+  padding: var(--s2);
   text-decoration: none;
   border-radius: var(--radius);
   color: inherit;

@@ -69,3 +69,12 @@ article .trigger {
   padding: 0;
   color: inherit;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .trigger svg:not(:first-child) {
+    transition: rotate 160ms ease-out;
+  }
+  .trigger[aria-expanded="true"] svg:not(:first-child) {
+    rotate: 180deg;
+  }
+}

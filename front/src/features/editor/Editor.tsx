@@ -1,3 +1,4 @@
+import { browserURL } from "../../app/route";
 import { Recurrence } from "../calendar/Recurrence";
 import { parseRule, units } from "../calendar/rule";
 import { guardChanges, confirmLeave } from "../../app/navigation";
@@ -145,7 +146,7 @@ function Editor(props: {
   );
   const [copied, setCopied] = createSignal(false);
   async function copyLink() {
-    const link = location.origin + itemURL(i);
+    const link = new URL(browserURL(itemURL(i)), location.origin).href;
     try {
       await navigator.clipboard.writeText(link);
       setCopied(true);
@@ -215,7 +216,7 @@ function Editor(props: {
           reply,
           draftId: local.id,
         });
-      else location.assign(withReturn(itemURL(i)));
+      else location.assign(browserURL(withReturn(itemURL(i))));
     } catch {
       setBusy(false);
       setExpandError("詳細ページに移動できません。編集中の内容はこの画面に残っています。");
@@ -243,7 +244,7 @@ function Editor(props: {
       if (scope() !== "shared") {
         const saved = await saveScopedView(i.scopedView, scope(), data);
         dirty = false;
-        location.replace("/views/s" + saved.id);
+        location.replace(browserURL("/views/s" + saved.id));
         return;
       }
       const saved = await mutate("save", {
@@ -257,7 +258,7 @@ function Editor(props: {
         local.clear();
         if (props.detail) {
           if (i.kind === "view" && typeof saved === "object")
-            location.replace("/views/" + saved.id);
+            location.replace(browserURL("/views/" + saved.id));
           else leave();
         }
       }
@@ -326,7 +327,7 @@ function Editor(props: {
           type="button"
           aria-label="最大化"
           title="詳細ページで開く"
-          onClick={readOnly ? () => location.assign(withReturn(itemURL(i))) : expand}
+          onClick={readOnly ? () => location.assign(browserURL(withReturn(itemURL(i)))) : expand}
         >
           <Icon name="maximize" />
         </button>
@@ -684,7 +685,7 @@ function Editor(props: {
                   try {
                     await deleteScopedView(i.scopedView!);
                     dirty = false;
-                    location.replace("/issues");
+                    location.replace(browserURL("/issues"));
                   } catch (err) {
                     await props.workspace.handleWriteError(err);
                   } finally {

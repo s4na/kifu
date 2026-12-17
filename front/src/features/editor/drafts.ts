@@ -1,3 +1,5 @@
+import { pagesDemo } from "../../app/route";
+import { openStorage } from "../../app/storage";
 import { createSignal } from "solid-js";
 import type { Attachments } from "../body/attachments";
 import type { Draft } from "../../app/workspace";
@@ -14,13 +16,7 @@ type LocalDraft = {
 
 let connection: Promise<IDBDatabase> | undefined;
 function database() {
-  return (connection ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open("kifu-drafts", 1);
-    request.onupgradeneeded = () =>
-      request.result.createObjectStore("drafts", { keyPath: "id" }).createIndex("issue", "issue");
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  }));
+  return (connection ??= openStorage(pagesDemo));
 }
 
 export async function transaction<T>(run: (store: IDBObjectStore) => IDBRequest<T>) {

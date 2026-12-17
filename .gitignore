@@ -3,3 +3,4 @@ dist/
 /kifu
 .DS_Store
 /front/bindings/openapi.json
+/front/demo/generated/

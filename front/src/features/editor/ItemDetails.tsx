@@ -1,3 +1,4 @@
+import { browserURL } from "../../app/route";
 import { recurrenceLabel } from "../calendar/rule";
 import { createSignal } from "solid-js";
 import type { Item, ItemOption } from "../../generated/bindings";
@@ -25,7 +26,7 @@ function Parent(props: { id: number; initial?: ItemOption }) {
     <div>
       親　
       {parent() && !parent()?.archived_at ? (
-        <a href={"/" + parent()!.kind + "s/" + props.id}>{parent()!.title}</a>
+        <a href={browserURL("/" + parent()!.kind + "s/" + props.id)}>{parent()!.title}</a>
       ) : (
         (parent()?.title ?? "ID " + props.id)
       )}

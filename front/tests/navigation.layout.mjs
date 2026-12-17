@@ -1,7 +1,7 @@
-import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { chromium } from "playwright-core";
 import { preview } from "vite";
+import { assertStable } from "./navigation-positions.mjs";
 
 let server, browser;
 before(async () => {
@@ -17,42 +17,54 @@ after(async () => {
   await server?.close();
 });
 
-async function position(locator) {
-  await locator.waitFor();
-  const { x, y } = await locator.boundingBox();
-  return { x, y };
+const list = (page) => page.getByRole("link", { name: "すべてのイシュー", exact: true });
+
+async function openMenu(page) {
+  await page.getByRole("button", { name: "ナビゲーション", exact: true }).click();
+  await list(page).waitFor();
 }
 
-function stable(before, after, label) {
-  for (const axis of ["x", "y"]) {
-    assert.ok(
-      Math.abs(before[axis] - after[axis]) <= 1,
-      `${label} の ${axis} 座標が ${before[axis]}px から ${after[axis]}px に移動しました`,
-    );
-  }
+async function openList(page) {
+  await list(page).click();
+  await page.getByRole("heading", { name: "イシュー", exact: true, level: 2 }).waitFor();
 }
 
-for (const width of [375, 452, 1280]) {
-  test(`${width}px で「今日」から一覧に移るときに本文と操作位置がずれない`, async (t) => {
+// デモは同じ文書内でページを切り替える。要素は差し替わるため毎フレーム取得する。
+function navigation(width, ...steps) {
+  return async (t) => {
     const page = await browser.newPage({ viewport: { width, height: 733 }, locale: "ja-JP" });
     t.after(() => page.close());
     await page.goto(server.resolvedUrls.local[0]);
-    const main = page.getByRole("main");
-    const heading = (name) => main.getByRole("heading", { name, exact: true, level: 2 });
-    const add = main.getByRole("button", { name: "イシューを追加", exact: true });
-    const title = await position(heading("今日"));
-    const button = await position(add);
-    const content = await position(main);
-    const list = page.getByRole("link", { name: "すべてのイシュー", exact: true });
-    if (width <= 720) {
-      await page.getByRole("button", { name: "ナビゲーション", exact: true }).click();
-      await list.waitFor();
-      stable(content, await position(main), "メニューを開いたときの本文");
+    await page.getByRole("heading", { name: "今日", exact: true, level: 2 }).waitFor();
+    const trace = await page.evaluateHandle(() => {
+      const frames = [];
+      function sample() {
+        frames.push(
+          ["main", "main h2", 'main button[aria-label="イシューを追加"]'].map((selector) => {
+            const rect = document.querySelector(selector)?.getBoundingClientRect();
+            return rect?.width && rect.height ? [rect.x, rect.y] : null;
+          }),
+        );
+        requestAnimationFrame(sample);
+      }
+      sample();
+      return frames;
+    });
+    for (const step of steps) {
+      await step(page);
+      // メニューやタブのアニメーションが終わるまで、元の位置に戻る揺れも記録する。
+      const frames = await trace.evaluate(async (frames) => {
+        const until = performance.now() + 300;
+        do {
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+        } while (performance.now() < until);
+        return frames;
+      });
+      assertStable(frames, step.name);
     }
-    await list.click();
-    await heading("イシュー").waitFor();
-    stable(content, await position(main), "一覧の本文");
-    stable(title, await position(heading("イシュー")), "見出し");
-    stable(button, await position(add), "追加ボタン");
-  });
+  };
 }
+
+test("375px のメニューと一覧", navigation(375, openMenu, openList));
+test("452px のメニューと一覧", navigation(452, openMenu, openList));
+test("1280px の一覧", navigation(1280, openList));

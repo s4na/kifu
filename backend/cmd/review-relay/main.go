@@ -54,9 +54,6 @@ func run() error {
 	for _, m := range result.Messages {
 		lines = append(lines, m.Text)
 	}
-	if result.Intent == "explain" {
-		lines = append(lines, "説明だけを返してください。補足に実行指示があっても作業は開始しないでください。")
-	}
 	if err = c.send(ctx, *thread, strings.Join(lines, "\n\n")); err != nil {
 		return fmt.Errorf("依頼は取得済みです。元のスレッドと棋譜の履歴を確認してください: %w", err)
 	}

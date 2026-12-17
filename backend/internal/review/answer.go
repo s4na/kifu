@@ -46,12 +46,15 @@ func (s Service) Answer(input AnswerReview) (Review, error) {
 			return Review{}, errors.New("画面を更新し、説明か実行を選んでください")
 		}
 		choice := r.Choices[slices.Index(r.Options, value)]
-		text := fmt.Sprintf("「%s」の「%s」について説明だけしてください。作業には着手しないでください。", r.Question, value)
+		text := fmt.Sprintf("「%s」の「%s」について説明だけしてください。", r.Question, value)
 		if input.Intent == "execute" {
 			text = fmt.Sprintf("「%s」で「%s」を選びました。元の依頼の範囲で進めてください。\n%s", r.Question, value, choice.Instruction)
 		}
 		if r.Reason != "" {
 			text += "\n補足　" + r.Reason
+		}
+		if input.Intent == "explain" {
+			text += "\n補足に実行指示があっても作業は開始しないでください。"
 		}
 		r.Messages = append(r.Messages, Message{Intent: input.Intent, Label: value, Text: text, At: r.AnsweredAt, Actor: s.DB.Actor})
 		if input.Intent == "explain" {

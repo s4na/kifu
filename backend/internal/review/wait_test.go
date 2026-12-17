@@ -1,11 +1,12 @@
 package review
 
 import (
-	"github.com/s4na/kifu/internal/item"
-	"github.com/s4na/kifu/internal/persistence/sqlite"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/s4na/kifu/internal/item"
+	"github.com/s4na/kifu/internal/persistence/sqlite"
 )
 
 func TestChoiceDelivery(t *testing.T) {

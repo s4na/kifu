@@ -56,7 +56,7 @@ func prepare(in NewReview, now time.Time, ps Platforms) (Review, error) {
 		return Review{}, err
 	}
 	in.Question = strings.TrimSpace(in.Question)
-	if len(in.Choices) > 0 {
+	if in.Choices != nil {
 		if len(in.Options) > 0 || (in.Kind != "" && in.Kind != "choice") {
 			return Review{}, errors.New("実行指示付きの choices は options と併用せず選択式で指定してください")
 		}

@@ -10,17 +10,18 @@ import { Checklist } from "./Checklist";
 import { For } from "solid-js";
 import { api, unwrap } from "../../api/client";
 type ColumnEvent = DragEvent & { currentTarget: HTMLElement };
-export function Board(props: {
+type BoardProps = {
   rows: Item[];
-  readOnly?: boolean;
-  paging: Paging;
   pending: (issueId: number) => number;
   openReviews: (issueId: number) => void;
   edit: (draft: Draft) => void;
-  refresh: () => Promise<void>;
   onError: (error: unknown) => void;
   metadata: (item: Item, className: string) => JSX.Element;
-}) {
+} & (
+  | { readOnly: true; paging?: never }
+  | { readOnly?: boolean; paging: Paging; refresh: () => Promise<void> }
+);
+export function Board(props: BoardProps) {
   let dragged: Item | undefined, board: HTMLDivElement;
   function clear() {
     board.querySelectorAll("[data-target], [data-before], [data-dragging]").forEach((el) => {
@@ -49,7 +50,7 @@ export function Board(props: {
     return Number(before?.dataset.id) || 0;
   }
   async function drop(e: ColumnEvent, status: Status) {
-    if (!dragged) return;
+    if (!dragged || props.readOnly) return;
     const { id, version } = dragged;
     const before_id = preview(e) || props.paging.next(status);
     clear();
@@ -119,7 +120,7 @@ export function Board(props: {
               </article>
             )}
           </For>
-          <LoadMore paging={props.paging} column={status} />
+          {props.paging && <LoadMore paging={props.paging} column={status} />}
         </section>
       ))}
     </div>

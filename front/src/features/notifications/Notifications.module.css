@@ -57,3 +57,9 @@ dialog.dialog {
   flex: none;
   padding: 4px;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .dialog article {
+    transition: background-color 240ms ease-out;
+  }
+}

@@ -1,5 +1,20 @@
-function motionEnabled() {
-  return matchMedia("(prefers-reduced-motion: no-preference)").matches;
+import { highlight, motionEnabled } from "../../design/motion";
+import type { Status } from "../../generated/bindings";
+
+export function showStatus(id: number, status: Status) {
+  if (!motionEnabled()) return;
+  requestAnimationFrame(() => {
+    const control = document.querySelector(
+      `[role="tabpanel"][data-selected] [data-issue-status="${id}-${status}"]`,
+    );
+    highlight(control, status === "done");
+    control
+      ?.querySelector("svg")
+      ?.animate(
+        { transform: ["scale(.8)", "scale(1.35)", "scale(1)"] },
+        { duration: 260, easing: "ease-out" },
+      );
+  });
 }
 
 export function completeTodo(row: HTMLElement, count: HTMLElement, allDone: boolean) {

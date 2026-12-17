@@ -108,7 +108,7 @@ export function Pace(props: { workspace: Workspace; date: string }) {
         )}
       </div>
       {detail() && (
-        <div class={styles.detail}>
+        <div class={styles.detail} data-reveal="">
           <span aria-live="polite">
             {range(detail()!)} に完了 · {rows().length}件
           </span>

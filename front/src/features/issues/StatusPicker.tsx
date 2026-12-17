@@ -32,6 +32,7 @@ function Mark(props: { value: Status }) {
 export function StatusPicker(props: {
   value: Status;
   label: string;
+  issueId?: number;
   iconOnly?: boolean;
   readOnly?: boolean;
   change: (value: Status) => void;
@@ -54,6 +55,7 @@ export function StatusPicker(props: {
     >
       <SelectTrigger
         class={styles.trigger}
+        data-issue-status={props.issueId ? props.issueId + "-" + props.value : undefined}
         data-icon-only={props.iconOnly || undefined}
         title={props.iconOnly ? statuses[props.value] : undefined}
         aria-label={props.iconOnly ? props.label + "、" + statuses[props.value] : props.label}

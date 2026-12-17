@@ -1,3 +1,4 @@
+import { omit } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { TabsList, TabsTab } from "@ui-sdk/solid/tabs";
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/solid/checkbox";
@@ -50,23 +51,21 @@ export function Icon(props: { name: string; size?: number }) {
     </svg>
   );
 }
-export function Action(props: {
-  icon?: string;
-  class?: string;
-  variant?: "primary";
-  label?: string;
-  disabled?: boolean;
-  onClick?: (e: MouseEvent & { currentTarget: HTMLButtonElement }) => void;
-  children?: JSX.Element;
-}) {
+export function Action(
+  props: JSX.IntrinsicElements["button"] & {
+    icon?: string;
+    variant?: "primary";
+    label?: string;
+  },
+) {
+  const attrs = omit(props, "icon", "variant", "label", "children", "class", "type");
   return (
     <button
-      type="button"
+      type={props.type ?? "button"}
       class={props.class || (props.variant === "primary" ? styles.primary : styles.quiet)}
-      disabled={props.disabled}
-      onClick={props.onClick}
       aria-label={props.label}
       title={props.label}
+      {...attrs}
     >
       {props.icon && <Icon name={props.icon} />}
       {props.children}
@@ -91,29 +90,28 @@ export function ViewTabs(props: {
 }
 export function Tag(props: { name: string; onClick: () => void }) {
   return (
-    <button
-      type="button"
+    <Action
       class={styles.tag}
       aria-label={"タグ「" + props.name + "」で絞り込む"}
       onClick={props.onClick}
     >
       {props.name}
-    </button>
+    </Action>
   );
 }
 export function Check(props: {
-  label: string;
+  label?: string;
   checked: boolean;
   pending?: boolean;
-  change: (done: boolean) => void;
+  change?: (done: boolean) => void;
 }) {
   return (
     <Checkbox
       class={styles.check}
       aria-label={props.label}
       checked={props.checked}
-      disabled={props.pending}
-      onCheckedChange={(value) => props.change(value === true)}
+      disabled={props.pending || !props.change}
+      onCheckedChange={(value) => props.change?.(value === true)}
     >
       <CheckboxIndicator>✓</CheckboxIndicator>
     </Checkbox>

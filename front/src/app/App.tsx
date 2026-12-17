@@ -16,7 +16,7 @@ import ui from "../design/components.module.css";
 import styles from "./App.module.css";
 import { Tabs, TabsPanel } from "@ui-sdk/solid/tabs";
 import { render } from "@solidjs/web";
-import { Icon } from "../design/ui";
+import { Action, Icon } from "../design/ui";
 import { handlePageLinks } from "./navigation";
 import { createWorkspace } from "./workspace";
 import { Sidebar } from "../features/navigation/Sidebar";
@@ -123,8 +123,8 @@ function App(props: { page: Page; transfer?: Transfer }) {
                   </h2>
                   {!page.config.read_only && (
                     <div class={ui.bar}>
-                      <button
-                        class={ui.primary}
+                      <Action
+                        variant="primary"
                         aria-label={initiativeId() ? "プロジェクトを追加" : "イシューを追加"}
                         onClick={() =>
                           initiativeId()
@@ -144,7 +144,7 @@ function App(props: { page: Page; transfer?: Transfer }) {
                           </span>
                           追加
                         </span>
-                      </button>
+                      </Action>
                     </div>
                   )}
                 </div>

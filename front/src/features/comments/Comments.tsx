@@ -3,7 +3,6 @@ import { Profile } from "../people/Profile";
 import { mentionTargets, mentionParts, mentionQuery, readDraft, withRecipients } from "./mentions";
 import type { Comment, Config } from "../../generated/bindings";
 import styles from "./Comments.module.css";
-import ui from "../../design/components.module.css";
 import voice from "../voice/Voice.module.css";
 import { createSignal, createMemo, For, untrack } from "solid-js";
 import { api, message, unwrap } from "../../api/client";
@@ -183,14 +182,14 @@ export function Comments(props: {
               {recipients().map((token) => {
                 const target = targets().get(token) ?? { name: "削除された宛先", detail: token };
                 return (
-                  <button
+                  <Action
                     type="button"
                     aria-label={target.name + " を宛先から外す"}
                     title={target.detail}
                     onClick={() => updateRecipients(recipients().filter((t) => t !== token))}
                   >
                     @{target.name} ×
-                  </button>
+                  </Action>
                 );
               })}
             </div>
@@ -258,9 +257,9 @@ export function Comments(props: {
               </Action>
             )}
             <small>⌘ + Enter</small>
-            <button class={ui.primary} disabled={loading()}>
+            <Action type="submit" variant="primary" disabled={loading()}>
               {sending() ? "投稿中…" : reply() ? "返信を投稿" : "投稿"}
-            </button>
+            </Action>
           </footer>
         </fieldset>
       </form>

@@ -5,9 +5,9 @@
   align-items: center;
   gap: 9px;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: var(--compact);
   color: var(--ink);
-  padding: 9px 12px;
+  padding: 9px var(--s3);
 }
 .trigger,
 .option {

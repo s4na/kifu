@@ -1,14 +1,14 @@
 .links {
   border: 0;
-  margin: 16px 0;
+  margin: var(--s4) 0;
   padding: 0;
   min-width: 0;
 }
 .links > div {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 4px;
+  gap: var(--s2);
+  margin-top: var(--s1);
 }
 .links img,
 .links span {

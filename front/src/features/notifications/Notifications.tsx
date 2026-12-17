@@ -92,7 +92,7 @@ export function Notifications(props: {
 
   return (
     <>
-      <button
+      <Action
         type="button"
         aria-haspopup="dialog"
         onClick={() => {
@@ -108,7 +108,7 @@ export function Notifications(props: {
             {unread()}
           </span>
         )}
-      </button>
+      </Action>
       <dialog
         aria-label="通知"
         ref={(el) => {
@@ -140,9 +140,9 @@ export function Notifications(props: {
                   </time>
                 </div>
                 <div>
-                  <button class={styles.title} disabled={busy()} onClick={() => read(row(), true)}>
+                  <Action class={styles.title} disabled={busy()} onClick={() => read(row(), true)}>
                     {row().title}（ID {row().item_id}）
-                  </button>
+                  </Action>
                   {!row().read_at && (
                     <Action disabled={busy()} onClick={() => read(row(), false)}>
                       既読にする
@@ -158,9 +158,9 @@ export function Notifications(props: {
             !rows().length && !error() && <p>まだ通知はありません。</p>
           )}
           {next() && (
-            <button disabled={busy()} onClick={() => load(next())}>
+            <Action disabled={busy()} onClick={() => load(next())}>
               さらに読み込む
-            </button>
+            </Action>
           )}
         </section>
       </dialog>

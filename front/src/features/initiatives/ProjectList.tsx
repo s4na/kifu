@@ -1,6 +1,6 @@
 import { browserURL } from "../../app/route";
 import { PlannedDates } from "../sprints/PlannedDates";
-import { Icon } from "../../design/ui";
+import { Action, Icon } from "../../design/ui";
 import type { Workspace } from "../../app/workspace";
 import styles from "./ProjectList.module.css";
 
@@ -56,9 +56,9 @@ export function ProjectList(props: {
                   {done} / {total}
                 </td>
                 <td>
-                  <button aria-label={project.title + " " + action} onClick={() => edit(project)}>
+                  <Action aria-label={project.title + " " + action} onClick={() => edit(project)}>
                     …
-                  </button>
+                  </Action>
                 </td>
               </tr>
             ))}

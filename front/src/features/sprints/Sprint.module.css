@@ -18,7 +18,7 @@
 .quick button {
   background: var(--canvas);
   font-size: var(--small);
-  padding: 4px 8px;
+  padding: var(--s1) var(--s2);
 }
 .quick button:hover {
   background: var(--hover);
@@ -31,7 +31,7 @@
 .pair label {
   margin: 0;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--compact);
   color: var(--muted);
 }
 .pair input,
@@ -44,7 +44,7 @@
   margin-bottom: var(--s5);
 }
 .settings p {
-  font-size: 13px;
+  font-size: var(--compact);
 }
 .preview {
   display: grid;
@@ -73,7 +73,7 @@
 .dates {
   font-size: var(--body);
   font-variant-numeric: tabular-nums;
-  font-weight: 400;
+  font-weight: var(--weight-normal);
   color: var(--muted);
   margin-bottom: var(--s1);
 }
@@ -88,7 +88,7 @@ main.settings {
 }
 .settings h3 {
   margin-bottom: var(--s4);
-  font-size: 16px;
+  font-size: var(--medium);
   font-weight: var(--weight-emphasis);
   color: var(--ink);
 }
@@ -96,7 +96,7 @@ main.settings {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--s2);
   flex-wrap: wrap;
   padding: 14px;
   text-decoration: none;
@@ -109,7 +109,7 @@ main.settings {
   background: var(--hover);
 }
 .settings a span {
-  font-size: 13px;
+  font-size: var(--compact);
   color: var(--muted);
 }
 .settings [role="status"] {

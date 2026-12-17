@@ -3,7 +3,7 @@
   align-items: center;
   gap: 9px;
   font:
-    12px ui-monospace,
+    var(--small) ui-monospace,
     monospace;
   color: var(--muted);
   margin: 9px 0;
@@ -16,27 +16,27 @@
   border: 0;
   border-radius: 4px;
   overflow: hidden;
-  background: #eee;
+  background: var(--hover);
 }
 .progress progress::-webkit-progress-bar {
-  background: #eee;
+  background: var(--hover);
 }
 .progress progress::-webkit-progress-value {
-  background: #272727;
+  background: var(--ink);
 }
 .progress progress::-moz-progress-bar {
-  background: #272727;
+  background: var(--ink);
 }
 .task {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  font-size: 13px;
+  gap: var(--s2);
+  font-size: var(--compact);
   margin: 5px 0;
   cursor: pointer;
   overflow-wrap: anywhere;
 }
 .task:has([data-checked]) span:last-child {
-  color: #6b6b6b;
+  color: var(--muted);
   text-decoration: line-through;
 }

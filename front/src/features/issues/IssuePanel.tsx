@@ -6,7 +6,7 @@ import { StatusPicker } from "./StatusPicker";
 import { Profile } from "../people/Profile";
 import { Schedule } from "./Schedule";
 import { Gantt } from "./Gantt";
-import { Tag } from "../../design/ui";
+import { Action, Tag } from "../../design/ui";
 import { Board } from "./Board";
 import { IssueTable } from "./IssueTable";
 import type { Item } from "../../generated/bindings";
@@ -78,20 +78,20 @@ export function IssuePanel(props: {
     />
   );
   const addChild = (i: Item) => (
-    <button
+    <Action
       aria-label={i.title + " にサブイシューを追加"}
       onClick={() => edit({ kind: "issue", parent_id: i.id })}
     >
       ＋
-    </button>
+    </Action>
   );
   const card = (i: Item) => (
     <article class={styles.row} data-status={i.status}>
       {status(i, true)}
       <div class={styles.summary}>
-        <button class={styles.title} onClick={() => edit(i)}>
+        <Action class={styles.title} onClick={() => edit(i)}>
           {i.title}
-        </button>
+        </Action>
         {!!i.assignments?.length && (
           <span class={styles.people}>
             {i.assignments.map((a, idx) => (
@@ -178,9 +178,9 @@ export function IssuePanel(props: {
         all()
           .filter((i) => i.archived_at && i.kind !== "issue")
           .map((i) => (
-            <button onClick={() => edit(i)}>
+            <Action onClick={() => edit(i)}>
               {kinds[i.kind]} · {i.title}
-            </button>
+            </Action>
           ))}
       {board()}
     </>

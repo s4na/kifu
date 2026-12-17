@@ -90,7 +90,7 @@
     width: 1%;
   }
   .projects button {
-    padding-inline: 4px;
+    padding-inline: var(--s1);
   }
   .progress {
     flex-direction: column;

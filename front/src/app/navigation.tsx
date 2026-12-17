@@ -1,3 +1,5 @@
+import { render } from "@solidjs/web";
+import { Action } from "../design/ui";
 import { browserURL } from "./route";
 import { onCleanup } from "solid-js";
 import ui from "../design/components.module.css";
@@ -16,18 +18,22 @@ export function confirmLeave(
   text.textContent = description;
   const buttons = document.createElement("div");
   buttons.className = ui.bar;
-  for (const label of ["編集を続ける", action]) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = label;
-    if (label === action) button.className = ui.primary;
-    button.onclick = () => dialog.close(label);
-    buttons.append(button);
-  }
+  const dispose = render(
+    () => (
+      <>
+        <Action onClick={() => dialog.close()}>編集を続ける</Action>
+        <Action variant="primary" onClick={() => dialog.close(action)}>
+          {action}
+        </Action>
+      </>
+    ),
+    buttons,
+  );
   dialog.append(heading, text, buttons);
   document.querySelector("." + styles.app)!.append(dialog);
   return new Promise<boolean>((resolve) => {
     dialog.onclose = () => {
+      dispose();
       dialog.remove();
       resolve(dialog.returnValue === action);
     };

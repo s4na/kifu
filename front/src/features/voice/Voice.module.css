@@ -29,12 +29,12 @@
 }
 .voice h2 {
   display: flex;
-  gap: 8px;
+  gap: var(--s2);
   align-items: center;
 }
 .voice small {
   display: block;
-  margin: 12px 0;
+  margin: var(--s3) 0;
 }
 .voice textarea:not([hidden]) {
   display: block;
@@ -67,11 +67,11 @@ body:has(dialog:modal) button.command:not(dialog:modal *) {
 }
 .transcript {
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--body);
 }
 .proposal {
-  margin-block: 16px;
-  padding: 16px;
+  margin-block: var(--s4);
+  padding: var(--s4);
   display: grid;
   gap: 6px;
   background: var(--canvas);
@@ -91,7 +91,7 @@ body:has(dialog:modal) button.command:not(dialog:modal *) {
   background: var(--paper);
   color: var(--ink);
   border: 1px solid var(--control);
-  font: 700 10px/1 system-ui;
+  font: var(--weight-bold) var(--badge)/1 system-ui;
   pointer-events: none;
 }
 .command .badge {
@@ -99,5 +99,5 @@ body:has(dialog:modal) button.command:not(dialog:modal *) {
   right: -2px;
   width: 18px;
   height: 18px;
-  font-size: 12px;
+  font-size: var(--small);
 }

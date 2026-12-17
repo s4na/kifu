@@ -10,21 +10,15 @@
   align-items: center;
   margin: 6px 0;
 }
-.todoRow input[type="checkbox"] {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  accent-color: #171717;
-}
 .todoEditor > button {
-  font-size: 14px;
-  background: #f3f3f3;
+  font-size: var(--body);
+  background: var(--canvas);
 }
 .timestamps {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 4px 16px;
-  font-size: 13px;
+  gap: var(--s1) var(--s4);
+  font-size: var(--compact);
   color: var(--muted);
 }
 .timestamps dd {
@@ -37,7 +31,7 @@ dialog:where(.editor):has(.todoEditor) {
 :where(.editor) form > .actions {
   position: sticky;
   bottom: -28px;
-  padding: 12px 0;
+  padding: var(--s3) 0;
   background: var(--paper);
 }
 @media (max-width: 360px) {
@@ -77,12 +71,12 @@ dialog:where(.editor):has(.todoEditor) {
 }
 :where(.editor) label,
 :where(.editor) legend {
-  font-size: 13px;
-  color: #424240;
+  font-size: var(--compact);
+  color: var(--secondary);
 }
 .field > label {
   display: block;
-  margin: 0 0 4px;
+  margin: 0 0 var(--s1);
 }
 .heading {
   display: flex;
@@ -143,7 +137,7 @@ main.detail {
   color: var(--muted);
 }
 .pageTitle input {
-  font-size: clamp(21px, 2vw, 28px);
+  font-size: clamp(var(--heading), 2vw, var(--display));
   font-weight: var(--weight-emphasis);
   letter-spacing: -0.02em;
   border: 0;
@@ -173,13 +167,13 @@ main.detail {
 }
 @media (max-width: 600px) {
   .pageHeader h2 {
-    font-size: 17px;
+    font-size: var(--subtitle);
   }
   .pageHeader {
-    gap: 4px;
+    gap: var(--s1);
   }
   .pageHeader button {
-    font-size: 13px;
+    font-size: var(--compact);
     padding: 6px;
   }
 }
@@ -205,7 +199,7 @@ main.detail {
 .dates {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
-  gap: 12px;
+  gap: var(--s3);
 }
 .dates label,
 .dates input {

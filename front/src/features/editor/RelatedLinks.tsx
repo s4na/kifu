@@ -1,3 +1,4 @@
+import { Action } from "../../design/ui";
 import { createSignal, For } from "solid-js";
 import styles from "./RelatedLinks.module.css";
 
@@ -54,7 +55,7 @@ export function RelatedLinks(props: {
               <a href={url?.href} target="_blank" rel="noopener noreferrer" title={raw}>
                 {url ? url.host + url.pathname + url.search + url.hash : raw}
               </a>
-              <button
+              <Action
                 type="button"
                 aria-label={raw + " を削除"}
                 onClick={() => {
@@ -63,7 +64,7 @@ export function RelatedLinks(props: {
                 }}
               >
                 ×
-              </button>
+              </Action>
             </div>
           );
         }}
@@ -84,9 +85,9 @@ export function RelatedLinks(props: {
             }
           }}
         />
-        <button type="button" onClick={add}>
+        <Action type="button" onClick={add}>
           追加
-        </button>
+        </Action>
       </div>
     </fieldset>
   );

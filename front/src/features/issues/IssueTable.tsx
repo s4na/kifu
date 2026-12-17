@@ -1,3 +1,4 @@
+import { Action } from "../../design/ui";
 import { recurrenceLabel } from "../calendar/rule";
 import { priorities } from "../../app/items";
 import { Profile } from "../people/Profile";
@@ -43,12 +44,12 @@ export function IssueTable(props: {
                     !props.showAssignments && (column === "assignments" || column === "hours")
                   }
                 >
-                  <button onClick={() => props.sortBy(column)}>
+                  <Action onClick={() => props.sortBy(column)}>
                     {label}
                     <span aria-hidden="true">
                       {direction() === "ascending" ? "↑" : direction() === "descending" ? "↓" : "↕"}
                     </span>
-                  </button>
+                  </Action>
                 </th>
               );
             })}
@@ -70,14 +71,14 @@ export function IssueTable(props: {
                 >
                   <td class={styles.id}>{item.id}</td>
                   <th scope="row">
-                    <button
+                    <Action
                       class={styles.title}
                       style={{ "margin-inline-start": Math.min(depth, 6) * 16 + "px" }}
                       onClick={() => props.edit(item)}
                     >
                       {depth > 0 && <span aria-hidden="true" />}
                       {item.title}
-                    </button>
+                    </Action>
                     <div style={{ "margin-inline-start": Math.min(depth, 6) * 16 + "px" }}>
                       <PlannedDates item={item} />
                       {item.resume_date && (

@@ -23,6 +23,6 @@ dialog.dialog {
   overflow-wrap: anywhere;
 }
 .hit span:last-child {
-  font-size: 13px;
+  font-size: var(--compact);
   color: var(--muted);
 }

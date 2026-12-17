@@ -109,9 +109,9 @@ export function Sidebar(props: {
         />
       </h1>
       {pagesDemo && (
-        <button onClick={() => window.dispatchEvent(new Event("kifu-reset"))}>
+        <Action onClick={() => window.dispatchEvent(new Event("kifu-reset"))}>
           デモを初期状態に戻す
-        </button>
+        </Action>
       )}
       <div class={styles.search}>
         <ItemPicker
@@ -210,9 +210,9 @@ export function Sidebar(props: {
           <h3>
             {kinds[kind]}{" "}
             {!config().read_only && (
-              <button aria-label={kinds[kind] + "を追加"} onClick={() => edit({ kind })}>
+              <Action aria-label={kinds[kind] + "を追加"} onClick={() => edit({ kind })}>
                 ＋
-              </button>
+              </Action>
             )}
           </h3>
           {shortcuts(kind).map((i) => (
@@ -227,12 +227,12 @@ export function Sidebar(props: {
                 <Icon name={kind} />
                 {i.title}
               </a>
-              <button
+              <Action
                 aria-label={i.title + (config().read_only ? " の詳細" : " を編集")}
                 onClick={() => edit(i)}
               >
                 …
-              </button>
+              </Action>
             </div>
           ))}
         </section>

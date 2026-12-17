@@ -1,3 +1,4 @@
+import { Action } from "../../design/ui";
 import { Profile } from "../people/Profile";
 import { IssueText } from "../issues/IssueText";
 import { ItemPicker } from "../selection/ItemPicker";
@@ -5,7 +6,6 @@ import { createSignal, untrack } from "solid-js";
 import { api, message, unwrap, ConflictError } from "../../api/client";
 import { options } from "../../app/items";
 import type { Config, NewReview, Review } from "../../generated/bindings";
-import ui from "../../design/components.module.css";
 import { Voice } from "../voice/Voice";
 import voice from "../voice/Voice.module.css";
 import styles from "./Reviews.module.css";
@@ -197,12 +197,12 @@ export function RequestForm(props: {
       {prev && <p>前回の資料と回答は履歴に残ります。</p>}
       <p role="alert">{error()}</p>
       <footer>
-        <button type="button" disabled={saving()} onClick={props.cancel}>
+        <Action type="button" disabled={saving()} onClick={props.cancel}>
           キャンセル
-        </button>
-        <button class={ui.primary} disabled={saving()}>
+        </Action>
+        <Action type="submit" variant="primary" disabled={saving()}>
           未確認に追加
-        </button>
+        </Action>
       </footer>
     </form>
   );
@@ -326,13 +326,13 @@ export function Decision(props: {
       <p role="alert">{error()}</p>
       <footer>
         {props.later && (
-          <button type="button" disabled={props.sending} onClick={() => props.later?.()}>
+          <Action type="button" disabled={props.sending} onClick={() => props.later?.()}>
             あとで確認
-          </button>
+          </Action>
         )}
-        <button class={ui.primary} disabled={props.sending}>
+        <Action type="submit" variant="primary" disabled={props.sending}>
           回答を記録
-        </button>
+        </Action>
       </footer>
     </form>
   );

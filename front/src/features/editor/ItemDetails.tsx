@@ -1,3 +1,4 @@
+import { Check } from "../../design/ui";
 import { browserURL } from "../../app/route";
 import { recurrenceLabel } from "../calendar/rule";
 import { createSignal } from "solid-js";
@@ -96,7 +97,7 @@ export function ItemDetails(props: {
               <h3>Todo</h3>
               {i.todos.map((todo) => (
                 <div class={styles.todoRow}>
-                  <input type="checkbox" aria-label={todo.title} disabled checked={todo.done} />
+                  <Check label={todo.title} pending checked={todo.done} />
                   {todo.title}
                 </div>
               ))}

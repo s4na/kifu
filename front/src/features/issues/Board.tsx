@@ -89,9 +89,9 @@ export function Board(props: {
                 onDragEnd={clear}
               >
                 <div class={styles.heading}>
-                  <button class={styles.title} onClick={() => props.edit(i)}>
+                  <Action class={styles.title} onClick={() => props.edit(i)}>
                     {i.title}
-                  </button>
+                  </Action>
                   {props.pending(i.id) > 0 && (
                     <Action
                       class={styles.pending}
@@ -108,13 +108,13 @@ export function Board(props: {
                 )}
                 {props.metadata(i, styles.metadata)}
                 {!props.readOnly && (
-                  <button
+                  <Action
                     class={styles.subissue}
                     aria-label={i.title + " にサブイシューを追加"}
                     onClick={() => props.edit({ kind: "issue", parent_id: i.id })}
                   >
                     ＋
-                  </button>
+                  </Action>
                 )}
               </article>
             )}

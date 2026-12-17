@@ -1,3 +1,4 @@
+import { Action } from "../../design/ui";
 import { browserURL } from "../../app/route";
 import { createSignal, For } from "solid-js";
 import { api, unwrap, message } from "../../api/client";
@@ -114,10 +115,10 @@ export function Activity(props: { readOnly?: boolean; changed: () => void }) {
             <option value={key}>{name}</option>
           ))}
         </select>
-        {item() && <button onClick={() => load(source())}>ID {item()} ×</button>}
-        <button disabled={loading()} onClick={() => load(source(), item())}>
+        {item() && <Action onClick={() => load(source())}>ID {item()} ×</Action>}
+        <Action disabled={loading()} onClick={() => load(source(), item())}>
           更新
-        </button>
+        </Action>
       </div>
       <section aria-label="変更履歴">
         <For each={rows()}>
@@ -130,20 +131,20 @@ export function Activity(props: { readOnly?: boolean; changed: () => void }) {
                 <span>
                   {row.actor_id && <Profile id={row.actor_id} />} {sources[row.source]}{" "}
                   {row.can_undo && !props.readOnly && (
-                    <button class={styles.link} disabled={loading()} onClick={() => undo(row)}>
+                    <Action class={styles.link} disabled={loading()} onClick={() => undo(row)}>
                       取り消す
-                    </button>
+                    </Action>
                   )}
                 </span>
               </div>
               {row.item_id && (
-                <button
+                <Action
                   class={styles.target}
                   title="この項目の履歴に絞る"
                   onClick={() => load(source(), row.item_id)}
                 >
                   {kinds[row.kind as keyof typeof kinds]} {row.item_id}　{row.title}
-                </button>
+                </Action>
               )}
               <div>
                 {describe(row)}{" "}
@@ -163,9 +164,9 @@ export function Activity(props: { readOnly?: boolean; changed: () => void }) {
           !error() && !rows().length && <p>該当する履歴はありません。</p>
         )}
         {next() && (
-          <button disabled={loading()} onClick={() => load(source(), item(), next())}>
+          <Action disabled={loading()} onClick={() => load(source(), item(), next())}>
             さらに読み込む
-          </button>
+          </Action>
         )}
       </section>
     </main>

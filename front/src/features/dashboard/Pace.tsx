@@ -1,3 +1,4 @@
+import { Action } from "../../design/ui";
 import { createMemo, createSignal, For } from "solid-js";
 import type { Workspace } from "../../app/workspace";
 import { periods, type Period } from "./completion";
@@ -43,7 +44,7 @@ export function Pace(props: { workspace: Workspace; date: string }) {
       <div class={styles.periods} role="group" aria-label="集計期間">
         <For each={Object.keys(periods) as Period[]}>
           {(key) => (
-            <button
+            <Action
               type="button"
               aria-pressed={period() === key ? "true" : "false"}
               onClick={() => {
@@ -54,15 +55,15 @@ export function Pace(props: { workspace: Workspace; date: string }) {
               }}
             >
               {periods[key].label}
-            </button>
+            </Action>
           )}
         </For>
       </div>
       <div class={styles.plot} aria-busy={result() || failed() ? "false" : "true"}>
         {failed() ? (
-          <button type="button" onClick={retry}>
+          <Action type="button" onClick={retry}>
             グラフを読み込めませんでした。再試行
-          </button>
+          </Action>
         ) : result() ? (
           <>
             <div class={styles.summary} aria-live="polite">
@@ -75,7 +76,7 @@ export function Pace(props: { workspace: Workspace; date: string }) {
                 {change()} 件
               </span>
             </div>
-            <button
+            <Action
               type="button"
               class={styles.chart}
               aria-label="完了したイシューを表示。左右の矢印キーで期間を移動"
@@ -101,7 +102,7 @@ export function Pace(props: { workspace: Workspace; date: string }) {
               }}
             >
               <img src={result()!.url} alt="完了件数の推移" draggable={false} />
-            </button>
+            </Action>
           </>
         ) : (
           slow() && <span class={styles.spinner} role="status" aria-label="完了ペースを集計中" />
@@ -114,10 +115,10 @@ export function Pace(props: { workspace: Workspace; date: string }) {
           </span>
           <For each={rows()}>
             {(item) => (
-              <button type="button" onClick={() => props.workspace.edit(item)}>
+              <Action type="button" onClick={() => props.workspace.edit(item)}>
                 {item.title}
                 {item.archived_at ? "（アーカイブ）" : ""}
-              </button>
+              </Action>
             )}
           </For>
         </div>

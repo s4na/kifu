@@ -106,5 +106,5 @@
 }
 
 .people div > span + span {
-  margin-inline-start: 4px;
+  margin-inline-start: var(--s1);
 }

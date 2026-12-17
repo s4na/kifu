@@ -85,7 +85,9 @@ export function ViewBar(props: {
                     >
                       クリア
                     </Action>
-                    <button class={ui.primary}>適用</button>
+                    <Action type="submit" variant="primary">
+                      適用
+                    </Action>
                   </div>
                 </form>
               </PopoverContent>

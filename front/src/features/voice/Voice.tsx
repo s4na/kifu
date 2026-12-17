@@ -272,7 +272,7 @@ export function Voice(props: {
   }
   return (
     <>
-      <button
+      <Action
         type="button"
         data-floating={props.command ? "" : undefined}
         class={props.command ? voice.command : voice.microphone}
@@ -298,7 +298,7 @@ export function Voice(props: {
             ?
           </span>
         )}
-      </button>
+      </Action>
       <dialog
         ref={(el) => {
           popup = el;

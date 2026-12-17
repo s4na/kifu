@@ -79,7 +79,7 @@ export function Dashboard(props: { workspace: Workspace }) {
           fallback={<p>{group.empty}</p>}
         >
           {(item) => (
-            <button
+            <Action
               type="button"
               class={styles.row}
               onClick={() => (group.review ? ws.openReviews(item.id) : ws.edit(item))}
@@ -113,13 +113,13 @@ export function Dashboard(props: { workspace: Workspace }) {
                   {timing(item, date())}
                 </span>
               )}
-            </button>
+            </Action>
           )}
         </For>
         {group.rows.length > limit && (
-          <button class={styles.more} onClick={() => setExpanded(!expanded())}>
+          <Action class={styles.more} onClick={() => setExpanded(!expanded())}>
             {expanded() ? "折りたたむ" : "残り" + (group.rows.length - limit) + "件を表示"}
-          </button>
+          </Action>
         )}
       </section>
     );

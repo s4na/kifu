@@ -10,15 +10,15 @@
 .home > a {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--s3);
 }
 .home header {
   justify-content: space-between;
-  margin-bottom: 32px;
+  margin-bottom: var(--s8);
 }
 .home header > div {
   flex-wrap: wrap;
-  gap: 4px 16px;
+  gap: var(--s1) var(--s4);
 }
 .home time,
 .copy small,
@@ -34,25 +34,25 @@
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-  gap: 32px clamp(24px, 4vw, 64px);
+  gap: var(--s8) clamp(var(--s6), 4vw, 64px);
   align-items: start;
 }
 .column {
   display: grid;
-  gap: 32px;
+  gap: var(--s8);
   min-width: 0;
 }
 .group {
   min-width: 0;
 }
 .group h3 {
-  font-size: 16px;
-  padding-bottom: 12px;
+  font-size: var(--medium);
+  padding-bottom: var(--s3);
   color: var(--ink);
   border-bottom: 1px solid var(--control);
 }
 .group h3 span {
-  font-size: 15px;
+  font-size: var(--numeric);
 }
 .row {
   width: 100%;
@@ -65,17 +65,17 @@
 .copy {
   min-width: 0;
   display: grid;
-  gap: 4px;
+  gap: var(--s1);
   overflow-wrap: anywhere;
 }
 .copy > span {
-  font-size: 15px;
+  font-size: var(--numeric);
 }
 .copy small {
-  font-size: 13px;
+  font-size: var(--compact);
 }
 .date {
-  font-size: 13px;
+  font-size: var(--compact);
   flex: none;
   text-align: right;
   max-width: 45%;
@@ -86,18 +86,18 @@
 .count {
   flex: none;
   background: var(--canvas);
-  padding: 2px 8px;
+  padding: 2px var(--s2);
   border-radius: var(--radius);
 }
 .more {
-  margin-top: 8px;
+  margin-top: var(--s2);
 }
 .home > a {
   color: var(--ink);
   text-decoration: none;
   margin-top: 28px;
   width: fit-content;
-  padding: 8px 0;
+  padding: var(--s2) 0;
 }
 .home > a:hover {
   text-decoration: underline;
@@ -114,28 +114,28 @@
   }
   .layout {
     grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
+    gap: var(--s6);
   }
 }
 @media (max-width: 540px) {
   .home header {
-    margin-bottom: 24px;
+    margin-bottom: var(--s6);
   }
   .home header h2 {
-    font-size: 18px;
+    font-size: var(--large);
   }
   .home header button {
     padding: 7px 9px;
-    font-size: 13px;
+    font-size: var(--compact);
   }
   .row {
     flex-wrap: wrap;
-    gap: 5px 12px;
+    gap: 5px var(--s3);
   }
   .date {
     max-width: 100%;
   }
   .group h3 {
-    font-size: 15px;
+    font-size: var(--numeric);
   }
 }

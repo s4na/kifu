@@ -1,5 +1,6 @@
 import { recurrenceLabel } from "../calendar/rule";
 import { Menu, MenuTrigger, MenuContent, MenuItem } from "@ui-sdk/solid/menu";
+import { showStatus } from "./motion";
 import { update } from "../../api/client";
 import { LoadMore } from "./LoadMore";
 import { StatusPicker } from "./StatusPicker";
@@ -66,6 +67,7 @@ export function IssuePanel(props: {
   );
   const status = (i: Item, iconOnly = false) => (
     <StatusPicker
+      issueId={i.id}
       readOnly={readOnly}
       iconOnly={iconOnly}
       label={i.title + " のステータス"}
@@ -73,6 +75,7 @@ export function IssuePanel(props: {
       change={(status) =>
         update({ id: i.id, version: i.version, status })
           .then(() => refresh())
+          .then(() => showStatus(i.id, status))
           .catch(handleWriteError)
       }
     />

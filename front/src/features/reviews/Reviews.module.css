@@ -360,3 +360,15 @@ dialog.dialog:modal {
 .page :is(.queue, .detail, .create) {
   padding-bottom: 76px;
 }
+
+@media (max-width: 720px) and (prefers-reduced-motion: no-preference) {
+  .inbox[data-detail="true"] .detail {
+    animation: open-detail 180ms ease-out;
+  }
+}
+@keyframes open-detail {
+  from {
+    opacity: 0.5;
+    translate: 8px 0;
+  }
+}

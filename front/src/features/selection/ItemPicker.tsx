@@ -180,8 +180,10 @@ export function ItemPicker(props: {
               <span>
                 {kinds[row.kind as Kind]} {row.id}
               </span>
-              {row.title}
-              {row.archived_at && "（アーカイブ）"}
+              <span>
+                {row.title}
+                {row.archived_at && "（アーカイブ）"}
+              </span>
             </div>
           ))}
         </div>

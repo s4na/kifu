@@ -97,9 +97,19 @@ main.page {
   overflow-wrap: anywhere;
 }
 .row {
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) auto;
 }
-.row > div,
+.row:not(:has(a)) {
+  grid-template-columns: auto minmax(0, 3fr) minmax(0, 2fr);
+}
+.head > span {
+  width: 4em;
+}
+
+.row > div {
+  min-width: 0;
+}
 .head strong,
 .head p {
   flex: 1;

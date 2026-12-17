@@ -103,7 +103,7 @@ export function People(props: { workspace: Pick<Workspace, "config" | "refreshCo
                 {u.access === "read" && <small>閲覧のみ</small>}
                 <small>{u.email}</small>
               </div>
-              {!!u.jobs?.length && <span>{u.jobs.join("・")}</span>}
+              <span>{u.jobs?.join("・")}</span>
               {!editing() && (
                 <a href={browserURL("/issues?" + new URLSearchParams({ q: "assignee:" + u.id }))}>
                   担当を見る
@@ -192,7 +192,11 @@ export function People(props: { workspace: Pick<Workspace, "config" | "refreshCo
                       >
                         担当を見る
                       </a>
-                      {canEdit && g.owner === me && <Action onClick={() => edit(g)}>編集</Action>}
+                      {canEdit && (
+                        <span>
+                          {g.owner === me && <Action onClick={() => edit(g)}>編集</Action>}
+                        </span>
+                      )}
                     </div>
                     <div class={styles.members}>
                       {g.members.map((id) => (

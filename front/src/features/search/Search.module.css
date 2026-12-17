@@ -15,7 +15,9 @@ dialog.dialog {
 }
 .hit {
   display: grid;
-  justify-content: stretch;
+  grid-template-columns: minmax(0, 1fr) 34%;
+  gap: var(--s1) var(--s2);
+  align-items: start;
   text-align: left;
   width: 100%;
   padding: var(--s3);
@@ -25,7 +27,8 @@ dialog.dialog {
 .hit span:first-child {
   font-weight: var(--weight-emphasis);
 }
-.hit span:last-child {
+.hit span:not(:first-child) {
+  grid-column: 1 / -1;
   font-size: var(--compact);
   color: var(--muted);
 }

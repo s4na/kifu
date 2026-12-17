@@ -132,19 +132,17 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
       <a class={styles.row} href={browserURL("/" + props.item.kind + "s/" + props.item.id)}>
         <span class={styles.copy}>
           <span>{props.item.title}</span>
-          <small class={styles.stats}>
-            {names().has(props.item.parent_id ?? 0) ? (
-              <span>{names().get(props.item.parent_id ?? 0)}</span>
-            ) : null}
-            <span>
-              {row().total
-                ? "イシュー " + row().done + "/" + row().total + "件完了"
-                : "イシューなし"}
-            </span>
-            {row().working > 0 && <span>進行中 {row().working}件</span>}
-            {row().late > 0 && <span data-late="true">期限・リリース日超過 {row().late}件</span>}
-          </small>
+          <small>{names().get(props.item.parent_id ?? 0)}</small>
         </span>
+        <small class={styles.stats}>
+          <span>
+            {row().total ? "イシュー " + row().done + "/" + row().total + "件完了" : "イシューなし"}
+          </span>
+          <span>{row().working > 0 && "進行中 " + row().working + "件"}</span>
+          <span data-late="true">
+            {row().late > 0 && "期限・リリース日超過 " + row().late + "件"}
+          </span>
+        </small>
         <span
           class={styles.date}
           data-late={
@@ -200,18 +198,16 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
                 </span>
                 {!group.compact && (
                   <small class={styles.context}>
-                    {[
-                      group.today ? context().paths.get(item.id) : names().get(item.parent_id ?? 0),
-                      item.status && statuses[item.status],
-                      item.todos?.length
-                        ? "Todo\u00a0" +
-                          item.todos.filter((t) => t.done).length +
-                          "/" +
-                          item.todos.length
-                        : "",
-                    ]
-                      .filter(Boolean)
-                      .join("　")}
+                    <span>
+                      {group.today
+                        ? context().paths.get(item.id)
+                        : names().get(item.parent_id ?? 0)}
+                    </span>
+                    <span>{item.status && statuses[item.status]}</span>
+                    <span>
+                      {!!item.todos?.length &&
+                        "Todo " + item.todos.filter((t) => t.done).length + "/" + item.todos.length}
+                    </span>
                   </small>
                 )}
                 {!group.review && (

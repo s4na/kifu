@@ -352,9 +352,11 @@ export function Reviews(props: {
                     <span>{r.question}</span>
                     {r.reviewer_id && r.reviewer_id === props.config.me && <small>自分宛て</small>}
                     {r.path && <small class={styles.source}>{sourceLabel(r)}</small>}
-                    <small>
-                      {r.choices ? "実行指示付き" : methods[r.kind ?? "approval"]} ·{" "}
-                      {date.format(new Date(r.answered_at ?? r.created_at))}
+                    <small class={styles.metadata}>
+                      <span>{r.choices ? "実行指示付き" : methods[r.kind ?? "approval"]}</span>
+                      <time datetime={r.answered_at ?? r.created_at}>
+                        {date.format(new Date(r.answered_at ?? r.created_at))}
+                      </time>
                     </small>
                   </Action>
                 ))}

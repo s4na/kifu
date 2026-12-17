@@ -50,12 +50,16 @@ dialog.dialog[open] {
 .inbox article > div:first-child {
   font-size: var(--small);
   color: var(--muted);
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 26% minmax(0, 1fr) 38%;
 }
 .inbox time {
-  margin-left: auto;
+  grid-column: 3;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 .dialog .title {
+  justify-content: flex-start;
   text-align: left;
   flex: 1;
   padding: 0;

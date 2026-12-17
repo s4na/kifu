@@ -183,8 +183,9 @@ export function IssuePanel(props: {
         all()
           .filter((i) => i.archived_at && i.kind !== "issue")
           .map((i) => (
-            <Action onClick={() => edit(i)}>
-              {kinds[i.kind]} · {i.title}
+            <Action class={styles.archived} onClick={() => edit(i)}>
+              <small>{kinds[i.kind]}</small>
+              <span>{i.title}</span>
             </Action>
           ))}
       {board()}

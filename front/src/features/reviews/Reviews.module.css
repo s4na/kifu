@@ -139,6 +139,12 @@ main.page {
   margin-top: 6px;
   line-height: 1.6;
 }
+.entry .metadata {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--s1);
+  font-variant-numeric: tabular-nums;
+}
 .detail {
   padding: var(--s6) clamp(var(--s5), 3vw, 40px) 36px;
 }

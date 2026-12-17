@@ -38,6 +38,8 @@
   overflow-wrap: anywhere;
 }
 .menu [role="option"] {
+  display: grid;
+  grid-template-columns: min(42%, 10em) minmax(0, 1fr);
   cursor: pointer;
   border-radius: var(--radius);
 }
@@ -45,7 +47,7 @@
 .menu [aria-selected="true"] {
   background: var(--hover);
 }
-.menu span {
+.menu [role="option"] > span:first-child {
   font-size: var(--small);
   color: var(--muted);
   margin-right: var(--s2);

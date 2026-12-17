@@ -36,12 +36,21 @@ export function confirmLeave(
 }
 
 let intercept: ((go: () => void) => void) | undefined;
+let visit: ((href: string, replace: boolean) => void) | undefined;
+export function setPageVisitor(visitor: NonNullable<typeof visit>) {
+  visit = visitor;
+}
+let dirtyPage: (() => boolean) | undefined;
+export const hasChanges = () => dirtyPage?.() ?? false;
+
 let pendingURL = "";
 let requestedAt = -Infinity;
 
 export function navigate(url: string | URL, replace = false) {
   const href = new URL(browserURL(url), location.href).href;
   if (href === location.href) return;
+  // Pages checks for edits after its asynchronous load, just before rendering.
+  if (visit) return visit(href, replace);
   const go = () => {
     const now = performance.now();
     if (href === pendingURL && now - requestedAt < 1000) return;
@@ -82,6 +91,7 @@ export function guardChanges(changed: () => boolean) {
   let leaving = false;
   let asking = false;
   const dirty = () => !leaving && changed();
+  dirtyPage = dirty;
   intercept = async (go) => {
     if (!dirty()) return go();
     if (asking) return;
@@ -101,6 +111,7 @@ export function guardChanges(changed: () => boolean) {
   window.addEventListener("beforeunload", unload);
   onCleanup(() => {
     intercept = undefined;
+    dirtyPage = undefined;
     window.removeEventListener("beforeunload", unload);
   });
 }

@@ -1,8 +1,8 @@
 // GitHub Pages serves one document. Keep the application's paths and
 // query strings intact inside a single parameter across reloads.
 export const pagesDemo = import.meta.env.MODE === "pages";
-export function currentURL() {
-  const url = new URL(location.href);
+export function currentURL(href = location.href) {
+  const url = new URL(href);
   if (!pagesDemo) return url;
   const path = url.searchParams.get("p") || "/";
   const route = new URL(path, url.origin);

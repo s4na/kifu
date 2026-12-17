@@ -51,7 +51,7 @@ export function Search(props: {
       const url = currentURL();
       if (q) url.searchParams.set("q", q);
       else url.searchParams.delete("q");
-      history.replaceState(null, "", browserURL(url));
+      history.replaceState(history.state, "", browserURL(url));
     }
 
     if (!q || composing) return;

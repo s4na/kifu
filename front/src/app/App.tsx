@@ -1,6 +1,6 @@
-import { currentURL } from "./route";
+import { currentURL, pagesDemo } from "./route";
 import { Profiles } from "../features/people/Profile";
-import { createMemo, createSignal } from "solid-js";
+import { createMemo, createSignal, onCleanup } from "solid-js";
 import { dismissBackdrop } from "../design/dialog";
 import { monitorVoice } from "../features/voice/availability";
 import { Activity } from "../features/activity/Activity";
@@ -45,8 +45,8 @@ function App(props: { page: Page; transfer?: Transfer }) {
   }
   const closeSearch = () => (page.screen === "search" ? leave() : setSearchOpen(false));
   const start = (open: () => void) => queueMicrotask(open);
-  if (page.screen !== "search")
-    window.addEventListener("keydown", (e) => {
+  if (page.screen !== "search") {
+    const shortcut = (e: KeyboardEvent) => {
       if (
         (e.metaKey || e.ctrlKey) &&
         e.key.toLowerCase() === "k" &&
@@ -55,7 +55,10 @@ function App(props: { page: Page; transfer?: Transfer }) {
         e.preventDefault();
         openSearch();
       }
-    });
+    };
+    window.addEventListener("keydown", shortcut);
+    onCleanup(() => window.removeEventListener("keydown", shortcut));
+  }
   function reload() {
     workspace.refresh();
     workspace.refreshReviews();
@@ -188,13 +191,16 @@ function App(props: { page: Page; transfer?: Transfer }) {
     </Profiles>
   );
 }
-async function mount() {
+export async function mount() {
   const page: Page = JSON.parse(document.getElementById("page")!.textContent!);
   if (!page.config.read_only) monitorVoice();
   const transfer =
     page.editor && !page.config.read_only ? await takeTransfer(page.editor) : undefined;
+  return renderPage(page, transfer);
+}
+export function renderPage(page: Page, transfer?: Transfer) {
   const root = document.getElementById("app")!;
   root.replaceChildren();
-  render(() => <App page={page} transfer={transfer} />, root);
+  return render(() => <App page={page} transfer={transfer} />, root);
 }
-void mount();
+if (!pagesDemo) void mount();

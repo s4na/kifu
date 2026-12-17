@@ -2,8 +2,8 @@ class Kifu < Formula
   desc "Local task manager with a browser UI and MCP server"
   homepage "https://github.com/s4na/kifu"
   url "https://github.com/s4na/kifu.git",
-      revision: "89919ff2db6cf3866929d0d3dc626fe3db512595"
-  version "1.33.0"
+      revision: "0a619bd41efb825f893f94b1bd875fabe3b5d732"
+  version "1.34.0"
   license "MIT"
   head "https://github.com/s4na/kifu.git", branch: "main"
 

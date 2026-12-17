@@ -1,3 +1,4 @@
+import { browserURL } from "../../app/route";
 import { createSignal, For } from "solid-js";
 import { api, unwrap, message } from "../../api/client";
 import { statuses, kinds } from "../../app/items";
@@ -54,6 +55,15 @@ function describe(row: EventRow) {
 }
 
 export function Activity(props: { readOnly?: boolean; changed: () => void }) {
+  return (
+    <main class={styles.page}>
+      <h2>アクティビティ</h2>
+      <ActivityFeed changed={props.readOnly ? undefined : props.changed} />
+    </main>
+  );
+}
+
+export function ActivityFeed(props: { changed?: () => void }) {
   let serial = 0;
   const [rows, setRows] = createSignal<EventRow[]>([]);
   const [source, setSource] = createSignal("");
@@ -91,7 +101,7 @@ export function Activity(props: { readOnly?: boolean; changed: () => void }) {
     setLoading(true);
     try {
       await api.POST("/api/undo", { body: { id: row.id } }).then(unwrap);
-      props.changed();
+      props.changed?.();
       await load(source(), item());
     } catch (e) {
       setError(message(e));
@@ -100,8 +110,7 @@ export function Activity(props: { readOnly?: boolean; changed: () => void }) {
   }
   queueMicrotask(() => void load(""));
   return (
-    <main class={styles.page}>
-      <h2>アクティビティ</h2>
+    <div class={styles.page}>
       <div class={styles.controls}>
         <select
           aria-label="操作元"
@@ -128,7 +137,7 @@ export function Activity(props: { readOnly?: boolean; changed: () => void }) {
                 </time>
                 <span>
                   {row.actor_id && <Profile id={row.actor_id} />} {sources[row.source]}{" "}
-                  {row.can_undo && !props.readOnly && (
+                  {row.can_undo && props.changed && (
                     <button class={styles.link} disabled={loading()} onClick={() => undo(row)}>
                       取り消す
                     </button>
@@ -141,13 +150,16 @@ export function Activity(props: { readOnly?: boolean; changed: () => void }) {
                   title="この項目の履歴に絞る"
                   onClick={() => load(source(), row.item_id)}
                 >
-                  {kinds[row.kind as keyof typeof kinds]} {row.item_id}　{row.title}
+                  {row.title}{" "}
+                  <small>
+                    {kinds[row.kind as keyof typeof kinds]} #{row.item_id}
+                  </small>
                 </button>
               )}
               <div>
                 {describe(row)}{" "}
                 {row.item_id && row.related_id && ["answer", "review"].includes(row.action) && (
-                  <a class={styles.link} href={"/reviews/" + row.related_id}>
+                  <a class={styles.link} href={browserURL("/reviews/" + row.related_id)}>
                     確認 {row.related_id} ↗
                   </a>
                 )}
@@ -167,6 +179,6 @@ export function Activity(props: { readOnly?: boolean; changed: () => void }) {
           </button>
         )}
       </section>
-    </main>
+    </div>
   );
 }

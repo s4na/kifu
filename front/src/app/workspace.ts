@@ -1,8 +1,9 @@
+import { browserURL, currentURL, pagesDemo } from "./route";
 import { scopeLabel } from "../features/views/scoped";
 import { navigate } from "./navigation";
 import { browse, createListing } from "./listing";
 import { projectProgress } from "../features/initiatives/progress";
-import { createMemo, createSignal } from "solid-js";
+import { createMemo, createSignal, onCleanup } from "solid-js";
 import { api, message, ConflictError, loadItem, save, unwrap } from "../api/client";
 import type { Item, Kind, Mode, Archive, SaveItem, ScopedView } from "../generated/bindings";
 import { watchReload } from "../api/reload";
@@ -14,6 +15,25 @@ export type Draft = (
 export type Workspace = ReturnType<typeof createWorkspace>;
 export function createWorkspace(page: Page) {
   const dashboard = page.screen === "dashboard";
+  const recentKey = "kifu.lastIssue." + page.config.mode + "." + (page.config.me ?? "");
+  function recentIssue() {
+    try {
+      return Number(sessionStorage.getItem(recentKey));
+    } catch {
+      return 0;
+    }
+  }
+  const [lastIssue, setLastIssue] = createSignal(recentIssue());
+  function remember(item: Draft) {
+    if (item.kind !== "issue" || !item.id || item.status !== "in_progress") return;
+    setLastIssue(item.id);
+    try {
+      sessionStorage.setItem(recentKey, String(item.id));
+    } catch {
+      // Keep the selection for this page when storage is unavailable.
+    }
+  }
+  if (page.editor) remember(page.editor);
   const [error, setError] = createSignal("");
   const [navigation, setNavigation] = createSignal(page.items.filter((i) => i.kind !== "issue"));
   const listing = createListing(page, setError);
@@ -28,6 +48,21 @@ export function createWorkspace(page: Page) {
   );
   const mode = () => page.current.mode,
     query = () => page.current.query;
+  const displayKey = "kifu.details." + mode();
+  const [showDetails, setDetails] = createSignal(false);
+  try {
+    setDetails(localStorage.getItem(displayKey) === "true");
+  } catch {
+    // Use the compact layout when preferences are unavailable.
+  }
+  function changeDetails(value: boolean) {
+    setDetails(value);
+    try {
+      localStorage.setItem(displayKey, String(value));
+    } catch {
+      // Keep the choice for this page.
+    }
+  }
   const setMode = (v: Mode) =>
     page.screen === "list" ? changeListing("mode", v) : navigate("/issues?mode=" + v);
   const setQuery = (q: string) => changeListing("q", q);
@@ -100,7 +135,7 @@ export function createWorkspace(page: Page) {
   }
   if (!page.pending) refreshReviews();
   const [commentTarget, setCommentTarget] = createSignal<number | undefined>(
-    Number(new URLSearchParams(location.search).get("comment")) || undefined,
+    Number(new URLSearchParams(currentURL().search).get("comment")) || undefined,
   );
   let revision = 0;
   let editor: HTMLDialogElement;
@@ -151,7 +186,7 @@ export function createWorkspace(page: Page) {
           (page.viewId && !next.some((i) => i.id === page.viewId)) ||
           (page.scopedViewId && !scoped.some((v) => v.id === page.scopedViewId)))
       ) {
-        location.replace("/issues");
+        location.replace(browserURL("/issues"));
         return;
       }
       if (
@@ -178,15 +213,23 @@ export function createWorkspace(page: Page) {
   function switchTab(value: string) {
     if (value !== tab()) navigate(viewURL(value));
   }
-  watchReload();
-  window.addEventListener("focus", () => {
+  let editRequest = 0;
+  if (!pagesDemo) watchReload();
+  function focus() {
     if (!reviewDialog?.open) refreshReviews();
     if ((page.screen === "list" || dashboard) && !editor?.open) refresh();
-  });
-  window.addEventListener("pageshow", (e) => {
+  }
+  function show(e: PageTransitionEvent) {
     if (e.persisted) location.reload();
+  }
+  window.addEventListener("focus", focus);
+  window.addEventListener("pageshow", show);
+  onCleanup(() => {
+    ++revision;
+    ++editRequest;
+    window.removeEventListener("focus", focus);
+    window.removeEventListener("pageshow", show);
   });
-  let editRequest = 0;
   async function editById(id: number, comment?: number, signal?: AbortSignal) {
     const request = ++editRequest;
     try {
@@ -209,6 +252,7 @@ export function createWorkspace(page: Page) {
       navigate(withReturn(itemURL(item) + (comment ? "?comment=" + comment : "")));
       return;
     }
+    remember(item);
     setCommentTarget(comment);
 
     setError("");
@@ -236,9 +280,10 @@ export function createWorkspace(page: Page) {
         path === "save"
           ? await save(data)
           : await api.POST("/api/archive", { body: data }).then(unwrap);
+      if ("kind" in saved) remember(saved);
       if ("kind" in saved && saved.kind === "view") {
         if (page.screen === "editor") return saved;
-        location.replace("/views/" + saved.id);
+        location.replace(browserURL("/views/" + saved.id));
         return true;
       }
       if (page.screen === "editor") {
@@ -258,6 +303,9 @@ export function createWorkspace(page: Page) {
 
   return {
     dashboard,
+    lastIssue,
+    showDetails,
+    changeDetails,
     issueTitles,
     initiativeId,
     projects,

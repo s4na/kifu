@@ -121,7 +121,7 @@ export function Period(props: { start?: string; end?: string; changed: () => voi
         )}
       </div>
       {expanded() && (
-        <div class={styles.pair}>
+        <div class={styles.pair} data-reveal="">
           {picker("start")}
           {picker("end")}
         </div>

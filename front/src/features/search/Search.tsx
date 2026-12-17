@@ -1,3 +1,4 @@
+import { browserURL, currentURL } from "../../app/route";
 import { Action } from "../../design/ui";
 import { dismissBackdrop } from "../../design/dialog";
 import type { JSX } from "@solidjs/web";
@@ -32,7 +33,7 @@ export function Search(props: {
   function open() {
     props.workspace.setNav(false);
     dialog.showModal();
-    input.value = new URLSearchParams(location.search).get("q") ?? "";
+    input.value = new URLSearchParams(currentURL().search).get("q") ?? "";
     input.focus();
     input.select();
     schedule();
@@ -46,11 +47,11 @@ export function Search(props: {
     setError("");
     const q = input.value.trim();
     setTerm(q);
-    if (!composing && location.pathname === "/search") {
-      const url = new URL(location.href);
+    if (!composing && currentURL().pathname === "/search") {
+      const url = currentURL();
       if (q) url.searchParams.set("q", q);
       else url.searchParams.delete("q");
-      history.replaceState(null, "", url);
+      history.replaceState(history.state, "", browserURL(url));
     }
 
     if (!q || composing) return;
@@ -124,13 +125,13 @@ export function Search(props: {
         <For each={rows()}>
           {(hit) => (
             <button class={styles.hit} onClick={() => choose(hit)}>
+              <span>{hit.title}</span>
               <small>
                 {kinds[hit.kind as keyof typeof kinds]} {hit.item_id}
                 {hit.comment_id ? " · コメント" : hit.review_id ? " · 確認事項" : ""}
                 {hit.archived ? " · アーカイブ" : ""}
               </small>
-              <span>{hit.title}</span>
-              <span>{hit.snippet}</span>
+              {hit.snippet && hit.snippet !== hit.title && <span>{hit.snippet}</span>}
             </button>
           )}
         </For>

@@ -27,6 +27,7 @@ type ReviewScreen = {
 };
 
 function answer(row: Review, args: Call["args"], title: string, screen?: ReviewScreen): Plan {
+  if (row.choices) throw new Error("画面で実行指示を確認して、説明か実行を選んでください。");
   const draft = screen?.drafts.get(row.id);
   const { label, body } = reviewAnswer(row, args);
   const reason = String(draft?.get("reason") ?? "").trim();

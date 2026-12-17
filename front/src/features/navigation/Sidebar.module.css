@@ -16,11 +16,6 @@ aside:where(.sidebar) {
 .search {
   margin: 0 0 var(--s3);
 }
-.count {
-  font-family: inherit;
-  font-size: var(--body);
-  font-variant-numeric: tabular-nums;
-}
 .crest {
   display: grid;
   place-items: center;
@@ -95,6 +90,7 @@ aside:where(.sidebar) h3 button {
   .navToggle {
     display: flex;
     margin-left: auto;
+    margin-right: 48px;
   }
   aside.sidebar:not(.expanded) > :not(h1, dialog) {
     display: none;
@@ -126,4 +122,46 @@ aside:where(.sidebar) h3 button {
 .sidebar a:not(.home):hover,
 .sidebar a[aria-current] {
   background: var(--hover);
+}
+
+@media (max-width: 720px) and (prefers-reduced-motion: no-preference) {
+  .navToggle svg {
+    transition: rotate 160ms ease-out;
+  }
+  .expanded .navToggle svg {
+    rotate: 90deg;
+  }
+}
+.collapse {
+  display: none;
+}
+@media (min-width: 721px) {
+  .sidebar h1 {
+    margin-left: 0;
+    gap: var(--s1);
+  }
+  .sidebar .mode {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .sidebar .collapse {
+    flex: none;
+    display: inline-flex;
+    margin-left: auto;
+    padding: var(--s1);
+  }
+  aside.sidebar[data-collapsed] {
+    padding-inline: var(--s2);
+  }
+  .sidebar[data-collapsed] h1 {
+    margin-inline: 0;
+    justify-content: center;
+  }
+  .sidebar[data-collapsed] .collapse {
+    margin: 0;
+  }
+  aside.sidebar[data-collapsed] > :not(h1, dialog),
+  aside.sidebar[data-collapsed] h1 > :not(.collapse) {
+    display: none;
+  }
 }

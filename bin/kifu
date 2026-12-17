@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.."
 help_text() {
   cat <<'HELP'
 kifu [--mode production|prd|development|dev|test|demo|personal] [--web] [serve|mcp|build]
+kifu skill list | skill get review    AI 向けの確認手順を読む（MCP と共通）
 kifu [--mode MODE] config
 kifu [--mode MODE] user password ID  (パスワードは標準入力)
 kifu [--mode MODE] directory import | export  (JSON 名簿の全置換・出力)
@@ -25,6 +26,10 @@ kifu [--mode MODE] review 操作 [ID] [オプション]
   view run ID                  保存した条件でイシューを検索
   review list [--query 条件] [--issue ID] [--state pending|answered|all]  確認事項の一覧（既定は未確認）
   review create --issue ID --question 質問                 イシューに確認事項を追加
+  review create --issue ID --question 質問 --choices JSON   説明と実行指示を候補ごとに登録
+  review wait KEY ...         同じスレッドで作成時の wait_key を使って待つ
+  review relay --socket PATH --thread ID KEY ...   待機中の Codex に返す（Go が必要）
+  AI は kifu skill get review を読み、explain では説明だけを返し、execute で依頼の範囲内の作業を再開します。
   review answer 確認事項ID --answer 回答 [--reason 理由]   回答を記録
 
 例: kifu --mode test issue create --title '配色を確認する' --status todo
@@ -41,6 +46,15 @@ web=false
 command=
 while (( $# )); do
   case "$1" in
+    skill)
+      case "${2:-}" in
+        list) echo 'review  確認事項の作成と、説明・実行依頼の受け取り' ;;
+        get) [[ ${3:-} == review ]] || usage
+          cat backend/internal/transport/mcp/skills/kifu/SKILL.md ;;
+        -h|--help) help_text ;;
+        *) usage ;;
+      esac
+      exit 0 ;;
     --version) cat VERSION; exit 0 ;;
     -h|--help|help) help_text; exit 0 ;;
     initiative|project|issue|view|review|calendar|activity|search|backup|config|user|directory)
@@ -64,6 +78,12 @@ case "$mode" in
   personal) port=7414 ;;
   *) echo 'Expected production (prd), development (dev), test, demo or personal' >&2; exit 2 ;;
 esac
+
+if [[ $command == cli && ${1:-} == review && ${2:-} == relay ]]; then
+  shift 2
+  export KIFU_ENV="$mode"
+  exec go -C backend run ./cmd/review-relay "$@"
+fi
 
 url="http://127.0.0.1:$port/"
 web_ready() {

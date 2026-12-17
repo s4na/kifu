@@ -29,16 +29,6 @@
   justify-content: space-between;
   margin-bottom: var(--s5);
 }
-:where(.app) main > .bar h2 small {
-  font-family: inherit;
-  font-weight: var(--weight-normal);
-  font-size: 17px;
-  font-variant-numeric: tabular-nums;
-  vertical-align: middle;
-  padding: 3px 7px;
-  background: var(--canvas);
-  border-radius: 6px;
-}
 :where(.app) dialog {
   box-shadow: var(--floating);
   overscroll-behavior: contain;
@@ -77,4 +67,13 @@ html:has(.app dialog:modal) {
 }
 .confirmLeave > div {
   justify-content: flex-end;
+}
+
+@media (min-width: 721px) {
+  .app:has(> aside[data-collapsed]) {
+    grid-template-columns: 48px minmax(0, 1fr);
+  }
+  .app > main {
+    padding-top: 56px;
+  }
 }

@@ -50,10 +50,15 @@ export function Icon(props: { name: string; size?: number }) {
     </svg>
   );
 }
+export function StatusDot(props: { label: string }) {
+  return <small class={styles.statusDot} role="img" aria-label={props.label} />;
+}
+
 export function Action(props: {
   icon?: string;
   class?: string;
   variant?: "primary";
+  expanded?: "true" | "false";
   label?: string;
   disabled?: boolean;
   onClick?: (e: MouseEvent & { currentTarget: HTMLButtonElement }) => void;
@@ -64,6 +69,7 @@ export function Action(props: {
       type="button"
       class={props.class || (props.variant === "primary" ? styles.primary : styles.quiet)}
       disabled={props.disabled}
+      aria-expanded={props.expanded}
       onClick={props.onClick}
       aria-label={props.label}
       title={props.label}

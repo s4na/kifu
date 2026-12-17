@@ -1,8 +1,9 @@
-import { createSignal, For, onCleanup } from "solid-js";
+import { createEffect, createSignal, For, onCleanup } from "solid-js";
 import { api, message, unwrap } from "../../api/client";
 import type { Notification as Notice } from "../../generated/bindings";
 import type { Workspace } from "../../app/workspace";
 import { dismissBackdrop } from "../../design/dialog";
+import { ActivityFeed } from "../activity/Activity";
 import { Action, Icon } from "../../design/ui";
 import { Profile } from "../people/Profile";
 import styles from "./Notifications.module.css";
@@ -22,7 +23,9 @@ function list(before?: number) {
 export function Notifications(props: {
   workspace: Pick<Workspace, "config" | "openReviews" | "setNav" | "editById">;
 }) {
-  if (!props.workspace.config().me) return null;
+  const personal = !!props.workspace.config().me;
+  const [mine, setMine] = createSignal(personal);
+  const [opened, setOpened] = createSignal(false);
   let dialog: HTMLDialogElement;
   let target: AbortController | undefined;
   const [rows, setRows] = createSignal<Notice[]>([]);
@@ -31,10 +34,11 @@ export function Notifications(props: {
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal("");
   async function load(before?: number) {
-    if (busy()) return;
+    if (!personal || busy()) return;
     setBusy(true);
     setError("");
     try {
+      await pending;
       const data = await list(before);
       setRows((old) => (before ? [...old, ...data.notifications] : data.notifications));
       setNext(data.next);
@@ -57,20 +61,59 @@ export function Notifications(props: {
     window.removeEventListener("focus", refresh);
   });
 
+  let pending: Promise<void> | undefined;
+  createEffect(
+    () => opened() && mine() && !busy() && rows(),
+    (items) => {
+      if (!items || !dialog.open || !("IntersectionObserver" in window)) return;
+      const visible = new Set<number>();
+      let dwell: number;
+      function schedule() {
+        clearTimeout(dwell);
+        if (!visible.size || document.hidden) return;
+        dwell = window.setTimeout(() => {
+          if (!dialog.open || document.hidden || !mine() || busy()) return;
+          pending = mark([...visible]).catch((e) => {
+            setError(message(e));
+          });
+        }, 1000);
+      }
+      const observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            const id = Number(entry.target.getAttribute("data-id"));
+            if (entry.intersectionRatio >= 0.5) visible.add(id);
+            else visible.delete(id);
+          }
+          schedule();
+        },
+        { threshold: 0.5 },
+      );
+      dialog.querySelectorAll('[data-read="false"]').forEach((row) => observer.observe(row));
+      document.addEventListener("visibilitychange", schedule);
+      return () => {
+        clearTimeout(dwell);
+        observer.disconnect();
+        observer.takeRecords();
+        document.removeEventListener("visibilitychange", schedule);
+      };
+    },
+  );
+
+  async function mark(ids: number[]) {
+    await pending;
+    const result = await api.POST("/api/notifications/read", { body: { ids } }).then(unwrap);
+    setUnread(result.unread);
+    const now = new Date().toISOString();
+    setRows((old) => old.map((r) => (ids.includes(r.id) ? { ...r, read_at: now } : r)));
+  }
+
   async function read(row: Notice, open: boolean) {
     if (busy()) return;
     setBusy(true);
     setError("");
     try {
-      if (!row.read_at) {
-        const result = await api
-          .POST("/api/notifications/read", { body: { id: row.id } })
-          .then(unwrap);
-        setUnread(result.unread);
-        setRows((old) =>
-          old.map((r) => (r.id === row.id ? { ...r, read_at: new Date().toISOString() } : r)),
-        );
-      }
+      if (!row.read_at) await mark([row.id]);
       if (!open || !dialog.open) return;
       if (row.kind === "review" || row.kind === "answer") {
         props.workspace.openReviews(row.item_id, row.kind === "answer", row.related_id);
@@ -94,20 +137,20 @@ export function Notifications(props: {
     <>
       <button
         type="button"
+        class={styles.bell}
+        aria-label={unread() ? "通知、未読" + unread() + "件" : "通知"}
+        title="通知"
         aria-haspopup="dialog"
         onClick={() => {
           props.workspace.setNav(false);
+          setMine(personal);
+          setOpened(true);
           dialog.showModal();
           void load();
         }}
       >
-        <Icon name="bell" />
-        通知
-        {unread() > 0 && (
-          <span class={styles.count} aria-label={"未読 " + unread() + " 件"}>
-            {unread()}
-          </span>
-        )}
+        <Icon name="bell" size={21} />
+        {unread() > 0 && <span>{unread() > 99 ? "99+" : unread()}</span>}
       </button>
       <dialog
         aria-label="通知"
@@ -116,53 +159,76 @@ export function Notifications(props: {
         }}
         class={styles.dialog}
         onClick={dismissBackdrop}
-        onClose={() => target?.abort()}
+        onClose={() => {
+          setOpened(false);
+          target?.abort();
+        }}
       >
         <header>
-          <h2>
-            通知 <small>未読 {unread()} 件</small>
-          </h2>
-          <Action disabled={busy()} onClick={() => load()}>
-            更新
-          </Action>
+          <h2>通知</h2>
+          {personal && (
+            <div class={styles.switcher}>
+              <button aria-pressed={mine() ? "true" : "false"} onClick={() => setMine(true)}>
+                自分宛て{unread() > 0 && " " + unread()}
+              </button>
+              <button aria-pressed={mine() ? "false" : "true"} onClick={() => setMine(false)}>
+                全体
+              </button>
+            </div>
+          )}
+          {mine() && (
+            <Action disabled={busy()} onClick={() => load()}>
+              更新
+            </Action>
+          )}
           <Action label="閉じる" icon="close" onClick={() => dialog.close()} />
         </header>
-        <p role="alert">{error()}</p>
-        <section aria-label="自分への通知">
-          <For each={rows()} keyed={(row) => row.id}>
-            {(row) => (
-              <article data-read={row().read_at ? "true" : "false"}>
-                <div>
-                  <small>{labels[row().kind] ?? row().kind}</small>
-                  {row().actor_id && <Profile id={row().actor_id} />}
-                  <time datetime={row().created_at}>
-                    {new Date(row().created_at).toLocaleString("ja-JP")}
-                  </time>
-                </div>
-                <div>
-                  <button class={styles.title} disabled={busy()} onClick={() => read(row(), true)}>
-                    {row().title}（ID {row().item_id}）
-                  </button>
-                  {!row().read_at && (
-                    <Action disabled={busy()} onClick={() => read(row(), false)}>
-                      既読にする
-                    </Action>
-                  )}
-                </div>
-              </article>
-            )}
-          </For>
-          {busy() ? (
-            <p role="status">読み込み中…</p>
-          ) : (
-            !rows().length && !error() && <p>まだ通知はありません。</p>
-          )}
-          {next() && (
-            <button disabled={busy()} onClick={() => load(next())}>
-              さらに読み込む
-            </button>
-          )}
-        </section>
+        {opened() && !mine() && <ActivityFeed />}
+        {opened() && mine() && (
+          <>
+            <p role="alert">{error()}</p>
+            <section class={styles.inbox} aria-label="自分への通知">
+              <For each={rows()} keyed={(row) => row.id}>
+                {(row) => (
+                  <article data-id={row().id} data-read={row().read_at ? "true" : "false"}>
+                    <div>
+                      <small>{labels[row().kind] ?? row().kind}</small>
+                      {row().actor_id && <Profile id={row().actor_id} />}
+                      <time datetime={row().created_at}>
+                        {new Date(row().created_at).toLocaleString("ja-JP")}
+                      </time>
+                    </div>
+                    <div>
+                      <button
+                        class={styles.title}
+                        title={"ID " + row().item_id}
+                        disabled={busy()}
+                        onClick={() => read(row(), true)}
+                      >
+                        {row().title || "ID " + row().item_id}
+                      </button>
+                      {!row().read_at && (
+                        <Action disabled={busy()} onClick={() => read(row(), false)}>
+                          既読にする
+                        </Action>
+                      )}
+                    </div>
+                  </article>
+                )}
+              </For>
+              {busy() ? (
+                <p role="status">読み込み中…</p>
+              ) : (
+                !rows().length && !error() && <p>まだ通知はありません。</p>
+              )}
+              {next() && (
+                <button disabled={busy()} onClick={() => load(next())}>
+                  さらに読み込む
+                </button>
+              )}
+            </section>
+          </>
+        )}
       </dialog>
     </>
   );

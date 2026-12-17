@@ -1,5 +1,6 @@
+import { currentURL, pagesDemo } from "./route";
 import { Profiles } from "../features/people/Profile";
-import { createMemo, createSignal } from "solid-js";
+import { createMemo, createSignal, onCleanup } from "solid-js";
 import { dismissBackdrop } from "../design/dialog";
 import { monitorVoice } from "../features/voice/availability";
 import { Activity } from "../features/activity/Activity";
@@ -19,6 +20,7 @@ import { Icon } from "../design/ui";
 import { handlePageLinks } from "./navigation";
 import { createWorkspace } from "./workspace";
 import { Sidebar } from "../features/navigation/Sidebar";
+import { Notifications } from "../features/notifications/Notifications";
 import { takeTransfer, type Transfer } from "../features/editor/transfer";
 import { leave, type Page } from "./pages";
 import { EditorDialog, Detail } from "../features/editor/Editor";
@@ -44,8 +46,8 @@ function App(props: { page: Page; transfer?: Transfer }) {
   }
   const closeSearch = () => (page.screen === "search" ? leave() : setSearchOpen(false));
   const start = (open: () => void) => queueMicrotask(open);
-  if (page.screen !== "search")
-    window.addEventListener("keydown", (e) => {
+  if (page.screen !== "search") {
+    const shortcut = (e: KeyboardEvent) => {
       if (
         (e.metaKey || e.ctrlKey) &&
         e.key.toLowerCase() === "k" &&
@@ -54,7 +56,10 @@ function App(props: { page: Page; transfer?: Transfer }) {
         e.preventDefault();
         openSearch();
       }
-    });
+    };
+    window.addEventListener("keydown", shortcut);
+    onCleanup(() => window.removeEventListener("keydown", shortcut));
+  }
   function reload() {
     workspace.refresh();
     workspace.refreshReviews();
@@ -62,17 +67,18 @@ function App(props: { page: Page; transfer?: Transfer }) {
   const Floating = () =>
     !page.config.read_only && (
       <Voice
-        label="音声で操作"
+        label={page.config.browser_dictation ? "音声入力" : "音声で操作"}
         command={(call) => command(workspace, call)}
         changed={reload}
         onConflict={reload}
       />
     );
-  const { initiativeId, projects, issues, edit, active, query, tab, switchTab, views } = workspace;
+  const { initiativeId, edit, active, query, tab, switchTab, views } = workspace;
   return (
     <Profiles value={profiles}>
       <div class={styles.app}>
         <Sidebar workspace={workspace} openSearch={openSearch} />
+        <Notifications workspace={workspace} />
         {(page.screen === "list" ||
           workspace.dashboard ||
           activity ||
@@ -84,8 +90,8 @@ function App(props: { page: Page; transfer?: Transfer }) {
               config={workspace.config()}
               titles={workspace.issueTitles()}
               platforms={workspace.config().review_platforms ?? []}
-              issueId={Number(new URLSearchParams(location.search).get("issue")) || 0}
-              history={location.pathname === "/reviews/history"}
+              issueId={Number(new URLSearchParams(currentURL().search).get("issue")) || 0}
+              history={currentURL().pathname === "/reviews/history"}
               selected={page.reviewId}
               changed={workspace.refreshReviews}
             />
@@ -109,14 +115,7 @@ function App(props: { page: Page; transfer?: Transfer }) {
             ) : (
               <main>
                 <div class={bar}>
-                  <h2>
-                    {initiativeId() ? "プロジェクト" : "イシュー"}{" "}
-                    <small>
-                      {initiativeId()
-                        ? projects().length
-                        : issues().length + (workspace.hasMore() ? "+" : "")}
-                    </small>
-                  </h2>
+                  <h2>{initiativeId() ? "プロジェクト" : "イシュー"}</h2>
                   {!page.config.read_only && (
                     <div class={ui.bar}>
                       <button
@@ -187,13 +186,16 @@ function App(props: { page: Page; transfer?: Transfer }) {
     </Profiles>
   );
 }
-async function mount() {
+export async function mount() {
   const page: Page = JSON.parse(document.getElementById("page")!.textContent!);
-  if (!page.config.read_only) monitorVoice();
+  if (!page.config.read_only) monitorVoice(!!page.config.browser_dictation);
   const transfer =
     page.editor && !page.config.read_only ? await takeTransfer(page.editor) : undefined;
+  return renderPage(page, transfer);
+}
+export function renderPage(page: Page, transfer?: Transfer) {
   const root = document.getElementById("app")!;
   root.replaceChildren();
-  render(() => <App page={page} transfer={transfer} />, root);
+  return render(() => <App page={page} transfer={transfer} />, root);
 }
-void mount();
+if (!pagesDemo) void mount();

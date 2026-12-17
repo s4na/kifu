@@ -1,3 +1,4 @@
+import { browserURL } from "../../app/route";
 import { Pace } from "./Pace";
 import { createMemo, createSignal, onCleanup, For } from "solid-js";
 import type { Workspace } from "../../app/workspace";
@@ -5,7 +6,7 @@ import type { Item } from "../../generated/bindings";
 import { statuses, priorities as priorityLabels } from "../../app/items";
 import { Action, Icon } from "../../design/ui";
 import { today } from "../sprints/calendar";
-import { deadline, priorities } from "./priorities";
+import { deadline, priorities, todayPlan } from "./priorities";
 import styles from "./Dashboard.module.css";
 
 const dayLabel = new Intl.DateTimeFormat("ja-JP", {
@@ -22,6 +23,8 @@ function timing(item: Item, date: string) {
   const labels = [];
   if (item.priority) labels.push("優先度 " + priorityLabels[item.priority]);
   if (item.resume_date) labels.push("再開予定 " + shortDate(item.resume_date, date));
+  if (!item.resume_date && item.planned_start && item.planned_start > date)
+    labels.push("開始 " + shortDate(item.planned_start, date));
   if (item.due)
     labels.push(
       item.due < date
@@ -46,6 +49,10 @@ export function Dashboard(props: { workspace: Workspace }) {
     window.removeEventListener("focus", updateDate);
   });
   const groups = createMemo(() => priorities(ws.all(), date()));
+  const [showPace, setShowPace] = createSignal(false);
+  const plan = createMemo(() => todayPlan(groups(), date(), ws.lastIssue()));
+  const current = () => plan().current;
+  const next = () => plan().next;
   const names = createMemo(() => new Map(ws.all().map((i) => [i.id, i.title])));
   const reviews = createMemo(() =>
     ws
@@ -62,23 +69,17 @@ export function Dashboard(props: { workspace: Workspace }) {
     compact?: boolean;
   }) {
     const [expanded, setExpanded] = createSignal(false);
-    const limit = group.compact ? 5 : 7;
+    const limit = 5;
     return (
       <section class={styles.group}>
-        <h3>
-          {group.title}
-          <span>
-            {group.review
-              ? group.rows.reduce((sum, i) => sum + ws.pending(i.id), 0)
-              : group.rows.length}
-          </span>
-        </h3>
+        <h3>{group.title}</h3>
         <For
           each={expanded() ? group.rows : group.rows.slice(0, limit)}
           fallback={<p>{group.empty}</p>}
         >
-          {(item) => (
+          {(item, index) => (
             <button
+              data-reveal={index() === limit ? "" : undefined}
               type="button"
               class={styles.row}
               onClick={() => (group.review ? ws.openReviews(item.id) : ws.edit(item))}
@@ -102,9 +103,7 @@ export function Dashboard(props: { workspace: Workspace }) {
                   </small>
                 )}
               </span>
-              {group.review ? (
-                <span class={styles.count}>{ws.pending(item.id)}件</span>
-              ) : (
+              {!group.review && (
                 <span
                   class={styles.date}
                   data-late={(deadline(item) ?? "9999-12-31") < date() ? "true" : undefined}
@@ -116,8 +115,12 @@ export function Dashboard(props: { workspace: Workspace }) {
           )}
         </For>
         {group.rows.length > limit && (
-          <button class={styles.more} onClick={() => setExpanded(!expanded())}>
-            {expanded() ? "折りたたむ" : "残り" + (group.rows.length - limit) + "件を表示"}
+          <button
+            class={styles.more}
+            aria-expanded={expanded() ? "true" : "false"}
+            onClick={() => setExpanded(!expanded())}
+          >
+            {expanded() ? "折りたたむ" : "もっと見る"}
           </button>
         )}
       </section>
@@ -127,7 +130,7 @@ export function Dashboard(props: { workspace: Workspace }) {
     <main class={styles.home}>
       <header>
         <div>
-          <h2>ダッシュボード</h2>
+          <h2>今日</h2>
           <time datetime={date()}>{dayLabel.format(new Date(date()))}</time>
         </div>
         {!ws.config().read_only && (
@@ -138,34 +141,62 @@ export function Dashboard(props: { workspace: Workspace }) {
       </header>
       <p role="alert">{ws.error()}</p>
       <div class={styles.layout}>
-        <div class={styles.column}>
-          <Group
-            title="今日までの期限・リリース"
-            rows={groups().urgent}
-            empty="今日までの期限・リリースはありません。"
-          />
-          <Group
-            title="進行中・今日の作業予定"
-            rows={groups().working}
-            empty="進行中・作業予定のイシューはありません。"
-          />
-          {groups().unscheduled.length > 0 && (
-            <Group title="日程未定の「やる」" rows={groups().unscheduled} empty="" />
+        <For each={current() ? [current()!] : []}>
+          {(item) => (
+            <section class={styles.current}>
+              <h3>今やっていること</h3>
+              <button class={styles.row} onClick={() => ws.edit(item)}>
+                <span class={styles.copy}>
+                  <strong>{item.title}</strong>
+                  {item.todos?.some((t) => !t.done) && (
+                    <span>次のTodo　{item.todos?.find((t) => !t.done)?.title}</span>
+                  )}
+                  {!!item.todos?.length && (
+                    <small>
+                      Todo {item.todos!.filter((t) => t.done).length}/{item.todos!.length}
+                    </small>
+                  )}
+                </span>
+                <span
+                  class={styles.date}
+                  data-late={(deadline(item) ?? "9999-12-31") < date() ? "true" : undefined}
+                >
+                  {timing(item, date())}
+                </span>
+              </button>
+            </section>
           )}
-        </div>
-        <div class={styles.column}>
+        </For>
+        {(next().length > 0 || !current()) && (
           <Group
-            title="未確認の依頼"
-            rows={reviews()}
-            compact
-            review
-            empty="確認待ちの依頼はありません。"
+            title={current() ? "このあと" : "今日の予定"}
+            rows={next()}
+            empty="今日の予定はありません。"
           />
-          <Pace workspace={ws} date={date()} />
-          <Group title="次の予定" rows={groups().upcoming} compact empty="次の予定はありません。" />
+        )}
+        {reviews().length > 0 && (
+          <Group title="未確認の依頼" rows={reviews()} compact review empty="" />
+        )}
+        <div class={styles.other}>
+          <details>
+            <summary>今後の予定</summary>
+            <Group
+              title="次の予定"
+              rows={groups().upcoming}
+              compact
+              empty="次の予定はありません。"
+            />
+            {groups().unscheduled.length > 0 && (
+              <Group title="日程未定の「やる」" rows={groups().unscheduled} empty="" />
+            )}
+          </details>
+          <details onToggle={(e) => setShowPace(e.currentTarget.open)}>
+            <summary>完了ペース</summary>
+            {showPace() && <Pace workspace={ws} date={date()} />}
+          </details>
         </div>
       </div>
-      <a href="/issues">
+      <a href={browserURL("/issues")}>
         <Icon name="list" />
         すべてのイシューを見る
       </a>

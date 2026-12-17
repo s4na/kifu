@@ -36,11 +36,7 @@
 .projects td:nth-child(2) {
   width: 36%;
 }
-.projects :is(td, th):nth-child(3) {
-  text-align: right;
-  white-space: nowrap;
-  width: 110px;
-}
+
 .projects td:last-child {
   width: 46px;
   padding-inline: var(--s1);
@@ -56,7 +52,7 @@
   font-size: var(--numeric);
 }
 .progress span {
-  min-width: 4ch;
+  white-space: nowrap;
   text-align: right;
 }
 .progress progress {
@@ -83,9 +79,7 @@
   .projects :is(td, th) {
     padding: var(--s2) var(--s1);
   }
-  .projects :is(td, th):nth-child(3) {
-    width: 1%;
-  }
+
   .projects td:last-child {
     width: 1%;
   }

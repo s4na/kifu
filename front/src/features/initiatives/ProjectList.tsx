@@ -1,3 +1,4 @@
+import { browserURL } from "../../app/route";
 import { PlannedDates } from "../sprints/PlannedDates";
 import { Icon } from "../../design/ui";
 import type { Workspace } from "../../app/workspace";
@@ -27,7 +28,7 @@ export function ProjectList(props: {
             <tr>
               <th scope="col">プロジェクト</th>
               <th scope="col">進捗</th>
-              <th scope="col">完了 / 全体</th>
+
               <th scope="col" aria-label={action}></th>
             </tr>
           </thead>
@@ -35,7 +36,7 @@ export function ProjectList(props: {
             {projects().map(({ project, done, total }) => (
               <tr>
                 <th scope="row">
-                  <a href={"/projects/" + project.id}>
+                  <a href={browserURL("/projects/" + project.id)}>
                     <Icon name="project" />
                     {project.title}
                   </a>
@@ -45,14 +46,13 @@ export function ProjectList(props: {
                   {total ? (
                     <div class={styles.progress}>
                       <progress aria-label={project.title + " の進捗"} value={done} max={total} />
-                      <span>{Math.floor((done * 100) / total)}%</span>
+                      <span>
+                        {done} / {total}
+                      </span>
                     </div>
                   ) : (
                     <small>未登録</small>
                   )}
-                </td>
-                <td>
-                  {done} / {total}
                 </td>
                 <td>
                   <button aria-label={project.title + " " + action} onClick={() => edit(project)}>

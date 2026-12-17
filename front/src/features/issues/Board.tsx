@@ -1,3 +1,4 @@
+import { landCard } from "./motion";
 import { LoadMore } from "./LoadMore";
 import type { Paging } from "../../app/listing";
 import type { JSX } from "@solidjs/web";
@@ -10,18 +11,17 @@ import { Checklist } from "./Checklist";
 import { For } from "solid-js";
 import { api, unwrap } from "../../api/client";
 type ColumnEvent = DragEvent & { currentTarget: HTMLElement };
-type BoardProps = {
+export function Board(props: {
   rows: Item[];
+  readOnly?: boolean;
+  paging: Paging;
   pending: (issueId: number) => number;
   openReviews: (issueId: number) => void;
   edit: (draft: Draft) => void;
+  refresh: () => Promise<void>;
   onError: (error: unknown) => void;
   metadata: (item: Item, className: string) => JSX.Element;
-} & (
-  | { readOnly: true; paging?: never }
-  | { readOnly?: boolean; paging: Paging; refresh: () => Promise<void> }
-);
-export function Board(props: BoardProps) {
+}) {
   let dragged: Item | undefined, board: HTMLDivElement;
   function clear() {
     board.querySelectorAll("[data-target], [data-before], [data-dragging]").forEach((el) => {
@@ -50,13 +50,14 @@ export function Board(props: BoardProps) {
     return Number(before?.dataset.id) || 0;
   }
   async function drop(e: ColumnEvent, status: Status) {
-    if (!dragged || props.readOnly) return;
+    if (!dragged) return;
     const { id, version } = dragged;
     const before_id = preview(e) || props.paging.next(status);
     clear();
     try {
       await api.POST("/api/move", { body: { id, version, status, before_id } }).then(unwrap);
       await props.refresh();
+      landCard(board, id, status);
     } catch (err) {
       props.onError(err);
     }
@@ -97,11 +98,9 @@ export function Board(props: BoardProps) {
                     <Action
                       class={styles.pending}
                       icon="review"
-                      label={i.title + " の未確認 " + props.pending(i.id) + "件"}
+                      label={i.title + " の確認事項を開く"}
                       onClick={() => props.openReviews(i.id)}
-                    >
-                      {props.pending(i.id)}
-                    </Action>
+                    />
                   )}
                 </div>
                 {!!i.todos?.length && (
@@ -120,7 +119,7 @@ export function Board(props: BoardProps) {
               </article>
             )}
           </For>
-          {props.paging && <LoadMore paging={props.paging} column={status} />}
+          <LoadMore paging={props.paging} column={status} />
         </section>
       ))}
     </div>

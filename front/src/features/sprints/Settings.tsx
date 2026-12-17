@@ -1,3 +1,4 @@
+import { browserURL } from "../../app/route";
 import { guardChanges } from "../../app/navigation";
 import { createSignal } from "solid-js";
 import { api, message, unwrap } from "../../api/client";
@@ -77,10 +78,7 @@ export function Settings(props: { readOnly: boolean; directory: boolean }) {
                 </select>
               </label>
             </div>
-            <p>
-              1 月 1 日を含む期間がその年のスプリント 1
-              です。設定を変えても、保存済みの作業予定日は変わりません。
-            </p>
+            <p>1月1日を含む期間がスプリント1です。保存済みの作業予定日は変わりません。</p>
             <div class={styles.preview} aria-live="polite">
               {[0, 1, 2].map((n) => (
                 <div>
@@ -106,11 +104,11 @@ export function Settings(props: { readOnly: boolean; directory: boolean }) {
       </section>
       <section>
         <h3>管理</h3>
-        <a href="/calendars">
+        <a href={browserURL("/calendars")}>
           営業日カレンダー<span>定休日・祝日・臨時営業日</span>
         </a>
         {props.directory && (
-          <a href="/members">
+          <a href={browserURL("/members")}>
             メンバーとグループ<span>ニックネーム・チーム・臨時グループ</span>
           </a>
         )}

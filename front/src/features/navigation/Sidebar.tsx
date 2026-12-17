@@ -1,10 +1,11 @@
-import { Notifications } from "../notifications/Notifications";
+import { createSignal } from "solid-js";
+import { browserURL, currentURL, pagesDemo } from "../../app/route";
 import { withReturn } from "../../app/pages";
 import { ItemPicker } from "../selection/ItemPicker";
 import type { ItemOption } from "../../generated/bindings";
 
 import ui from "../../design/components.module.css";
-import { Action, Icon } from "../../design/ui";
+import { Action, Icon, StatusDot } from "../../design/ui";
 import { kinds } from "../../app/items";
 import type { Workspace } from "../../app/workspace";
 import styles from "./Sidebar.module.css";
@@ -48,11 +49,25 @@ export function Sidebar(props: {
     | "tab"
     | "openInitiative"
     | "initiativeId"
-    | "openReviews"
     | "pending"
   >;
 }) {
   const { active, config, nav, setNav, name, select, edit, tab } = props.workspace;
+  const [collapsed, setCollapsed] = createSignal(false);
+  try {
+    setCollapsed(localStorage.getItem("kifu.sidebar.collapsed") === "true");
+  } catch {
+    // Storage is optional.
+  }
+  function toggleSidebar() {
+    const next = !collapsed();
+    setCollapsed(next);
+    try {
+      localStorage.setItem("kifu.sidebar.collapsed", String(next));
+    } catch {
+      // The current layout still works without persistence.
+    }
+  }
   const bar = `${ui.bar} ${styles.bar}`;
 
   const openSearch = (e: MouseEvent) => {
@@ -77,17 +92,18 @@ export function Sidebar(props: {
   }
   function shortcuts(kind: "initiative" | "project") {
     const rows = active(kind);
-    const picked = rows.find((i) => location.pathname === "/" + kind + "s/" + i.id);
+    const picked = rows.find((i) => currentURL().pathname === "/" + kind + "s/" + i.id);
     const first = rows.slice(0, 6);
     return picked && !first.includes(picked) ? [picked, ...first.slice(0, 5)] : first;
   }
   return (
     <aside
+      data-collapsed={collapsed() ? "" : undefined}
       ref={restoreSidebar}
       class={nav() ? styles.sidebar + " " + styles.expanded : styles.sidebar}
     >
       <h1>
-        <a href="/" class={styles.home} aria-label="棋譜 トップページ">
+        <a href={browserURL("/")} class={styles.home} aria-label="棋譜 トップページ">
           <span class={styles.crest}>
             <Icon name="brand" size={22} />
           </span>
@@ -96,17 +112,30 @@ export function Sidebar(props: {
         <span class={styles.mode}>
           <small>{config().mode}</small>
           <span>
-            {config().workspace === "team" ? "チーム" : "個人"}
+            {pagesDemo ? "ブラウザに保存" : config().workspace === "team" ? "チーム" : "個人"}
             {config().read_only && "・閲覧のみ"}
           </span>
         </span>
         <Action
+          class={styles.collapse}
           icon="menu"
+          expanded={collapsed() ? "false" : "true"}
+          label={collapsed() ? "サイドバーを開く" : "サイドバーを閉じる"}
+          onClick={toggleSidebar}
+        />
+        <Action
+          icon={nav() ? "close" : "menu"}
+          expanded={nav() ? "true" : "false"}
           class={styles.navToggle}
           label="ナビゲーション"
           onClick={() => setNav(!nav())}
         />
       </h1>
+      {pagesDemo && (
+        <button onClick={() => window.dispatchEvent(new Event("kifu-reset"))}>
+          デモを初期状態に戻す
+        </button>
+      )}
       <div class={styles.search}>
         <ItemPicker
           field="jump"
@@ -118,19 +147,19 @@ export function Sidebar(props: {
           changed={navigate}
         />
       </div>
-      <a href={withReturn("/search")} onClick={openSearch}>
+      <a href={browserURL(withReturn("/search"))} onClick={openSearch}>
         <Icon name="search" />
         全文検索 <small>⌘K</small>
       </a>
-      <a href="/" aria-current={props.workspace.dashboard ? "page" : undefined}>
+      <a href={browserURL("/")} aria-current={props.workspace.dashboard ? "page" : undefined}>
         <Icon name="dashboard" />
-        ダッシュボード
+        今日
       </a>
       <a
-        href="/issues"
+        href={browserURL("/issues")}
         aria-current={
           !props.workspace.dashboard &&
-          ["/", "/issues"].includes(location.pathname) &&
+          ["/", "/issues"].includes(currentURL().pathname) &&
           tab() === "base" &&
           name() === "すべてのイシュー"
             ? "page"
@@ -142,10 +171,10 @@ export function Sidebar(props: {
       </a>
       {config().me && (
         <a
-          href="/issues?q=assignee:me"
+          href={browserURL("/issues?q=assignee:me")}
           aria-current={
-            location.pathname === "/issues" &&
-            new URLSearchParams(location.search).get("q") === "assignee:me"
+            currentURL().pathname === "/issues" &&
+            new URLSearchParams(currentURL().search).get("q") === "assignee:me"
               ? "page"
               : undefined
           }
@@ -154,36 +183,47 @@ export function Sidebar(props: {
           自分の担当
         </a>
       )}
-      <Notifications workspace={props.workspace} />
       <a
-        href="/reviews"
-        aria-current={location.pathname.startsWith("/reviews") ? "page" : undefined}
+        href={browserURL("/reviews")}
+        aria-current={currentURL().pathname.startsWith("/reviews") ? "page" : undefined}
       >
         <Icon name="review" />
-        未確認 <small class={styles.count}>{props.workspace.pending()}</small>
+        未確認 {props.workspace.pending() > 0 && <StatusDot label="未確認あり" />}
       </a>
       <a
-        href="/archive"
+        href={browserURL("/archive")}
         aria-current={tab() === "base" && name() === "アーカイブ" ? "page" : undefined}
       >
         <Icon name="archive" />
         アーカイブ
       </a>
-      <a href="/activity" aria-current={location.pathname === "/activity" ? "page" : undefined}>
+      <a
+        href={browserURL("/activity")}
+        aria-current={currentURL().pathname === "/activity" ? "page" : undefined}
+      >
         <Icon name="activity" />
         アクティビティ
       </a>
       {config().directory && (
-        <a href="/members" aria-current={location.pathname === "/members" ? "page" : undefined}>
+        <a
+          href={browserURL("/members")}
+          aria-current={currentURL().pathname === "/members" ? "page" : undefined}
+        >
           <Icon name="people" />
           メンバーとグループ
         </a>
       )}
-      <a href="/calendars" aria-current={location.pathname === "/calendars" ? "page" : undefined}>
+      <a
+        href={browserURL("/calendars")}
+        aria-current={currentURL().pathname === "/calendars" ? "page" : undefined}
+      >
         <Icon name="schedule" />
         営業日カレンダー
       </a>
-      <a href="/settings" aria-current={location.pathname === "/settings" ? "page" : undefined}>
+      <a
+        href={browserURL("/settings")}
+        aria-current={currentURL().pathname === "/settings" ? "page" : undefined}
+      >
         <Icon name="settings" />
         設定
       </a>
@@ -201,8 +241,10 @@ export function Sidebar(props: {
             <div class={bar}>
               <a
                 class={styles.title}
-                href={"/" + kind + "s/" + i.id}
-                aria-current={location.pathname === "/" + kind + "s/" + i.id ? "page" : undefined}
+                href={browserURL("/" + kind + "s/" + i.id)}
+                aria-current={
+                  currentURL().pathname === "/" + kind + "s/" + i.id ? "page" : undefined
+                }
               >
                 <Icon name={kind} />
                 {i.title}

@@ -43,7 +43,6 @@ export function Schedule(props: { rows: Item[]; card: (row: Item) => JSX.Element
           {key === date && <span class={styles.today}>今日</span>}
           {key === tomorrow && <span>明日</span>}
           <time datetime={key}>{label(key)}</time>
-          <small>{rows.length}件</small>
         </h3>
         {rows.map((row) => props.card(row))}
       </section>

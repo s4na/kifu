@@ -1,5 +1,6 @@
 import { recurrenceLabel } from "../calendar/rule";
 import { Menu, MenuTrigger, MenuContent, MenuItem } from "@ui-sdk/solid/menu";
+import { showStatus } from "./motion";
 import { update } from "../../api/client";
 import { LoadMore } from "./LoadMore";
 import { StatusPicker } from "./StatusPicker";
@@ -18,6 +19,7 @@ export function IssuePanel(props: {
     Workspace,
     | "config"
     | "select"
+    | "showDetails"
     | "mode"
     | "edit"
     | "pending"
@@ -40,15 +42,15 @@ export function IssuePanel(props: {
     i.tags?.map((tag) => <Tag name={tag} onClick={() => select(tag, "tag:" + tag, mode())} />);
   const metadata = (i: Item, className: string) => (
     <div class={className}>
-      {tags(i)}
-      {i.priority && (
+      {props.workspace.showDetails() && tags(i)}
+      {i.priority && (props.workspace.showDetails() || i.priority === "urgent") && (
         <small class={styles.priority} data-priority={i.priority}>
           優先度 {priorities[i.priority]}
         </small>
       )}
       {i.assignments?.map((a) => (
         <small>
-          <Profile id={a.user} /> {a.hours}h
+          <Profile id={a.user} /> {props.workspace.showDetails() && a.hours + "h"}
         </small>
       ))}
       {i.resume_date && (
@@ -66,6 +68,7 @@ export function IssuePanel(props: {
   );
   const status = (i: Item, iconOnly = false) => (
     <StatusPicker
+      issueId={i.id}
       readOnly={readOnly}
       iconOnly={iconOnly}
       label={i.title + " のステータス"}
@@ -73,6 +76,7 @@ export function IssuePanel(props: {
       change={(status) =>
         update({ id: i.id, version: i.version, status })
           .then(() => refresh())
+          .then(() => showStatus(i.id, status))
           .catch(handleWriteError)
       }
     />
@@ -150,6 +154,7 @@ export function IssuePanel(props: {
             <p>該当するイシューはありません。</p>
           ) : (
             <IssueTable
+              showDetails={props.workspace.showDetails()}
               sort={props.workspace.sort()}
               sortBy={props.workspace.sortBy}
               rows={issues()}

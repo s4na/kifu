@@ -12,6 +12,8 @@ export function ViewBar(props: {
   workspace: Pick<
     Workspace,
     | "initiativeId"
+    | "showDetails"
+    | "changeDetails"
     | "mode"
     | "setMode"
     | "tab"
@@ -123,6 +125,18 @@ export function ViewBar(props: {
                     </SegmentedControlItem>
                   ))}
                 </SegmentedControl>
+                {(mode() === "list" || mode() === "kanban") && (
+                  <label class={styles.details}>
+                    <input
+                      type="checkbox"
+                      checked={props.workspace.showDetails()}
+                      onChange={(e) => props.workspace.changeDetails(e.currentTarget.checked)}
+                    />
+                    {mode() === "list"
+                      ? "ID・タグ・優先度・工数の列を表示"
+                      : "タグ・優先度・工数を表示"}
+                  </label>
+                )}
                 {!props.workspace.config().read_only && (currentView() || currentScopedView()) && (
                   <Action
                     onClick={() => {

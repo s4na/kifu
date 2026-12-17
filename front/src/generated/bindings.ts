@@ -2298,6 +2298,8 @@ export interface components {
       next?: number;
     };
     AnswerReview: {
+      intent?: string;
+      created_at?: string;
       id: number;
       /** @description approve or return for approval, exact option for choice, otherwise free text. */
       answer: string;
@@ -2344,6 +2346,12 @@ export interface components {
             holidays: null | string[];
             open: null | string[];
           }[];
+    };
+    Choice: {
+      label: string;
+      description: string;
+      instruction: string;
+      recommended?: boolean;
     };
     Comment: {
       author_id?: string;
@@ -2519,6 +2527,13 @@ export interface components {
       ids?: null | number[];
       title?: string;
     };
+    Message: {
+      intent: string;
+      label: string;
+      text: string;
+      at: string;
+      actor?: string;
+    };
     /** @enum {string} */
     Mode: "list" | "kanban" | "schedule" | "gantt";
     Move: {
@@ -2534,6 +2549,7 @@ export interface components {
       body: string;
     };
     NewReview: {
+      choices?: components["schemas"]["Choice"][];
       /** @description Only this user can answer when a directory ID is provided. */
       reviewer_id?: string;
       /** @description Platform ID from get_config.review_platforms when known. Omit both platform and path if unknown. */
@@ -2619,10 +2635,14 @@ export interface components {
       id: number;
     };
     Review: {
+      messages?: components["schemas"]["Message"][];
+      wait_key?: string;
+      guidance?: string;
       requester_id?: string;
       answerer_id?: string;
       /** @description Follow-up review ID when present. */
       next_id?: number;
+      choices?: components["schemas"]["Choice"][];
       /** @description Only this user can answer when a directory ID is provided. */
       reviewer_id?: string;
       /** @description Platform ID from get_config.review_platforms when known. Omit both platform and path if unknown. */
@@ -2804,6 +2824,7 @@ export type Browse = components["schemas"]["Browse"];
 export type Calendar = components["schemas"]["Calendar"];
 export type CalendarQuery = components["schemas"]["CalendarQuery"];
 export type Calendars = components["schemas"]["Calendars"];
+export type Choice = components["schemas"]["Choice"];
 export type Comment = components["schemas"]["Comment"];
 export type CommentList = components["schemas"]["CommentList"];
 export type CommentTarget = components["schemas"]["CommentTarget"];
@@ -2821,6 +2842,7 @@ export type ItemUpdate = components["schemas"]["ItemUpdate"];
 export type ItemVersion = components["schemas"]["ItemVersion"];
 export type Kind = components["schemas"]["Kind"];
 export type Lookup = components["schemas"]["Lookup"];
+export type Message = components["schemas"]["Message"];
 export type Mode = components["schemas"]["Mode"];
 export type Move = components["schemas"]["Move"];
 export type NewComment = components["schemas"]["NewComment"];

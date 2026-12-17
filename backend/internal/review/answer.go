@@ -2,7 +2,9 @@ package review
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -36,6 +38,30 @@ func (s Service) Answer(input AnswerReview) (Review, error) {
 		return Review{}, errors.New("提示された選択肢から回答を選んでください")
 	}
 	r.Answer, r.Reason, r.AnsweredAt = value, strings.TrimSpace(input.Reason), time.Now().UTC().Format(time.RFC3339Nano)
+	if len(r.Choices) > 0 {
+		if s.RequireReviewer && r.ReviewerID == "" {
+			return Review{}, errors.New("回答者を指定して質問を作成し直してください")
+		}
+		if input.CreatedAt != r.CreatedAt || (input.Intent != "explain" && input.Intent != "execute") {
+			return Review{}, errors.New("画面を更新し、説明か実行を選んでください")
+		}
+		choice := r.Choices[slices.Index(r.Options, value)]
+		text := fmt.Sprintf("「%s」の「%s」について説明だけしてください。作業には着手しないでください。", r.Question, value)
+		if input.Intent == "execute" {
+			text = fmt.Sprintf("「%s」で「%s」を選びました。元の依頼の範囲で進めてください。\n%s", r.Question, value, choice.Instruction)
+		}
+		if r.Reason != "" {
+			text += "\n補足　" + r.Reason
+		}
+		r.Messages = append(r.Messages, Message{Intent: input.Intent, Label: value, Text: text, At: r.AnsweredAt, Actor: s.DB.Actor})
+		if input.Intent == "explain" {
+			r.Answer = ""
+			r.Reason = ""
+			r.AnsweredAt = ""
+		}
+	} else if input.Intent != "" {
+		return Review{}, errors.New("実行指示付きの質問を指定してください")
+	}
 	return s.recordAnswer(r)
 }
 
@@ -45,14 +71,24 @@ func (s Service) recordAnswer(r Review) (Review, error) {
 			return errors.New("この確認事項には指定された回答者だけが回答できます")
 		}
 		r.AnswererID = tx.Actor
-		err := tx.QueryRow(`UPDATE reviews SET answer=?,reason=?,answered_at=?,answerer_id=?
- WHERE id=? AND answered_at IS NULL AND (reviewer_id='' OR reviewer_id=?) RETURNING issue_id,requester_id`,
-			r.Answer, r.Reason, r.AnsweredAt, tx.Actor, r.ID, tx.Actor).Scan(&r.IssueID, &r.RequesterID)
+		messages, err := json.Marshal(r.Messages)
+		if err != nil {
+			return err
+		}
+		if r.AnsweredAt == "" {
+			r.AnswererID = ""
+		}
+		err = tx.QueryRow(`UPDATE reviews SET answer=?,reason=?,answered_at=nullif(?,''),answerer_id=?,messages=?
+ WHERE id=? AND created_at=? AND coalesce(json_array_length(messages),0)=? AND answered_at IS NULL AND (reviewer_id='' OR reviewer_id=?) RETURNING issue_id,requester_id`,
+			r.Answer, r.Reason, r.AnsweredAt, r.AnswererID, string(messages), r.ID, r.CreatedAt, max(0, len(r.Messages)-1), tx.Actor).Scan(&r.IssueID, &r.RequesterID)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrAnswered
 		}
 		if err != nil {
 			return err
+		}
+		if r.AnsweredAt == "" {
+			return nil
 		}
 		if err := notification.Send(tx, "answer", r.IssueID, r.ID, r.RequesterID); err != nil {
 			return err

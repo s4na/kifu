@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/coder/websocket"
@@ -15,6 +16,7 @@ import (
 
 type client struct {
 	conn *websocket.Conn
+	cwd  os.FileInfo
 	id   int
 }
 
@@ -30,7 +32,7 @@ func connect(ctx context.Context, socket string) (*client, error) {
 	}
 	conn.SetReadLimit(8 << 20)
 	c := &client{conn: conn}
-	err = c.call(ctx, "initialize", map[string]any{"clientInfo": map[string]string{"name": "kifu_review_poc", "version": "0.1"}}, nil)
+	err = c.call(ctx, "initialize", map[string]any{"clientInfo": map[string]string{"name": "kifu_review_relay", "version": "0.1"}}, nil)
 	if err == nil {
 		err = wsjson.Write(ctx, conn, map[string]string{"method": "initialized"})
 	}
@@ -74,6 +76,7 @@ func (c *client) call(ctx context.Context, method string, params, result any) er
 type threadInfo struct {
 	Thread struct {
 		ID     string
+		Cwd    string
 		Status struct{ Type string }
 	}
 }
@@ -86,6 +89,11 @@ func (c *client) idle(ctx context.Context, thread string) error {
 	if info.Thread.ID != thread || info.Thread.Status.Type != "idle" {
 		return fmt.Errorf("対象スレッドが待機中ではありません (%s)", info.Thread.Status.Type)
 	}
+	dir, err := os.Stat(info.Thread.Cwd)
+	if err != nil || !dir.IsDir() || (c.cwd != nil && !os.SameFile(c.cwd, dir)) {
+		return errors.New("作業ディレクトリを確認できないか、待機中に変更されました")
+	}
+	c.cwd = dir
 	return nil
 }
 

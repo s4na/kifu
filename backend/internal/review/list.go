@@ -14,7 +14,7 @@ func (s Service) List(filter ReviewFilter) (ReviewList, error) {
 		return ReviewList{}, errors.New("確認事項の ID または絞り込み条件を確認してください")
 	}
 	result := ReviewList{Reviews: []Review{}}
-	query := `SELECT id,issue_id,requester_id,reviewer_id,answerer_id,coalesce(previous_id,0),platform,path,question,body,format,kind,options,
+	query := `SELECT id,issue_id,requester_id,reviewer_id,answerer_id,coalesce(previous_id,0),platform,path,question,body,format,kind,options,choices,messages,
  created_at,answer,reason,coalesce(answered_at,''),coalesce((SELECT child.id FROM reviews child WHERE child.previous_id=reviews.id),0) FROM reviews WHERE 1=1`
 	var args []any
 	if f.Mine {
@@ -66,11 +66,17 @@ func (s Service) List(filter ReviewFilter) (ReviewList, error) {
 	defer rows.Close()
 	for rows.Next() {
 		var r Review
-		var options []byte
-		if err := rows.Scan(&r.ID, &r.IssueID, &r.RequesterID, &r.ReviewerID, &r.AnswererID, &r.PreviousID, &r.Platform, &r.Path, &r.Question, &r.Body, &r.Format, &r.Kind, &options, &r.CreatedAt, &r.Answer, &r.Reason, &r.AnsweredAt, &r.NextID); err != nil {
+		var options, choices, messages []byte
+		if err := rows.Scan(&r.ID, &r.IssueID, &r.RequesterID, &r.ReviewerID, &r.AnswererID, &r.PreviousID, &r.Platform, &r.Path, &r.Question, &r.Body, &r.Format, &r.Kind, &options, &choices, &messages, &r.CreatedAt, &r.Answer, &r.Reason, &r.AnsweredAt, &r.NextID); err != nil {
 			return result, err
 		}
 		if err := json.Unmarshal(options, &r.Options); err != nil {
+			return result, err
+		}
+		if err := json.Unmarshal(choices, &r.Choices); err != nil {
+			return result, err
+		}
+		if err := json.Unmarshal(messages, &r.Messages); err != nil {
 			return result, err
 		}
 		result.Reviews = append(result.Reviews, r)

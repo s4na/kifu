@@ -127,4 +127,25 @@ review_platforms:
 	if len(pending.Reviews) != 1 || pending.Reviews[0].ID != question.ID || pending.Reviews[0].IssueID != task.ID || len(pending.Reviews[0].Options) != 2 {
 		t.Fatal(pending)
 	}
+
+	choices := []review.Choice{{Label: "新着順", Description: "新刊が先頭", Instruction: "新着順にする"}, {Label: "書名順", Description: "名前で探す", Instruction: "書名順にする"}}
+	var q review.Review
+	decode(call("create_review", map[string]any{"issue_id": task.ID, "reviewer_id": "google:2", "question": "順番は？", "choices": choices}), &q)
+	if q.WaitKey == "" || q.Guidance == "" {
+		t.Fatal("missing wait instructions")
+	}
+	input := review.AnswerReview{ID: q.ID, CreatedAt: q.CreatedAt, Answer: "書名順", Intent: "execute"}
+	if _, err := services.Reviews.Answer(input); err == nil {
+		t.Fatal("accepted anonymous decision")
+	}
+	asMember := services.Reviews
+	asMember.DB.Actor = "google:2"
+	if _, err := asMember.Answer(input); err != nil {
+		t.Fatal(err)
+	}
+	var delivery review.Delivery
+	decode(call("wait_reviews", map[string]any{"keys": []string{q.WaitKey}}), &delivery)
+	if delivery.Intent != "execute" || len(delivery.Messages) != 1 || delivery.Messages[0].Label != "書名順" {
+		t.Fatal(delivery)
+	}
 }

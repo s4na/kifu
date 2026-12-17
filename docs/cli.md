@@ -121,6 +121,27 @@ kifu --mode test issue uncheck 5 --index 0 --title '表示を確認'
 
 ## 確認事項と回答
 
+### 実行指示付きの確認事項
+
+`kifu skill list` で手順の一覧、`kifu skill get review` で MCP と共通の手順を表示できます。Docker を起動する前でも読めます。
+
+元のスレッドから質問を作り、同じモードの Web で回答します。パスワード認証や共同編集を使う場合は、信頼できる回答者を `--reviewer` で指定してください。
+
+```sh
+kifu --mode test review create --issue 4 --question '表示順は？' \
+  --choices '[{"label":"新着順","description":"更新が見つけやすい","recommended":true,"instruction":"一覧を新着順にしてください。"},{"label":"書名順","description":"名前で探せる","instruction":"一覧を書名順にしてください。"}]'
+```
+
+作成結果の `wait_key` は待機に使うキーです。一覧には出ません。他のスレッドに渡さず、元のスレッドで `kifu --mode test review wait KEY` の KEY を置き換えて実行してください。複数のキーを空白で区切ると、説明の依頼はその都度、実行依頼は全件の確定後に指定順で返ります。作成直後に回答された場合も受け取れます。
+
+- `explain` は元のスレッドで説明だけを返し、同じキーで待ち直します。
+- `pending` は 30 分間に依頼が届かなかった場合です。同じキーで再開できます。
+- `execute` は `messages[].text` に選んだ指示と補足が入ります。元の依頼と権限の範囲で進めてください。
+
+依頼は一度だけ受け取れます。待機コマンドが停止中でも依頼は残ります。取得後に通信が切れた場合は履歴とスレッドを照合してください。[待機中の Codex に外から送る手順](development.md#待機中の-codex-に回答を返す)もあります。
+
+### 通常の確認事項
+
 `kifu review list --query 'platform:github path:example/books 承認'` のように[検索条件](usage.md#確認事項と回答履歴)を指定できます。検索時は未確認と回答済みの両方が対象です。`--state` で絞れます。検索条件に `state:` があればそちらを優先します。
 
 同じイシューに複数の質問を追加できます。`review list` では、アーカイブ済みを含む全イシューの未確認の質問が `reviews` 配列に返されます。

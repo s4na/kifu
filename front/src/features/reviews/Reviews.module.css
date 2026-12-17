@@ -372,3 +372,24 @@ dialog.dialog:modal {
     translate: 8px 0;
   }
 }
+
+.choices[data-actionable="true"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.choices span,
+.result {
+  overflow-wrap: anywhere;
+}
+.choices small {
+  display: block;
+  margin-top: 4px;
+}
+.choices em {
+  color: var(--success);
+  font-size: 12px;
+  font-style: normal;
+  margin-left: 8px;
+}
+.detail footer {
+  flex-wrap: wrap;
+}

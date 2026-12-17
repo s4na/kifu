@@ -1,0 +1,5 @@
+ALTER TABLE reviews ADD COLUMN choices TEXT NOT NULL DEFAULT 'null';
+ALTER TABLE reviews ADD COLUMN messages TEXT NOT NULL DEFAULT 'null';
+ALTER TABLE reviews ADD COLUMN wait_key TEXT;
+ALTER TABLE reviews ADD COLUMN received INTEGER NOT NULL DEFAULT 0;
+CREATE UNIQUE INDEX reviews_wait_key ON reviews(wait_key);

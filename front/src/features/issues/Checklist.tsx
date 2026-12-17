@@ -1,3 +1,4 @@
+import { completeTodo } from "./motion";
 import type { Item } from "../../generated/bindings";
 import styles from "./Checklist.module.css";
 import { Check } from "../../design/ui";
@@ -12,7 +13,9 @@ export function Checklist(props: {
   const todos = item.todos ?? [];
   const [states, setStates] = createSignal(todos.map((todo) => todo.done));
   const [pending, setPending] = createSignal(false);
-  async function change(index: number, done: boolean) {
+  const completed = () => states().filter(Boolean).length;
+  let count: HTMLSpanElement;
+  async function change(row: HTMLLabelElement, index: number, done: boolean) {
     if (pending()) return;
     setPending(true);
     const todo = todos[index];
@@ -34,34 +37,57 @@ export function Checklist(props: {
     } catch (e) {
       setStates((old) => old.with(index, todo.done));
       props.onError(e);
+      return;
     } finally {
       setPending(false);
     }
+    if (done)
+      completeTodo(
+        row,
+        count,
+        todos.every((t) => t.done),
+      );
   }
   return (
     <div>
       <div class={styles.progress}>
-        <progress
+        <div
+          class={styles.track}
+          role="progressbar"
           aria-label="Todoの進捗"
-          max={todos.length}
-          value={states().filter(Boolean).length}
-        />
-        <span>
-          {states().filter(Boolean).length}/{todos.length}
+          aria-valuemax={todos.length}
+          aria-valuenow={completed()}
+        >
+          <div class={styles.fill} style={{ transform: `scaleX(${completed() / todos.length})` }} />
+        </div>
+        <span
+          ref={(el) => {
+            count = el;
+          }}
+        >
+          {completed()}/{todos.length}
         </span>
       </div>
       <For each={todos}>
-        {(todo, n) => (
-          <label class={styles.task}>
-            <Check
-              label={todo.title}
-              pending={props.readOnly || pending()}
-              checked={states()[n()]}
-              change={(done) => change(n(), done)}
-            />
-            <span>{todo.title}</span>
-          </label>
-        )}
+        {(todo, n) => {
+          let row: HTMLLabelElement;
+          return (
+            <label
+              ref={(el) => {
+                row = el;
+              }}
+              class={styles.task}
+            >
+              <Check
+                label={todo.title}
+                pending={props.readOnly || pending()}
+                checked={states()[n()]}
+                change={(done) => change(row, n(), done)}
+              />
+              <span>{todo.title}</span>
+            </label>
+          );
+        }}
       </For>
     </div>
   );

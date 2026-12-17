@@ -131,13 +131,15 @@ go -C backend test ./...
 
 ## 音声入力の処理
 
-[音声入力](usage.md#音声入力)では録音ごとに Mac 上の [bin/voice.py](../bin/voice.py) で一時セッションが作成され、[Codex App Server](https://developers.openai.com/codex/app-server) に音声が送信されます。音声を扱うコンテナではログの保存が無効です。認証ファイルは Docker に渡されません。
+クラウド版のブラウザでの文字起こしには、[OpenAI Whisper Tiny](https://huggingface.co/openai/whisper-tiny) を [ONNX Community が量子化したモデル](https://huggingface.co/onnx-community/whisper-tiny) を使います。利用者がオンにしたときだけ専用の Web Worker が起動し、16 kHz の音声を処理します。録音をキャンセルするか、文字起こしが終わると Worker は終了します。
+
+Codex での[音声入力](usage.md#音声入力)では録音ごとに Mac 上の [bin/voice.py](../bin/voice.py) で一時セッションが作成され、[Codex App Server](https://developers.openai.com/codex/app-server) に音声が送信されます。音声を扱うコンテナではログの保存が無効です。認証ファイルは Docker に渡されません。
 
 入力欄の `POST /api/voice` は文字起こしだけを返します。画面上部の `POST /api/voice?mode=command` では、[操作の選び方](../front/src/features/voice/skill/SKILL.md)、[関数名と引数](../front/src/features/voice/skill/functions.json)、当日の日付が Codex に渡されます。関数の定義は出力形式の指定と、Mac 側・ブラウザ側の検証で共用します。
 
 Codex からは文字起こしと最大 1 件の操作候補が返されます。[ブラウザ側の処理](../front/src/features/voice/commands.ts)で対象が特定され、表示と検索はすぐに実行されます。更新系の API は利用者が対象と変更内容を確認し、「実行する」を押したときだけ呼び出されます。既存の項目を編集するときは、確認画面を開いた時点の版番号を使います。
 
-ブラウザから任意の RPC は指定できません。どちらのセッションでも、利用者の MCP 設定やプロジェクトは読み込まれず、ツール実行要求は拒否されます。macOS のサンドボックスで子プロセスの起動と一時領域外への書き込みが制限されます。サンドボックスを起動できない場合は音声入力が中止されます。
+ブラウザから任意の RPC は指定できません。どちらのセッションでも、利用者の MCP 設定やプロジェクトは読み込まれず、ツール実行要求は拒否されます。macOS のサンドボックスで子プロセスの起動と一時領域外への書き込みが制限されます。サンドボックスを起動できない場合は Codex での音声入力が中止されます。
 
 ## データベースの変更
 

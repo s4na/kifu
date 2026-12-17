@@ -1,7 +1,7 @@
 FROM node:26-alpine AS ui
 WORKDIR /front
 COPY front/package*.json front/.npmrc ./
-RUN npm ci --workspaces=false
+RUN ONNXRUNTIME_NODE_INSTALL=skip npm ci --workspaces=false
 COPY front/ ./
 RUN npm run build
 

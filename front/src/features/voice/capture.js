@@ -1,7 +1,7 @@
-// AudioWorklet runs at the context's 24 kHz. Send 50 ms frames in order,
+// AudioWorklet runs at the context's sample rate. Send 50 ms frames in order,
 // including the last partial frame before acknowledging stop.
 class Capture extends AudioWorkletProcessor {
-  frame = new Int16Array(1200);
+  frame = new Int16Array(sampleRate / 20);
   used = 0;
   stopped = false;
   constructor() {

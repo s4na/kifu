@@ -78,13 +78,15 @@ export function IssueTable(props: {
                   <th scope="row">
                     <Action
                       class={styles.title}
-                      style={{ "margin-inline-start": Math.min(depth, 6) * 16 + "px" }}
+                      style={{ "margin-inline-start": `calc(${Math.min(depth, 6)} * var(--s4))` }}
                       onClick={() => props.edit(item)}
                     >
                       {depth > 0 && <span aria-hidden="true" />}
                       {item.title}
                     </Action>
-                    <div style={{ "margin-inline-start": Math.min(depth, 6) * 16 + "px" }}>
+                    <div
+                      style={{ "margin-inline-start": `calc(${Math.min(depth, 6)} * var(--s4))` }}
+                    >
                       <PlannedDates item={item} />
                       {item.resume_date && (
                         <small>

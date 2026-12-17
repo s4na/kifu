@@ -4,9 +4,10 @@ import { watchReload } from "../api/reload";
 import { render } from "@solidjs/web";
 import { createSignal } from "solid-js";
 import { Tabs, TabsPanel } from "@ui-sdk/solid/tabs";
-import { Action, Check, Tag, ViewTabs } from "./ui";
+import { Action, Check, Dialog, Tag, ViewTabs } from "./ui";
 const bar = `${ui.bar} ${styles.bar}`;
 function Catalog() {
+  let dialog!: HTMLDialogElement;
   const [tab, setTab] = createSignal("list"),
     [checked, setChecked] = createSignal(true);
   const items = [
@@ -53,6 +54,17 @@ function Catalog() {
         <Check label="確認" checked={checked()} change={setChecked} />
         確認
       </div>
+      <h2>ダイアログ</h2>
+      <Action onClick={() => dialog.showModal()}>ダイアログを開く</Action>
+      <Dialog
+        bind={(el) => {
+          dialog = el;
+        }}
+        aria-label="使用例"
+      >
+        <p>外側をクリックするか、Esc キーを押すと閉じます。</p>
+        <Action onClick={() => dialog.close()}>閉じる</Action>
+      </Dialog>
       <h2>ビュー</h2>
       <Tabs value={tab()} onValueChange={setTab}>
         <ViewTabs items={items} selected={tab()} mode={tab()} />

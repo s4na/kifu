@@ -91,7 +91,7 @@ export function Calendars(props: { readOnly: boolean }) {
               </div>
               <small>
                 定休日　
-                {[..."1234560"]
+                {[..."0123456"]
                   .filter((k) => current()!.closed.includes(k))
                   .map((k) => weekdays[Number(k)] + "曜")
                   .concat(current()!.japan ? ["日本の祝日"] : [])
@@ -114,7 +114,7 @@ export function Calendars(props: { readOnly: boolean }) {
               <div>
                 定休日
                 <div class={styles.days}>
-                  {[..."1234560"].map((k) => (
+                  {[..."0123456"].map((k) => (
                     <Action
                       type="button"
                       aria-pressed={draft()!.closed.includes(k) ? "true" : "false"}

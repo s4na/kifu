@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { exceptionOn, monthDays, setRange } from "../src/features/calendar/month.ts";
 
-test("月曜を先頭にして月初と月末を配置する", () => {
-  assert.equal(monthDays("2027-02").offset, 0);
-  assert.equal(monthDays("2027-08").offset, 6);
+test("日曜を先頭にして月初と月末を配置する", () => {
+  assert.equal(monthDays("2027-02").offset, 1);
+  assert.equal(monthDays("2027-08").offset, 0);
+  assert.equal(monthDays("2027-05").offset, 6);
   assert.equal(monthDays("2028-02").dates.at(-1), "2028-02-29");
   assert.equal(monthDays("2027-02").dates.length, 28);
 });

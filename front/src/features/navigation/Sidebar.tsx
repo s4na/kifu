@@ -253,15 +253,14 @@ export function Sidebar(props: {
           </a>
         )}
         <a
-          href={browserURL("/calendars")}
-          aria-current={currentURL().pathname === "/calendars" ? "page" : undefined}
-        >
-          <Icon name="schedule" />
-          営業日カレンダー
-        </a>
-        <a
           href={browserURL("/settings")}
-          aria-current={currentURL().pathname === "/settings" ? "page" : undefined}
+          aria-current={
+            currentURL().pathname === "/settings"
+              ? "page"
+              : currentURL().pathname === "/calendars"
+                ? "location"
+                : undefined
+          }
         >
           <Icon name="settings" />
           設定

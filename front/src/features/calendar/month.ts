@@ -15,7 +15,7 @@ export function monthDays(month: string) {
     Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0),
   ).getUTCDate();
   return {
-    offset: (first.getUTCDay() + 6) % 7,
+    offset: first.getUTCDay(),
     dates: Array.from({ length }, (_, i) => month + "-" + String(i + 1).padStart(2, "0")),
   };
 }

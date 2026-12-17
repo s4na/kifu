@@ -3,6 +3,7 @@ import { createEffect, createMemo, createSignal, For } from "solid-js";
 import { api, message, unwrap } from "../../api/client";
 import type { Calendar } from "../../generated/bindings";
 import { bounds, exceptionOn, localDate, monthDays, setRange, type Exception } from "./month";
+import { weekdays } from "./rule";
 import styles from "./Calendar.module.css";
 
 export function MonthCard(props: {
@@ -119,7 +120,7 @@ export function MonthCard(props: {
       {error() && <p role="alert">{error()}</p>}
       {props.calendar.japan && !names() && !error() && <small>祝日を確認中…</small>}
       <div class={styles.grid}>
-        {[..."月火水木金土日"].map((day) => (
+        {[...weekdays].map((day) => (
           <span>{day}</span>
         ))}
         {Array.from({ length: days().offset }, () => (

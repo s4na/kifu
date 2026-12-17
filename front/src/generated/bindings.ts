@@ -2360,6 +2360,7 @@ export interface components {
       item_id: number;
     };
     Config: {
+      browser_dictation?: boolean;
       workspace: string;
       directory_source?: string;
       read_only?: boolean;

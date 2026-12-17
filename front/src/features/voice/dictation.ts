@@ -4,6 +4,8 @@ export function dictation(
   send: (audio: Int16Array<ArrayBuffer>) => Promise<string>,
   append: (text: string) => void,
   failed: (error: unknown) => void,
+  rate = 24000,
+  maxSeconds = 3,
 ) {
   const pending: Int16Array[] = [];
   let samples = 0;
@@ -35,7 +37,7 @@ export function dictation(
       });
   }
   function ready() {
-    return samples >= 24000 * 3 || silence >= 24000 * 0.4;
+    return samples >= rate * maxSeconds || silence >= rate * 0.4;
   }
   return {
     push(frame: Int16Array) {
@@ -48,7 +50,7 @@ export function dictation(
       }
       pending.push(frame);
       samples += frame.length;
-      if (!speech && samples > 4800) samples -= pending.shift()!.length;
+      if (!speech && samples > rate * 0.2) samples -= pending.shift()!.length;
       if (speech && ready()) drain();
     },
     async finish() {

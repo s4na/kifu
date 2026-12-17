@@ -66,7 +66,7 @@ function App(props: { page: Page; transfer?: Transfer }) {
   const Floating = () =>
     !page.config.read_only && (
       <Voice
-        label="音声で操作"
+        label={page.config.browser_dictation ? "音声入力" : "音声で操作"}
         command={(call) => command(workspace, call)}
         changed={reload}
         onConflict={reload}
@@ -193,7 +193,7 @@ function App(props: { page: Page; transfer?: Transfer }) {
 }
 export async function mount() {
   const page: Page = JSON.parse(document.getElementById("page")!.textContent!);
-  if (!page.config.read_only) monitorVoice();
+  if (!page.config.read_only) monitorVoice(!!page.config.browser_dictation);
   const transfer =
     page.editor && !page.config.read_only ? await takeTransfer(page.editor) : undefined;
   return renderPage(page, transfer);

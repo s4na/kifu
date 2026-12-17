@@ -49,8 +49,9 @@ let requestedAt = -Infinity;
 export function navigate(url: string | URL, replace = false) {
   const href = new URL(browserURL(url), location.href).href;
   if (href === location.href) return;
+  // Pages checks for edits after its asynchronous load, just before rendering.
+  if (visit) return visit(href, replace);
   const go = () => {
-    if (visit) return visit(href, replace);
     const now = performance.now();
     if (href === pendingURL && now - requestedAt < 1000) return;
     pendingURL = href;

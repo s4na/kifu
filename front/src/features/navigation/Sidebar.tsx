@@ -10,6 +10,28 @@ import { Action, Icon } from "../../design/ui";
 import { kinds } from "../../app/items";
 import type { Workspace } from "../../app/workspace";
 import styles from "./Sidebar.module.css";
+
+// Page navigation reloads the document. Keep this pane independent of the main scroll.
+function restoreSidebar(el: HTMLElement) {
+  const key = "kifu.sidebar.scrollTop";
+  try {
+    const top = Number(sessionStorage.getItem(key));
+    if (top > 0)
+      requestAnimationFrame(() => {
+        el.scrollTop = top;
+      });
+    el.addEventListener("scroll", () => {
+      try {
+        sessionStorage.setItem(key, String(el.scrollTop));
+      } catch {
+        // Navigation still works when browser storage is unavailable.
+      }
+    });
+  } catch {
+    // The browser may block sessionStorage.
+  }
+}
+
 export function Sidebar(props: {
   openOverlay?: (name: Overlay) => void;
   workspace: Pick<
@@ -63,7 +85,10 @@ export function Sidebar(props: {
     return picked && !first.includes(picked) ? [picked, ...first.slice(0, 5)] : first;
   }
   return (
-    <aside class={nav() ? styles.sidebar + " " + styles.expanded : styles.sidebar}>
+    <aside
+      ref={restoreSidebar}
+      class={nav() ? styles.sidebar + " " + styles.expanded : styles.sidebar}
+    >
       <h1>
         <a href="/" class={styles.home} aria-label="棋譜 トップページ">
           <span class={styles.crest}>

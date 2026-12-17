@@ -113,8 +113,8 @@ textarea {
     transform-origin: center bottom;
   }
 
-  [role="tabpanel"][data-selected] {
-    animation: reveal-panel 160ms ease-out;
+  [data-reveal] {
+    animation: reveal-content 160ms ease-out;
   }
 }
 
@@ -134,17 +134,6 @@ textarea {
   from {
     opacity: 0;
     scale: 0.97 0.92;
-  }
-}
-@keyframes reveal-panel {
-  from {
-    opacity: 0.55;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  [data-reveal] {
-    animation: reveal-content 160ms ease-out;
   }
 }
 @keyframes reveal-content {

@@ -103,7 +103,7 @@
 .kanban .subissue:focus-visible {
   opacity: 1;
 }
-.kanban article:hover .metadata {
+.kanban article:has(> .subissue) .metadata {
   padding-right: 18px;
 }
 @media (max-width: 720px) {
@@ -114,9 +114,6 @@
 @media (hover: none) {
   .kanban .subissue {
     opacity: 1;
-  }
-  .kanban .metadata {
-    padding-right: 22px;
   }
 }
 

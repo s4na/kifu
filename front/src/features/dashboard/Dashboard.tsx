@@ -80,7 +80,7 @@ export function Dashboard(props: { workspace: Workspace }) {
         >
           {(item, index) => (
             <button
-              data-reveal={index() >= limit ? "" : undefined}
+              data-reveal={index() === limit ? "" : undefined}
               type="button"
               class={styles.row}
               onClick={() => (group.review ? ws.openReviews(item.id) : ws.edit(item))}

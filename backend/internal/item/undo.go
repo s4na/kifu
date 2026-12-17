@@ -96,7 +96,7 @@ func (s Service) Undo(req UndoRequest) (UndoRequest, error) {
 		if _, err := tx.Exec("DELETE FROM item_undo WHERE item_id=?", i.ID); err != nil {
 			return err
 		}
-		return recordChange(tx, event)
+		return recordChange(tx, event, action == "create" || action == "restore")
 	})
 	return req, err
 }

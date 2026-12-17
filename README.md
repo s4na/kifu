@@ -256,7 +256,7 @@ JSON API を変更したら、[Go のルート定義](backend/internal/transport
 | ガイド | 主な内容 |
 | --- | --- |
 | [使い方](docs/usage.md) | [絞り込み](docs/usage.md#絞り込み)、保存したビュー、コメント、[同時編集](docs/usage.md#同時に編集したとき)、音声入力 |
-| [起動と設定](docs/setup.md) | [モードと保存先](docs/setup.md#モードと保存先)、[イシュー更新時のフック](docs/setup.md#イシュー更新時のフック)、一覧の初期絞り込み、自動リロード、アップデート |
+| [起動と設定](docs/setup.md) | [モードと保存先](docs/setup.md#モードと保存先)、[ステータス別のフック](docs/setup.md#ステータス別のフック)、一覧の初期絞り込み、自動リロード、アップデート |
 | [コマンドライン](docs/cli.md) | [操作一覧](docs/cli.md#操作一覧)、親子関係、Todo、検索と保存ビュー |
 | [MCP 連携](docs/mcp.md) | クライアントの設定、[ツール一覧](docs/mcp.md#ツール一覧)、[既存の項目の更新](docs/mcp.md#既存の項目を更新する) |
 | [開発ガイド](docs/development.md) | 構成、開発環境、[OpenAPI と型生成](docs/development.md#api-の型を更新する)、テスト、リリース |

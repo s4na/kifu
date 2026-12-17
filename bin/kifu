@@ -102,13 +102,12 @@ if [[ $web == true ]]; then
     open_web
   ) &
 fi
-if [[ ${KIFU_ENABLE_HOOKS:-} == 1 && $command != build && -z ${KIFU_HOOK_DIR:-} ]]; then
+if [[ $command != build && -z ${KIFU_HOOK_DIR:-} && ${KIFU_ENABLE_HOOKS:-} != 0 ]]; then
   hook="$HOME/.config/kifu/hooks/$mode/issue-updated"
-  if [[ -f $hook && -x $hook ]]; then
-    if [[ $command == cli ]]; then
-      exec /usr/bin/python3 -I bin/hooks.py "$hook" "$mode" "$@"
-    fi
-    exec /usr/bin/python3 -I bin/hooks.py "$hook" "$mode" "$command"
+  if [[ ${KIFU_ENABLE_HOOKS:-} == 1 && -f $hook && -x $hook ]] ||
+     { [[ -f "$HOME/kifu.yaml" ]] && grep -q hooks "$HOME/kifu.yaml"; }; then
+    if [[ $command != cli ]]; then set -- "$command"; fi
+    exec /usr/bin/python3 -I bin/hooks.py "$mode" "$@"
   fi
 fi
 if [[ $command == serve && $mode != test && ${KIFU_PREPARE:-} != 1 &&

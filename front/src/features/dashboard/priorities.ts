@@ -1,5 +1,7 @@
 import type { Item } from "../../generated/bindings";
 
+import { today } from "../sprints/calendar.ts";
+
 export function deadline(i: Item) {
   if (!i.due) return i.release_date;
   if (!i.release_date) return i.due;
@@ -52,4 +54,33 @@ export function todayPlan(groups: ReturnType<typeof priorities>, date: string, l
   );
   const current = active.find((row) => row.id === lastIssue) ?? active[0];
   return { current, next: rows.filter((row) => row !== current) };
+}
+
+const rank: Record<string, number> = { urgent: 1, high: 2, normal: 3, low: 4 };
+
+export function dailyLists(
+  items: Item[],
+  groups: ReturnType<typeof priorities>,
+  date: string,
+  pending: (id: number) => number,
+) {
+  const scheduled = new Set(
+    [...groups.urgent, ...groups.working, ...groups.upcoming].map((i) => i.id),
+  );
+  const candidates = groups.unscheduled
+    .filter((i) => !pending(i.id))
+    .sort((a, b) => (rank[a.priority ?? ""] ?? 5) - (rank[b.priority ?? ""] ?? 5) || a.id - b.id);
+  const waiting = items.filter(
+    (i) => i.status === "waiting" && !scheduled.has(i.id) && !pending(i.id),
+  );
+  const completed = items
+    .filter(
+      (i) =>
+        i.status === "done" &&
+        i.completed_at &&
+        Number.isFinite(Date.parse(i.completed_at)) &&
+        today(new Date(i.completed_at)) === date,
+    )
+    .sort((a, b) => Date.parse(b.completed_at!) - Date.parse(a.completed_at!) || b.id - a.id);
+  return { candidates, waiting, completed };
 }

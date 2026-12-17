@@ -11,7 +11,7 @@
 }
 .controls input {
   width: 100%;
-  font-size: 13px;
+  font-size: var(--compact);
 }
 .controls button {
   color: var(--muted);
@@ -34,7 +34,7 @@
 .menu [role="option"],
 .menu [role="status"]:not(:empty) {
   padding: var(--s2);
-  font-size: 13px;
+  font-size: var(--compact);
   overflow-wrap: anywhere;
 }
 .menu [role="option"] {

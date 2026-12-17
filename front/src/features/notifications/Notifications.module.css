@@ -15,7 +15,7 @@ dialog.dialog {
 }
 .dialog h2 {
   margin-right: auto;
-  font-size: 17px;
+  font-size: var(--subtitle);
 }
 .dialog section {
   max-height: 68dvh;
@@ -48,7 +48,7 @@ dialog.dialog {
   color: var(--focus);
   font-size: var(--small);
   flex: none;
-  padding: 4px;
+  padding: var(--s1);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -72,7 +72,7 @@ dialog.dialog {
   top: -4px;
   right: -6px;
   min-width: 19px;
-  padding: 0 4px;
+  padding: 0 var(--s1);
   border-radius: 12px;
   color: var(--paper);
   background: var(--danger);

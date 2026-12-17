@@ -124,7 +124,7 @@ export function Search(props: {
         <p role="alert">{error()}</p>
         <For each={rows()}>
           {(hit) => (
-            <button class={styles.hit} onClick={() => choose(hit)}>
+            <Action class={styles.hit} onClick={() => choose(hit)}>
               <span>{hit.title}</span>
               <small>
                 {kinds[hit.kind as keyof typeof kinds]} {hit.item_id}
@@ -132,7 +132,7 @@ export function Search(props: {
                 {hit.archived ? " · アーカイブ" : ""}
               </small>
               {hit.snippet && hit.snippet !== hit.title && <span>{hit.snippet}</span>}
-            </button>
+            </Action>
           )}
         </For>
         {busy() ? (
@@ -148,9 +148,9 @@ export function Search(props: {
           )
         )}
         {next() && (
-          <button disabled={busy()} onClick={() => load(term(), next())}>
+          <Action disabled={busy()} onClick={() => load(term(), next())}>
             さらに読み込む
-          </button>
+          </Action>
         )}
       </section>
       {props.floating()}

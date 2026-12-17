@@ -26,6 +26,6 @@ dialog.dialog {
   font-weight: var(--weight-emphasis);
 }
 .hit span:last-child {
-  font-size: 13px;
+  font-size: var(--compact);
   color: var(--muted);
 }

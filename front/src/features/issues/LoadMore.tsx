@@ -1,3 +1,4 @@
+import { Action } from "../../design/ui";
 import { createEffect } from "solid-js";
 import type { Paging } from "../../app/listing";
 import styles from "./IssuePanel.module.css";
@@ -22,7 +23,7 @@ export function LoadMore(props: { paging: Paging; column: string }) {
     },
   );
   return (
-    <button
+    <Action
       ref={(el) => {
         button = el;
       }}
@@ -33,6 +34,6 @@ export function LoadMore(props: { paging: Paging; column: string }) {
       onClick={() => paging.more(column)}
     >
       {failed() ? "読み込みに失敗しました。再試行" : busy() ? "読み込み中…" : "さらに読み込む"}
-    </button>
+    </Action>
   );
 }

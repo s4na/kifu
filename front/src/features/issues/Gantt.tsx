@@ -1,3 +1,4 @@
+import { Action } from "../../design/ui";
 import { createMemo, createSignal } from "solid-js";
 import type { Item } from "../../generated/bindings";
 import { today } from "../sprints/calendar";
@@ -28,7 +29,7 @@ export function Gantt(props: { rows: Item[]; edit: (item: Item) => void }) {
     const due = item.due;
     return (
       <div class={styles.row}>
-        <button
+        <Action
           class={styles.name}
           style={{ "padding-left": 12 + Math.min(depth, 5) * 12 + "px" }}
           onClick={() => props.edit(item)}
@@ -43,11 +44,11 @@ export function Gantt(props: { rows: Item[]; edit: (item: Item) => void }) {
               {due ? "　期限 " + due : ""}
             </small>
           )}
-        </button>
+        </Action>
         <div class={styles.track}>
           {visible(now) && <i class={styles.today} style={{ left: marker(now) }} />}
           {bar() && (
-            <button
+            <Action
               class={styles.bar}
               data-done={item.status === "done" ? "yes" : "no"}
               style={bar()}
@@ -57,7 +58,7 @@ export function Gantt(props: { rows: Item[]; edit: (item: Item) => void }) {
             />
           )}
           {due && visible(due) && (
-            <button
+            <Action
               class={styles.due}
               style={{ left: marker(due) }}
               title={"期限 " + due}
@@ -72,13 +73,13 @@ export function Gantt(props: { rows: Item[]; edit: (item: Item) => void }) {
   return (
     <div class={styles.gantt}>
       <div class={styles.tools}>
-        <button aria-label="前の週" onClick={() => move(-7)}>
+        <Action aria-label="前の週" onClick={() => move(-7)}>
           ‹
-        </button>
-        <button onClick={() => show(shift(now, -3))}>今日</button>
-        <button aria-label="次の週" onClick={() => move(7)}>
+        </Action>
+        <Action onClick={() => show(shift(now, -3))}>今日</Action>
+        <Action aria-label="次の週" onClick={() => move(7)}>
           ›
-        </button>
+        </Action>
         <input
           type="date"
           aria-label="表示開始日"

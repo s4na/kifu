@@ -19,9 +19,9 @@
   gap: 0;
 }
 .tool {
-  font-size: 13px;
-  padding: 6px 8px;
-  color: #41413f;
+  font-size: var(--compact);
+  padding: 6px var(--s2);
+  color: var(--secondary);
 }
 .applied {
   width: 5px;
@@ -45,9 +45,6 @@ label.details {
   align-items: center;
   gap: var(--s2);
   cursor: pointer;
-}
-.details input {
-  flex: none;
 }
 .release {
   word-break: keep-all;

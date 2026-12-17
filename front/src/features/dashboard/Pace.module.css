@@ -3,13 +3,13 @@
   min-width: 0;
 }
 .pace h3 {
-  font-size: 16px;
+  font-size: var(--medium);
   color: var(--ink);
   border-bottom: 1px solid var(--control);
-  padding-bottom: 12px;
+  padding-bottom: var(--s3);
 }
 .pace h3 span {
-  font-size: 13px;
+  font-size: var(--compact);
   color: var(--muted);
 }
 .summary {
@@ -17,17 +17,17 @@
   align-items: center;
   justify-content: space-between;
   color: var(--muted);
-  font-size: 13px;
-  margin: 12px 0;
+  font-size: var(--compact);
+  margin: var(--s3) 0;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--s1);
 }
 .summary span:last-child {
   text-align: right;
 }
 .average {
   color: var(--ink);
-  font-size: 30px;
+  font-size: var(--metric);
 }
 .periods {
   display: grid;
@@ -39,14 +39,14 @@
   background: var(--canvas);
 }
 .periods button {
-  font-size: 13px;
+  font-size: var(--compact);
   padding: 5px 0;
   color: var(--muted);
   white-space: nowrap;
 }
 .periods button[aria-pressed="true"] {
   background: var(--paper);
-  box-shadow: 0 1px 3px #17171724;
+  box-shadow: 0 1px 3px var(--shadow-color);
   color: var(--ink);
   font-weight: var(--weight-emphasis);
 }

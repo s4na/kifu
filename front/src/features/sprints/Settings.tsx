@@ -1,8 +1,8 @@
+import { Action } from "../../design/ui";
 import { browserURL } from "../../app/route";
 import { guardChanges } from "../../app/navigation";
 import { createSignal } from "solid-js";
 import { api, message, unwrap } from "../../api/client";
-import ui from "../../design/components.module.css";
 import type { SprintSettings } from "../../generated/bindings";
 import { label, sprintAt, today } from "./calendar";
 import styles from "./Sprint.module.css";
@@ -93,12 +93,12 @@ export function Settings(props: { readOnly: boolean; directory: boolean }) {
         {!props.readOnly && original() && (
           <div class={styles.actions}>
             <span role="status">{notice()}</span>
-            <button disabled={!dirty() || busy()} onClick={() => reset(original()!)}>
+            <Action disabled={!dirty() || busy()} onClick={() => reset(original()!)}>
               変更を戻す
-            </button>
-            <button class={ui.primary} disabled={!dirty() || busy()} onClick={save}>
+            </Action>
+            <Action variant="primary" disabled={!dirty() || busy()} onClick={save}>
               保存
-            </button>
+            </Action>
           </div>
         )}
       </section>

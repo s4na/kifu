@@ -1,3 +1,4 @@
+import { Action } from "../../design/ui";
 import { createSignal, createEffect, For } from "solid-js";
 import { api, unwrap, message } from "../../api/client";
 import type { Calendar, Preview } from "../../generated/bindings";
@@ -105,13 +106,13 @@ export function Recurrence(props: {
           曜日（未選択なら期限と同じ曜日）
           <div class={styles.days}>
             {[..."1234560"].map((k) => (
-              <button
+              <Action
                 type="button"
                 aria-pressed={field("days").includes(k) ? "true" : "false"}
                 onClick={() => change({ days: toggleDay(field("days"), k) })}
               >
                 {weekdays[Number(k)]}
-              </button>
+              </Action>
             ))}
           </div>
         </div>

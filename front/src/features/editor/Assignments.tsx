@@ -1,3 +1,4 @@
+import { Action } from "../../design/ui";
 import { Profile, Profiles } from "../people/Profile";
 import { For, useContext } from "solid-js";
 import type { Assignment } from "../../generated/bindings";
@@ -41,13 +42,13 @@ export function Assignments(props: {
               }}
             />
             時間
-            <button
+            <Action
               type="button"
               aria-label={label(user) + " を担当から外す"}
               onClick={() => props.change(props.rows.filter((row) => row.user !== user))}
             >
               ×
-            </button>
+            </Action>
           </div>
         )}
       </For>

@@ -1,3 +1,4 @@
+import { Action } from "../../design/ui";
 import type { JSX } from "@solidjs/web";
 import { createMemo, createProjection } from "solid-js";
 import type { Item } from "../../generated/bindings";
@@ -58,7 +59,7 @@ export function Schedule(props: { rows: Item[]; card: (row: Item) => JSX.Element
   }
   return (
     <div class={styles.frame}>
-      <button
+      <Action
         class={styles.jump}
         hidden
         ref={(el) => {
@@ -70,7 +71,7 @@ export function Schedule(props: { rows: Item[]; card: (row: Item) => JSX.Element
         }}
       >
         直近に戻る
-      </button>
+      </Action>
       <div
         class={styles.schedule}
         onScroll={updateJump}

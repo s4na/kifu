@@ -78,7 +78,7 @@ export function Dashboard(props: { workspace: Workspace }) {
           fallback={<p>{group.empty}</p>}
         >
           {(item, index) => (
-            <button
+            <Action
               data-reveal={index() === limit ? "" : undefined}
               type="button"
               class={styles.row}
@@ -111,17 +111,17 @@ export function Dashboard(props: { workspace: Workspace }) {
                   {timing(item, date())}
                 </span>
               )}
-            </button>
+            </Action>
           )}
         </For>
         {group.rows.length > limit && (
-          <button
+          <Action
             class={styles.more}
             aria-expanded={expanded() ? "true" : "false"}
             onClick={() => setExpanded(!expanded())}
           >
             {expanded() ? "折りたたむ" : "もっと見る"}
-          </button>
+          </Action>
         )}
       </section>
     );
@@ -145,7 +145,7 @@ export function Dashboard(props: { workspace: Workspace }) {
           {(item) => (
             <section class={styles.current}>
               <h3>今やっていること</h3>
-              <button class={styles.row} onClick={() => ws.edit(item)}>
+              <Action class={styles.row} onClick={() => ws.edit(item)}>
                 <span class={styles.copy}>
                   <strong>{item.title}</strong>
                   {item.todos?.some((t) => !t.done) && (
@@ -163,7 +163,7 @@ export function Dashboard(props: { workspace: Workspace }) {
                 >
                   {timing(item, date())}
                 </span>
-              </button>
+              </Action>
             </section>
           )}
         </For>

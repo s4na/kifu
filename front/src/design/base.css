@@ -14,7 +14,7 @@ h2 {
 }
 h3 {
   font-weight: var(--weight-normal);
-  font-size: 13px;
+  font-size: var(--compact);
   color: var(--muted);
   display: flex;
   align-items: center;

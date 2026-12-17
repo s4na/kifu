@@ -1,10 +1,10 @@
+import { Check, Action } from "../../design/ui";
 import { browserURL } from "../../app/route";
 import { createMemo, createSignal, For } from "solid-js";
 import { api, message, unwrap } from "../../api/client";
 import type { Workspace } from "../../app/workspace";
 import type { Group } from "../../generated/bindings";
 import { guardChanges } from "../../app/navigation";
-import ui from "../../design/components.module.css";
 import { Profile } from "./Profile";
 import styles from "./People.module.css";
 
@@ -87,12 +87,10 @@ export function People(props: { workspace: Pick<Workspace, "config" | "refreshCo
           {(u) => (
             <div class={styles.row}>
               {editing() && (
-                <input
-                  type="checkbox"
-                  aria-label={u.nickname + " を選択"}
+                <Check
+                  label={u.nickname + " を選択"}
                   checked={members().includes(u.id)}
-                  onChange={(e) => {
-                    const checked = e.currentTarget.checked;
+                  change={(checked) => {
                     setMembers((old) =>
                       checked ? [...old, u.id] : old.filter((id) => id !== u.id),
                     );
@@ -123,7 +121,7 @@ export function People(props: { workspace: Pick<Workspace, "config" | "refreshCo
       <fieldset disabled={busy()}>
         <nav>
           {(["メンバー", "チーム", "グループ"] as const).map((t) => (
-            <button
+            <Action
               aria-current={tab() === t ? "page" : undefined}
               onClick={() => {
                 if (tab() !== t && (!dirty() || confirm("未保存の変更を破棄して切り替えますか？")))
@@ -131,7 +129,7 @@ export function People(props: { workspace: Pick<Workspace, "config" | "refreshCo
               }}
             >
               {t}
-            </button>
+            </Action>
           ))}
         </nav>
         <p role="alert">{error()}</p>
@@ -148,8 +146,8 @@ export function People(props: { workspace: Pick<Workspace, "config" | "refreshCo
                     onInput={(e) => setNickname(e.currentTarget.value)}
                   />
                 </label>
-                <button
-                  class={ui.primary}
+                <Action
+                  variant="primary"
                   disabled={nickname() === self()?.nickname}
                   onClick={() =>
                     run(() =>
@@ -158,7 +156,7 @@ export function People(props: { workspace: Pick<Workspace, "config" | "refreshCo
                   }
                 >
                   保存
-                </button>
+                </Action>
               </div>
             )}
             {membersList()}
@@ -173,9 +171,9 @@ export function People(props: { workspace: Pick<Workspace, "config" | "refreshCo
                   : "グループをメンションすると、メンバー全員に通知されます。"}
               </p>
               {canEdit && tab() === "グループ" && (
-                <button class={ui.primary} onClick={() => edit({ id: "", name: "", members: [] })}>
+                <Action variant="primary" onClick={() => edit({ id: "", name: "", members: [] })}>
                   臨時グループを追加
-                </button>
+                </Action>
               )}
             </div>
             <div class={styles.rows}>
@@ -194,7 +192,7 @@ export function People(props: { workspace: Pick<Workspace, "config" | "refreshCo
                       >
                         担当を見る
                       </a>
-                      {canEdit && g.owner === me && <button onClick={() => edit(g)}>編集</button>}
+                      {canEdit && g.owner === me && <Action onClick={() => edit(g)}>編集</Action>}
                     </div>
                     <div class={styles.members}>
                       {g.members.map((id) => (
@@ -221,18 +219,18 @@ export function People(props: { workspace: Pick<Workspace, "config" | "refreshCo
             {membersList()}
             <footer>
               {editing()!.id && (
-                <button class={styles.remove} onClick={() => saveGroup(true)}>
+                <Action class={styles.remove} onClick={() => saveGroup(true)}>
                   削除
-                </button>
+                </Action>
               )}
-              <button onClick={() => edit()}>キャンセル</button>
-              <button
+              <Action onClick={() => edit()}>キャンセル</Action>
+              <Action
                 disabled={!name().trim() || !members().length}
-                class={ui.primary}
+                variant="primary"
                 onClick={() => saveGroup()}
               >
                 {members().length}人で保存
-              </button>
+              </Action>
             </footer>
           </>
         )}

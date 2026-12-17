@@ -1,3 +1,4 @@
+import { Action } from "../../design/ui";
 import type { Revision } from "../collaboration/session";
 import { createSignal, onCleanup } from "solid-js";
 import { Textarea } from "@ui-sdk/solid/textarea";
@@ -80,26 +81,26 @@ export function Body(props: {
       <div class={styles.toolbar}>
         <label for="body">本文</label>
         {props.revision && (
-          <button type="button" aria-pressed={sharing() ? "true" : "false"} onClick={toggle}>
+          <Action type="button" aria-pressed={sharing() ? "true" : "false"} onClick={toggle}>
             {sharing() ? "共同編集を終了" : "共同編集に参加"}
-          </button>
+          </Action>
         )}
         {!preview() && (
           <>
-            <button type="button" onClick={() => picker.click()}>
+            <Action type="button" onClick={() => picker.click()}>
               画像を追加
-            </button>
-            <button
+            </Action>
+            <Action
               type="button"
               onClick={() => insert("\n```mermaid\nflowchart LR\n  A[開始] --> B[完了]\n```\n")}
             >
               Mermaid
-            </button>
+            </Action>
           </>
         )}
-        <button type="button" onClick={() => setPreview(!preview())}>
+        <Action type="button" onClick={() => setPreview(!preview())}>
           {preview() ? "編集" : "プレビュー"}
-        </button>
+        </Action>
       </div>
       {notice() && (
         <div class={styles.sharing}>

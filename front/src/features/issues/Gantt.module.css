@@ -4,7 +4,7 @@
   flex-wrap: wrap;
   gap: var(--s1);
   margin-bottom: var(--s3);
-  font-size: 13px;
+  font-size: var(--compact);
 }
 .tools input,
 .tools button {
@@ -13,7 +13,7 @@
   flex: none;
 }
 .tools button[aria-label] {
-  font-size: 20px;
+  font-size: var(--section);
 }
 .key {
   margin-left: auto;
@@ -47,7 +47,7 @@
   position: sticky;
   left: 0;
   z-index: 2;
-  padding: 8px 12px;
+  padding: var(--s2) var(--s3);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -67,7 +67,7 @@
   border-right: 1px solid var(--line);
 }
 .days span {
-  font-size: 10px;
+  font-size: var(--badge);
   opacity: 0.8;
 }
 .days [aria-current="date"] {
@@ -85,12 +85,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: var(--compact);
 }
 .name small {
   line-height: 1.5;
   font-family: inherit;
-  font-size: 11px;
+  font-size: var(--caption);
   overflow-wrap: anywhere;
 }
 .row:hover,
@@ -120,7 +120,7 @@
   border-radius: 4px;
 }
 .track [data-done="yes"] {
-  background: #989895;
+  background: var(--subtle);
 }
 .track .due {
   width: 12px;

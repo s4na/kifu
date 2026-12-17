@@ -5,7 +5,7 @@ import { IssueText } from "../issues/IssueText";
 import { createSignal, createMemo, For } from "solid-js";
 import { api, message, unwrap, lookup } from "../../api/client";
 import type { Config, ItemOption, Review } from "../../generated/bindings";
-import { Action } from "../../design/ui";
+import { Check, Action } from "../../design/ui";
 import { Decision, methods, RequestForm } from "./Forms";
 import { staticHTML } from "./material";
 import { Voice } from "../voice/Voice";
@@ -311,14 +311,13 @@ export function Reviews(props: {
                   if (!e.currentTarget.value && query()) load("", true);
                 }}
               />
-              <button type="submit">検索</button>
+              <Action type="submit">検索</Action>
               {props.config.me && (
                 <label class={styles.mine}>
-                  <input
-                    type="checkbox"
+                  <Check
                     checked={mine()}
-                    onChange={(e) => {
-                      void load(input?.value.trim() ?? "", true, e.currentTarget.checked);
+                    change={(checked) => {
+                      void load(input?.value.trim() ?? "", true, checked);
                     }}
                   />
                   自分宛てのみ
@@ -334,18 +333,18 @@ export function Reviews(props: {
               </details>
             </form>
             <nav>
-              <button aria-pressed={history() ? "false" : "true"} onClick={() => tab(false)}>
+              <Action aria-pressed={history() ? "false" : "true"} onClick={() => tab(false)}>
                 未確認
-              </button>
-              <button aria-pressed={history() ? "true" : "false"} onClick={() => tab(true)}>
+              </Action>
+              <Action aria-pressed={history() ? "true" : "false"} onClick={() => tab(true)}>
                 回答履歴
-              </button>
+              </Action>
             </nav>
             {Array.from(groups(), ([id, items]) => (
               <section>
                 <h3>{title(id)}</h3>
                 {items.map((r) => (
-                  <button
+                  <Action
                     class={styles.entry}
                     aria-current={r.id === current()?.id ? "true" : undefined}
                     onClick={() => select(r)}
@@ -357,7 +356,7 @@ export function Reviews(props: {
                       {r.choices ? "実行指示付き" : methods[r.kind ?? "approval"]} ·{" "}
                       {date.format(new Date(r.answered_at ?? r.created_at))}
                     </small>
-                  </button>
+                  </Action>
                 ))}
               </section>
             ))}
@@ -382,9 +381,9 @@ export function Reviews(props: {
                     detail = el;
                   }}
                 >
-                  <button class={styles.back} onClick={() => tab(history())}>
+                  <Action class={styles.back} onClick={() => tab(history())}>
                     ← 一覧に戻る
-                  </button>
+                  </Action>
                   <h3>
                     {title(r.issue_id)} <span>{r.answered_at ? "回答済み" : "未確認"}</span>
                   </h3>

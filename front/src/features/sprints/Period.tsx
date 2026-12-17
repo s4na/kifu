@@ -1,3 +1,4 @@
+import { Action } from "../../design/ui";
 import { createSignal, createMemo } from "solid-js";
 import { message } from "../../api/client";
 import type { SprintSettings } from "../../generated/bindings";
@@ -101,23 +102,23 @@ export function Period(props: { start?: string; end?: string; changed: () => voi
         </label>
       </div>
       <div class={styles.quick}>
-        <button type="button" disabled={!settings()} onClick={() => quick(0)}>
+        <Action type="button" disabled={!settings()} onClick={() => quick(0)}>
           今のスプリント
-        </button>
-        <button type="button" disabled={!settings()} onClick={() => quick(1)}>
+        </Action>
+        <Action type="button" disabled={!settings()} onClick={() => quick(1)}>
           次のスプリント
-        </button>
-        <button
+        </Action>
+        <Action
           type="button"
           aria-expanded={expanded() ? "true" : "false"}
           onClick={() => setExpanded(!expanded())}
         >
           スプリントを指定 {expanded() ? "⌃" : "⌄"}
-        </button>
+        </Action>
         {(start() || end()) && (
-          <button type="button" onClick={() => update("", "")}>
+          <Action type="button" onClick={() => update("", "")}>
             解除
-          </button>
+          </Action>
         )}
       </div>
       {expanded() && (

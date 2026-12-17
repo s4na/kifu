@@ -12,7 +12,7 @@
   box-shadow: var(--shadow);
 }
 .primary:hover {
-  background: #383837;
+  background: var(--primary-hover);
 }
 .bar {
   display: flex;
@@ -21,7 +21,7 @@
 }
 .tag {
   background: var(--canvas);
-  color: #51514f;
+  color: var(--tag-text);
   padding: 2px 6px;
   font-size: var(--small);
   overflow-wrap: anywhere;
@@ -41,7 +41,7 @@
   height: 44px;
   white-space: nowrap;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--compact);
   border-radius: 0;
 }
 .viewTabs button:hover {
@@ -110,16 +110,16 @@
   flex: none;
   width: 15px;
   height: 15px;
-  border: 1px solid #777;
+  border: 1px solid var(--check-border);
   border-radius: 4px;
   padding: 0;
   margin-top: 3px;
-  font: 700 11px/1 sans-serif;
+  font: var(--weight-bold) var(--caption)/1 sans-serif;
 }
 .check[data-checked] {
-  background: #202020;
-  border-color: #202020;
-  color: white;
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
 }
 dialog .bar {
   justify-content: flex-end;

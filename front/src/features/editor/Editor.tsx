@@ -10,7 +10,7 @@ import { StatusPicker } from "../issues/StatusPicker";
 import { maximize, type Transfer } from "./transfer";
 import { itemURL, leave, withReturn } from "../../app/pages";
 import { highlight } from "../../design/motion";
-import { Icon, StatusDot } from "../../design/ui";
+import { Action, Check, Icon, StatusDot } from "../../design/ui";
 import { nextViewTitle } from "../views/names";
 import { ViewScope, saveScopedView, deleteScopedView } from "../views/scoped";
 import { QueryField } from "../selection/QueryField";
@@ -347,16 +347,16 @@ function Editor(props: {
   const heading = () => (
     <header class={props.detail ? styles.pageHeader : styles.heading}>
       {props.detail && (
-        <button class={styles.back} type="button" aria-label="戻る" onClick={leave}>
+        <Action class={styles.back} type="button" aria-label="戻る" onClick={leave}>
           <Icon name="back" size={20} />
-        </button>
+        </Action>
       )}
       <h2>
         {kinds[i.kind]}
         {i.scopedView ? "を編集" : i.id ? " " + i.id : "を追加"}
       </h2>
       {!readOnly && i.kind === "issue" && (
-        <button
+        <Action
           type="button"
           title="別のイシューを追加"
           aria-label="別のイシューを追加"
@@ -368,10 +368,10 @@ function Editor(props: {
           }}
         >
           <Icon name="plus" />
-        </button>
+        </Action>
       )}
       {i.kind === "issue" && i.id && (
-        <button
+        <Action
           type="button"
           onClick={(e) => copyLink(e.currentTarget)}
           aria-label={copied() ? "コピーしました" : "リンクをコピー"}
@@ -379,7 +379,7 @@ function Editor(props: {
         >
           {props.detail && <Icon name={copied() ? "check" : "link"} />}
           <span>{copied() ? "コピーしました" : "リンクをコピー"}</span>
-        </button>
+        </Action>
       )}
       {!readOnly && scope() === "shared" && (current || !i.id) && (
         <Voice
@@ -399,7 +399,7 @@ function Editor(props: {
         />
       )}
       {i.kind === "issue" && i.id && (
-        <button
+        <Action
           type="button"
           onClick={() => props.workspace.openReviews(i.id)}
           aria-label={props.workspace.pending(i.id) ? "確認事項（未確認あり）" : "確認事項"}
@@ -408,22 +408,22 @@ function Editor(props: {
           {props.detail && <Icon name="review" />}
           <span>確認事項</span>
           {props.workspace.pending(i.id) > 0 && <StatusDot label="未確認あり" />}
-        </button>
+        </Action>
       )}
       {!props.detail && scope() === "shared" && (
-        <button
+        <Action
           type="button"
           aria-label="最大化"
           title="詳細ページで開く"
           onClick={readOnly ? () => location.assign(browserURL(withReturn(itemURL(i)))) : expand}
         >
           <Icon name="maximize" />
-        </button>
+        </Action>
       )}
       {!readOnly && props.detail && (
-        <button class={ui.primary} type="submit" form="detail-form" disabled={busy()}>
+        <Action variant="primary" type="submit" form="detail-form" disabled={busy()}>
           保存
-        </button>
+        </Action>
       )}
     </header>
   );
@@ -460,7 +460,7 @@ function Editor(props: {
       return (
         <div>
           <p>閲覧のみのため、項目を追加できません。</p>
-          <button onClick={closeEditor}>戻る</button>
+          <Action onClick={closeEditor}>戻る</Action>
         </div>
       );
     return (
@@ -476,9 +476,9 @@ function Editor(props: {
             </details>
           )}
           {!props.detail && (
-            <button type="button" onClick={props.dismiss}>
+            <Action type="button" onClick={props.dismiss}>
               閉じる
-            </button>
+            </Action>
           )}
         </article>
         {comments()}
@@ -516,17 +516,17 @@ function Editor(props: {
               <span>
                 下書き · {new Date(row.updated).toLocaleString("ja-JP")}　{row.title.slice(0, 40)}
               </span>
-              <button type="button" onClick={() => local.recover(row, formEl)}>
+              <Action type="button" onClick={() => local.recover(row, formEl)}>
                 下書きを復元
-              </button>
-              <button
+              </Action>
+              <Action
                 type="button"
                 onClick={() => {
                   if (window.confirm("この下書きを削除しますか？")) local.remove(row);
                 }}
               >
                 破棄
-              </button>
+              </Action>
             </div>
           )}
         </For>
@@ -606,25 +606,23 @@ function Editor(props: {
                   </small>
                 )}
                 {(completed() > 0 || hideDone()) && (
-                  <button
+                  <Action
                     type="button"
                     aria-pressed={hideDone() ? "true" : "false"}
                     onClick={() => setHideDone(!hideDone())}
                   >
                     {hideDone() ? "完了済みを表示" : "完了済みを隠す"}
-                  </button>
+                  </Action>
                 )}
               </legend>
               <For each={todos()}>
                 {(todo, n) => (
                   <div class={styles.todoRow} hidden={hideDone() && todo.done}>
-                    <input
-                      type="checkbox"
-                      aria-label={"Todo " + (n() + 1) + " を完了"}
+                    <Check
+                      label={"Todo " + (n() + 1) + " を完了"}
                       checked={todo.done}
-                      onChange={(e) => {
+                      change={(done) => {
                         dirty = true;
-                        const done = e.currentTarget.checked;
                         setTodos((items) => items.map((t) => (t === todo ? { ...t, done } : t)));
                       }}
                     />
@@ -642,7 +640,7 @@ function Editor(props: {
                       }}
                     />
                     <Voice label={"Todo " + (n() + 1)} />
-                    <button
+                    <Action
                       type="button"
                       aria-label={"Todo " + (n() + 1) + " を削除"}
                       onClick={() => {
@@ -651,13 +649,13 @@ function Editor(props: {
                       }}
                     >
                       ×
-                    </button>
+                    </Action>
                   </div>
                 )}
               </For>
-              <button type="button" onClick={addTodo}>
+              <Action type="button" onClick={addTodo}>
                 ＋ Todoを追加
-              </button>
+              </Action>
             </fieldset>
             <details
               class={styles.settings}
@@ -783,7 +781,7 @@ function Editor(props: {
           <p role="alert">{error()}</p>
           <div class={bar}>
             {i.scopedView && (
-              <button
+              <Action
                 type="button"
                 onClick={async () => {
                   if (!window.confirm("このビューを削除しますか？ イシューは残ります。")) return;
@@ -800,10 +798,10 @@ function Editor(props: {
                 }}
               >
                 ビューを削除
-              </button>
+              </Action>
             )}
             {i.id && (
-              <button
+              <Action
                 type="button"
                 onClick={async () => {
                   if (
@@ -819,14 +817,16 @@ function Editor(props: {
                 }}
               >
                 {i.archived_at ? "復元" : "アーカイブ"}
-              </button>
+              </Action>
             )}
             {!props.detail && (
               <>
-                <button type="button" onClick={props.dismiss}>
+                <Action type="button" onClick={props.dismiss}>
                   キャンセル
-                </button>
-                <button class={ui.primary}>保存</button>
+                </Action>
+                <Action type="submit" variant="primary">
+                  保存
+                </Action>
               </>
             )}
           </div>
@@ -850,12 +850,12 @@ function Editor(props: {
             </label>
             <p role="alert">{captureError()}</p>
             <div class={bar}>
-              <button type="button" disabled={adding()} onClick={() => capture.close()}>
+              <Action type="button" disabled={adding()} onClick={() => capture.close()}>
                 キャンセル
-              </button>
-              <button class={ui.primary} disabled={adding()}>
+              </Action>
+              <Action variant="primary" type="submit" disabled={adding()}>
                 「やる」に追加
-              </button>
+              </Action>
             </div>
           </form>
         </dialog>

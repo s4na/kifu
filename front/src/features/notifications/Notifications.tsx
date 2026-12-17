@@ -135,7 +135,7 @@ export function Notifications(props: {
 
   return (
     <>
-      <button
+      <Action
         type="button"
         class={styles.bell}
         aria-label={unread() ? "通知、未読" + unread() + "件" : "通知"}
@@ -151,7 +151,7 @@ export function Notifications(props: {
       >
         <Icon name="bell" size={21} />
         {unread() > 0 && <span>{unread() > 99 ? "99+" : unread()}</span>}
-      </button>
+      </Action>
       <dialog
         aria-label="通知"
         ref={(el) => {
@@ -168,12 +168,12 @@ export function Notifications(props: {
           <h2>通知</h2>
           {personal && (
             <div class={styles.switcher}>
-              <button aria-pressed={mine() ? "true" : "false"} onClick={() => setMine(true)}>
+              <Action aria-pressed={mine() ? "true" : "false"} onClick={() => setMine(true)}>
                 自分宛て{unread() > 0 && " " + unread()}
-              </button>
-              <button aria-pressed={mine() ? "false" : "true"} onClick={() => setMine(false)}>
+              </Action>
+              <Action aria-pressed={mine() ? "false" : "true"} onClick={() => setMine(false)}>
                 全体
-              </button>
+              </Action>
             </div>
           )}
           {mine() && (
@@ -199,14 +199,14 @@ export function Notifications(props: {
                       </time>
                     </div>
                     <div>
-                      <button
+                      <Action
                         class={styles.title}
                         title={"ID " + row().item_id}
                         disabled={busy()}
                         onClick={() => read(row(), true)}
                       >
                         {row().title || "ID " + row().item_id}
-                      </button>
+                      </Action>
                       {!row().read_at && (
                         <Action disabled={busy()} onClick={() => read(row(), false)}>
                           既読にする
@@ -222,9 +222,9 @@ export function Notifications(props: {
                 !rows().length && !error() && <p>まだ通知はありません。</p>
               )}
               {next() && (
-                <button disabled={busy()} onClick={() => load(next())}>
+                <Action disabled={busy()} onClick={() => load(next())}>
                   さらに読み込む
-                </button>
+                </Action>
               )}
             </section>
           </>

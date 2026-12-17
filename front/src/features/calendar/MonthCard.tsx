@@ -1,3 +1,4 @@
+import { Action } from "../../design/ui";
 import { createEffect, createMemo, createSignal, For } from "solid-js";
 import { api, message, unwrap } from "../../api/client";
 import type { Calendar } from "../../generated/bindings";
@@ -54,7 +55,7 @@ export function MonthCard(props: {
         .filter(Boolean)
         .join(" ");
     return (
-      <button
+      <Action
         type="button"
         class={styles.day}
         data-off={off() ? "" : undefined}
@@ -76,20 +77,20 @@ export function MonthCard(props: {
       >
         <span>{Number(date.slice(-2))}</span>
         <small>{label()}</small>
-      </button>
+      </Action>
     );
   }
   return (
     <section class={styles.month}>
       <div class={styles.monthNav}>
-        <button
+        <Action
           type="button"
           aria-label="前の月"
           disabled={props.month === "0100-01"}
           onClick={() => shift(-1)}
         >
           ‹
-        </button>
+        </Action>
         <input
           type="month"
           aria-label="表示する月"
@@ -103,17 +104,17 @@ export function MonthCard(props: {
             else el.value = props.month;
           }}
         />
-        <button
+        <Action
           type="button"
           aria-label="次の月"
           disabled={props.month === "9999-12"}
           onClick={() => shift(1)}
         >
           ›
-        </button>
-        <button type="button" onClick={() => props.go(today.slice(0, 7))}>
+        </Action>
+        <Action type="button" onClick={() => props.go(today.slice(0, 7))}>
           今月
-        </button>
+        </Action>
       </div>
       {error() && <p role="alert">{error()}</p>}
       {props.calendar.japan && !names() && !error() && <small>祝日を確認中…</small>}
@@ -181,7 +182,7 @@ function RangeEditor(props: {
           <option value="open">臨時営業日</option>
           <option value="">通常に戻す</option>
         </select>
-        <button
+        <Action
           type="button"
           disabled={
             start().length !== 10 ||
@@ -197,7 +198,7 @@ function RangeEditor(props: {
           }}
         >
           適用
-        </button>
+        </Action>
       </div>
       {(["holidays", "open"] as const).map((key) => (
         <For each={props.calendar[key] ?? []}>
@@ -205,16 +206,16 @@ function RangeEditor(props: {
             const { start, end } = bounds(span);
             return (
               <div class={styles.span}>
-                <button type="button" onClick={() => props.go(start.slice(0, 7))}>
+                <Action type="button" onClick={() => props.go(start.slice(0, 7))}>
                   {key === "open" ? "営業" : "休業"}　{span.replace("..", " 〜 ")}
-                </button>
-                <button
+                </Action>
+                <Action
                   type="button"
                   aria-label={span + " の設定を解除"}
                   onClick={() => props.patch(setRange(props.calendar, start, end))}
                 >
                   解除
-                </button>
+                </Action>
               </div>
             );
           }}

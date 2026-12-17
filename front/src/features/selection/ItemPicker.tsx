@@ -1,3 +1,4 @@
+import { Action } from "../../design/ui";
 import { createSignal, onCleanup } from "solid-js";
 import { api, lookup, unwrap } from "../../api/client";
 import type { ItemOption, Kind } from "../../generated/bindings";
@@ -153,7 +154,7 @@ export function ItemPicker(props: {
           onKeyDown={keydown}
         />
         {selected() && (
-          <button
+          <Action
             type="button"
             aria-label={props.label + "を解除"}
             onClick={() => {
@@ -162,7 +163,7 @@ export function ItemPicker(props: {
             }}
           >
             ×
-          </button>
+          </Action>
         )}
       </div>
       <div class={styles.menu} hidden={!options().length && !notice()}>

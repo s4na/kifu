@@ -35,7 +35,7 @@ dialog:has(> .comments) > form > :last-child {
 .comments :is(header, .thread, .replying) button {
   color: var(--muted);
   font-size: var(--small);
-  padding: 4px 6px;
+  padding: var(--s1) 6px;
 }
 .threads {
   flex: 1;
@@ -44,7 +44,7 @@ dialog:has(> .comments) > form > :last-child {
 }
 .threads > p {
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--compact);
   text-align: center;
 }
 .thread {
@@ -65,7 +65,7 @@ dialog:has(> .comments) > form > :last-child {
 .message p {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-size: 13px;
+  font-size: var(--compact);
   margin: var(--s1) 0;
 }
 .replies {
@@ -144,7 +144,7 @@ dialog:has(> .comments) > form > :last-child {
 }
 .menu [role="option"] {
   border-radius: var(--radius);
-  font-size: 13px;
+  font-size: var(--compact);
   cursor: pointer;
   padding: var(--s2);
   overflow-wrap: anywhere;

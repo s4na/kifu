@@ -6,15 +6,12 @@
   color: inherit;
 }
 :where(.app) dialog::backdrop {
-  background: #00000055;
+  background: var(--backdrop);
 }
 :where(.app) label {
   display: grid;
-  margin: 16px 0;
-  gap: 4px;
-}
-:where(.app) [role="alert"] {
-  color: #ac3428;
+  margin: var(--s4) 0;
+  gap: var(--s1);
 }
 .app {
   display: grid;
@@ -59,11 +56,11 @@ html:has(.app dialog:modal) {
 }
 
 .confirmLeave h2 {
-  font-size: 19px;
+  font-size: var(--title);
 }
 .confirmLeave p {
   color: var(--muted);
-  margin: 12px 0 24px;
+  margin: var(--s3) 0 var(--s6);
 }
 .confirmLeave > div {
   justify-content: flex-end;

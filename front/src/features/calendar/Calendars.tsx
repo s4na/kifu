@@ -1,8 +1,8 @@
+import { Check, Action } from "../../design/ui";
 import { createSignal, For } from "solid-js";
 import { api, message, unwrap } from "../../api/client";
 import type { Calendar } from "../../generated/bindings";
 import { guardChanges } from "../../app/navigation";
-import ui from "../../design/components.module.css";
 import styles from "./Calendar.module.css";
 import { toggleDay, weekdays } from "./rule";
 import { MonthCard } from "./MonthCard";
@@ -80,13 +80,13 @@ export function Calendars(props: { readOnly: boolean }) {
                   <For each={rows()}>{(c) => <option value={String(c.id)}>{c.name}</option>}</For>
                 </select>
                 {!props.readOnly && (
-                  <button
+                  <Action
                     type="button"
-                    class={ui.primary}
+                    variant="primary"
                     onClick={() => edit(selected() ? current() : { ...current()!, name: "" })}
                   >
                     {selected() ? "編集" : "標準をもとに追加"}
-                  </button>
+                  </Action>
                 )}
               </div>
               <small>
@@ -115,22 +115,18 @@ export function Calendars(props: { readOnly: boolean }) {
                 定休日
                 <div class={styles.days}>
                   {[..."1234560"].map((k) => (
-                    <button
+                    <Action
                       type="button"
                       aria-pressed={draft()!.closed.includes(k) ? "true" : "false"}
                       onClick={() => patch({ closed: toggleDay(draft()!.closed, k) })}
                     >
                       {weekdays[Number(k)]}
-                    </button>
+                    </Action>
                   ))}
                 </div>
               </div>
               <label class={styles.check}>
-                <input
-                  type="checkbox"
-                  checked={draft()!.japan}
-                  onChange={(e) => patch({ japan: e.currentTarget.checked })}
-                />
+                <Check checked={draft()!.japan} change={(checked) => patch({ japan: checked })} />
                 日本の祝日・振替休日を休みにする
               </label>
             </>
@@ -147,12 +143,12 @@ export function Calendars(props: { readOnly: boolean }) {
           )}
           {draft() && (
             <footer>
-              <button type="button" onClick={() => edit()}>
+              <Action type="button" onClick={() => edit()}>
                 キャンセル
-              </button>
-              <button class={ui.primary} disabled={busy()} type="submit">
+              </Action>
+              <Action variant="primary" disabled={busy()} type="submit">
                 保存
-              </button>
+              </Action>
             </footer>
           )}
         </form>

@@ -19,9 +19,18 @@ export function IssueTable(props: {
   tags: Cell;
   status: Cell;
   addChild?: Cell;
+  showDetails: boolean;
   showAssignments: boolean;
   rowClass: string;
 }) {
+  const hidden = (column: Column) => {
+    if (!props.showAssignments && (column === "assignments" || column === "hours")) return true;
+    return (
+      !props.showDetails &&
+      column !== props.sort?.column &&
+      ["id", "tags", "priority", "hours"].includes(column)
+    );
+  };
   // The server returns parents before children, even across page boundaries.
   const depths = createMemo(() => {
     const levels = new Map<number, number>();
@@ -37,13 +46,7 @@ export function IssueTable(props: {
               const direction = () =>
                 props.sort?.column === column ? props.sort.direction : undefined;
               return (
-                <th
-                  scope="col"
-                  aria-sort={direction()}
-                  hidden={
-                    !props.showAssignments && (column === "assignments" || column === "hours")
-                  }
-                >
+                <th scope="col" aria-sort={direction()} hidden={hidden(column)}>
                   <Action onClick={() => props.sortBy(column)}>
                     {label}
                     <span aria-hidden="true">
@@ -69,7 +72,9 @@ export function IssueTable(props: {
                     props.edit(item);
                   }}
                 >
-                  <td class={styles.id}>{item.id}</td>
+                  <td hidden={hidden("id")} class={styles.id}>
+                    {item.id}
+                  </td>
                   <th scope="row">
                     <Action
                       class={styles.title}
@@ -94,10 +99,10 @@ export function IssueTable(props: {
                       ? item.todos.filter((t) => t.done).length + " / " + item.todos.length
                       : "—"}
                   </td>
-                  <td>
+                  <td hidden={hidden("tags")}>
                     <div class={styles.tags}>{item.tags?.length ? props.tags(item) : "—"}</div>
                   </td>
-                  <td data-priority={item.priority}>
+                  <td hidden={hidden("priority")} data-priority={item.priority}>
                     {item.priority ? priorities[item.priority] : "—"}
                   </td>
                   <td class={styles.people} hidden={!props.showAssignments}>
@@ -105,12 +110,12 @@ export function IssueTable(props: {
                       ? item.assignments.map((row) => (
                           <div>
                             <Profile id={row.user} /> 
-                            <span class={styles.number}>{row.hours}h</span>
+                            {!hidden("hours") && <span class={styles.number}>{row.hours}h</span>}
                           </div>
                         ))
                       : "—"}
                   </td>
-                  <td class={styles.number} hidden={!props.showAssignments}>
+                  <td class={styles.number} hidden={hidden("hours")}>
                     {item.assignments?.length ? totalHours(item.assignments) + "h" : "—"}
                   </td>
                   <td class={styles.number}>

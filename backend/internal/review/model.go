@@ -6,7 +6,23 @@ import (
 	"github.com/s4na/kifu/internal/persistence/sqlite"
 )
 
+type Choice struct {
+	Label       string `json:"label"`
+	Description string `json:"description"`
+	Instruction string `json:"instruction"`
+	Recommended bool   `json:"recommended,omitempty"`
+}
+
+type Message struct {
+	Intent string `json:"intent"`
+	Label  string `json:"label"`
+	Text   string `json:"text"`
+	At     string `json:"at"`
+	Actor  string `json:"actor,omitempty"`
+}
+
 type NewReview struct {
+	Choices    []Choice `json:"choices,omitempty" jsonschema:"Actionable alternatives with explanations and exact instructions. Omit options."`
 	ReviewerID string   `json:"reviewer_id,omitempty" yaml:"reviewer_id" jsonschema:"Only this user can answer when a directory ID is provided."`
 	Platform   string   `json:"platform,omitempty" jsonschema:"Platform ID from get_config.review_platforms when known. Omit both platform and path if unknown."`
 	Path       string   `json:"path,omitempty" jsonschema:"Relative path following the configured platform rule. A supported HTTPS URL also supplies platform."`
@@ -20,9 +36,12 @@ type NewReview struct {
 }
 
 type Review struct {
-	RequesterID string `json:"requester_id,omitempty"`
-	AnswererID  string `json:"answerer_id,omitempty"`
-	NextID      int64  `json:"next_id,omitempty" jsonschema:"Follow-up review ID when present."`
+	Messages    []Message `json:"messages,omitempty"`
+	WaitKey     string    `json:"wait_key,omitempty"`
+	Guidance    string    `json:"guidance,omitempty"`
+	RequesterID string    `json:"requester_id,omitempty"`
+	AnswererID  string    `json:"answerer_id,omitempty"`
+	NextID      int64     `json:"next_id,omitempty" jsonschema:"Follow-up review ID when present."`
 	NewReview
 	ID         int64  `json:"id"`
 	CreatedAt  string `json:"created_at"`
@@ -32,9 +51,11 @@ type Review struct {
 }
 
 type AnswerReview struct {
-	ID     int64  `json:"id"`
-	Answer string `json:"answer" jsonschema:"approve or return for approval, exact option for choice, otherwise free text."`
-	Reason string `json:"reason,omitempty"`
+	Intent    string `json:"intent,omitempty"`
+	CreatedAt string `json:"created_at,omitempty"`
+	ID        int64  `json:"id"`
+	Answer    string `json:"answer" jsonschema:"approve or return for approval, exact option for choice, otherwise free text."`
+	Reason    string `json:"reason,omitempty"`
 }
 
 type ReviewFilter struct {
@@ -55,7 +76,8 @@ type PendingCount struct {
 }
 
 type Service struct {
-	DB        sqlite.DB
-	Directory directory.Directory
-	Platforms Platforms
+	RequireReviewer bool
+	DB              sqlite.DB
+	Directory       directory.Directory
+	Platforms       Platforms
 }

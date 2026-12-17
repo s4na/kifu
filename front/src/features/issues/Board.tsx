@@ -1,3 +1,4 @@
+import { landCard } from "./motion";
 import { LoadMore } from "./LoadMore";
 import type { Paging } from "../../app/listing";
 import type { JSX } from "@solidjs/web";
@@ -56,6 +57,7 @@ export function Board(props: {
     try {
       await api.POST("/api/move", { body: { id, version, status, before_id } }).then(unwrap);
       await props.refresh();
+      landCard(board, id, status);
     } catch (err) {
       props.onError(err);
     }
@@ -96,11 +98,9 @@ export function Board(props: {
                     <Action
                       class={styles.pending}
                       icon="review"
-                      label={i.title + " の未確認 " + props.pending(i.id) + "件"}
+                      label={i.title + " の確認事項を開く"}
                       onClick={() => props.openReviews(i.id)}
-                    >
-                      {props.pending(i.id)}
-                    </Action>
+                    />
                   )}
                 </div>
                 {!!i.todos?.length && (

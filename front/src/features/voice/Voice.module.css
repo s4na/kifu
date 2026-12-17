@@ -23,6 +23,12 @@
   position: relative;
   color: var(--muted);
   padding: 7px;
+  background: var(--hover);
+  box-shadow: var(--shadow);
+}
+.microphone:enabled:hover {
+  background: var(--line);
+  color: var(--ink);
 }
 .voice {
   width: min(430px, 92vw);
@@ -54,9 +60,9 @@ button.command {
   box-shadow: var(--floating);
 }
 button.command:disabled {
-  background: var(--canvas);
+  background: var(--hover);
   color: var(--muted);
-  border: 1px solid var(--line);
+  border: 1px solid var(--control);
   opacity: 1;
 }
 body:has(dialog:modal) button.command:not(dialog:modal *) {

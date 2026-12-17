@@ -1,11 +1,11 @@
+import { createSignal } from "solid-js";
 import { browserURL, currentURL, pagesDemo } from "../../app/route";
-import { Notifications } from "../notifications/Notifications";
 import { withReturn } from "../../app/pages";
 import { ItemPicker } from "../selection/ItemPicker";
 import type { ItemOption } from "../../generated/bindings";
 
 import ui from "../../design/components.module.css";
-import { Action, Icon } from "../../design/ui";
+import { Action, Icon, StatusDot } from "../../design/ui";
 import { kinds } from "../../app/items";
 import type { Workspace } from "../../app/workspace";
 import styles from "./Sidebar.module.css";
@@ -49,11 +49,25 @@ export function Sidebar(props: {
     | "tab"
     | "openInitiative"
     | "initiativeId"
-    | "openReviews"
     | "pending"
   >;
 }) {
   const { active, config, nav, setNav, name, select, edit, tab } = props.workspace;
+  const [collapsed, setCollapsed] = createSignal(false);
+  try {
+    setCollapsed(localStorage.getItem("kifu.sidebar.collapsed") === "true");
+  } catch {
+    // Storage is optional.
+  }
+  function toggleSidebar() {
+    const next = !collapsed();
+    setCollapsed(next);
+    try {
+      localStorage.setItem("kifu.sidebar.collapsed", String(next));
+    } catch {
+      // The current layout still works without persistence.
+    }
+  }
   const bar = `${ui.bar} ${styles.bar}`;
 
   const openSearch = (e: MouseEvent) => {
@@ -84,6 +98,7 @@ export function Sidebar(props: {
   }
   return (
     <aside
+      data-collapsed={collapsed() ? "" : undefined}
       ref={restoreSidebar}
       class={nav() ? styles.sidebar + " " + styles.expanded : styles.sidebar}
     >
@@ -102,7 +117,15 @@ export function Sidebar(props: {
           </span>
         </span>
         <Action
+          class={styles.collapse}
           icon="menu"
+          aria-expanded={collapsed() ? "false" : "true"}
+          label={collapsed() ? "サイドバーを開く" : "サイドバーを閉じる"}
+          onClick={toggleSidebar}
+        />
+        <Action
+          icon={nav() ? "close" : "menu"}
+          aria-expanded={nav() ? "true" : "false"}
           class={styles.navToggle}
           label="ナビゲーション"
           onClick={() => setNav(!nav())}
@@ -130,7 +153,7 @@ export function Sidebar(props: {
       </a>
       <a href={browserURL("/")} aria-current={props.workspace.dashboard ? "page" : undefined}>
         <Icon name="dashboard" />
-        ダッシュボード
+        今日
       </a>
       <a
         href={browserURL("/issues")}
@@ -160,13 +183,12 @@ export function Sidebar(props: {
           自分の担当
         </a>
       )}
-      <Notifications workspace={props.workspace} />
       <a
         href={browserURL("/reviews")}
         aria-current={currentURL().pathname.startsWith("/reviews") ? "page" : undefined}
       >
         <Icon name="review" />
-        未確認 <small class={styles.count}>{props.workspace.pending()}</small>
+        未確認 {props.workspace.pending() > 0 && <StatusDot label="未確認あり" />}
       </a>
       <a
         href={browserURL("/archive")}

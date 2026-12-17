@@ -40,6 +40,12 @@
   }
 }
 
+label.details {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  cursor: pointer;
+}
 .release {
   word-break: keep-all;
 }

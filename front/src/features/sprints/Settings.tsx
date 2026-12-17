@@ -78,10 +78,7 @@ export function Settings(props: { readOnly: boolean; directory: boolean }) {
                 </select>
               </label>
             </div>
-            <p>
-              1 月 1 日を含む期間がその年のスプリント 1
-              です。設定を変えても、保存済みの作業予定日は変わりません。
-            </p>
+            <p>1月1日を含む期間がスプリント1です。保存済みの作業予定日は変わりません。</p>
             <div class={styles.preview} aria-live="polite">
               {[0, 1, 2].map((n) => (
                 <div>

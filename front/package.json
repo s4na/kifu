@@ -17,6 +17,7 @@
     "openapi": "go -C ../backend run ./cmd/openapi > bindings/openapi.json"
   },
   "dependencies": {
+    "@huggingface/transformers": "4.3.2",
     "@solidjs/vite-plugin": "^3.0.1",
     "@solidjs/web": "^2.0.5",
     "@ui-sdk/core": "0.1.0-beta.24",
@@ -24,6 +25,7 @@
     "dompurify": "^3.5.1",
     "marked": "^18.4.1",
     "mermaid": "^12.4.1",
+    "onnxruntime-web": "1.31.1",
     "openapi-fetch": "^0.17.0",
     "solid-js": "^2.0.5",
     "vite": "^8.4.2",
@@ -37,5 +39,10 @@
     "rolldown": "1.4.0",
     "sql.js": "1.17.0",
     "typescript": "^7.0.2"
+  },
+  "overrides": {
+    "@huggingface/transformers": {
+      "onnxruntime-web": "$onnxruntime-web"
+    }
   }
 }

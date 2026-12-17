@@ -28,7 +28,7 @@ export function ProjectList(props: {
             <tr>
               <th scope="col">プロジェクト</th>
               <th scope="col">進捗</th>
-              <th scope="col">完了 / 全体</th>
+
               <th scope="col" aria-label={action}></th>
             </tr>
           </thead>
@@ -46,14 +46,13 @@ export function ProjectList(props: {
                   {total ? (
                     <div class={styles.progress}>
                       <progress aria-label={project.title + " の進捗"} value={done} max={total} />
-                      <span>{Math.floor((done * 100) / total)}%</span>
+                      <span>
+                        {done} / {total}
+                      </span>
                     </div>
                   ) : (
                     <small>未登録</small>
                   )}
-                </td>
-                <td>
-                  {done} / {total}
                 </td>
                 <td>
                   <Action aria-label={project.title + " " + action} onClick={() => edit(project)}>

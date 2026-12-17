@@ -106,17 +106,6 @@ main.page {
   border-color: var(--ink);
   color: var(--ink);
 }
-.queue nav small {
-  font: inherit;
-  font-variant-numeric: tabular-nums;
-  border-radius: 6px;
-  background: var(--hover);
-  padding: 3px 6px;
-}
-.queue [aria-pressed="true"] small {
-  background: var(--ink);
-  color: var(--paper);
-}
 .queue h3 {
   margin: 18px var(--s1) 9px;
 }
@@ -326,7 +315,10 @@ main.page {
   padding: var(--s3) 0;
   margin: 0;
 }
-.search small {
+.search details {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: var(--small);
   flex-basis: 100%;
   line-height: 1.6;
 }
@@ -354,4 +346,37 @@ dialog.dialog:modal {
 
 .page :is(.queue, .detail, .create) {
   padding-bottom: 76px;
+}
+
+@media (max-width: 720px) and (prefers-reduced-motion: no-preference) {
+  .inbox[data-detail="true"] .detail {
+    animation: open-detail 180ms ease-out;
+  }
+}
+@keyframes open-detail {
+  from {
+    opacity: 0.5;
+    translate: 8px 0;
+  }
+}
+
+.choices[data-actionable="true"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.choices span,
+.result {
+  overflow-wrap: anywhere;
+}
+.choices small {
+  display: block;
+  margin-top: var(--s1);
+}
+.choices em {
+  color: var(--success);
+  font-size: var(--small);
+  font-style: normal;
+  margin-left: var(--s2);
+}
+.detail footer {
+  flex-wrap: wrap;
 }

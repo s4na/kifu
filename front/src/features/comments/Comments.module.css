@@ -1,7 +1,5 @@
 dialog[open]:has(> .comments) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(310px, 36%);
-  width: min(1020px, 95vw);
+  width: min(740px, 95vw);
   padding: 0;
 }
 dialog:has(> .comments) > form {
@@ -16,13 +14,10 @@ dialog:has(> .comments) > form > :last-child {
   display: flex;
   flex-direction: column;
   background: var(--canvas);
-  border-left: 1px solid var(--line);
+  border-top: 1px solid var(--line);
   min-width: 0;
   padding: var(--s5);
   gap: var(--s3);
-  max-height: calc(100dvh - 64px);
-  position: sticky;
-  top: 0;
 }
 .comments header,
 .comments footer,
@@ -45,7 +40,7 @@ dialog:has(> .comments) > form > :last-child {
 .threads {
   flex: 1;
   overflow: auto;
-  min-height: 100px;
+  max-height: 50dvh;
 }
 .threads > p {
   color: var(--muted);
@@ -99,25 +94,6 @@ dialog:has(> .comments) > form > :last-child {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-@media (max-width: 850px) {
-  dialog[open]:has(> .comments) {
-    display: block;
-    width: min(660px, 95vw);
-  }
-  .comments {
-    position: static;
-    border: 0;
-    border-top: 1px solid var(--line);
-    max-height: none;
-  }
-  .threads {
-    max-height: 50dvh;
-  }
-  dialog:has(> .comments) > form > :last-child {
-    position: static;
-  }
-}
-
 .match {
   outline: 2px solid var(--focus);
   outline-offset: -2px;
@@ -126,8 +102,8 @@ dialog:has(> .comments) > form > :last-child {
 
 [data-detail-editor] > .comments {
   background: transparent;
-  padding: var(--s2) 0 var(--s6) var(--s6);
-  top: var(--s4);
+
+  padding: var(--s5) 0;
 }
 [data-detail-editor] .thread {
   border: 0;
@@ -135,14 +111,6 @@ dialog:has(> .comments) > form > :last-child {
   box-shadow: none;
   padding: var(--s3) 0;
   border-radius: 0;
-}
-@media (max-width: 1099px) {
-  [data-detail-editor] > .comments {
-    border-left: 0;
-    border-top: 1px solid var(--line);
-    padding: var(--s5) 0;
-    position: static;
-  }
 }
 .mention {
   color: var(--focus);

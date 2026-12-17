@@ -139,7 +139,7 @@ export function Calendars(props: { readOnly: boolean }) {
             editing={!!draft()}
           />
           {!draft() && (
-            <small>指定しない場合は標準を使います。変更は次回分の作成から反映されます。</small>
+            <small>未指定の場合は標準を使います。変更は次回の作成分から反映されます。</small>
           )}
           {draft() && (
             <footer>

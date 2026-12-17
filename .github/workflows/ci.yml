@@ -48,7 +48,7 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - run: npm --prefix front ci --workspaces=false
+      - run: ONNXRUNTIME_NODE_INSTALL=skip npm --prefix front ci --workspaces=false
       - run: npm --prefix front run lint
       - run: npm --prefix front run fmt:check
       - run: npm --prefix front run typecheck
@@ -70,7 +70,7 @@ jobs:
         with:
           go-version-file: backend/go.mod
           cache: false
-      - run: npm --prefix front ci
+      - run: ONNXRUNTIME_NODE_INSTALL=skip npm --prefix front ci
       - run: npm --prefix front run build
       - name: Check Go formatting
         run: |

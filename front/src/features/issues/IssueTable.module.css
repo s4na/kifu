@@ -4,7 +4,7 @@
 }
 .table {
   width: 100%;
-  min-width: 845px;
+  min-width: 530px;
   border-collapse: collapse;
   text-align: left;
   font-size: var(--body);
@@ -31,8 +31,8 @@
   font-weight: var(--weight-emphasis);
   color: var(--ink);
 }
-.table thead th:not([aria-sort]) span {
-  color: var(--muted);
+.table thead th:not([aria-sort]) button:not(:hover, :focus-visible) span {
+  visibility: hidden;
 }
 .table tbody tr {
   cursor: pointer;
@@ -107,4 +107,23 @@
 
 .people div > span + span {
   margin-inline-start: var(--s1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .table th[aria-sort="ascending"] button span {
+    animation: ascending 160ms ease-out;
+  }
+  .table th[aria-sort="descending"] button span {
+    animation: descending 160ms ease-out;
+  }
+}
+@keyframes ascending {
+  from {
+    translate: 0 4px;
+  }
+}
+@keyframes descending {
+  from {
+    translate: 0 -4px;
+  }
 }

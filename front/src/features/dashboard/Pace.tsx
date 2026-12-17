@@ -109,10 +109,8 @@ export function Pace(props: { workspace: Workspace; date: string }) {
         )}
       </div>
       {detail() && (
-        <div class={styles.detail}>
-          <span aria-live="polite">
-            {range(detail()!)} に完了 · {rows().length}件
-          </span>
+        <div class={styles.detail} data-reveal="">
+          <span aria-live="polite">{range(detail()!)} に完了</span>
           <For each={rows()}>
             {(item) => (
               <Action type="button" onClick={() => props.workspace.edit(item)}>

@@ -6,6 +6,7 @@ import styles from "./Comments.module.css";
 import voice from "../voice/Voice.module.css";
 import { createSignal, createMemo, For, untrack } from "solid-js";
 import { api, message, unwrap } from "../../api/client";
+import { highlight } from "../../design/motion";
 import { Action } from "../../design/ui";
 import { Voice } from "../voice/Voice";
 
@@ -115,6 +116,7 @@ export function Comments(props: {
           const hit = list.querySelector<HTMLElement>('[data-comment="' + props.target + '"]');
           hit?.scrollIntoView({ block: "center" });
           hit?.classList.add(styles.match);
+          highlight(hit);
         });
     } catch (e) {
       setError(message(e));
@@ -150,9 +152,9 @@ export function Comments(props: {
       setReply(null);
       props.onReply?.(undefined);
       requestAnimationFrame(() => {
-        list
-          .querySelector('[data-comment="' + saved.id + '"]')
-          ?.scrollIntoView({ block: "nearest" });
+        const posted = list.querySelector('[data-comment="' + saved.id + '"]');
+        posted?.scrollIntoView({ block: "nearest" });
+        highlight(posted);
       });
     } catch (e) {
       setError(message(e));
@@ -164,7 +166,7 @@ export function Comments(props: {
     return (
       <form onSubmit={submit}>
         {reply() && (
-          <div class={styles.replying}>
+          <div class={styles.replying} data-reveal="">
             <span>
               返信先 ·{" "}
               {mentionParts(reply()?.body ?? "", targets())
@@ -268,9 +270,7 @@ export function Comments(props: {
   return (
     <section class={styles.comments} aria-label="コメント">
       <header>
-        <h3>
-          コメント <small>{comments().length}</small>
-        </h3>
+        <h3>コメント</h3>
         <Action label="コメントを更新" disabled={sending() || loading()} onClick={load}>
           更新
         </Action>

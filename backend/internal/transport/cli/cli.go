@@ -2,6 +2,7 @@
 package cli
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -10,6 +11,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/s4na/kifu/internal/activity"
 	"github.com/s4na/kifu/internal/app"
@@ -155,6 +157,11 @@ func Run(s app.Services, args []string) (any, error) {
 
 func runReview(s review.Service, action string, fs *flag.FlagSet, args []string) (any, error) {
 	switch action {
+	case "wait":
+		if err := fs.Parse(args); err != nil {
+			return nil, err
+		}
+		return s.Wait(context.Background(), review.WaitRequest{Keys: fs.Args()}, 30*time.Minute)
 	case "list":
 		var f review.ReviewFilter
 		decimalFlag(fs, &f.IssueID, "issue", "イシュー ID")
@@ -175,6 +182,9 @@ func runReview(s review.Service, action string, fs *flag.FlagSet, args []string)
 		fs.StringVar(&r.Body, "body", "", "判断に使う資料")
 		fs.StringVar(&r.Format, "format", "", "text（既定）, html")
 		fs.StringVar(&r.Kind, "kind", "", "approval（既定）, choice, text")
+		fs.Func("choices", "説明・実行指示付き候補の JSON 配列。作成前に kifu skill get review を参照", func(v string) error {
+			return json.Unmarshal([]byte(v), &r.Choices)
+		})
 		fs.Func("option", "choice の選択肢（選択肢ごとに指定）", func(v string) error {
 			r.Options = append(r.Options, v)
 			return nil

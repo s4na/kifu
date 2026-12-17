@@ -18,16 +18,17 @@ import (
 )
 
 type Config struct {
-	Workspace       string               `json:"workspace"`
-	DirectorySource string               `json:"directory_source,omitempty"`
-	ReadOnly        bool                 `json:"read_only,omitzero"`
-	Me              string               `json:"me,omitempty"`
-	Directory       *directory.Directory `json:"directory,omitempty"`
-	Collaboration   bool                 `json:"collaboration,omitempty"`
-	Users           []string             `json:"users,omitempty"`
-	Platforms       review.Platforms     `json:"review_platforms"`
-	Mode            string               `json:"mode"`
-	Query           string               `json:"query"`
+	BrowserDictation bool                 `json:"browser_dictation,omitempty"`
+	Workspace        string               `json:"workspace"`
+	DirectorySource  string               `json:"directory_source,omitempty"`
+	ReadOnly         bool                 `json:"read_only,omitzero"`
+	Me               string               `json:"me,omitempty"`
+	Directory        *directory.Directory `json:"directory,omitempty"`
+	Collaboration    bool                 `json:"collaboration,omitempty"`
+	Users            []string             `json:"users,omitempty"`
+	Platforms        review.Platforms     `json:"review_platforms"`
+	Mode             string               `json:"mode"`
+	Query            string               `json:"query"`
 }
 
 type Services struct {
@@ -83,5 +84,5 @@ func (s *Services) bind(actor string, d directory.Directory) {
 	s.Sprints = sprint.Service{DB: db}
 	s.Items = item.Service{DB: db, Users: s.Config.Users, Directory: d, Members: members}
 	s.Comments = comment.Service{DB: db, Directory: d}
-	s.Reviews = review.Service{DB: db, Platforms: s.Config.Platforms, Directory: d}
+	s.Reviews = review.Service{DB: db, RequireReviewer: s.Auth.Password || s.Collaboration.Enabled, Platforms: s.Config.Platforms, Directory: d}
 }

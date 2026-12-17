@@ -176,7 +176,12 @@ export function Reviews(props: {
         })
         .catch(() => setError("イシュー名を取得できませんでした。"));
     }
-    drafts.delete(row.id);
+    const explaining = !row.answered_at && !!row.messages?.length;
+    if (explaining) {
+      const draft = new FormData();
+      draft.set("answer", row.messages!.at(-1)!.label);
+      drafts.set(row.id, draft);
+    } else drafts.delete(row.id);
     requestDirty = false;
     props.changed?.();
     setRequest(undefined);
@@ -193,7 +198,13 @@ export function Reviews(props: {
       setQuery("");
       load("", false, mine() && row.reviewer_id === props.config.me);
     }
-    setNotice(row.answered_at ? "回答を記録しました。" : "未確認に追加しました。");
+    setNotice(
+      explaining
+        ? "説明を依頼しました。選択はまだ確定していません。"
+        : row.answered_at
+          ? "回答を記録しました。"
+          : "未確認に追加しました。",
+    );
   }
   function conflict(row: Review) {
     drafts.delete(row.id);
@@ -312,18 +323,21 @@ export function Reviews(props: {
                   自分宛てのみ
                 </label>
               )}
-              <small>
-                例　platform:github　path:org/repo
-                <br />
-                state:answered　answered:2026-12
-              </small>
+              <details>
+                <summary>検索例</summary>
+                <small>
+                  例　platform:github　path:org/repo
+                  <br />
+                  state:answered　answered:2026-12
+                </small>
+              </details>
             </form>
             <nav>
               <Action aria-pressed={history() ? "false" : "true"} onClick={() => tab(false)}>
-                未確認 <small>{pending().length}</small>
+                未確認
               </Action>
               <Action aria-pressed={history() ? "true" : "false"} onClick={() => tab(true)}>
-                回答履歴 <small>{answered().length}</small>
+                回答履歴
               </Action>
             </nav>
             {Array.from(groups(), ([id, items]) => (
@@ -339,8 +353,8 @@ export function Reviews(props: {
                     {r.reviewer_id && r.reviewer_id === props.config.me && <small>自分宛て</small>}
                     {r.path && <small class={styles.source}>{sourceLabel(r)}</small>}
                     <small>
-                      {methods[r.kind ?? "approval"]} · {r.format === "html" ? "HTML" : "テキスト"}{" "}
-                      · {date.format(new Date(r.answered_at ?? r.created_at))}
+                      {r.choices ? "実行指示付き" : methods[r.kind ?? "approval"]} ·{" "}
+                      {date.format(new Date(r.answered_at ?? r.created_at))}
                     </small>
                   </Action>
                 ))}
@@ -406,6 +420,31 @@ export function Reviews(props: {
                         <IssueText text={r.body} titles={props.titles} />
                       </p>
                     ))}
+                  {r.messages?.map((m) => (
+                    <section class={styles.result}>
+                      <b>{m.intent === "explain" ? "説明の依頼" : "実行の依頼"}</b>
+                      <p>{m.text}</p>
+                      <small>
+                        {m.actor && <Profile id={m.actor} />}{" "}
+                        {new Date(m.at).toLocaleString("ja-JP")}
+                      </small>
+                    </section>
+                  ))}
+                  {r.answered_at && r.choices && (
+                    <details>
+                      <summary>当時の候補と実行指示</summary>
+                      {r.choices.map((c) => (
+                        <section class={styles.result}>
+                          <b>
+                            {c.label}
+                            {c.recommended ? "（おすすめ）" : ""}
+                          </b>
+                          <p>{c.description}</p>
+                          <p>{c.instruction}</p>
+                        </section>
+                      ))}
+                    </details>
+                  )}
                   <Decision
                     me={props.config.me}
                     readOnly={props.config.read_only}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { priorities } from "../src/features/dashboard/priorities.ts";
+import { priorities, todayPlan } from "../src/features/dashboard/priorities.ts";
 const date = "2026-12-16";
 const issue = (id, fields) => ({ kind: "issue", status: "todo", id, ...fields });
 test("期限とリリース日の早い順に一度だけ表示し、完了・アーカイブを除く", () => {
@@ -50,4 +50,15 @@ test("再開までは次の予定に載せ、期限が先なら休止中でも�
     unscheduled: [],
   });
   assert.deepEqual(priorities([paused], "2026-12-19").working, [paused]);
+});
+
+test("直近の作業を先頭に置き、再開前でも期限が来たものは次の一覧に残す", () => {
+  const paused = issue(1, { status: "in_progress", due: date, resume_date: "2026-12-20" });
+  const first = issue(2, { status: "in_progress", due: date });
+  const last = issue(3, { status: "in_progress" });
+  const later = issue(4, { planned_start: "2026-12-17", planned_end: "2026-12-19" });
+  const groups = priorities([paused, first, last, later], date);
+  assert.deepEqual(todayPlan(groups, date, 3), { current: last, next: [paused, first] });
+  assert.equal(todayPlan(groups, date, 1).current, first);
+  assert.deepEqual(groups.upcoming, [later]);
 });

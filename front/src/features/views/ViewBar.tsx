@@ -2,7 +2,7 @@ import ui from "../../design/components.module.css";
 import { Popover, PopoverTrigger, PopoverContent, PopoverTitle } from "@ui-sdk/solid/popover";
 import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/solid/segmented-control";
 import { QueryField } from "../selection/QueryField";
-import { Action, Icon, ViewTabs } from "../../design/ui";
+import { Check, Action, Icon, ViewTabs } from "../../design/ui";
 import { createSignal } from "solid-js";
 import { modes } from "../../app/items";
 import type { Mode } from "../../generated/bindings";
@@ -12,6 +12,8 @@ export function ViewBar(props: {
   workspace: Pick<
     Workspace,
     | "initiativeId"
+    | "showDetails"
+    | "changeDetails"
     | "mode"
     | "setMode"
     | "tab"
@@ -125,6 +127,17 @@ export function ViewBar(props: {
                     </SegmentedControlItem>
                   ))}
                 </SegmentedControl>
+                {(mode() === "list" || mode() === "kanban") && (
+                  <label class={styles.details}>
+                    <Check
+                      checked={props.workspace.showDetails()}
+                      change={props.workspace.changeDetails}
+                    />
+                    {mode() === "list"
+                      ? "ID・タグ・優先度・工数の列を表示"
+                      : "タグ・優先度・工数を表示"}
+                  </label>
+                )}
                 {!props.workspace.config().read_only && (currentView() || currentScopedView()) && (
                   <Action
                     onClick={() => {

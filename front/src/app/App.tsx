@@ -20,6 +20,7 @@ import { Action, Icon } from "../design/ui";
 import { handlePageLinks } from "./navigation";
 import { createWorkspace } from "./workspace";
 import { Sidebar } from "../features/navigation/Sidebar";
+import { Notifications } from "../features/notifications/Notifications";
 import { takeTransfer, type Transfer } from "../features/editor/transfer";
 import { leave, type Page } from "./pages";
 import { EditorDialog, Detail } from "../features/editor/Editor";
@@ -66,17 +67,18 @@ function App(props: { page: Page; transfer?: Transfer }) {
   const Floating = () =>
     !page.config.read_only && (
       <Voice
-        label="音声で操作"
+        label={page.config.browser_dictation ? "音声入力" : "音声で操作"}
         command={(call) => command(workspace, call)}
         changed={reload}
         onConflict={reload}
       />
     );
-  const { initiativeId, projects, issues, edit, active, query, tab, switchTab, views } = workspace;
+  const { initiativeId, edit, active, query, tab, switchTab, views } = workspace;
   return (
     <Profiles value={profiles}>
       <div class={styles.app}>
         <Sidebar workspace={workspace} openSearch={openSearch} />
+        <Notifications workspace={workspace} />
         {(page.screen === "list" ||
           workspace.dashboard ||
           activity ||
@@ -113,14 +115,7 @@ function App(props: { page: Page; transfer?: Transfer }) {
             ) : (
               <main>
                 <div class={bar}>
-                  <h2>
-                    {initiativeId() ? "プロジェクト" : "イシュー"}{" "}
-                    <small>
-                      {initiativeId()
-                        ? projects().length
-                        : issues().length + (workspace.hasMore() ? "+" : "")}
-                    </small>
-                  </h2>
+                  <h2>{initiativeId() ? "プロジェクト" : "イシュー"}</h2>
                   {!page.config.read_only && (
                     <div class={ui.bar}>
                       <Action
@@ -193,7 +188,7 @@ function App(props: { page: Page; transfer?: Transfer }) {
 }
 export async function mount() {
   const page: Page = JSON.parse(document.getElementById("page")!.textContent!);
-  if (!page.config.read_only) monitorVoice();
+  if (!page.config.read_only) monitorVoice(!!page.config.browser_dictation);
   const transfer =
     page.editor && !page.config.read_only ? await takeTransfer(page.editor) : undefined;
   return renderPage(page, transfer);

@@ -58,7 +58,8 @@
 | `search` | [全文検索](usage.md#全文検索と直接リンク)。続きは `next` を `offset` に指定 | `query`、`offset` |
 | `list_activity` | 変更履歴の取得 | `item_id`、`source`、`before` |
 | `list_reviews` | 未確認の質問や回答の検索 | `issue_id`、`id`、`state`、`query` |
-| `create_review` | イシューに確認事項を追加 | `issue_id`、`question`、`platform`、`path`、`body`、`format`、`kind`、`options`、`previous_id`、`reviewer_id` |
+| `wait_reviews` | 説明・実行依頼を受け取る | `keys` |
+| `create_review` | イシューに確認事項を追加 | `issue_id`、`question`、`platform`、`path`、`body`、`format`、`kind`、`options` または `choices`、`previous_id`、`reviewer_id` |
 
 項目の `kind` には `initiative`、`project`、`issue`、`view` を指定できます。以下の JSON は各ツールに渡す引数です。例の ID と版番号は、実際に取得した値に置き換えてください。
 
@@ -106,6 +107,10 @@
 対象の Todo だけが更新され、イシューの版番号が上がります。解除するには最新の `version` と `"done": false` を指定します。Todo の追加や削除には `save_item` を使います。
 
 ## 確認事項を追加して回答を読む
+
+実行指示付きの質問では `create_review` の `choices` に [CLI と同じ配列](cli.md#実行指示付きの確認事項) を渡し、`options` は省きます。パスワード認証や共同編集を使う場合は `reviewer_id` が必須です。回答は Web で確定します。元のスレッドから `wait_reviews` に作成結果の `wait_key` を `{"keys":["KEY1","KEY2"]}` の形で渡します。20 秒で `pending` が返ったら待ち直してください。`explain` は説明だけを返して再度待機し、`execute` は選んだ内容を依頼の範囲で実行します。受け取りは一度だけです。
+
+### 通常の確認事項
 
 追加の参照先は `get_config` の [`review_platforms`](setup.md#確認事項の参照先を追加する) で確認できます。出典が分かる場合は[プラットフォーム別の形式](usage.md#確認事項と回答履歴)で `"platform":"github","path":"example/books/pull/12"` のように指定します。出典が不明な場合は両方省略します。
 

@@ -1,3 +1,4 @@
+import { save as createItem, message } from "../../api/client";
 import { browserURL } from "../../app/route";
 import { Recurrence } from "../calendar/Recurrence";
 import { parseRule, units } from "../calendar/rule";
@@ -8,7 +9,8 @@ import { Assignments } from "./Assignments";
 import { StatusPicker } from "../issues/StatusPicker";
 import { maximize, type Transfer } from "./transfer";
 import { itemURL, leave, withReturn } from "../../app/pages";
-import { Check, Action, Icon } from "../../design/ui";
+import { highlight } from "../../design/motion";
+import { Action, Check, Icon, StatusDot } from "../../design/ui";
 import { nextViewTitle } from "../views/names";
 import { ViewScope, saveScopedView, deleteScopedView } from "../views/scoped";
 import { QueryField } from "../selection/QueryField";
@@ -145,14 +147,22 @@ function Editor(props: {
         : "shared",
   );
   const [copied, setCopied] = createSignal(false);
-  async function copyLink() {
+  let copyTimer: number | undefined;
+  onCleanup(() => window.clearTimeout(copyTimer));
+  async function copyLink(button: HTMLButtonElement) {
     const link = new URL(browserURL(itemURL(i)), location.origin).href;
     try {
       await navigator.clipboard.writeText(link);
+      if (!button.isConnected) return;
       setCopied(true);
+      window.clearTimeout(copyTimer);
+      copyTimer = window.setTimeout(() => setCopied(false), 1600);
     } catch {
+      setCopied(false);
       window.prompt("イシューへのリンク", link);
+      return;
     }
+    highlight(button, true);
   }
   const [assignments, setAssignments] = createSignal(i.assignments ?? []);
   const [due, setDue] = createSignal(i.due ?? "");
@@ -177,7 +187,10 @@ function Editor(props: {
     setTodos((items) => [...items, { title: "", done: false }]);
     requestAnimationFrame(() => {
       const field = todoEditor.querySelector(`.${styles.todoRow}:last-of-type input[type=text]`);
-      if (field instanceof HTMLInputElement) field.focus();
+      if (field instanceof HTMLInputElement) {
+        field.focus();
+        highlight(field);
+      }
     });
   }
   const attachments = createAttachments();
@@ -268,6 +281,69 @@ function Editor(props: {
       setBusy(false);
     }
   }
+  const [hideDone, setHideDone] = createSignal(false);
+  const completed = () => todos().filter((todo) => todo.done).length;
+
+  let capture: HTMLDialogElement;
+  const [adding, setAdding] = createSignal(false);
+  const [captureError, setCaptureError] = createSignal("");
+  const [notice, setNotice] = createSignal("");
+  async function captureIssue(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const title = String(new FormData(form).get("idea") ?? "").trim();
+    if (adding()) return;
+    if (!title) return setCaptureError("タイトルを入力してください。");
+    setAdding(true);
+    setCaptureError("");
+    try {
+      await createItem({ kind: "issue", title, status: "todo" });
+      form.reset();
+      capture.close();
+      setNotice("「やる」に追加しました。");
+      void props.workspace.refresh();
+    } catch (error) {
+      setCaptureError(message(error));
+    } finally {
+      setAdding(false);
+    }
+  }
+  const [parent, setParent] = createSignal(
+    all().find((row) => row.id === i.parent_id)?.title ?? (i.parent_id ? "親 #" + i.parent_id : ""),
+  );
+  const hierarchy = () => (
+    <>
+      {["project", "issue"].includes(i.kind) && (
+        <ItemPicker
+          field="parent"
+          name="parent_id"
+          label="親"
+          exclude={i.id}
+          scope={i.kind === "project" ? "project_parent" : "issue_parent"}
+          placeholder={
+            i.kind === "project"
+              ? "イニシアチブ名・ID で検索"
+              : "プロジェクト名・イシュー名・ID で検索"
+          }
+          initialId={i.parent_id}
+          initial={i.parent_id ? all().find((row) => row.id === i.parent_id) : undefined}
+          changed={(row) => {
+            setParent(row?.title ?? "");
+            dirty = true;
+          }}
+        />
+      )}
+      {i.kind !== "view" && (
+        <Period
+          start={i.planned_start}
+          end={i.planned_end}
+          changed={() => {
+            dirty = true;
+          }}
+        />
+      )}
+    </>
+  );
   const heading = () => (
     <header class={props.detail ? styles.pageHeader : styles.heading}>
       {props.detail && (
@@ -279,10 +355,25 @@ function Editor(props: {
         {kinds[i.kind]}
         {i.scopedView ? "を編集" : i.id ? " " + i.id : "を追加"}
       </h2>
+      {!readOnly && i.kind === "issue" && (
+        <Action
+          type="button"
+          title="別のイシューを追加"
+          aria-label="別のイシューを追加"
+          onClick={() => {
+            setCaptureError("");
+            setNotice("");
+            capture.showModal();
+            capture.querySelector("input")?.focus();
+          }}
+        >
+          <Icon name="plus" />
+        </Action>
+      )}
       {i.kind === "issue" && i.id && (
         <Action
           type="button"
-          onClick={copyLink}
+          onClick={(e) => copyLink(e.currentTarget)}
           aria-label={copied() ? "コピーしました" : "リンクをコピー"}
           title="リンクをコピー"
         >
@@ -311,15 +402,12 @@ function Editor(props: {
         <Action
           type="button"
           onClick={() => props.workspace.openReviews(i.id)}
-          aria-label={"確認事項 未確認 " + props.workspace.pending(i.id)}
+          aria-label={props.workspace.pending(i.id) ? "確認事項（未確認あり）" : "確認事項"}
           title="確認事項"
         >
           {props.detail && <Icon name="review" />}
-          <span>確認事項</span>{" "}
-          <small>
-            <span>未確認 </span>
-            {props.workspace.pending(i.id)}
-          </small>
+          <span>確認事項</span>
+          {props.workspace.pending(i.id) > 0 && <StatusDot label="未確認あり" />}
         </Action>
       )}
       {!props.detail && scope() === "shared" && (
@@ -381,7 +469,12 @@ function Editor(props: {
         <article class={styles.viewer}>
           {!props.detail && heading()}
           <ItemDetails item={i} workspace={props.workspace} attachments={attachments} />
-          {timestamps()}
+          {i.kind === "issue" && (
+            <details class={styles.settings}>
+              <summary>日時</summary>
+              {timestamps()}
+            </details>
+          )}
           {!props.detail && (
             <Action type="button" onClick={props.dismiss}>
               閉じる
@@ -415,6 +508,7 @@ function Editor(props: {
         }}
       >
         {!props.detail && heading()}
+        {notice() && <small role="status">{notice()}</small>}
         {expandError() && <p role="alert">{expandError()}</p>}
         <For each={local.previous()}>
           {(row) => (
@@ -454,34 +548,7 @@ function Editor(props: {
             <Voice label="タイトル" />
           </div>
         </div>
-        {["project", "issue"].includes(i.kind) && (
-          <ItemPicker
-            field="parent"
-            name="parent_id"
-            label="親"
-            exclude={i.id}
-            scope={i.kind === "project" ? "project_parent" : "issue_parent"}
-            placeholder={
-              i.kind === "project"
-                ? "イニシアチブ名・ID で検索"
-                : "プロジェクト名・イシュー名・ID で検索"
-            }
-            initialId={i.parent_id}
-            initial={i.parent_id ? all().find((row) => row.id === i.parent_id) : undefined}
-            changed={() => {
-              dirty = true;
-            }}
-          />
-        )}
-        {i.kind !== "view" && (
-          <Period
-            start={i.planned_start}
-            end={i.planned_end}
-            changed={() => {
-              dirty = true;
-            }}
-          />
-        )}
+        {i.kind !== "issue" && hierarchy()}
         {i.kind === "issue" && (
           <>
             <div class={styles.field} data-status-field="">
@@ -496,81 +563,15 @@ function Editor(props: {
               />
             </div>
             <label>
-              優先度
-              <select name="priority" value={i.priority ?? ""}>
-                {options(priorities)}
-              </select>
-            </label>
-            <label>
-              タグ（空白・カンマ区切り）
-              <Input
-                name="tags"
-                aria-label="タグ"
-                defaultValue={i.tags?.join(" ") || ""}
-                placeholder="UI, デザイン"
+              期限{recurrence() && "（必須）"}
+              <input
+                type="date"
+                name="due"
+                value={due()}
+                onInput={(e) => setDue(e.currentTarget.value)}
+                required={!!recurrence()}
               />
             </label>
-            <label>
-              繰り返し
-              <select
-                value={parseRule(recurrence()).unit}
-                onChange={(e) => setRecurrence(e.currentTarget.value)}
-              >
-                {options(units)}
-              </select>
-            </label>
-            {(props.workspace.config().workspace !== "personal" ||
-              !!props.workspace.config().users?.length ||
-              assignments().length > 0) && (
-              <Assignments
-                rows={assignments()}
-                users={props.workspace.config().users ?? []}
-                change={(rows) => {
-                  dirty = true;
-                  setAssignments(rows);
-                }}
-              />
-            )}
-            <div class={styles.dates}>
-              <label>
-                期限{recurrence() && "（必須）"}
-                <input
-                  type="date"
-                  name="due"
-                  value={due()}
-                  onInput={(e) => setDue(e.currentTarget.value)}
-                  required={!!recurrence()}
-                />
-              </label>
-              <label>
-                リリース日（任意）
-                <input type="date" name="release_date" value={i.release_date || ""} />
-              </label>
-              <label>
-                再開予定日
-                <input type="date" name="resume_date" value={i.resume_date || ""} />
-              </label>
-            </div>
-            {recurrence() && (
-              <Recurrence
-                id={i.id}
-                value={recurrence()}
-                due={due()}
-                change={(v) => {
-                  dirty = true;
-                  setRecurrence(v);
-                }}
-              />
-            )}
-            <RelatedLinks
-              initial={i.related_urls ?? []}
-              change={() => {
-                dirty = true;
-              }}
-              bind={(read) => {
-                relatedURLs = read;
-              }}
-            />
             <div>
               <Body
                 revision={
@@ -597,54 +598,151 @@ function Editor(props: {
               }}
               class={styles.todoEditor}
             >
-              <legend>Todo</legend>
+              <legend>
+                Todo{" "}
+                {!!todos().length && (
+                  <small>
+                    {completed()}/{todos().length}
+                  </small>
+                )}
+                {(completed() > 0 || hideDone()) && (
+                  <Action
+                    type="button"
+                    aria-pressed={hideDone() ? "true" : "false"}
+                    onClick={() => setHideDone(!hideDone())}
+                  >
+                    {hideDone() ? "完了済みを表示" : "完了済みを隠す"}
+                  </Action>
+                )}
+              </legend>
               <For each={todos()}>
-                {(todo, n) => {
-                  const [done, setDone] = createSignal(todo.done);
-                  return (
-                    <div class={styles.todoRow}>
-                      <Check
-                        label={"Todo " + (n() + 1) + " を完了"}
-                        checked={done()}
-                        change={(checked) => {
-                          dirty = true;
-                          todo.done = checked;
-                          setDone(checked);
-                        }}
-                      />
-                      <input
-                        type="text"
-                        aria-label={"Todo " + (n() + 1)}
-                        value={todo.title}
-                        placeholder="やることを入力"
-                        onInput={(e) => (todo.title = e.currentTarget.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" && !e.isComposing) {
-                            e.preventDefault();
-                            addTodo();
-                          }
-                        }}
-                      />
-                      <Voice label={"Todo " + (n() + 1)} />
-                      <Action
-                        type="button"
-                        aria-label={"Todo " + (n() + 1) + " を削除"}
-                        onClick={() => {
-                          dirty = true;
-                          setTodos((items) => items.filter((t) => t !== todo));
-                        }}
-                      >
-                        ×
-                      </Action>
-                    </div>
-                  );
-                }}
+                {(todo, n) => (
+                  <div class={styles.todoRow} hidden={hideDone() && todo.done}>
+                    <Check
+                      label={"Todo " + (n() + 1) + " を完了"}
+                      checked={todo.done}
+                      change={(done) => {
+                        dirty = true;
+                        setTodos((items) => items.map((t) => (t === todo ? { ...t, done } : t)));
+                      }}
+                    />
+                    <input
+                      type="text"
+                      aria-label={"Todo " + (n() + 1)}
+                      value={todo.title}
+                      placeholder="やることを入力"
+                      onInput={(e) => (todo.title = e.currentTarget.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && !e.isComposing) {
+                          e.preventDefault();
+                          addTodo();
+                        }
+                      }}
+                    />
+                    <Voice label={"Todo " + (n() + 1)} />
+                    <Action
+                      type="button"
+                      aria-label={"Todo " + (n() + 1) + " を削除"}
+                      onClick={() => {
+                        dirty = true;
+                        setTodos((items) => items.filter((t) => t !== todo));
+                      }}
+                    >
+                      ×
+                    </Action>
+                  </div>
+                )}
               </For>
               <Action type="button" onClick={addTodo}>
                 ＋ Todoを追加
               </Action>
             </fieldset>
-            {timestamps()}
+            <details
+              class={styles.settings}
+              ref={(el) =>
+                el.addEventListener(
+                  "invalid",
+                  () => {
+                    el.open = true;
+                  },
+                  true,
+                )
+              }
+            >
+              <summary>
+                詳細設定<span>{parent() || "親・作業期間・タグ・関連URLなど"}</span>
+              </summary>
+              <div class={styles.fields}>
+                {hierarchy()}
+                <label>
+                  優先度
+                  <select name="priority" value={i.priority ?? ""}>
+                    {options(priorities)}
+                  </select>
+                </label>
+                <label>
+                  タグ（空白・カンマ区切り）
+                  <Input
+                    name="tags"
+                    aria-label="タグ"
+                    defaultValue={i.tags?.join(" ") || ""}
+                    placeholder="UI, デザイン"
+                  />
+                </label>
+                <label>
+                  繰り返し
+                  <select
+                    value={parseRule(recurrence()).unit}
+                    onChange={(e) => setRecurrence(e.currentTarget.value)}
+                  >
+                    {options(units)}
+                  </select>
+                </label>
+                {(props.workspace.config().workspace !== "personal" ||
+                  !!props.workspace.config().users?.length ||
+                  assignments().length > 0) && (
+                  <Assignments
+                    rows={assignments()}
+                    users={props.workspace.config().users ?? []}
+                    change={(rows) => {
+                      dirty = true;
+                      setAssignments(rows);
+                    }}
+                  />
+                )}
+                <div class={styles.dates}>
+                  <label>
+                    リリース日（任意）
+                    <input type="date" name="release_date" value={i.release_date || ""} />
+                  </label>
+                  <label>
+                    再開予定日
+                    <input type="date" name="resume_date" value={i.resume_date || ""} />
+                  </label>
+                </div>
+                {recurrence() && (
+                  <Recurrence
+                    id={i.id}
+                    value={recurrence()}
+                    due={due()}
+                    change={(v) => {
+                      dirty = true;
+                      setRecurrence(v);
+                    }}
+                  />
+                )}
+                <RelatedLinks
+                  initial={i.related_urls ?? []}
+                  change={() => {
+                    dirty = true;
+                  }}
+                  bind={(read) => {
+                    relatedURLs = read;
+                  }}
+                />
+                {timestamps()}
+              </div>
+            </details>
           </>
         )}
         {i.kind === "view" && (
@@ -734,6 +832,34 @@ function Editor(props: {
           </div>
         </footer>
       </form>
+      {i.kind === "issue" && (
+        <dialog
+          ref={(el) => {
+            capture = el;
+          }}
+          aria-label="別のイシューを追加"
+          onCancel={(e) => {
+            if (adding()) e.preventDefault();
+          }}
+        >
+          <form onSubmit={captureIssue}>
+            <h2>別のイシューを追加</h2>
+            <label>
+              タイトル
+              <input name="idea" required disabled={adding()} />
+            </label>
+            <p role="alert">{captureError()}</p>
+            <div class={bar}>
+              <Action type="button" disabled={adding()} onClick={() => capture.close()}>
+                キャンセル
+              </Action>
+              <Action variant="primary" type="submit" disabled={adding()}>
+                「やる」に追加
+              </Action>
+            </div>
+          </form>
+        </dialog>
+      )}
       {comments()}
     </>
   );

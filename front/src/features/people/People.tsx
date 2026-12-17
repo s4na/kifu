@@ -184,9 +184,7 @@ export function People(props: { workspace: Pick<Workspace, "config" | "refreshCo
                 {(g) => (
                   <article>
                     <div class={styles.head}>
-                      <strong>
-                        {g.name}（{g.members.length}人）
-                      </strong>
+                      <strong>{g.name}</strong>
                       <a
                         href={browserURL(
                           "/issues?" + new URLSearchParams({ q: "memberof:" + g.id }),

@@ -51,6 +51,10 @@ export function Icon(props: { name: string; size?: number }) {
     </svg>
   );
 }
+export function StatusDot(props: { label: string }) {
+  return <small class={styles.statusDot} role="img" aria-label={props.label} />;
+}
+
 export function Action(
   props: JSX.IntrinsicElements["button"] & {
     icon?: string;

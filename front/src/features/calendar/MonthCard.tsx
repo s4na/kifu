@@ -153,7 +153,7 @@ function RangeEditor(props: {
   return (
     <details class={styles.ranges}>
       <summary>期間をまとめて設定・例外日の確認</summary>
-      <div class={styles.rangeForm}>
+      <div class={styles.rangeForm} data-reveal="">
         <label>
           開始日
           <input

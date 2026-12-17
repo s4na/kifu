@@ -6,7 +6,7 @@ export const columns = [
   ["tags", "タグ"],
   ["priority", "優先度"],
   ["assignments", "担当者"],
-  ["hours", "工数"],
+  ["hours", "実績工数"],
   ["due", "期限"],
 ] as const;
 export type Column = (typeof columns)[number][0];

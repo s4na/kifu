@@ -15,10 +15,10 @@ func TestBrowseAcrossPages(t *testing.T) {
 	}
 	defer db.Close()
 	_, err = db.DB.Exec(`INSERT INTO items(id,kind,title,parent_id,status,body,due,mode,query,todos,assignments,board_order) VALUES
- (1,'issue','作業10',0,'todo','本文','2026-12-11','','','[{"title":"準備","done":false}]','[{"user":"アオ","hours":1.5},{"user":"ミドリ","hours":2}]',null),
+ (1,'issue','作業10',0,'todo','本文','2026-12-11','','','[{"title":"準備","done":false}]','[{"user":"アオ","actual_hours":1.5},{"user":"ミドリ","actual_hours":2}]',null),
  (2,'issue','作業2',0,'done','','','','','[]','[]',null),
  (3,'issue','子',1,'todo','','','','','[]','[]',2),
- (4,'issue','作業3',0,'todo','','2026-12-02','','','[{"title":"準備","done":true}]','[{"user":"アオ","hours":3}]',1),
+ (4,'issue','作業3',0,'todo','','2026-12-02','','','[{"title":"準備","done":true}]','[{"user":"アオ","actual_hours":3}]',1),
  (5,'issue','孫',3,'todo','','','','','[]','[]',null),
  (6,'issue','過去',0,'todo','','','','','[]','[]',null);
  UPDATE items SET priority='urgent' WHERE id=4;

@@ -65,7 +65,7 @@ directory:
 	request("unmapped", "config", "", 403)
 	request("member1", "nickname", `{"nickname":"空","id":"google:2"}`, 400)
 	request("member1", "nickname", `{"nickname":"空"}`, 200)
-	request("member1", "save", `{"kind":"issue","title":"掲載","assignments":[{"user":"google:1","hours":2}]}`, 200)
+	request("member1", "save", `{"kind":"issue","title":"掲載","assignments":[{"user":"google:1","actual_hours":2}]}`, 200)
 	request("member1", "group", `{"name":"制作","members":["absent"]}`, 400)
 	request("member1", "review", `{"issue_id":1,"question":"公開？","reviewer_id":"google:3"}`, 400)
 	var group directory.Group

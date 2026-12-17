@@ -24,11 +24,11 @@ export function IssueTable(props: {
   rowClass: string;
 }) {
   const hidden = (column: Column) => {
-    if (!props.showAssignments && (column === "assignments" || column === "hours")) return true;
+    if (column === "assignments") return !props.showAssignments;
     return (
       !props.showDetails &&
       column !== props.sort?.column &&
-      ["id", "tags", "priority", "hours"].includes(column)
+      ["id", "tags", "priority"].includes(column)
     );
   };
   // The server returns parents before children, even across page boundaries.
@@ -110,7 +110,9 @@ export function IssueTable(props: {
                       ? item.assignments.map((row) => (
                           <div>
                             <Profile id={row.user} /> 
-                            {!hidden("hours") && <span class={styles.number}>{row.hours}h</span>}
+                            {(item.assignments?.length ?? 0) > 1 && (
+                              <span class={styles.number}>{row.actual_hours}h</span>
+                            )}
                           </div>
                         ))
                       : "—"}

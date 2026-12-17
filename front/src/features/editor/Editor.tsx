@@ -657,6 +657,14 @@ function Editor(props: {
                 ＋ Todoを追加
               </Action>
             </fieldset>
+            <Assignments
+              rows={assignments()}
+              users={props.workspace.config().users ?? []}
+              change={(rows) => {
+                dirty = true;
+                setAssignments(rows);
+              }}
+            />
             <details
               class={styles.settings}
               ref={(el) =>
@@ -698,18 +706,6 @@ function Editor(props: {
                     {options(units)}
                   </select>
                 </label>
-                {(props.workspace.config().workspace !== "personal" ||
-                  !!props.workspace.config().users?.length ||
-                  assignments().length > 0) && (
-                  <Assignments
-                    rows={assignments()}
-                    users={props.workspace.config().users ?? []}
-                    change={(rows) => {
-                      dirty = true;
-                      setAssignments(rows);
-                    }}
-                  />
-                )}
                 <div class={styles.dates}>
                   <label>
                     リリース日（任意）

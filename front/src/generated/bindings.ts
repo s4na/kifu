@@ -2312,8 +2312,8 @@ export interface components {
     Assignment: {
       /** @description Stable directory ID or legacy name from get_config.users */
       user: string;
-      /** @description Nonnegative estimated hours for this user */
-      hours: number;
+      /** @description Nonnegative actual hours worked for this user */
+      actual_hours: number;
     };
     Browse: {
       mode: string;

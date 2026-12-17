@@ -71,10 +71,10 @@ export function ItemDetails(props: {
           {!!i.tags?.length && <div>タグ　{i.tags.join("、")}</div>}
           {!!i.assignments?.length && (
             <div class={styles.info}>
-              担当者
+              担当者と実績工数
               {i.assignments.map((row) => (
                 <span>
-                  <Profile id={row.user} /> {row.hours} 時間
+                  <Profile id={row.user} /> {row.actual_hours} 時間
                 </span>
               ))}
             </div>

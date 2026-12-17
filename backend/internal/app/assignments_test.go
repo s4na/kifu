@@ -20,8 +20,8 @@ func TestAssignments(t *testing.T) {
 	if err := db.Configure("test", []byte("users: [アオ, ミドリ, アオ]")); err != nil || len(db.Config.Users) != 2 {
 		t.Fatal(err)
 	}
-	rows := []issue.Assignment{{User: "アオ", Hours: 2.5}, {User: "ミドリ", Hours: 1}}
-	for _, bad := range [][]issue.Assignment{{rows[0], rows[0]}, {{User: "未登録", Hours: 1}}, {{User: "アオ", Hours: -1}}} {
+	rows := []issue.Assignment{{User: "アオ", ActualHours: 2.5}, {User: "ミドリ", ActualHours: 1}}
+	for _, bad := range [][]issue.Assignment{{rows[0], rows[0]}, {{User: "未登録", ActualHours: 1}}, {{User: "アオ", ActualHours: -1}}} {
 		if _, err := db.Items.Save(item.Item{Kind: "issue", Title: "テスト", Assignments: bad}); err == nil {
 			t.Fatal("invalid assignments accepted")
 		}
@@ -101,5 +101,36 @@ func TestDemoCoverage(t *testing.T) {
 	events, err := db.Activity.List(activity.ActivityFilter{})
 	if err != nil || len(events.Activities) == 0 {
 		t.Fatal(err)
+	}
+}
+
+func TestPersonalActualHours(t *testing.T) {
+	db, err := openTest(filepath.Join(t.TempDir(), "work.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if err := db.Configure("personal", nil); err != nil {
+		t.Fatal(err)
+	}
+	i, err := db.Items.Save(item.Item{Kind: "issue", Title: "記録", Status: "done"})
+	if err != nil || len(i.Assignments) != 0 {
+		t.Fatal(i, err)
+	}
+	// Existing estimates must never count as time worked.
+	if _, err = db.DB.Exec(`UPDATE items SET assignments='[{"user":"自分","hours":4}]' WHERE id=?`, i.ID); err != nil {
+		t.Fatal(err)
+	}
+	i, err = db.Items.Get("issue", i.ID)
+	if err != nil || !slices.Equal(i.Assignments, []issue.Assignment{{User: "自分"}}) {
+		t.Fatal(i, err)
+	}
+	i.Assignments[0].ActualHours = 1.25
+	if _, err = db.Items.Save(i); err != nil {
+		t.Fatal(err)
+	}
+	stored, err := db.Items.Get("issue", i.ID)
+	if err != nil || !slices.Equal(stored.Assignments, i.Assignments) {
+		t.Fatal(stored, err)
 	}
 }

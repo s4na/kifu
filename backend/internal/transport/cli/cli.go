@@ -265,11 +265,11 @@ func save(s item.Service, i item.Item, fs *flag.FlagSet, args []string) (item.It
 			}
 			return nil
 		})
-		fs.Func("assignments", "担当者と工数の JSON 配列（[] で解除）", func(v string) error {
+		fs.Func("assignments", "担当者と実績工数の JSON 配列（[] で解除）", func(v string) error {
 			dec := json.NewDecoder(strings.NewReader(v))
 			dec.DisallowUnknownFields()
 			if !json.Valid([]byte(v)) || dec.Decode(&i.Assignments) != nil || i.Assignments == nil {
-				return errors.New("user と hours を持つ配列を指定してください")
+				return errors.New("user と actual_hours を持つ配列を指定してください")
 			}
 			return nil
 		})

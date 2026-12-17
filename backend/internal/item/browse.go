@@ -108,7 +108,7 @@ func treeIDs(where string, b Browse) (string, error) {
 		"todos":       "(SELECT avg(json_extract(value,'$.done')) FROM json_each(todos))",
 		"tags":        "(SELECT group_concat(kifu_sort(tag),', ') FROM issue_tags WHERE issue_id=items.id)",
 		"assignments": "(SELECT group_concat(kifu_sort(json_extract(value,'$.user')),', ') FROM json_each(assignments))",
-		"hours":       "(SELECT round(sum(json_extract(value,'$.hours')),8) FROM json_each(assignments))",
+		"hours":       "(SELECT round(sum(coalesce(json_extract(value,'$.actual_hours'),0)),8) FROM json_each(assignments))",
 	}[b.Sort]
 	if key == "" {
 		return "", ErrInvalid

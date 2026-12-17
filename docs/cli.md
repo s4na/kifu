@@ -99,10 +99,12 @@ kifu --mode test issue create --title '月末の締め' --due 2027-01-29 --recur
 
 ## Todo を編集する
 
-担当者ごとの予定工数を指定するには、[登録済みの名前](setup.md#担当者を登録する)と時間を `--assignments` に全員分渡します。指定を省くと現在の分担が残り、`--assignments '[]'` で全員を外せます。
+個人用で名簿がないときは `user` に `自分` を指定します。実績工数は `actual_hours` に時間単位で指定します。旧形式の `hours` は実績に算入しません。
+
+担当者ごとの実績工数を指定するには、[登録済みの名前](setup.md#担当者を登録する)と時間を `--assignments` に全員分渡します。指定を省くと現在の分担が残り、`--assignments '[]'` で全員を外せます。
 
 ```sh
-kifu --mode demo issue edit 7 --assignments '[{"user":"アオ","hours":3},{"user":"ミドリ","hours":2.5}]'
+kifu --mode demo issue edit 7 --assignments '[{"user":"アオ","actual_hours":3},{"user":"ミドリ","actual_hours":2.5}]'
 ```
 
 `--todos` には順番どおりに全件を JSON 配列で渡します。追加・削除・並べ替えをするときは、`show` で確認したチェック状態と版番号を使います。すべて削除するときは `--todos '[]'` を指定します。

@@ -226,7 +226,7 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
         .sort((a, b) => a.release_date!.localeCompare(b.release_date!)),
     );
     const workload = createMemo(() => {
-      const rows = open().flatMap((i) => i.assignments ?? []);
+      const rows = ws.active("issue").flatMap((i) => i.assignments ?? []);
       const byUser = new Map<string, typeof rows>();
       for (const row of rows) {
         const assignments = byUser.get(row.user);
@@ -253,19 +253,18 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
           empty="遅れている作業はありません。"
         />
         <Group title="リリース予定" rows={releases()} empty="リリース予定はありません。" />
-        {workload().length > 0 && (
-          <section class={styles.group}>
-            <h3>担当者別の予定工数（未完了分）</h3>
-            <For each={workload()}>
-              {(row) => (
-                <div class={styles.row}>
-                  <Profile id={row.user} />
-                  <span>{row.hours} h</span>
-                </div>
-              )}
-            </For>
-          </section>
-        )}
+        <section class={styles.group}>
+          <h3>担当者別の実績工数（完了分を含む）</h3>
+          {!workload().length && <p>実績工数はまだ入力されていません。</p>}
+          <For each={workload()}>
+            {(row) => (
+              <div class={styles.row}>
+                <Profile id={row.user} />
+                <span>{row.hours} h</span>
+              </div>
+            )}
+          </For>
+        </section>
         <Group
           title="作業予定期間・期限が未設定"
           rows={open().filter((i) => !i.planned_start && !i.due)}

@@ -134,8 +134,8 @@ export function ViewBar(props: {
                       change={props.workspace.changeDetails}
                     />
                     {mode() === "list"
-                      ? "ID・タグ・優先度・工数の列を表示"
-                      : "タグ・優先度・工数を表示"}
+                      ? "ID・タグ・優先度の列を表示"
+                      : "タグ・優先度・実績工数を表示"}
                   </label>
                 )}
                 {!props.workspace.config().read_only && (currentView() || currentScopedView()) && (

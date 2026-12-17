@@ -50,7 +50,7 @@ export function IssuePanel(props: {
       )}
       {i.assignments?.map((a) => (
         <small>
-          <Profile id={a.user} /> {props.workspace.showDetails() && a.hours + "h"}
+          <Profile id={a.user} /> {props.workspace.showDetails() && a.actual_hours + "h"}
         </small>
       ))}
       {i.resume_date && (
@@ -164,8 +164,8 @@ export function IssuePanel(props: {
               addChild={readOnly ? undefined : addChild}
               showAssignments={
                 props.workspace.config().workspace !== "personal" ||
-                !!props.workspace.config().users?.length ||
-                issues().some((i) => i.assignments?.length)
+                props.workspace.config().users?.some((user) => user !== "自分") ||
+                issues().some((i) => i.assignments?.some((row) => row.user !== "自分"))
               }
               rowClass={styles.row}
             />

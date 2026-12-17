@@ -54,8 +54,8 @@ items:
       - {title: 余白を調整, done: true}
       - {title: 実機で確認}
     assignments:
-      - {user: アオ, hours: 3}
-      - {user: ミドリ, hours: 2.5}
+      - {user: アオ, actual_hours: 3}
+      - {user: ミドリ, actual_hours: 2.5}
   - id: 8
     planned_start: "2026-12-11"
     planned_end: "2026-12-15"
@@ -70,7 +70,7 @@ items:
       - {title: 縦横比を決定, done: true}
       - {title: 画像を差し替え, done: true}
     assignments:
-      - {user: ミドリ, hours: 2}
+      - {user: ミドリ, actual_hours: 2}
     body: 縦長と横長の表紙を混ぜても、書名の先頭が同じ高さに来るようにする。
   - id: 9
     release_date: "2026-12-23"
@@ -86,8 +86,8 @@ items:
       - {title: 案内文を書く, done: true}
       - {title: ボタンを配置}
     assignments:
-      - {user: スミレ, hours: 1.5}
-      - {user: コハク, hours: 1}
+      - {user: スミレ, actual_hours: 1.5}
+      - {user: コハク, actual_hours: 1}
     body: 最初の一冊を登録できるよう、空の本棚から検索画面へ案内する。
   - id: 10
     planned_start: "2026-12-17"
@@ -103,7 +103,7 @@ items:
       - {title: 見本を共有, done: true}
       - {title: 返答を確認}
     assignments:
-      - {user: コハク, hours: 4}
+      - {user: コハク, actual_hours: 4}
     body: 白背景とグレー背景の両方で文字の読みやすさを確認する。
   - id: 11
     release_date: "2026-12-18"
@@ -119,8 +119,8 @@ items:
       - {title: 検索条件を整理}
       - {title: 結果画面を設計}
     assignments:
-      - {user: アオ, hours: 3}
-      - {user: ミドリ, hours: 1.5}
+      - {user: アオ, actual_hours: 3}
+      - {user: ミドリ, actual_hours: 1.5}
     body: 書名に加え、著者の姓だけでも候補にたどり着けるようにする。
   - id: 12
     release_date: "2026-12-18"
@@ -136,7 +136,7 @@ items:
       - {title: 読み仮名に対応}
       - {title: 同姓の著者で検証}
     assignments:
-      - {user: ミドリ, hours: 2}
+      - {user: ミドリ, actual_hours: 2}
     body: かな入力と漢字入力で同じ著者の本が見つかることを確認する。
   - id: 13
     release_date: "2026-12-28"
@@ -149,7 +149,7 @@ items:
       - {title: 保存件数を決定}
       - {title: 履歴の削除方法}
     assignments:
-      - {user: スミレ, hours: 1.5}
+      - {user: スミレ, actual_hours: 1.5}
     planned_start: "2026-12-25"
     planned_end: "2026-12-27"
     due: "2026-12-27"
@@ -167,7 +167,7 @@ items:
       - {title: 候補を比較, done: true}
       - {title: 仕様を確定}
     assignments:
-      - {user: コハク, hours: 4}
+      - {user: コハク, actual_hours: 4}
     body: 新着順と読了日の近い順を比較し、初めて使う人に分かりやすい方を選ぶ。
   - id: 15
     release_date: "2026-12-25"
@@ -179,8 +179,8 @@ items:
     todos:
       - {title: 共有範囲の設計}
     assignments:
-      - {user: アオ, hours: 3}
-      - {user: ミドリ, hours: 1}
+      - {user: アオ, actual_hours: 3}
+      - {user: ミドリ, actual_hours: 1}
     planned_start: "2026-12-22"
     planned_end: "2026-12-24"
     due: "2026-12-24"
@@ -201,7 +201,7 @@ items:
       - {title: 動作確認, done: true}
       - {title: 公開, done: true}
     assignments:
-      - {user: ミドリ, hours: 2}
+      - {user: ミドリ, actual_hours: 2}
     body: サンプル本棚を用意し、レビュー用のリンクを編集部に渡す。
   - id: 17
     kind: issue
@@ -210,8 +210,8 @@ items:
     status: todo
     tags: [集計]
     assignments:
-      - {user: スミレ, hours: 1.5}
-      - {user: コハク, hours: 1.5}
+      - {user: スミレ, actual_hours: 1.5}
+      - {user: コハク, actual_hours: 1.5}
     planned_start: "2026-12-19"
     planned_end: "2026-12-21"
     due: "2026-12-21"
@@ -228,7 +228,7 @@ items:
     due: "2026-12-14"
     tags: [集計]
     assignments:
-      - {user: コハク, hours: 4}
+      - {user: コハク, actual_hours: 4}
     planned_start: "2026-12-12"
     planned_end: "2026-12-14"
     body: 月末の夜に読んだ本が翌月に入らないよう、現地時間で集計する。
@@ -246,8 +246,8 @@ items:
       - {title: 月の目盛りを揃える, done: true}
       - {title: 年をまたぐ場合を確認}
     assignments:
-      - {user: アオ, hours: 3}
-      - {user: ミドリ, hours: 2.5}
+      - {user: アオ, actual_hours: 3}
+      - {user: ミドリ, actual_hours: 2.5}
     planned_start: "2026-12-16"
     planned_end: "2026-12-18"
     body: 読了数がゼロの月にも横軸のラベルを残し、前後の月との間隔を揃える。
@@ -260,7 +260,7 @@ items:
     due: "2026-12-15"
     tags: [集計]
     assignments:
-      - {user: ミドリ, hours: 2}
+      - {user: ミドリ, actual_hours: 2}
     planned_start: "2026-12-13"
     planned_end: "2026-12-15"
     body: 同じ本を読み直した場合も、読了した月ごとに一冊として数える。
@@ -275,8 +275,8 @@ items:
     due: "2026-12-19"
     tags: [デザイン]
     assignments:
-      - {user: スミレ, hours: 1.5}
-      - {user: コハク, hours: 1}
+      - {user: スミレ, actual_hours: 1.5}
+      - {user: コハク, actual_hours: 1}
     planned_start: "2026-12-17"
     planned_end: "2026-12-19"
     body: 年間の合計と月別の内訳が一致することを確認してから、配色の承認を依頼する。
@@ -290,7 +290,7 @@ items:
     status: backlog
     tags: [共有]
     assignments:
-      - {user: コハク, hours: 4}
+      - {user: コハク, actual_hours: 4}
     planned_start: "2026-12-24"
     planned_end: "2026-12-26"
     due: "2026-12-26"
@@ -318,8 +318,8 @@ items:
     due: "2026-12-12"
     tags: [選書]
     assignments:
-      - {user: スミレ, hours: 1.5}
-      - {user: コハク, hours: 2.5}
+      - {user: スミレ, actual_hours: 1.5}
+      - {user: コハク, actual_hours: 2.5}
     planned_start: "2026-12-10"
     planned_end: "2026-12-12"
     body: 短編と長編を交互に紹介できるよう、雪をテーマにした六冊を選ぶ。
@@ -335,7 +335,7 @@ items:
     due: "2026-12-14"
     tags: [文言]
     assignments:
-      - {user: コハク, hours: 4}
+      - {user: コハク, actual_hours: 4}
     planned_start: "2026-12-12"
     planned_end: "2026-12-14"
     body: 各作品の結末には触れず、読みどころを80字以内で紹介する。
@@ -353,8 +353,8 @@ items:
       - {title: 表紙を配置, done: true}
       - {title: 画面幅ごとに確認}
     assignments:
-      - {user: アオ, hours: 3}
-      - {user: ミドリ, hours: 1}
+      - {user: アオ, actual_hours: 3}
+      - {user: ミドリ, actual_hours: 1}
     planned_start: "2026-12-15"
     planned_end: "2026-12-17"
     body: 冒頭に今週の一冊を載せ、その下に残りの五冊を並べる。
@@ -367,7 +367,7 @@ items:
     due: "2026-12-15"
     tags: [UI]
     assignments:
-      - {user: ミドリ, hours: 2}
+      - {user: ミドリ, actual_hours: 2}
     planned_start: "2026-12-13"
     planned_end: "2026-12-15"
     body: 特集から離れずに本を追加できるようにする。二重登録を防ぐ。
@@ -382,7 +382,7 @@ items:
     due: "2026-12-18"
     tags: [UI]
     assignments:
-      - {user: スミレ, hours: 1.5}
+      - {user: スミレ, actual_hours: 1.5}
     planned_start: "2026-12-16"
     planned_end: "2026-12-18"
     body: 読了済みの表紙に小さな印を置き、未読の本を探しやすくする。
@@ -397,7 +397,7 @@ items:
     due: "2026-12-20"
     tags: [公開]
     assignments:
-      - {user: コハク, hours: 4}
+      - {user: コハク, actual_hours: 4}
     planned_start: "2026-12-18"
     planned_end: "2026-12-20"
     body: 週末と冬休み初日の二案で、編集部の対応可否を確認する。
@@ -419,7 +419,7 @@ items:
     due: "2026-12-13"
     tags: [検索]
     assignments:
-      - {user: ミドリ, hours: 2}
+      - {user: ミドリ, actual_hours: 2}
     planned_start: "2026-12-11"
     planned_end: "2026-12-13"
     body: 複数のジャンルに属する本の分類基準を揃える。
@@ -437,8 +437,8 @@ items:
       - {title: シリーズをまとめる, done: true}
       - {title: 短編集で試す}
     assignments:
-      - {user: スミレ, hours: 1.5}
-      - {user: コハク, hours: 1}
+      - {user: スミレ, actual_hours: 1.5}
+      - {user: コハク, actual_hours: 1}
     planned_start: "2026-12-16"
     planned_end: "2026-12-18"
     body: 同一シリーズが連続しないよう、候補の先頭には代表作だけを残す。
@@ -450,8 +450,8 @@ items:
     due: "2026-12-20"
     tags: [文言]
     assignments:
-      - {user: コハク, hours: 4}
-      - {user: アオ, hours: 2.5}
+      - {user: コハク, actual_hours: 4}
+      - {user: アオ, actual_hours: 2.5}
     planned_start: "2026-12-18"
     planned_end: "2026-12-20"
     body: 「同じ著者の作品」など、推薦の根拠をタイトルの下に表示する。
@@ -466,7 +466,7 @@ items:
     due: "2026-12-21"
     tags: [検索]
     assignments:
-      - {user: アオ, hours: 3}
+      - {user: アオ, actual_hours: 3}
     planned_start: "2026-12-19"
     planned_end: "2026-12-21"
     body: 読了の記録を付けたら、次の更新で候補から外れるようにする。
@@ -480,7 +480,7 @@ items:
     status: backlog
     tags: [集計]
     assignments:
-      - {user: ミドリ, hours: 2}
+      - {user: ミドリ, actual_hours: 2}
     planned_start: "2026-12-23"
     planned_end: "2026-12-25"
     due: "2026-12-25"
@@ -510,8 +510,8 @@ items:
       - {title: 曜日を選択, done: true}
       - {title: 時刻を保存}
     assignments:
-      - {user: アオ, hours: 3}
-      - {user: ミドリ, hours: 1}
+      - {user: アオ, actual_hours: 3}
+      - {user: ミドリ, actual_hours: 1}
     planned_start: "2026-12-16"
     planned_end: "2026-12-18"
     body: 平日と週末で読書の時間を変えられるよう、複数の曜日を選べるようにする。
@@ -524,7 +524,7 @@ items:
     due: "2026-12-14"
     tags: [通知]
     assignments:
-      - {user: ミドリ, hours: 2}
+      - {user: ミドリ, actual_hours: 2}
     planned_start: "2026-12-12"
     planned_end: "2026-12-14"
     body: 旅行中も端末の時刻に合わせて通知する。
@@ -539,7 +539,7 @@ items:
     due: "2026-12-17"
     tags: [文言]
     assignments:
-      - {user: スミレ, hours: 1.5}
+      - {user: スミレ, actual_hours: 1.5}
     planned_start: "2026-12-15"
     planned_end: "2026-12-17"
     body: 読めなかった日にも負担を感じない誘い方にする。
@@ -554,8 +554,8 @@ items:
     due: "2026-12-20"
     tags: [通知]
     assignments:
-      - {user: コハク, hours: 4}
-      - {user: アオ, hours: 1}
+      - {user: コハク, actual_hours: 4}
+      - {user: アオ, actual_hours: 1}
     planned_start: "2026-12-18"
     planned_end: "2026-12-20"
     body: 通知の設定を消さず、一週間だけ配信を止められるようにする。
@@ -569,7 +569,7 @@ items:
     status: backlog
     tags: [通知]
     assignments:
-      - {user: アオ, hours: 3}
+      - {user: アオ, actual_hours: 3}
     planned_start: "2026-12-25"
     planned_end: "2026-12-27"
     due: "2026-12-27"
@@ -592,7 +592,7 @@ items:
     due: "2026-12-13"
     tags: [UI]
     assignments:
-      - {user: スミレ, hours: 1.5}
+      - {user: スミレ, actual_hours: 1.5}
     planned_start: "2026-12-11"
     planned_end: "2026-12-13"
     body: 月初に前月の目標を引き継ぎ、冊数を変更できるようにする。
@@ -608,7 +608,7 @@ items:
     due: "2026-12-15"
     tags: [集計]
     assignments:
-      - {user: コハク, hours: 4}
+      - {user: コハク, actual_hours: 4}
     planned_start: "2026-12-13"
     planned_end: "2026-12-15"
     body: 目標が未設定の場合は割合を表示しない。
@@ -626,8 +626,8 @@ items:
       - {title: 残り冊数を計算, done: true}
       - {title: 達成後の表示を切り替える}
     assignments:
-      - {user: アオ, hours: 3}
-      - {user: ミドリ, hours: 1.5}
+      - {user: アオ, actual_hours: 3}
+      - {user: ミドリ, actual_hours: 1.5}
     planned_start: "2026-12-16"
     planned_end: "2026-12-18"
     body: 目標を超えたら残り冊数を隠し、達成のお祝いを表示する。
@@ -639,8 +639,8 @@ items:
     due: "2026-12-22"
     tags: [共有]
     assignments:
-      - {user: ミドリ, hours: 2}
-      - {user: スミレ, hours: 1}
+      - {user: ミドリ, actual_hours: 2}
+      - {user: スミレ, actual_hours: 1}
     planned_start: "2026-12-20"
     planned_end: "2026-12-22"
     body: 共有用カードには達成した月と冊数を載せる。
@@ -664,7 +664,7 @@ items:
     due: "2026-12-11"
     tags: [UI]
     body: 表紙のサイズと書名の折り返しを比較し、結果をリニューアルの方針に反映しました。
-    assignments: [{user: スミレ, hours: 1.5}]
+    assignments: [{user: スミレ, actual_hours: 1.5}]
     todos: [{title: 旧版と新版を比較, done: true}]
 comments:
   - item_id: 7

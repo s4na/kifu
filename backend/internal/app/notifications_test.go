@@ -44,7 +44,7 @@ func TestNotificationRecipients(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	i.Assignments[0].Hours = 2
+	i.Assignments[0].ActualHours = 2
 	if _, err := a.Items.Save(i); err != nil {
 		t.Fatal(err)
 	}

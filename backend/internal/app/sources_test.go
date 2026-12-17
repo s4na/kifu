@@ -71,7 +71,7 @@ directory:
 		t.Fatal(err)
 	}
 	if s.Auth.Password || s.Config.Workspace != "personal" || s.Config.Directory != nil ||
-		s.Config.DirectorySource != "" || len(s.Config.Users) != 0 || s.Collaboration.Enabled || s.logins != nil {
+		s.Config.DirectorySource != "" || len(s.Config.Users) != 1 || s.Config.Users[0] != "自分" || s.Collaboration.Enabled || s.logins != nil {
 		t.Fatal("shared settings used in personal mode")
 	}
 	if _, err := JSONDirectoryPath("personal", cfg, dir); err == nil {

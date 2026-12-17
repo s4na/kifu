@@ -36,7 +36,7 @@ const fields: Record<string, string> = {
   resume_date: "再開予定日",
   release_date: "リリース日",
   related_urls: "関連URL",
-  assignments: "担当者と工数",
+  assignments: "担当者と実績工数",
   todos: "Todo",
   mode: "表示モード",
   query: "検索条件",

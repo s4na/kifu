@@ -85,6 +85,9 @@ func (s *Services) ConfigureAt(mode string, data []byte, dataDir, transport stri
 	if s.Auth.Password || s.Collaboration.Enabled || len(cfg.Directory.Users)+len(cfg.Directory.Files) > 0 || cfg.Directory.Source != "" {
 		workspace = "team"
 	}
+	if workspace == "personal" && len(users) == 0 {
+		users = []string{"自分"}
+	}
 	s.Config = Config{BrowserDictation: s.Auth.Host != "", Workspace: workspace, DirectorySource: cfg.Directory.Source, Collaboration: cfg.Collaboration.Enabled, Users: users, Mode: mode, Query: cfg.Modes[mode].Query, Platforms: platforms}
 	if s.db.DB == nil {
 		return nil

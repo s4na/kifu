@@ -23,6 +23,9 @@ func (s Service) repeatIssue(tx sqlite.Tx, id int64) error {
 		return err
 	}
 	date := seq[0]
+	for n := range i.Assignments {
+		i.Assignments[n].ActualHours = 0
+	}
 	for n := range i.Todos {
 		i.Todos[n].Done = false
 	}

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { priorities, todayPlan } from "../src/features/dashboard/priorities.ts";
+import { sections, summarize } from "../src/features/dashboard/strategy.ts";
 const date = "2026-12-16";
 const issue = (id, fields) => ({ kind: "issue", status: "todo", id, ...fields });
 test("期限とリリース日の早い順に一度だけ表示し、完了・アーカイブを除く", () => {
@@ -61,4 +62,49 @@ test("直近の作業を先頭に置き、再開前でも期限が来たもの�
   assert.deepEqual(todayPlan(groups, date, 3), { current: last, next: [paused, first] });
   assert.equal(todayPlan(groups, date, 1).current, first);
   assert.deepEqual(groups.upcoming, [later]);
+});
+
+test("下位の日程を親へ集計し、明示した期間と元のデータを保つ", () => {
+  const items = [
+    { kind: "initiative", id: 1 },
+    { kind: "project", id: 2, parent_id: 1 },
+    issue(3, { parent_id: 2 }),
+    issue(4, { parent_id: 3, planned_start: "2026-12-01", planned_end: "2026-12-18" }),
+    issue(5, { parent_id: 2, release_date: "2026-12-25", status: "done" }),
+    issue(6, { parent_id: 2, due: "2027-02-01", archived_at: date }),
+  ];
+  const rows = summarize(items, date);
+  assert.equal(rows.get(3).display.planned_start, "2026-12-01");
+  assert.equal(rows.get(1).display.planned_end, "2026-12-25");
+  assert.equal(rows.get(2).total, 3);
+  assert.equal(rows.get(1).done, 1);
+  assert.equal(items[2].planned_start, undefined);
+  items[1].planned_start = date;
+  items[1].planned_end = date;
+  const explicit = summarize(items, date);
+  assert.equal(explicit.get(2).display, items[1]);
+  assert.equal(explicit.get(1).display.planned_start, date);
+  assert.equal(explicit.get(1).display.planned_end, date);
+});
+test("アーカイブした親をまたいで集計し、遅れ・未定・完了を分ける", () => {
+  const rows = summarize(
+    [
+      { kind: "project", id: 1 },
+      issue(2, { parent_id: 1, archived_at: date }),
+      issue(3, { parent_id: 2, due: "2026-12-10", release_date: "2026-12-11" }),
+      { kind: "project", id: 4 },
+      { kind: "project", id: 5 },
+      issue(6, { parent_id: 5, status: "done", due: "2026-12-01" }),
+    ],
+    date,
+  );
+  assert.equal(rows.get(1).late, 1);
+  assert.equal(rows.get(1).total, 1);
+  assert.equal(rows.get(1).display.planned_end, "2026-12-11");
+  assert.deepEqual(
+    sections([rows.get(4), rows.get(5), rows.get(1)], date).map((g) =>
+      g.rows.map((r) => r.item.id),
+    ),
+    [[1], [4], [5]],
+  );
 });

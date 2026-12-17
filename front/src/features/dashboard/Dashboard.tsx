@@ -4,7 +4,7 @@ import { Pace } from "./Pace";
 import { createMemo, createSignal, onCleanup, For } from "solid-js";
 import type { Workspace } from "../../app/workspace";
 import type { Item } from "../../generated/bindings";
-import { statuses, priorities as priorityLabels } from "../../app/items";
+import { kinds, statuses, priorities as priorityLabels } from "../../app/items";
 import { Tabs, TabsPanel } from "@ui-sdk/solid/tabs";
 import { Gantt } from "../issues/Gantt";
 import { totalHours } from "../issues/effort";
@@ -12,6 +12,7 @@ import { Profile } from "../people/Profile";
 import { Action, Icon, ViewTabs } from "../../design/ui";
 import { today } from "../sprints/calendar";
 import { deadline, priorities, todayPlan } from "./priorities";
+import { levels, sections, summarize, type Level } from "./strategy";
 import styles from "./Dashboard.module.css";
 
 const dayLabel = new Intl.DateTimeFormat("ja-JP", {
@@ -44,31 +45,38 @@ function timing(item: Item, date: string) {
 }
 
 const modes = [
-  { key: "dashboard", title: "作業に集中" },
-  { key: "schedule", title: "スケジュール" },
+  { key: "dashboard", title: "いまやること" },
+  { key: "schedule", title: "全体スケジュール" },
 ];
-const modeKey = "kifu.dashboard.mode";
-function initialMode() {
+function preference<T extends string>(key: string, values: readonly T[], fallback: T) {
+  let initial = fallback;
   try {
-    if (localStorage.getItem(modeKey) === "schedule") return "schedule";
+    const saved = localStorage.getItem(key);
+    initial = values.find((value) => value === saved) ?? fallback;
   } catch {
     // Storage can be disabled by the browser.
   }
-  return "dashboard";
-}
-
-export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
-  const ws = props.workspace;
-  const [mode, setMode] = createSignal<string>(initialMode());
-  function selectMode(value: string | null) {
-    if (!value) return;
-    setMode(value);
+  const [value, setValue] = createSignal<T>(() => initial);
+  function select(next: T | null) {
+    if (!next) return;
+    setValue(() => next);
     try {
-      localStorage.setItem(modeKey, value);
+      localStorage.setItem(key, next);
     } catch {
       // Switching still works for the current page.
     }
   }
+  return [value, select] as const;
+}
+
+export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
+  const ws = props.workspace;
+  const [mode, selectMode] = preference(
+    "kifu.dashboard.mode",
+    modes.map((m) => m.key),
+    "dashboard",
+  );
+  const [level, selectLevel] = preference<Level>("kifu.dashboard.level", levels, "issue");
   const [date, setDate] = createSignal(today());
   const updateDate = () => setDate(today());
   const clock = window.setInterval(updateDate, 30000);
@@ -77,7 +85,29 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
     clearInterval(clock);
     window.removeEventListener("focus", updateDate);
   });
-  const groups = createMemo(() => priorities(ws.all(), date()));
+  const summaries = createMemo(() => summarize(ws.all(), date()));
+  const rows = createMemo(() =>
+    [...summaries().values()].filter((row) => row.item.kind === level() && !row.item.archived_at),
+  );
+  const groups = createMemo(() =>
+    priorities(
+      rows().map((row) => row.display),
+      date(),
+    ),
+  );
+  const original = (item: Item) => summaries().get(item.id)?.item ?? item;
+  const derived = (item: Item) => !!item.planned_start && !original(item).planned_start;
+  function period(item: Item) {
+    if (!item.planned_start || !item.planned_end) return "日程未定";
+    return (
+      (derived(item) ? "配下から集計 " : "") +
+      shortDate(item.planned_start, date()) +
+      (item.planned_end === item.planned_start ? "" : " 〜 " + shortDate(item.planned_end, date()))
+    );
+  }
+  const describe = (item: Item) =>
+    [derived(item) && period(item), timing(item, date())].filter(Boolean).join(" · ");
+  const edit = (item: Item) => ws.edit(original(item));
   const [showPace, setShowPace] = createSignal(false);
   const plan = createMemo(() => todayPlan(groups(), date(), ws.lastIssue()));
   const current = () => plan().current;
@@ -111,7 +141,7 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
               data-reveal={index() === limit ? "" : undefined}
               type="button"
               class={styles.row}
-              onClick={() => (group.review ? ws.openReviews(item.id) : ws.edit(item))}
+              onClick={() => (group.review ? ws.openReviews(item.id) : edit(item))}
             >
               <span class={styles.copy}>
                 <span>{item.title}</span>
@@ -137,7 +167,7 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
                   class={styles.date}
                   data-late={(deadline(item) ?? "9999-12-31") < date() ? "true" : undefined}
                 >
-                  {timing(item, date())}
+                  {describe(item)}
                 </span>
               )}
             </Action>
@@ -155,6 +185,77 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
       </section>
     );
   }
+  function Chart(props: { items: Item[] }) {
+    return (
+      <section class={styles.group}>
+        <h3>作業計画</h3>
+        {props.items.length ? (
+          <Gantt rows={props.items} edit={edit} label={kinds[level()]} derived={derived} />
+        ) : (
+          <p>作業予定期間または期限を設定すると、ここにガントチャートが表示されます。</p>
+        )}
+      </section>
+    );
+  }
+
+  function Strategy() {
+    const grouped = createMemo(() => sections(rows(), date()));
+    return (
+      <div class={styles.layout}>
+        {mode() === "schedule" && (
+          <Chart
+            items={rows()
+              .map((row) => row.display)
+              .filter((item) => item.planned_start || item.due)}
+          />
+        )}
+        <For each={grouped()} fallback={<p>{kinds[level()]}はありません。</p>}>
+          {(group) => (
+            <section class={styles.group}>
+              <h3>
+                {group.title}
+                <small>{group.rows.length}件</small>
+              </h3>
+              <For each={group.rows}>
+                {(row) => (
+                  <a class={styles.row} href={browserURL("/" + row.item.kind + "s/" + row.item.id)}>
+                    <span class={styles.copy}>
+                      <span>{row.item.title}</span>
+                      <small class={styles.stats}>
+                        {row.item.parent_id && names().has(row.item.parent_id) ? (
+                          <span>{names().get(row.item.parent_id)}</span>
+                        ) : null}
+                        <span>
+                          {row.total
+                            ? "イシュー " + row.done + "/" + row.total + "件完了"
+                            : "イシューなし"}
+                        </span>
+                        {row.working > 0 && <span>進行中 {row.working}件</span>}
+                        {row.late > 0 && (
+                          <span data-late="true">期限・リリース日超過 {row.late}件</span>
+                        )}
+                      </small>
+                    </span>
+                    <span
+                      class={styles.date}
+                      data-late={
+                        row.end && row.end < date() && (!row.total || row.done < row.total)
+                          ? "true"
+                          : undefined
+                      }
+                    >
+                      {period(row.display)}
+                    </span>
+                  </a>
+                )}
+              </For>
+            </section>
+          )}
+        </For>
+      </div>
+    );
+  }
+
   function Focus() {
     return (
       <div class={styles.layout}>
@@ -162,7 +263,7 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
           {(item) => (
             <section class={styles.current}>
               <h3>今やっていること</h3>
-              <Action class={styles.row} onClick={() => ws.edit(item)}>
+              <Action class={styles.row} onClick={() => edit(item)}>
                 <span class={styles.copy}>
                   <strong>{item.title}</strong>
                   {item.todos?.some((t) => !t.done) && (
@@ -178,7 +279,7 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
                   class={styles.date}
                   data-late={(deadline(item) ?? "9999-12-31") < date() ? "true" : undefined}
                 >
-                  {timing(item, date())}
+                  {describe(item)}
                 </span>
               </Action>
             </section>
@@ -217,7 +318,11 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
   }
 
   function Planning() {
-    const open = createMemo(() => ws.active("issue").filter((i) => i.status !== "done"));
+    const open = createMemo(() =>
+      rows()
+        .map((row) => row.display)
+        .filter((i) => i.status !== "done"),
+    );
     const planned = createMemo(() => open().filter((i) => i.planned_start || i.due));
     const late = createMemo(() => groups().urgent.filter((i) => deadline(i)! < date()));
     const releases = createMemo(() =>
@@ -239,14 +344,7 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
     });
     return (
       <div class={styles.layout}>
-        <section class={styles.group}>
-          <h3>作業計画</h3>
-          {planned().length ? (
-            <Gantt rows={planned()} edit={ws.edit} />
-          ) : (
-            <p>作業予定期間または期限を設定すると、ここにガントチャートが表示されます。</p>
-          )}
-        </section>
+        <Chart items={planned()} />
         <Group
           title="期限・リリース日を過ぎた作業"
           rows={late()}
@@ -285,8 +383,22 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
       <p role="alert">{ws.error()}</p>
       <Tabs value={mode()} onValueChange={selectMode}>
         <ViewTabs items={modes} selected={mode()} mode={mode()} />
-        <TabsPanel value="dashboard">{mode() === "dashboard" && <Focus />}</TabsPanel>
-        <TabsPanel value="schedule">{mode() === "schedule" && <Planning />}</TabsPanel>
+        <div class={styles.levels} role="group" aria-label="表示単位">
+          {levels.map((key) => (
+            <Action
+              aria-pressed={key === level() ? "true" : "false"}
+              onClick={() => selectLevel(key)}
+            >
+              {kinds[key]}
+            </Action>
+          ))}
+        </div>
+        <TabsPanel value="dashboard">
+          {mode() === "dashboard" && (level() === "issue" ? <Focus /> : <Strategy />)}
+        </TabsPanel>
+        <TabsPanel value="schedule">
+          {mode() === "schedule" && (level() === "issue" ? <Planning /> : <Strategy />)}
+        </TabsPanel>
       </Tabs>
       <a href={browserURL("/issues")}>
         <Icon name="list" />

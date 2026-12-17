@@ -132,3 +132,31 @@
 .track button:hover {
   background: var(--muted);
 }
+@media (max-width: 540px) {
+  .tools input,
+  .tools button {
+    min-height: 44px;
+    font-size: var(--medium);
+  }
+  .tools button {
+    min-width: 44px;
+  }
+  .tools input {
+    flex: 1 0 148px;
+    max-width: 100%;
+  }
+  .tools span {
+    flex-basis: 100%;
+  }
+  .grid {
+    --labels: min(40vw, 155px);
+    overscroll-behavior-inline: contain;
+  }
+  .name span {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .name small {
+    max-width: 100%;
+  }
+}

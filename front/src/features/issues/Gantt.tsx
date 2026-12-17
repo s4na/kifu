@@ -7,7 +7,12 @@ import { interval, offset, shift } from "./timeline";
 import styles from "./Gantt.module.css";
 
 const count = 28;
-export function Gantt(props: { rows: Item[]; edit: (item: Item) => void }) {
+export function Gantt(props: {
+  rows: Item[];
+  label?: string;
+  derived?: (item: Item) => boolean;
+  edit: (item: Item) => void;
+}) {
   const now = today();
   let grid: HTMLDivElement;
   function show(date: string) {
@@ -25,7 +30,12 @@ export function Gantt(props: { rows: Item[]; edit: (item: Item) => void }) {
   }
   function row(item: Item, depth: number) {
     const bar = () => interval(start(), count, item.planned_start, item.planned_end);
-    const period = item.planned_start ? item.planned_start + " 〜 " + item.planned_end : "";
+    const period = item.planned_start
+      ? (props.derived?.(item) ? "配下から集計 " : "") +
+        item.planned_start +
+        " 〜 " +
+        item.planned_end
+      : "";
     const due = item.due;
     return (
       <div class={styles.row}>
@@ -105,7 +115,7 @@ export function Gantt(props: { rows: Item[]; edit: (item: Item) => void }) {
         style={{ "--days": count }}
       >
         <div class={styles.head}>
-          <div>イシュー</div>
+          <div>{props.label ?? "イシュー"}</div>
           <div class={styles.days}>
             {days().map((date) => (
               <time datetime={date} title={date} aria-current={date === now ? "date" : undefined}>
@@ -119,7 +129,7 @@ export function Gantt(props: { rows: Item[]; edit: (item: Item) => void }) {
             ))}
           </div>
         </div>
-        {!props.rows.length && <p>該当するイシューはありません。</p>}
+        {!props.rows.length && <p>該当する{props.label ?? "イシュー"}はありません。</p>}
         {tree(props.rows).map(({ item, depth }) => row(item, depth))}
       </div>
     </div>

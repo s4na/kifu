@@ -21,7 +21,7 @@ async function resolveReferences() {
     /* Keep the original #id if the lookup is unavailable. */
   }
 }
-function issueLink(id: number, title: string) {
+export function issueLink(id: number, title: string) {
   const link = document.createElement("a");
   link.href = browserURL("/issues/" + id);
   link.target = "_blank";

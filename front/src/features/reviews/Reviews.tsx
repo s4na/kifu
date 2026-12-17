@@ -1,7 +1,7 @@
 import { browserURL, currentURL } from "../../app/route";
 import { guardChanges } from "../../app/navigation";
 import { Profile } from "../people/Profile";
-import { IssueText } from "../issues/IssueText";
+import { issueLink, IssueText } from "../issues/IssueText";
 import { createSignal, createMemo, For } from "solid-js";
 import { api, message, unwrap, lookup } from "../../api/client";
 import type { Config, ItemOption, Review } from "../../generated/bindings";
@@ -385,7 +385,8 @@ export function Reviews(props: {
                     ← 一覧に戻る
                   </Action>
                   <h3>
-                    {title(r.issue_id)} <span>{r.answered_at ? "回答済み" : "未確認"}</span>
+                    {issueLink(r.issue_id, title(r.issue_id))}{" "}
+                    <span>{r.answered_at ? "回答済み" : "未確認"}</span>
                   </h3>
                   <h2>{r.question}</h2>
                   {(r.requester_id || r.reviewer_id) && (

@@ -52,7 +52,7 @@ aside:where(.sidebar) :is(button, a) {
   justify-content: flex-start;
   min-height: 34px;
 }
-aside:where(.sidebar) > :is(button, a) {
+.menu > :is(button, a) {
   width: 100%;
 }
 aside:where(.sidebar) svg:not(.crest svg) {
@@ -95,7 +95,25 @@ aside:where(.sidebar) h3 button {
     margin-left: auto;
     margin-right: 48px;
   }
-  aside.sidebar:not(.expanded) > :not(h1, dialog) {
+  aside.sidebar {
+    position: relative;
+    padding-block: var(--s4);
+  }
+  .sidebar h1 {
+    margin-bottom: 0;
+  }
+  .menu {
+    position: absolute;
+    inset: 100% 0 auto;
+    z-index: 40;
+    max-height: calc(100dvh - 100%);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 var(--s4) var(--s4);
+    background: var(--canvas);
+    box-shadow: var(--floating);
+  }
+  aside.sidebar:not(.expanded) > .menu {
     display: none;
   }
 }

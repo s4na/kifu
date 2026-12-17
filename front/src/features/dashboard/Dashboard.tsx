@@ -1,3 +1,4 @@
+import type { JSX } from "@solidjs/web";
 import { browserURL } from "../../app/route";
 import { Pace } from "./Pace";
 import { createMemo, createSignal, onCleanup, For } from "solid-js";
@@ -56,7 +57,7 @@ function initialMode() {
   return "dashboard";
 }
 
-export function Dashboard(props: { workspace: Workspace }) {
+export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
   const ws = props.workspace;
   const [mode, setMode] = createSignal<string>(initialMode());
   function selectMode(value: string | null) {
@@ -280,11 +281,7 @@ export function Dashboard(props: { workspace: Workspace }) {
           <h2>今日</h2>
           <time datetime={date()}>{dayLabel.format(new Date(date()))}</time>
         </div>
-        {!ws.config().read_only && (
-          <Action icon="plus" variant="primary" onClick={() => ws.edit({ kind: "issue" })}>
-            イシューを追加
-          </Action>
-        )}
+        {props.add}
       </header>
       <p role="alert">{ws.error()}</p>
       <Tabs value={mode()} onValueChange={selectMode}>

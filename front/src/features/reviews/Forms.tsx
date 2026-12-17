@@ -224,7 +224,10 @@ export function Decision(props: {
   const draft = props.drafts.get(r.id);
   const [error, setError] = createSignal("");
   const { setSending } = props;
+  const [selected, setSelected] = createSignal(String(draft?.get("answer") ?? ""));
+  const choice = () => r.choices?.find((c) => c.label === selected());
   const values = r.kind === "approval" ? ["approve", "return"] : r.options;
+  if (r.answered_at && r.messages?.length) return null;
   if (r.answered_at)
     return (
       <>
@@ -256,6 +259,8 @@ export function Decision(props: {
   async function answer(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
     event.preventDefault();
     if (props.sending) return;
+    const intent = r.choices ? event.submitter?.getAttribute("value") : undefined;
+    if (r.choices && !intent) return;
     const data = new FormData(event.currentTarget);
     setSending(true);
     try {
@@ -264,6 +269,8 @@ export function Decision(props: {
           .POST("/api/review/answer", {
             body: {
               id: r.id,
+              intent: intent || undefined,
+              created_at: r.choices ? r.created_at : undefined,
               answer: String(data.get("answer")),
               reason: String(data.get("reason")),
             },
@@ -280,18 +287,27 @@ export function Decision(props: {
   return (
     <form onSubmit={answer} onInput={(e) => props.drafts.set(r.id, new FormData(e.currentTarget))}>
       {values ? (
-        <fieldset class={styles.choices}>
+        <fieldset class={styles.choices} data-actionable={!!r.choices}>
           <legend>回答を選んでください</legend>
-          {values.map((v) => (
+          {values.map((v, i) => (
             <label>
               <input
                 type="radio"
                 name="answer"
                 value={v}
                 defaultChecked={draft?.get("answer") === v}
+                onChange={() => setSelected(v)}
                 required
               />
-              {answerName(r, v)}
+              {r.choices ? (
+                <span>
+                  <strong>{v}</strong>
+                  {r.choices[i].recommended && <em>おすすめ</em>}
+                  <small>{r.choices[i].description}</small>
+                </span>
+              ) : (
+                answerName(r, v)
+              )}
             </label>
           ))}
         </fieldset>
@@ -311,18 +327,31 @@ export function Decision(props: {
         </div>
       )}
       <div class={styles.field}>
-        <label for="review-reason">理由（任意）</label>
+        {choice() && (
+          <section class={styles.result}>
+            <b>進めるときに渡す指示</b>
+            <p>{choice()?.instruction}</p>
+          </section>
+        )}
+        <label for="review-reason">{r.choices ? "補足・追加指示（任意）" : "理由（任意）"}</label>
         <div class={voice.speechField}>
           <textarea
             id="review-reason"
             name="reason"
             defaultValue={String(draft?.get("reason") ?? "")}
             rows={2}
-            placeholder="判断の理由や修正してほしい点を残せます"
+            placeholder={
+              r.choices
+                ? "説明を聞きたい点や、実行時の条件を書けます"
+                : "判断の理由や修正してほしい点を残せます"
+            }
           />
           <Voice label="理由" />
         </div>
       </div>
+      {r.choices && (
+        <small>「詳しく聞く」では作業を開始しません。回答は元のスレッドで受け取ります。</small>
+      )}
       <p role="alert">{error()}</p>
       <footer>
         {props.later && (
@@ -330,9 +359,25 @@ export function Decision(props: {
             あとで確認
           </button>
         )}
-        <button class={ui.primary} disabled={props.sending}>
-          回答を記録
-        </button>
+        {r.choices ? (
+          <>
+            <button type="submit" value="explain" disabled={props.sending || !choice()}>
+              詳しく聞く
+            </button>
+            <button
+              type="submit"
+              value="execute"
+              class={ui.primary}
+              disabled={props.sending || !choice()}
+            >
+              選んだ内容で進める
+            </button>
+          </>
+        ) : (
+          <button class={ui.primary} disabled={props.sending}>
+            回答を記録
+          </button>
+        )}
       </footer>
     </form>
   );

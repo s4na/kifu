@@ -2,6 +2,7 @@ package review
 
 import (
 	"cmp"
+	"crypto/rand"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -15,6 +16,9 @@ import (
 )
 
 func (s Service) Create(input NewReview) (Review, error) {
+	if s.RequireReviewer && len(input.Choices) > 0 && input.ReviewerID == "" {
+		return Review{}, errors.New("実行指示付きの質問には回答者を指定してください")
+	}
 	r, err := prepare(input, time.Now(), s.Platforms)
 	if err != nil {
 		return Review{}, err
@@ -52,6 +56,23 @@ func prepare(in NewReview, now time.Time, ps Platforms) (Review, error) {
 		return Review{}, err
 	}
 	in.Question = strings.TrimSpace(in.Question)
+	if in.Choices != nil {
+		if len(in.Options) > 0 || (in.Kind != "" && in.Kind != "choice") {
+			return Review{}, errors.New("実行指示付きの choices は options と併用せず選択式で指定してください")
+		}
+		in.Kind = "choice"
+		in.Choices = slices.Clone(in.Choices)
+		for i, c := range in.Choices {
+			c.Label = strings.TrimSpace(c.Label)
+			c.Description = strings.TrimSpace(c.Description)
+			c.Instruction = strings.TrimSpace(c.Instruction)
+			if c.Description == "" || c.Instruction == "" {
+				return Review{}, errors.New("各候補に説明と実行指示を指定してください")
+			}
+			in.Choices[i] = c
+			in.Options = append(in.Options, c.Label)
+		}
+	}
 	in.Kind = cmp.Or(in.Kind, "approval")
 	in.Format = cmp.Or(in.Format, "text")
 	if in.IssueID <= 0 || in.PreviousID < 0 || in.Question == "" {
@@ -90,10 +111,18 @@ func insertReview(db *sql.Tx, r Review) (Review, error) {
 	if err != nil {
 		return Review{}, err
 	}
-	err = db.QueryRow(`INSERT INTO reviews(issue_id,previous_id,platform,path,question,body,format,kind,options,created_at,requester_id,reviewer_id)
- SELECT id,nullif(?,0),?,?,?,?,?,?,?,?,?,? FROM items WHERE id=? AND kind='issue'
+	choices, err := json.Marshal(r.Choices)
+	if err != nil {
+		return Review{}, err
+	}
+	if len(r.Choices) > 0 {
+		r.WaitKey = rand.Text()
+		r.Guidance = "同じスレッドで wait_reviews または kifu review wait に wait_key を渡してください。explain は説明だけを返して再び待ち、execute は元の依頼の範囲で実行してください。"
+	}
+	err = db.QueryRow(`INSERT INTO reviews(issue_id,previous_id,platform,path,question,body,format,kind,options,created_at,requester_id,reviewer_id,choices,wait_key)
+ SELECT id,nullif(?,0),?,?,?,?,?,?,?,?,?,?,?,nullif(?,'') FROM items WHERE id=? AND kind='issue'
  AND (?=0 OR EXISTS(SELECT 1 FROM reviews WHERE id=? AND issue_id=items.id AND answered_at IS NOT NULL))
- ON CONFLICT(previous_id) DO NOTHING RETURNING id`, r.PreviousID, r.Platform, r.Path, r.Question, r.Body, r.Format, r.Kind, string(options), r.CreatedAt, r.RequesterID, r.ReviewerID, r.IssueID, r.PreviousID, r.PreviousID).Scan(&r.ID)
+ ON CONFLICT(previous_id) DO NOTHING RETURNING id`, r.PreviousID, r.Platform, r.Path, r.Question, r.Body, r.Format, r.Kind, string(options), r.CreatedAt, r.RequesterID, r.ReviewerID, string(choices), r.WaitKey, r.IssueID, r.PreviousID, r.PreviousID).Scan(&r.ID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return Review{}, errors.New("対象のイシューが見つからないか、指定した確認事項には再依頼できません")
 	}

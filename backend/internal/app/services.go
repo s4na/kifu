@@ -84,5 +84,5 @@ func (s *Services) bind(actor string, d directory.Directory) {
 	s.Sprints = sprint.Service{DB: db}
 	s.Items = item.Service{DB: db, Users: s.Config.Users, Directory: d, Members: members}
 	s.Comments = comment.Service{DB: db, Directory: d}
-	s.Reviews = review.Service{DB: db, Platforms: s.Config.Platforms, Directory: d}
+	s.Reviews = review.Service{DB: db, RequireReviewer: s.Auth.Password || s.Collaboration.Enabled, Platforms: s.Config.Platforms, Directory: d}
 }

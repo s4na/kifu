@@ -162,3 +162,25 @@ Web、CLI、MCP の起動時に、選択したモードの SQLite に対して[�
 自動更新の push では CI が起動しないため、リリース後に `main` で検査だけが実行されます。これで、更新後のコミットにも検査結果が表示されます。
 
 機能追加などで `VERSION` を公開済みの番号より大きくしておくと、その番号が使われます。手動で番号を上げるときは、GitHub Actions の CI で「Run workflow」から `main` と `minor` などを選びます。検査だけを実行するには `none` を選びます。
+
+## 待機中の Codex に回答を返す
+
+作業中のスレッドでは [CLI](cli.md#実行指示付きの確認事項) または [MCP](mcp.md#確認事項を追加して回答を読む) から回答を待ちます。すでにターンを終えた場合、同じ [Codex App Server](https://developers.openai.com/codex/app-server/) に Unix ソケットで接続できれば、Mac 側の [review-relay](../backend/cmd/review-relay/) で次のターンを開始できます。ホストに Go が必要です。ソケットは Docker に渡しません。
+
+最初の端末でサーバーを起動し、表示されたパスをほかの端末でも使います。
+
+```sh
+sock="$(mktemp -d)/codex.sock"
+echo "$sock"
+codex app-server --listen "unix://$sock"
+```
+
+別の端末で `sock` に表示されたパスを設定し、`codex --remote "unix://$sock"` で接続します。検証用スレッドで [実行指示付きの質問](cli.md#実行指示付きの確認事項) を test モードに登録し、待機コマンドを実行せず応答を終えます。接続を保ち、さらに別の端末で同じパス、元のスレッド ID、作成時の待機キーを指定します。
+
+```sh
+kifu --mode test review relay --socket "$sock" --thread "$thread_id" "$key"
+```
+
+開始時と送信直前に `thread/read` で待機状態と作業ディレクトリを確認し、`turn/start` にスレッド ID と依頼文を渡します。作業場所は上書きしません。確認は送信と同時にはできないため、待機中は別の作業に使わないでください。表示されたターン ID は受理の記録です。結果は元のスレッドで確認します。別のサーバーから見て `notLoaded` の Desktop スレッドには送れません。
+
+説明の依頼を送るとコマンドが終了します。説明後に同じキーで再度待機してください。棋譜からの取得は一度だけです。取得後に接続が切れたり、送信先の状態が変わったりしても自動再送しません。スレッドと棋譜の履歴を照合してください。

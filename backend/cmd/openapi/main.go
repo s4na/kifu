@@ -117,6 +117,10 @@ func (types schemas) model(t reflect.Type) *schema {
 	case reflect.TypeFor[review.ReviewList]():
 		fields["reviews"] = types.model(reflect.TypeFor[[]review.Review]())
 	case reflect.TypeFor[review.NewReview](), reflect.TypeFor[review.Review]():
+		fields["choices"] = types.model(reflect.TypeFor[[]review.Choice]())
+		if t == reflect.TypeFor[review.Review]() {
+			fields["messages"] = types.model(reflect.TypeFor[[]review.Message]())
+		}
 		fields["options"] = &schema{Type: "array", Items: &schema{Type: "string"}}
 		fields["format"] = enum("text", "html")
 		fields["kind"] = enum("approval", "choice", "text")

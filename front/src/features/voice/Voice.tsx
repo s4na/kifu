@@ -1,7 +1,9 @@
+import { localDictation } from "./local";
 import captureURL from "./capture.js?url&no-inline";
 import { dictation } from "./dictation";
 import {
   connectVoice,
+  microphoneDenied,
   availability,
   voiceFailed,
   activeField,
@@ -15,6 +17,7 @@ import { createSignal, onCleanup } from "solid-js";
 import { Action, Icon } from "../../design/ui";
 
 type Recording = {
+  local?: Awaited<ReturnType<typeof localDictation>>;
   controller: AbortController;
   stream: MediaStream | null;
   context: AudioContext | null;
@@ -42,12 +45,15 @@ export function Voice(props: {
   onConflict?: (error: ConflictError) => void;
 }) {
   const needsCheck = () => !availability().ready || (!!props.command && !canUseFloating());
+  const [local, setLocal] = createSignal(false);
   const [isCommand, setIsCommand] = createSignal(!!props.command);
   const [proposal, setProposal] = createSignal<Change>();
   const [transcript, setTranscript] = createSignal("");
   const [phase, setPhase] = createSignal<
       | ""
       | "connecting"
+      | "offer"
+      | "loading"
       | "permission"
       | "record"
       | "busy"
@@ -132,13 +138,16 @@ export function Voice(props: {
     const node = new AudioWorkletNode(context, "kifu-capture", { numberOfOutputs: 0 });
     let commit = false;
     const queue = dictation(
-      async (audio) => (await request(s, audio)).text,
+      s.local ?? (async (audio) => (await request(s, audio)).text),
       (text) => {
         if (session !== s) return;
         preview.value += text;
         preview.scrollTop = preview.scrollHeight;
       },
       (error) => fail(s, message(error)),
+      context.sampleRate,
+      // Tiny can hallucinate text for short fragments cut off mid-phrase.
+      s.local ? 15 : 3,
     );
     node.onprocessorerror = () => fail(s, "録音に失敗しました。");
     node.port.onmessage = async ({ data }: MessageEvent<Int16Array | null>) => {
@@ -203,6 +212,7 @@ export function Voice(props: {
       if (!field) return;
       target = field;
     }
+    setLocal(false);
     setIsCommand(!!props.command && !target);
     const s: Recording = {
       controller: new AbortController(),
@@ -220,6 +230,18 @@ export function Voice(props: {
     const status = await connectVoice();
     if (session !== s) return;
     if (
+      !status.ready &&
+      !status.unsupported &&
+      target &&
+      !document.hidden &&
+      document.hasFocus() &&
+      !microphoneDenied()
+    ) {
+      setLocal(true);
+      setPhase("offer");
+      return;
+    }
+    if (
       !status.ready ||
       (props.command && !target && !status.command) ||
       document.hidden ||
@@ -227,17 +249,35 @@ export function Voice(props: {
     ) {
       cleanup();
       setError(
-        status.error ||
-          (status.ready && !status.command && !target
-            ? "音声操作は利用できません。入力欄で音声入力をお試しください。"
-            : "録音を開始できません。もう一度マイクを押してください。"),
+        (!target && !status.command && !microphoneDenied() && !status.unsupported
+          ? "音声操作には Codex が必要です。文字起こしには入力欄のマイクを使ってください。"
+          : status.error) || "録音を開始できません。もう一度マイクを押してください。",
       );
       setPhase("error");
       return;
     }
+    await record(s);
+  }
+  async function enableLocal() {
+    const s = session;
+    if (!s || phase() !== "offer") return;
+    setPhase("loading");
+    try {
+      s.local = await localDictation(s.controller.signal);
+    } catch {
+      return fail(
+        s,
+        "Whisper を読み込めませんでした。通信環境とブラウザの空き容量を確認してください。",
+      );
+    }
+    if (session !== s) return;
+    if (document.hidden || !document.hasFocus()) return fail(s, "もう一度マイクを押してください。");
+    await record(s);
+  }
+  async function record(s: Recording) {
     setPhase("permission");
     try {
-      s.context = new AudioContext(isCommand() ? {} : { sampleRate: 24000 });
+      s.context = new AudioContext(isCommand() ? {} : { sampleRate: s.local ? 16000 : 24000 });
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
       if (session !== s) {
         stream.getTracks().forEach((t) => t.stop());
@@ -319,11 +359,18 @@ export function Voice(props: {
             {
               "": "",
               connecting: "Codex への接続を確認しています…",
+              offer:
+                "Codex に接続できません。今回だけブラウザで日本語の音声入力をオンにしますか？ 初回は Whisper Tiny と実行ファイルを合わせて約 70 MB ダウンロードします。キャッシュが消えると再ダウンロードが必要です。",
+              loading: "Whisper Tiny を準備しています。準備ができると録音が始まります…",
               permission: "マイクを準備しています…",
               record: !isCommand()
                 ? "録音中です。話した内容が順に表示されます。"
                 : "録音中です。話し終わると録音が自動で止まります。",
-              busy: isCommand() ? "Codex で操作を読み取り中…" : "Codex で文字起こし中…",
+              busy: isCommand()
+                ? "Codex で操作を読み取り中…"
+                : local()
+                  ? "ブラウザで文字起こし中…"
+                  : "Codex で文字起こし中…",
               confirm: "対象と変更内容を確認してください。",
               applying: "変更を保存しています…",
               review: "内容を確認し、Enter キーで入力欄に反映してください。",
@@ -367,13 +414,20 @@ export function Voice(props: {
           <p>表示と検索はすぐに実行されます。変更する場合は、先に内容が表示されます。</p>
         )}
         <small>
-          録音は最長60秒です。{isCommand() ? "録音後に" : "録音中から順に"}音声が Codex
-          に送信されます。
+          録音は最長60秒です。
+          {local()
+            ? "音声はブラウザ内で処理され、外部には送信されません。"
+            : (isCommand() ? "録音後に" : "録音中から順に") + "音声が Codex に送信されます。"}
         </small>
         <div class={ui.bar}>
           <Action disabled={phase() === "applying"} onClick={cancel}>
             キャンセル
           </Action>
+          {phase() === "offer" && (
+            <Action variant="primary" onClick={enableLocal}>
+              オンにして録音
+            </Action>
+          )}
           {phase() === "confirm" && (
             <Action variant="primary" onClick={apply}>
               実行する

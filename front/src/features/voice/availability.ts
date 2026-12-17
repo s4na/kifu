@@ -16,7 +16,7 @@ export function activeField() {
 const [focused, setFocused] = createSignal(false);
 export const canUseFloating = () => availability().command || focused();
 
-const denied = () => permission?.state === "denied";
+export const microphoneDenied = () => permission?.state === "denied";
 let pending: Promise<Status> | undefined,
   timer = 0,
   permission: PermissionStatus | undefined;
@@ -52,7 +52,7 @@ function probe(manual: boolean) {
 }
 
 async function readStatus(manual: boolean): Promise<Status> {
-  if (denied()) return { error: "ブラウザでマイクの使用を許可してください。" };
+  if (microphoneDenied()) return { error: "ブラウザでマイクの使用を許可してください。" };
   if (document.hidden || !navigator.onLine) return { error: "音声入力はオフラインです。" };
   try {
     const response = await fetch("/api/voice/status", {
@@ -62,7 +62,7 @@ async function readStatus(manual: boolean): Promise<Status> {
     });
     if (!response.ok) throw new Error();
     const result: Status = await response.json();
-    if (document.hidden || denied() || !navigator.onLine)
+    if (document.hidden || microphoneDenied() || !navigator.onLine)
       return { error: "マイクまたは接続を確認してください。" };
     return result;
   } catch {

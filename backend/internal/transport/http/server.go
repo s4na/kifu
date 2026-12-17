@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/s4na/kifu/internal/app"
@@ -97,6 +98,10 @@ func routes(s app.Services, files fs.FS, mode, port, dataDir string) http.Handle
 		policy := "default-src 'self'; img-src 'self' blob: https://*:*/favicon.ico; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'"
 		if s.Collaboration.Transport == "websocket" {
 			policy += "; connect-src 'self' " + socketScheme(r) + "://" + r.Host
+		}
+		// Only the transcription worker loads external model files and runs WASM.
+		if strings.HasPrefix(r.URL.Path, "/assets/whisper-") && strings.HasSuffix(r.URL.Path, ".js") {
+			policy = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://huggingface.co https://*.hf.co"
 		}
 		w.Header().Set("Content-Security-Policy", policy)
 		mux.ServeHTTP(w, r)

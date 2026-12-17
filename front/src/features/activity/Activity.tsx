@@ -55,6 +55,15 @@ function describe(row: EventRow) {
 }
 
 export function Activity(props: { readOnly?: boolean; changed: () => void }) {
+  return (
+    <main class={styles.page}>
+      <h2>アクティビティ</h2>
+      <ActivityFeed changed={props.readOnly ? undefined : props.changed} />
+    </main>
+  );
+}
+
+export function ActivityFeed(props: { changed?: () => void }) {
   let serial = 0;
   const [rows, setRows] = createSignal<EventRow[]>([]);
   const [source, setSource] = createSignal("");
@@ -92,7 +101,7 @@ export function Activity(props: { readOnly?: boolean; changed: () => void }) {
     setLoading(true);
     try {
       await api.POST("/api/undo", { body: { id: row.id } }).then(unwrap);
-      props.changed();
+      props.changed?.();
       await load(source(), item());
     } catch (e) {
       setError(message(e));
@@ -101,8 +110,7 @@ export function Activity(props: { readOnly?: boolean; changed: () => void }) {
   }
   queueMicrotask(() => void load(""));
   return (
-    <main class={styles.page}>
-      <h2>アクティビティ</h2>
+    <div class={styles.page}>
       <div class={styles.controls}>
         <select
           aria-label="操作元"
@@ -129,7 +137,7 @@ export function Activity(props: { readOnly?: boolean; changed: () => void }) {
                 </time>
                 <span>
                   {row.actor_id && <Profile id={row.actor_id} />} {sources[row.source]}{" "}
-                  {row.can_undo && !props.readOnly && (
+                  {row.can_undo && props.changed && (
                     <button class={styles.link} disabled={loading()} onClick={() => undo(row)}>
                       取り消す
                     </button>
@@ -168,6 +176,6 @@ export function Activity(props: { readOnly?: boolean; changed: () => void }) {
           </button>
         )}
       </section>
-    </main>
+    </div>
   );
 }

@@ -90,6 +90,7 @@ aside:where(.sidebar) h3 button {
   .navToggle {
     display: flex;
     margin-left: auto;
+    margin-right: 48px;
   }
   aside.sidebar:not(.expanded) > :not(h1, dialog) {
     display: none;

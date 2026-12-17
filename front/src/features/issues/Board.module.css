@@ -36,15 +36,13 @@
 .pending {
   flex: none;
   gap: var(--s1);
-  padding: 2px 6px;
+  padding: 1px 5px;
   min-height: 24px;
+  border: 1px solid var(--control);
   border-radius: 999px;
-  background: #fff2dc;
-  color: #834507;
+  background: var(--paper);
+  color: var(--ink);
   font-size: var(--small);
-}
-.pending:hover {
-  background: #ffe4b6;
 }
 .kanban .title {
   padding: 0;

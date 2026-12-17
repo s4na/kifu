@@ -1,3 +1,4 @@
+import { browserURL } from "../../app/route";
 import { Pace } from "./Pace";
 import { createMemo, createSignal, onCleanup, For } from "solid-js";
 import type { Workspace } from "../../app/workspace";
@@ -165,7 +166,7 @@ export function Dashboard(props: { workspace: Workspace }) {
           <Group title="次の予定" rows={groups().upcoming} compact empty="次の予定はありません。" />
         </div>
       </div>
-      <a href="/issues">
+      <a href={browserURL("/issues")}>
         <Icon name="list" />
         すべてのイシューを見る
       </a>

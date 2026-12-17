@@ -1,3 +1,4 @@
+import { browserURL } from "../../app/route";
 import { createMemo, createSignal, For } from "solid-js";
 import { api, message, unwrap } from "../../api/client";
 import type { Workspace } from "../../app/workspace";
@@ -106,7 +107,9 @@ export function People(props: { workspace: Pick<Workspace, "config" | "refreshCo
               </div>
               {!!u.jobs?.length && <span>{u.jobs.join("・")}</span>}
               {!editing() && (
-                <a href={"/issues?" + new URLSearchParams({ q: "assignee:" + u.id })}>担当を見る</a>
+                <a href={browserURL("/issues?" + new URLSearchParams({ q: "assignee:" + u.id }))}>
+                  担当を見る
+                </a>
               )}
             </div>
           )}
@@ -186,7 +189,11 @@ export function People(props: { workspace: Pick<Workspace, "config" | "refreshCo
                       <strong>
                         {g.name}（{g.members.length}人）
                       </strong>
-                      <a href={"/issues?" + new URLSearchParams({ q: "memberof:" + g.id })}>
+                      <a
+                        href={browserURL(
+                          "/issues?" + new URLSearchParams({ q: "memberof:" + g.id }),
+                        )}
+                      >
                         担当を見る
                       </a>
                       {canEdit && g.owner === me && <button onClick={() => edit(g)}>編集</button>}

@@ -1,3 +1,4 @@
+import { browserURL } from "../../app/route";
 import type { Draft } from "../../app/workspace";
 import { itemURL, withReturn } from "../../app/pages";
 import { transaction } from "./drafts";
@@ -14,7 +15,7 @@ export async function maximize(data: Transfer) {
   const id = crypto.randomUUID();
   // A one-use handoff in the same origin keeps unsaved content out of URLs and server logs.
   await transaction((store) => store.put({ ...data, id }));
-  location.assign(withReturn(itemURL(data.item)) + "#expand=" + id);
+  location.assign(browserURL(withReturn(itemURL(data.item)) + "#expand=" + id));
 }
 export async function takeTransfer(editor: Draft): Promise<Transfer | undefined> {
   const id = new URLSearchParams(location.hash.slice(1)).get("expand");

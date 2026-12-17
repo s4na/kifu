@@ -1,3 +1,4 @@
+import { browserURL } from "./route";
 import { onCleanup } from "solid-js";
 import ui from "../design/components.module.css";
 import styles from "./App.module.css";
@@ -39,7 +40,7 @@ let pendingURL = "";
 let requestedAt = -Infinity;
 
 export function navigate(url: string | URL, replace = false) {
-  const href = new URL(url, location.href).href;
+  const href = new URL(browserURL(url), location.href).href;
   if (href === location.href) return;
   const go = () => {
     const now = performance.now();

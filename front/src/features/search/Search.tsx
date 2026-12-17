@@ -1,3 +1,4 @@
+import { browserURL, currentURL } from "../../app/route";
 import { Action } from "../../design/ui";
 import { dismissBackdrop } from "../../design/dialog";
 import type { JSX } from "@solidjs/web";
@@ -32,7 +33,7 @@ export function Search(props: {
   function open() {
     props.workspace.setNav(false);
     dialog.showModal();
-    input.value = new URLSearchParams(location.search).get("q") ?? "";
+    input.value = new URLSearchParams(currentURL().search).get("q") ?? "";
     input.focus();
     input.select();
     schedule();
@@ -46,11 +47,11 @@ export function Search(props: {
     setError("");
     const q = input.value.trim();
     setTerm(q);
-    if (!composing && location.pathname === "/search") {
-      const url = new URL(location.href);
+    if (!composing && currentURL().pathname === "/search") {
+      const url = currentURL();
       if (q) url.searchParams.set("q", q);
       else url.searchParams.delete("q");
-      history.replaceState(null, "", url);
+      history.replaceState(null, "", browserURL(url));
     }
 
     if (!q || composing) return;

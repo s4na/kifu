@@ -1,3 +1,4 @@
+import { currentURL } from "./route";
 import { Profiles } from "../features/people/Profile";
 import { createMemo, createSignal } from "solid-js";
 import { dismissBackdrop } from "../design/dialog";
@@ -84,8 +85,8 @@ function App(props: { page: Page; transfer?: Transfer }) {
               config={workspace.config()}
               titles={workspace.issueTitles()}
               platforms={workspace.config().review_platforms ?? []}
-              issueId={Number(new URLSearchParams(location.search).get("issue")) || 0}
-              history={location.pathname === "/reviews/history"}
+              issueId={Number(new URLSearchParams(currentURL().search).get("issue")) || 0}
+              history={currentURL().pathname === "/reviews/history"}
               selected={page.reviewId}
               changed={workspace.refreshReviews}
             />

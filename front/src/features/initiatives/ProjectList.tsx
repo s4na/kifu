@@ -1,3 +1,4 @@
+import { browserURL } from "../../app/route";
 import { PlannedDates } from "../sprints/PlannedDates";
 import { Icon } from "../../design/ui";
 import type { Workspace } from "../../app/workspace";
@@ -35,7 +36,7 @@ export function ProjectList(props: {
             {projects().map(({ project, done, total }) => (
               <tr>
                 <th scope="row">
-                  <a href={"/projects/" + project.id}>
+                  <a href={browserURL("/projects/" + project.id)}>
                     <Icon name="project" />
                     {project.title}
                   </a>

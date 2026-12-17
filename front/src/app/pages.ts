@@ -1,3 +1,4 @@
+import { currentURL } from "./route";
 import { navigate } from "./navigation";
 import type { Config, Overview, Mode, PendingCount, ScopedView } from "../generated/bindings";
 import type { Draft } from "./workspace";
@@ -25,7 +26,7 @@ export type Page = Overview & {
   editor?: Draft;
   reviewId?: number;
 };
-export const here = () => location.pathname + location.search;
+export const here = () => currentURL().pathname + currentURL().search;
 export function backTo(value: string | null) {
   if (
     value &&
@@ -37,7 +38,7 @@ export function backTo(value: string | null) {
   return "/issues";
 }
 export function leave() {
-  navigate(backTo(new URLSearchParams(location.search).get("from")), true);
+  navigate(backTo(new URLSearchParams(currentURL().search).get("from")), true);
 }
 export function withReturn(path: string) {
   const url = new URL(path, location.origin);
@@ -49,8 +50,8 @@ export function itemURL(item: Draft) {
   return "/" + item.kind + "s/" + (item.id ?? "new") + suffix;
 }
 export function viewURL(id: string) {
-  const base = location.pathname.startsWith("/views/")
-    ? backTo(new URLSearchParams(location.search).get("base"))
+  const base = currentURL().pathname.startsWith("/views/")
+    ? backTo(new URLSearchParams(currentURL().search).get("base"))
     : here();
   if (id === "base") return base;
   return (
@@ -58,7 +59,7 @@ export function viewURL(id: string) {
   );
 }
 export function changeListing(key: "q" | "mode", value: string) {
-  const url = new URL(location.href);
+  const url = currentURL();
   url.searchParams.set(key, value);
   navigate(url);
 }

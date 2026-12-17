@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
-
-	"github.com/mattn/go-sqlite3"
 )
 
 type DB struct {
@@ -22,16 +20,6 @@ type Tx struct {
 }
 
 func (s DB) WithSource(source string) DB { s.source = source; return s }
-
-// Match view.Query's Unicode case folding before applying the page limit.
-func init() {
-	sql.Register("kifu-sqlite", &sqlite3.SQLiteDriver{ConnectHook: func(conn *sqlite3.SQLiteConn) error {
-		if err := conn.RegisterFunc("kifu_lower", strings.ToLower, true); err != nil {
-			return err
-		}
-		return conn.RegisterFunc("kifu_sort", sortKey, true)
-	}})
-}
 
 func Open(path string) (DB, error) {
 	db, err := sql.Open("kifu-sqlite", path+"?_foreign_keys=on&_busy_timeout=5000&_txlock=immediate&_journal_mode=WAL")

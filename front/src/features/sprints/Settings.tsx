@@ -1,3 +1,4 @@
+import { browserURL } from "../../app/route";
 import { guardChanges } from "../../app/navigation";
 import { createSignal } from "solid-js";
 import { api, message, unwrap } from "../../api/client";
@@ -106,11 +107,11 @@ export function Settings(props: { readOnly: boolean; directory: boolean }) {
       </section>
       <section>
         <h3>管理</h3>
-        <a href="/calendars">
+        <a href={browserURL("/calendars")}>
           営業日カレンダー<span>定休日・祝日・臨時営業日</span>
         </a>
         {props.directory && (
-          <a href="/members">
+          <a href={browserURL("/members")}>
             メンバーとグループ<span>ニックネーム・チーム・臨時グループ</span>
           </a>
         )}

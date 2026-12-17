@@ -1,3 +1,4 @@
+import { browserURL, currentURL } from "./route";
 import { scopeLabel } from "../features/views/scoped";
 import { navigate } from "./navigation";
 import { browse, createListing } from "./listing";
@@ -100,7 +101,7 @@ export function createWorkspace(page: Page) {
   }
   if (!page.pending) refreshReviews();
   const [commentTarget, setCommentTarget] = createSignal<number | undefined>(
-    Number(new URLSearchParams(location.search).get("comment")) || undefined,
+    Number(new URLSearchParams(currentURL().search).get("comment")) || undefined,
   );
   let revision = 0;
   let editor: HTMLDialogElement;
@@ -151,7 +152,7 @@ export function createWorkspace(page: Page) {
           (page.viewId && !next.some((i) => i.id === page.viewId)) ||
           (page.scopedViewId && !scoped.some((v) => v.id === page.scopedViewId)))
       ) {
-        location.replace("/issues");
+        location.replace(browserURL("/issues"));
         return;
       }
       if (
@@ -238,7 +239,7 @@ export function createWorkspace(page: Page) {
           : await api.POST("/api/archive", { body: data }).then(unwrap);
       if ("kind" in saved && saved.kind === "view") {
         if (page.screen === "editor") return saved;
-        location.replace("/views/" + saved.id);
+        location.replace(browserURL("/views/" + saved.id));
         return true;
       }
       if (page.screen === "editor") {

@@ -1,3 +1,4 @@
+import { browserURL, currentURL } from "../../app/route";
 import { guardChanges } from "../../app/navigation";
 import { Profile } from "../people/Profile";
 import { IssueText } from "../issues/IssueText";
@@ -93,8 +94,8 @@ export function Reviews(props: {
   let requestDirty = false;
   if (!props.close) guardChanges(() => drafts.size > 0 || (!!request() && requestDirty));
   const [query, setQuery] = createSignal(
-    location.pathname.startsWith("/reviews")
-      ? (new URLSearchParams(location.search).get("q") ?? "")
+    currentURL().pathname.startsWith("/reviews")
+      ? (new URLSearchParams(currentURL().search).get("q") ?? "")
       : "",
   );
   let input: HTMLInputElement | undefined;
@@ -142,12 +143,12 @@ export function Reviews(props: {
   }
   queueMicrotask(() => void load());
   function reviewAddress(path: string, term = query()) {
-    if (!location.pathname.startsWith("/reviews")) return;
-    const url = new URL(location.href);
+    if (!currentURL().pathname.startsWith("/reviews")) return;
+    const url = currentURL();
     url.pathname = path;
     if (term) url.searchParams.set("q", term);
     else url.searchParams.delete("q");
-    window.history.replaceState(null, "", url);
+    window.history.replaceState(null, "", browserURL(url));
   }
   function select(row?: Review) {
     if (row) reviewAddress("/reviews/" + row.id);

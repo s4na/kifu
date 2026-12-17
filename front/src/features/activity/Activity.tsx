@@ -1,3 +1,4 @@
+import { browserURL } from "../../app/route";
 import { createSignal, For } from "solid-js";
 import { api, unwrap, message } from "../../api/client";
 import { statuses, kinds } from "../../app/items";
@@ -147,7 +148,7 @@ export function Activity(props: { readOnly?: boolean; changed: () => void }) {
               <div>
                 {describe(row)}{" "}
                 {row.item_id && row.related_id && ["answer", "review"].includes(row.action) && (
-                  <a class={styles.link} href={"/reviews/" + row.related_id}>
+                  <a class={styles.link} href={browserURL("/reviews/" + row.related_id)}>
                     確認 {row.related_id} ↗
                   </a>
                 )}

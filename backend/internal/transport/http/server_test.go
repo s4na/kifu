@@ -180,9 +180,11 @@ func TestPageRoutes(t *testing.T) {
 	if !json.Valid([]byte(data)) || strings.Count(data, `"body":`) != 1 || strings.Contains(page, "<script>alert") || !strings.Contains(page, "&lt;body&gt;") {
 		t.Fatal("unsafe document or missing detail")
 	}
-	modal := get("/reviews/history?from=%2Fissues%3Fmode%3Dkanban", 200)
-	if !strings.Contains(modal, `"screen":"reviews"`) || !strings.Contains(modal, `"issues":[1]`) || !strings.Contains(modal, `"mode":"kanban"`) {
-		t.Fatal("review modal lost its board")
+	for path, screen := range map[string]string{"/reviews": "reviews", "/reviews/history": "reviews", "/activity": "activity"} {
+		doc := get(path+"?from=%2Fissues%3Fmode%3Dkanban", 200)
+		if !strings.Contains(doc, `"screen":"`+screen+`"`) || !strings.Contains(doc, `"issues":[]`) || strings.Contains(doc, `"mode":"kanban"`) {
+			t.Errorf("%s should not load the previous board", path)
+		}
 	}
 	if get("/?issue=1", 302) != "/issues/1" {
 		t.Fatal("legacy link")

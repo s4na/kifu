@@ -177,7 +177,7 @@ func (p *document) resolve(r *http.Request) bool {
 }
 
 func (p *document) load(ctx context.Context, svc item.Service) ([]item.Item, error) {
-	if p.Screen == "editor" {
+	if p.Screen == "editor" || p.Screen == "reviews" || p.Screen == "activity" {
 		return nil, nil
 	}
 	b := item.Browse{Mode: p.Current.Mode, Query: p.Current.Query}
@@ -276,7 +276,7 @@ func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
 			http.NotFound(w, r)
 			return
 		}
-		overlay := p.Screen != "list" && p.Screen != "editor" && p.Screen != "dashboard"
+		overlay := p.Screen == "search" || p.Screen == "settings"
 		if overlay {
 			if from, err := url.ParseRequestURI(r.URL.Query().Get("from")); err == nil {
 				if base, err := url.ParseRequestURI(from.Query().Get("base")); err == nil && !strings.HasPrefix(base.Path, "/views/") {

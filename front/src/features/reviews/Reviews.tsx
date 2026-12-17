@@ -1,3 +1,4 @@
+import { guardChanges } from "../../app/navigation";
 import { Profile } from "../people/Profile";
 import { IssueText } from "../issues/IssueText";
 import { createSignal, createMemo, For } from "solid-js";
@@ -24,7 +25,8 @@ export function Reviews(props: {
   issueId: number;
   history: boolean;
   selected?: number;
-  close: () => void;
+  close?: () => void;
+  changed?: () => void;
 }) {
   const source = (r: Review) => props.platforms.find((p) => p.id === r.platform);
   const sourceLabel = (r: Review) => (source(r)?.name ?? r.platform) + " · " + r.path;
@@ -88,6 +90,8 @@ export function Reviews(props: {
     );
   }
   const drafts = new Map<number, FormData>();
+  let requestDirty = false;
+  if (!props.close) guardChanges(() => drafts.size > 0 || (!!request() && requestDirty));
   const [query, setQuery] = createSignal(
     location.pathname.startsWith("/reviews")
       ? (new URLSearchParams(location.search).get("q") ?? "")
@@ -172,6 +176,8 @@ export function Reviews(props: {
         .catch(() => setError("イシュー名を取得できませんでした。"));
     }
     drafts.delete(row.id);
+    requestDirty = false;
+    props.changed?.();
     setRequest(undefined);
     setRows((old) => [
       row,
@@ -189,6 +195,8 @@ export function Reviews(props: {
     setNotice(row.answered_at ? "回答を記録しました。" : "未確認に追加しました。");
   }
   function conflict(row: Review) {
+    drafts.delete(row.id);
+    props.changed?.();
     setNotice("ほかの操作で回答されました。回答履歴を確認してください。");
     setHistory(true);
     setSelected(row.id);
@@ -243,7 +251,7 @@ export function Reviews(props: {
             )}
           </>
         )}
-        <Action label="閉じる" icon="close" onClick={props.close} />
+        {props.close && <Action label="閉じる" icon="close" onClick={props.close} />}
       </header>
       <div class={styles.status}>
         <span role="status">{loading() ? "読み込み中…" : notice()}</span>
@@ -257,7 +265,13 @@ export function Reviews(props: {
           issueId={props.issueId}
           previous={request() === "new" ? undefined : (request() as Review)}
           saved={saved}
-          cancel={() => setRequest(undefined)}
+          changed={() => {
+            requestDirty = true;
+          }}
+          cancel={() => {
+            requestDirty = false;
+            setRequest(undefined);
+          }}
         />
       ) : (
         <div
@@ -353,7 +367,7 @@ export function Reviews(props: {
                     detail = el;
                   }}
                 >
-                  <button class={styles.back} onClick={() => select()}>
+                  <button class={styles.back} onClick={() => tab(history())}>
                     ← 一覧に戻る
                   </button>
                   <h3>

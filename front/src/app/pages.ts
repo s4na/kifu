@@ -3,9 +3,9 @@ import type { Config, Overview, Mode, PendingCount, ScopedView } from "../genera
 import type { Draft } from "./workspace";
 
 type Section = { title: string; mode: Mode; query: string; initiativeId?: number };
-export type Overlay = "search" | "activity" | "settings" | "reviews";
+export type Overlay = "search" | "settings";
 export type Page = Overview & {
-  screen: "dashboard" | "list" | "editor" | Overlay;
+  screen: "dashboard" | "list" | "editor" | "reviews" | "activity" | Overlay;
   config: Config;
   next?: Record<string, number>;
   pending?: PendingCount[];

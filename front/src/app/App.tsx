@@ -29,6 +29,8 @@ const bar = `${ui.bar} ${styles.bar}`;
 function App(props: { page: Page; transfer?: Transfer }) {
   const page = props.page;
   const detail = page.screen === "editor";
+  const inbox = page.screen === "reviews";
+  const activity = page.screen === "activity";
   const workspace = createWorkspace(page);
   const profiles = createMemo(
     () => new Map(workspace.config().directory?.users.map((u) => [u.id, u])),
@@ -39,19 +41,10 @@ function App(props: { page: Page; transfer?: Transfer }) {
   const closeOverlay = () => (localOverlay() ? setLocalOverlay(undefined) : leave());
   function openOverlay(name: Overlay) {
     workspace.setNav(false);
-    if (name === "reviews") workspace.openReviews();
-    else setLocalOverlay(name);
+    setLocalOverlay(name);
   }
   const start = (open: () => void) => queueMicrotask(open);
-  if (page.screen === "reviews")
-    start(() =>
-      workspace.openReviews(
-        Number(new URLSearchParams(location.search).get("issue")) || 0,
-        location.pathname === "/reviews/history",
-        page.reviewId,
-      ),
-    );
-  if (page.screen === "list" || workspace.dashboard || detail)
+  if (page.screen === "list" || workspace.dashboard || detail || inbox || activity)
     window.addEventListener("keydown", (e) => {
       if (
         (e.metaKey || e.ctrlKey) &&
@@ -80,16 +73,20 @@ function App(props: { page: Page; transfer?: Transfer }) {
     <Profiles value={profiles}>
       <div class={styles.app}>
         <Sidebar workspace={workspace} openOverlay={openOverlay} />
-        {(page.screen === "list" || workspace.dashboard) && <Floating />}
-        {overlay() === "activity" && (
-          <Activity
-            readOnly={page.config.read_only}
-            changed={reload}
-            bind={start}
-            close={closeOverlay}
-            floating={Floating}
-            review={(item, id) => workspace.openReviews(item, false, id)}
-          />
+        {(page.screen === "list" || workspace.dashboard || activity) && <Floating />}
+        {activity && <Activity readOnly={page.config.read_only} changed={reload} />}
+        {inbox && (
+          <main class={reviews.page}>
+            <Reviews
+              config={workspace.config()}
+              titles={workspace.issueTitles()}
+              platforms={workspace.config().review_platforms ?? []}
+              issueId={Number(new URLSearchParams(location.search).get("issue")) || 0}
+              history={location.pathname === "/reviews/history"}
+              selected={page.reviewId}
+              changed={workspace.refreshReviews}
+            />
+          </main>
         )}
         {overlay() === "search" && (
           <Search workspace={workspace} bind={start} close={closeOverlay} floating={Floating} />
@@ -105,7 +102,7 @@ function App(props: { page: Page; transfer?: Transfer }) {
         {page.screen === "editor" && page.editor && (
           <Detail workspace={workspace} item={page.editor} transfer={props.transfer} />
         )}
-        {!detail && (
+        {!detail && !inbox && !activity && (
           <>
             {workspace.dashboard ? (
               <Dashboard workspace={workspace} />

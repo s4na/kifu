@@ -1,11 +1,8 @@
-import { dismissBackdrop } from "../../design/dialog";
-import type { JSX } from "@solidjs/web";
 import { createSignal, For } from "solid-js";
 import { api, unwrap, message } from "../../api/client";
 import { statuses, kinds } from "../../app/items";
 import type { ActivityList } from "../../generated/bindings";
 import { Profile } from "../people/Profile";
-import { Action } from "../../design/ui";
 import styles from "./Activity.module.css";
 
 type EventRow = NonNullable<ActivityList["activities"]>[number];
@@ -56,15 +53,7 @@ function describe(row: EventRow) {
   return [actions[row.action] ?? row.action, ...labels].join(" · ");
 }
 
-export function Activity(props: {
-  readOnly?: boolean;
-  changed: () => void;
-  close: () => void;
-  floating: () => JSX.Element;
-  bind: (open: () => void) => void;
-  review: (item: number, id: number) => void;
-}) {
-  let dialog!: HTMLDialogElement;
+export function Activity(props: { readOnly?: boolean; changed: () => void }) {
   let serial = 0;
   const [rows, setRows] = createSignal<EventRow[]>([]);
   const [source, setSource] = createSignal("");
@@ -109,24 +98,10 @@ export function Activity(props: {
       setLoading(false);
     }
   }
-  props.bind(() => {
-    dialog.showModal();
-    load("");
-  });
+  queueMicrotask(() => void load(""));
   return (
-    <dialog
-      aria-label="アクティビティ"
-      class={styles.dialog}
-      onClose={props.close}
-      onClick={dismissBackdrop}
-      ref={(el) => {
-        dialog = el;
-      }}
-    >
-      <header>
-        <h2>アクティビティ</h2>
-        <Action label="閉じる" icon="close" onClick={() => dialog.close()} />
-      </header>
+    <main class={styles.page}>
+      <h2>アクティビティ</h2>
       <div class={styles.controls}>
         <select
           aria-label="操作元"
@@ -172,14 +147,9 @@ export function Activity(props: {
               <div>
                 {describe(row)}{" "}
                 {row.item_id && row.related_id && ["answer", "review"].includes(row.action) && (
-                  <button
-                    class={styles.link}
-                    onClick={() => {
-                      props.review(row.item_id!, row.related_id!);
-                    }}
-                  >
+                  <a class={styles.link} href={"/reviews/" + row.related_id}>
                     確認 {row.related_id} ↗
-                  </button>
+                  </a>
                 )}
               </div>
             </article>
@@ -197,7 +167,6 @@ export function Activity(props: {
           </button>
         )}
       </section>
-      {props.floating()}
-    </dialog>
+    </main>
   );
 }

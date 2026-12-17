@@ -158,7 +158,10 @@ export function Sidebar(props: {
         </a>
       )}
       <Notifications workspace={props.workspace} />
-      <a href={withReturn("/reviews")} onClick={open("reviews")}>
+      <a
+        href="/reviews"
+        aria-current={location.pathname.startsWith("/reviews") ? "page" : undefined}
+      >
         <Icon name="review" />
         未確認 <small class={styles.count}>{props.workspace.pending()}</small>
       </a>
@@ -169,7 +172,7 @@ export function Sidebar(props: {
         <Icon name="archive" />
         アーカイブ
       </a>
-      <a href={withReturn("/activity")} onClick={open("activity")}>
+      <a href="/activity" aria-current={location.pathname === "/activity" ? "page" : undefined}>
         <Icon name="activity" />
         アクティビティ
       </a>

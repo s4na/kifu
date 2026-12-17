@@ -20,6 +20,7 @@ import { Icon } from "../design/ui";
 import { handlePageLinks } from "./navigation";
 import { createWorkspace } from "./workspace";
 import { Sidebar } from "../features/navigation/Sidebar";
+import { Notifications } from "../features/notifications/Notifications";
 import { takeTransfer, type Transfer } from "../features/editor/transfer";
 import { leave, type Page } from "./pages";
 import { EditorDialog, Detail } from "../features/editor/Editor";
@@ -77,6 +78,7 @@ function App(props: { page: Page; transfer?: Transfer }) {
     <Profiles value={profiles}>
       <div class={styles.app}>
         <Sidebar workspace={workspace} openSearch={openSearch} />
+        <Notifications workspace={workspace} />
         {(page.screen === "list" ||
           workspace.dashboard ||
           activity ||

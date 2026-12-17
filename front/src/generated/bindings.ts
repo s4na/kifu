@@ -2633,7 +2633,9 @@ export interface components {
       recurrence: string;
     };
     ReadNotification: {
-      id: number;
+      id?: number;
+      /** @description Up to 50 visible notification IDs, instead of id. */
+      ids?: null | number[];
     };
     Review: {
       messages?: components["schemas"]["Message"][];

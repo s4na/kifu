@@ -1,6 +1,5 @@
 import { createSignal } from "solid-js";
 import { browserURL, currentURL, pagesDemo } from "../../app/route";
-import { Notifications } from "../notifications/Notifications";
 import { withReturn } from "../../app/pages";
 import { ItemPicker } from "../selection/ItemPicker";
 import type { ItemOption } from "../../generated/bindings";
@@ -50,7 +49,6 @@ export function Sidebar(props: {
     | "tab"
     | "openInitiative"
     | "initiativeId"
-    | "openReviews"
     | "pending"
   >;
 }) {
@@ -185,7 +183,6 @@ export function Sidebar(props: {
           自分の担当
         </a>
       )}
-      <Notifications workspace={props.workspace} />
       <a
         href={browserURL("/reviews")}
         aria-current={currentURL().pathname.startsWith("/reviews") ? "page" : undefined}

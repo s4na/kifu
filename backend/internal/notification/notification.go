@@ -24,7 +24,8 @@ type NotificationFilter struct {
 }
 
 type ReadNotification struct {
-	ID int64 `json:"id"`
+	ID  int64   `json:"id,omitzero"`
+	IDs []int64 `json:"ids,omitempty" jsonschema:"Up to 50 visible notification IDs, instead of id."`
 }
 
 type NotificationList struct {

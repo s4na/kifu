@@ -324,11 +324,14 @@ export function Reviews(props: {
                   自分宛てのみ
                 </label>
               )}
-              <small>
-                例　platform:github　path:org/repo
-                <br />
-                state:answered　answered:2026-12
-              </small>
+              <details>
+                <summary>検索例</summary>
+                <small>
+                  例　platform:github　path:org/repo
+                  <br />
+                  state:answered　answered:2026-12
+                </small>
+              </details>
             </form>
             <nav>
               <button aria-pressed={history() ? "false" : "true"} onClick={() => tab(false)}>
@@ -352,7 +355,6 @@ export function Reviews(props: {
                     {r.path && <small class={styles.source}>{sourceLabel(r)}</small>}
                     <small>
                       {r.choices ? "実行指示付き" : methods[r.kind ?? "approval"]} ·{" "}
-                      {r.format === "html" ? "HTML" : "テキスト"} ·{" "}
                       {date.format(new Date(r.answered_at ?? r.created_at))}
                     </small>
                   </button>

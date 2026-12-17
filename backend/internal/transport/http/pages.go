@@ -114,7 +114,7 @@ func (p *document) resolve(r *http.Request) bool {
 	p.listing(&url.URL{Path: "/"})
 	if r.URL.Path == "/" && !q.Has("q") && !q.Has("mode") {
 		p.Screen = "dashboard"
-		p.Title = "ダッシュボード"
+		p.Title = "今日"
 		return true
 	}
 	if base, err := url.ParseRequestURI(q.Get("base")); err == nil && !strings.HasPrefix(base.Path, "/views/") {

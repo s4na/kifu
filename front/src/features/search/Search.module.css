@@ -22,6 +22,9 @@ dialog.dialog {
   border-bottom: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
+.hit span:first-child {
+  font-weight: var(--weight-emphasis);
+}
 .hit span:last-child {
   font-size: 13px;
   color: var(--muted);

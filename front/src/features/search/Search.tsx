@@ -125,13 +125,13 @@ export function Search(props: {
         <For each={rows()}>
           {(hit) => (
             <button class={styles.hit} onClick={() => choose(hit)}>
+              <span>{hit.title}</span>
               <small>
                 {kinds[hit.kind as keyof typeof kinds]} {hit.item_id}
                 {hit.comment_id ? " · コメント" : hit.review_id ? " · 確認事項" : ""}
                 {hit.archived ? " · アーカイブ" : ""}
               </small>
-              <span>{hit.title}</span>
-              <span>{hit.snippet}</span>
+              {hit.snippet && hit.snippet !== hit.title && <span>{hit.snippet}</span>}
             </button>
           )}
         </For>

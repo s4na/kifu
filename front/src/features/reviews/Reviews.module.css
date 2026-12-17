@@ -315,7 +315,10 @@ main.page {
   padding: var(--s3) 0;
   margin: 0;
 }
-.search small {
+.search details {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: var(--small);
   flex-basis: 100%;
   line-height: 1.6;
 }

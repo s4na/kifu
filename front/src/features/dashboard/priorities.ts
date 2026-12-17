@@ -12,7 +12,9 @@ export function priorities(items: Item[], date: string) {
     (deadline(a) || "9999-12-31").localeCompare(deadline(b) || "9999-12-31") || a.id - b.id;
   const next = (i: Item) => {
     const due = deadline(i);
-    return i.resume_date && (!due || i.resume_date < due) ? i.resume_date : due!;
+    const start =
+      i.resume_date || (i.planned_start && i.planned_start > date ? i.planned_start : undefined);
+    return start && (!due || start < due) ? start : due!;
   };
   const urgent: Item[] = [],
     working: Item[] = [],
@@ -32,7 +34,7 @@ export function priorities(items: Item[], date: string) {
         item.planned_end >= date)
     )
       working.push(item);
-    else if (when) upcoming.push(item);
+    else if (when || (item.planned_start && item.planned_start > date)) upcoming.push(item);
     else if (item.status === "todo" && !item.planned_start) unscheduled.push(item);
   }
   return {
@@ -41,4 +43,13 @@ export function priorities(items: Item[], date: string) {
     working: working.sort(byDate),
     upcoming: upcoming.sort((a, b) => next(a).localeCompare(next(b)) || byDate(a, b)),
   };
+}
+
+export function todayPlan(groups: ReturnType<typeof priorities>, date: string, lastIssue: number) {
+  const rows = [...groups.urgent, ...groups.working];
+  const active = rows.filter(
+    (row) => row.status === "in_progress" && (!row.resume_date || row.resume_date <= date),
+  );
+  const current = active.find((row) => row.id === lastIssue) ?? active[0];
+  return { current, next: rows.filter((row) => row !== current) };
 }

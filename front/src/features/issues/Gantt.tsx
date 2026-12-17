@@ -24,9 +24,7 @@ export function Gantt(props: { rows: Item[]; edit: (item: Item) => void }) {
   }
   function row(item: Item, depth: number) {
     const bar = () => interval(start(), count, item.planned_start, item.planned_end);
-    const period = item.planned_start
-      ? item.planned_start + " 〜 " + item.planned_end
-      : "期間を設定";
+    const period = item.planned_start ? item.planned_start + " 〜 " + item.planned_end : "";
     const due = item.due;
     return (
       <div class={styles.row}>
@@ -39,10 +37,12 @@ export function Gantt(props: { rows: Item[]; edit: (item: Item) => void }) {
             {depth > 0 ? "└ " : ""}
             {item.title}
           </span>
-          <small>
-            {period}
-            {due ? "　期限 " + due : ""}
-          </small>
+          {(period || due) && (
+            <small>
+              {period}
+              {due ? "　期限 " + due : ""}
+            </small>
+          )}
         </button>
         <div class={styles.track}>
           {visible(now) && <i class={styles.today} style={{ left: marker(now) }} />}

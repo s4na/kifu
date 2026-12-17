@@ -101,7 +101,7 @@ dialog.dialog[open] {
   right: -6px;
   min-width: 19px;
   padding: 0 var(--s1);
-  border-radius: 12px;
+  border-radius: var(--panel);
   color: var(--paper);
   background: var(--danger);
   font-size: var(--small);

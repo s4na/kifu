@@ -102,7 +102,8 @@ export function Sidebar(props: {
           </span>
         </span>
         <Action
-          icon="menu"
+          icon={nav() ? "close" : "menu"}
+          expanded={nav() ? "true" : "false"}
           class={styles.navToggle}
           label="ナビゲーション"
           onClick={() => setNav(!nav())}

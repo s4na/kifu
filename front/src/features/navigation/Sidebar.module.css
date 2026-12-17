@@ -129,13 +129,10 @@ aside:where(.sidebar) h3 button {
 }
 
 @media (max-width: 720px) and (prefers-reduced-motion: no-preference) {
-  .expanded > :not(h1, dialog) {
-    animation: unfold 180ms ease-out;
+  .navToggle svg {
+    transition: rotate 160ms ease-out;
   }
-}
-@keyframes unfold {
-  from {
-    opacity: 0.5;
-    translate: 0 -6px;
+  .expanded .navToggle svg {
+    rotate: 90deg;
   }
 }

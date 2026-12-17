@@ -8,6 +8,7 @@ import { Assignments } from "./Assignments";
 import { StatusPicker } from "../issues/StatusPicker";
 import { maximize, type Transfer } from "./transfer";
 import { itemURL, leave, withReturn } from "../../app/pages";
+import { highlight } from "../../design/motion";
 import { Icon } from "../../design/ui";
 import { nextViewTitle } from "../views/names";
 import { ViewScope, saveScopedView, deleteScopedView } from "../views/scoped";
@@ -145,14 +146,22 @@ function Editor(props: {
         : "shared",
   );
   const [copied, setCopied] = createSignal(false);
-  async function copyLink() {
+  let copyTimer: number | undefined;
+  onCleanup(() => window.clearTimeout(copyTimer));
+  async function copyLink(button: HTMLButtonElement) {
     const link = new URL(browserURL(itemURL(i)), location.origin).href;
     try {
       await navigator.clipboard.writeText(link);
+      if (!button.isConnected) return;
       setCopied(true);
+      window.clearTimeout(copyTimer);
+      copyTimer = window.setTimeout(() => setCopied(false), 1600);
     } catch {
+      setCopied(false);
       window.prompt("イシューへのリンク", link);
+      return;
     }
+    highlight(button, true);
   }
   const [assignments, setAssignments] = createSignal(i.assignments ?? []);
   const [due, setDue] = createSignal(i.due ?? "");
@@ -177,7 +186,10 @@ function Editor(props: {
     setTodos((items) => [...items, { title: "", done: false }]);
     requestAnimationFrame(() => {
       const field = todoEditor.querySelector(`.${styles.todoRow}:last-of-type input[type=text]`);
-      if (field instanceof HTMLInputElement) field.focus();
+      if (field instanceof HTMLInputElement) {
+        field.focus();
+        highlight(field);
+      }
     });
   }
   const attachments = createAttachments();
@@ -282,7 +294,7 @@ function Editor(props: {
       {i.kind === "issue" && i.id && (
         <button
           type="button"
-          onClick={copyLink}
+          onClick={(e) => copyLink(e.currentTarget)}
           aria-label={copied() ? "コピーしました" : "リンクをコピー"}
           title="リンクをコピー"
         >

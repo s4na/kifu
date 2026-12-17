@@ -74,6 +74,29 @@ function App(props: { page: Page; transfer?: Transfer }) {
       />
     );
   const { initiativeId, edit, active, query, tab, switchTab, views } = workspace;
+  const AddItem = () =>
+    !page.config.read_only && (
+      <div class={ui.bar}>
+        <Action
+          variant="primary"
+          aria-label={initiativeId() ? "プロジェクトを追加" : "イシューを追加"}
+          onClick={() =>
+            initiativeId()
+              ? edit({ kind: "project", parent_id: initiativeId() })
+              : edit({
+                  kind: "issue",
+                  parent_id: active("project").find((p) => query() === "under:" + p.id)?.id || 0,
+                })
+          }
+        >
+          <Icon name="plus" />
+          <span>
+            <span class={styles.subject}>{initiativeId() ? "プロジェクト" : "イシュー"}を</span>
+            追加
+          </span>
+        </Action>
+      </div>
+    );
   return (
     <Profiles value={profiles}>
       <div class={styles.app}>
@@ -111,37 +134,12 @@ function App(props: { page: Page; transfer?: Transfer }) {
         {(page.screen === "list" || workspace.dashboard || page.screen === "search") && (
           <>
             {workspace.dashboard ? (
-              <Dashboard workspace={workspace} />
+              <Dashboard workspace={workspace} add={<AddItem />} />
             ) : (
               <main>
                 <div class={bar}>
                   <h2>{initiativeId() ? "プロジェクト" : "イシュー"}</h2>
-                  {!page.config.read_only && (
-                    <div class={ui.bar}>
-                      <Action
-                        variant="primary"
-                        aria-label={initiativeId() ? "プロジェクトを追加" : "イシューを追加"}
-                        onClick={() =>
-                          initiativeId()
-                            ? edit({ kind: "project", parent_id: initiativeId() })
-                            : edit({
-                                kind: "issue",
-                                parent_id:
-                                  active("project").find((p) => query() === "under:" + p.id)?.id ||
-                                  0,
-                              })
-                        }
-                      >
-                        <Icon name="plus" />
-                        <span>
-                          <span class={styles.subject}>
-                            {initiativeId() ? "プロジェクト" : "イシュー"}を
-                          </span>
-                          追加
-                        </span>
-                      </Action>
-                    </div>
-                  )}
+                  <AddItem />
                 </div>
                 <Tabs value={tab()} onValueChange={(v) => v && switchTab(v)}>
                   <ViewBar workspace={workspace} />

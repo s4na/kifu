@@ -1,4 +1,4 @@
-import { createSignal } from "solid-js";
+import { createEffect, createSignal } from "solid-js";
 import { browserURL, currentURL, pagesDemo } from "../../app/route";
 import { withReturn } from "../../app/pages";
 import { ItemPicker } from "../selection/ItemPicker";
@@ -53,6 +53,7 @@ export function Sidebar(props: {
   >;
 }) {
   const { active, config, nav, setNav, name, select, edit, tab } = props.workspace;
+  const environment = () => (config().mode === "production" ? "" : config().mode);
   const [collapsed, setCollapsed] = createSignal(false);
   try {
     setCollapsed(localStorage.getItem("kifu.sidebar.collapsed") === "true");
@@ -68,6 +69,33 @@ export function Sidebar(props: {
       // The current layout still works without persistence.
     }
   }
+  let toggle: HTMLButtonElement;
+  let menu: HTMLElement;
+  createEffect(nav, (open) => {
+    if (!open) return;
+    function outside(event: Event) {
+      if (
+        event.target instanceof Node &&
+        !menu.contains(event.target) &&
+        !toggle.contains(event.target)
+      )
+        setNav(false);
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key === "Escape" && !event.defaultPrevented && toggle.offsetWidth) {
+        setNav(false);
+        toggle.focus();
+      }
+    }
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  });
   const bar = `${ui.bar} ${styles.bar}`;
 
   const openSearch = (e: MouseEvent) => {
@@ -108,14 +136,14 @@ export function Sidebar(props: {
             <Icon name="brand" size={22} />
           </span>
           棋譜
-        </a>{" "}
-        <span class={styles.mode}>
-          <small>{config().mode}</small>
-          <span>
-            {pagesDemo ? "ブラウザに保存" : config().workspace === "team" ? "チーム" : "個人"}
-            {config().read_only && "・閲覧のみ"}
+        </a>
+        {(environment() || pagesDemo || config().read_only) && (
+          <span class={styles.mode}>
+            {environment() && <small>{environment()}</small>}
+            {pagesDemo && <span>ブラウザに保存</span>}
+            {config().read_only && <span>閲覧のみ</span>}
           </span>
-        </span>
+        )}
         <Action
           class={styles.collapse}
           icon="menu"
@@ -126,139 +154,151 @@ export function Sidebar(props: {
         <Action
           icon={nav() ? "close" : "menu"}
           aria-expanded={nav() ? "true" : "false"}
+          ref={(el) => {
+            toggle = el;
+          }}
+          aria-controls="sidebar-menu"
           class={styles.navToggle}
           label="ナビゲーション"
           onClick={() => setNav(!nav())}
         />
       </h1>
-      {pagesDemo && (
-        <Action onClick={() => window.dispatchEvent(new Event("kifu-reset"))}>
-          デモを初期状態に戻す
-        </Action>
-      )}
-      <div class={styles.search}>
-        <ItemPicker
-          field="jump"
-          scope="all"
-          label="項目を検索"
-          placeholder="項目名・ID で検索"
-          action
-          compact
-          changed={navigate}
-        />
-      </div>
-      <a href={browserURL(withReturn("/search"))} onClick={openSearch}>
-        <Icon name="search" />
-        全文検索 <small>⌘K</small>
-      </a>
-      <a href={browserURL("/")} aria-current={props.workspace.dashboard ? "page" : undefined}>
-        <Icon name="dashboard" />
-        今日
-      </a>
-      <a
-        href={browserURL("/issues")}
-        aria-current={
-          !props.workspace.dashboard &&
-          ["/", "/issues"].includes(currentURL().pathname) &&
-          tab() === "base" &&
-          name() === "すべてのイシュー"
-            ? "page"
-            : undefined
-        }
+      <nav
+        id="sidebar-menu"
+        ref={(el) => {
+          menu = el;
+        }}
+        class={styles.menu}
       >
-        <Icon name="issue" />
-        すべてのイシュー
-      </a>
-      {config().me && (
+        {pagesDemo && (
+          <Action onClick={() => window.dispatchEvent(new Event("kifu-reset"))}>
+            デモを初期状態に戻す
+          </Action>
+        )}
+        <div class={styles.search}>
+          <ItemPicker
+            field="jump"
+            scope="all"
+            label="項目を検索"
+            placeholder="項目名・ID で検索"
+            action
+            compact
+            changed={navigate}
+          />
+        </div>
+        <a href={browserURL(withReturn("/search"))} onClick={openSearch}>
+          <Icon name="search" />
+          全文検索 <small>⌘K</small>
+        </a>
+        <a href={browserURL("/")} aria-current={props.workspace.dashboard ? "page" : undefined}>
+          <Icon name="dashboard" />
+          今日
+        </a>
         <a
-          href={browserURL("/issues?q=assignee:me")}
+          href={browserURL("/issues")}
           aria-current={
-            currentURL().pathname === "/issues" &&
-            new URLSearchParams(currentURL().search).get("q") === "assignee:me"
+            !props.workspace.dashboard &&
+            ["/", "/issues"].includes(currentURL().pathname) &&
+            tab() === "base" &&
+            name() === "すべてのイシュー"
               ? "page"
               : undefined
           }
         >
-          <Icon name="check" />
-          自分の担当
+          <Icon name="issue" />
+          すべてのイシュー
         </a>
-      )}
-      <a
-        href={browserURL("/reviews")}
-        aria-current={currentURL().pathname.startsWith("/reviews") ? "page" : undefined}
-      >
-        <Icon name="review" />
-        未確認 {props.workspace.pending() > 0 && <StatusDot label="未確認あり" />}
-      </a>
-      <a
-        href={browserURL("/archive")}
-        aria-current={tab() === "base" && name() === "アーカイブ" ? "page" : undefined}
-      >
-        <Icon name="archive" />
-        アーカイブ
-      </a>
-      <a
-        href={browserURL("/activity")}
-        aria-current={currentURL().pathname === "/activity" ? "page" : undefined}
-      >
-        <Icon name="activity" />
-        アクティビティ
-      </a>
-      {config().directory && (
+        {config().me && (
+          <a
+            href={browserURL("/issues?q=assignee:me")}
+            aria-current={
+              currentURL().pathname === "/issues" &&
+              new URLSearchParams(currentURL().search).get("q") === "assignee:me"
+                ? "page"
+                : undefined
+            }
+          >
+            <Icon name="check" />
+            自分の担当
+          </a>
+        )}
         <a
-          href={browserURL("/members")}
-          aria-current={currentURL().pathname === "/members" ? "page" : undefined}
+          href={browserURL("/reviews")}
+          aria-current={currentURL().pathname.startsWith("/reviews") ? "page" : undefined}
         >
-          <Icon name="people" />
-          メンバーとグループ
+          <Icon name="review" />
+          未確認 {props.workspace.pending() > 0 && <StatusDot label="未確認あり" />}
         </a>
-      )}
-      <a
-        href={browserURL("/calendars")}
-        aria-current={currentURL().pathname === "/calendars" ? "page" : undefined}
-      >
-        <Icon name="schedule" />
-        営業日カレンダー
-      </a>
-      <a
-        href={browserURL("/settings")}
-        aria-current={currentURL().pathname === "/settings" ? "page" : undefined}
-      >
-        <Icon name="settings" />
-        設定
-      </a>
-      {(["initiative", "project"] as const).map((kind) => (
-        <section>
-          <h3>
-            {kinds[kind]}{" "}
-            {!config().read_only && (
-              <Action aria-label={kinds[kind] + "を追加"} onClick={() => edit({ kind })}>
-                ＋
-              </Action>
-            )}
-          </h3>
-          {shortcuts(kind).map((i) => (
-            <div class={bar}>
-              <a
-                class={styles.title}
-                href={browserURL("/" + kind + "s/" + i.id)}
-                aria-current={
-                  currentURL().pathname === "/" + kind + "s/" + i.id ? "page" : undefined
-                }
-              >
-                <Icon name={kind} />
-                {i.title}
-              </a>
-              <Action
-                aria-label={i.title + (config().read_only ? " の詳細" : " を編集")}
-                onClick={() => edit(i)}
-              >
-                …
-              </Action>
-            </div>
-          ))}
-        </section>
-      ))}
+        <a
+          href={browserURL("/archive")}
+          aria-current={tab() === "base" && name() === "アーカイブ" ? "page" : undefined}
+        >
+          <Icon name="archive" />
+          アーカイブ
+        </a>
+        <a
+          href={browserURL("/activity")}
+          aria-current={currentURL().pathname === "/activity" ? "page" : undefined}
+        >
+          <Icon name="activity" />
+          アクティビティ
+        </a>
+        {config().directory && (
+          <a
+            href={browserURL("/members")}
+            aria-current={currentURL().pathname === "/members" ? "page" : undefined}
+          >
+            <Icon name="people" />
+            メンバーとグループ
+          </a>
+        )}
+        <a
+          href={browserURL("/calendars")}
+          aria-current={currentURL().pathname === "/calendars" ? "page" : undefined}
+        >
+          <Icon name="schedule" />
+          営業日カレンダー
+        </a>
+        <a
+          href={browserURL("/settings")}
+          aria-current={currentURL().pathname === "/settings" ? "page" : undefined}
+        >
+          <Icon name="settings" />
+          設定
+        </a>
+        {(["initiative", "project"] as const).map((kind) => (
+          <section>
+            <h3>
+              {kinds[kind]}{" "}
+              {!config().read_only && (
+                <Action aria-label={kinds[kind] + "を追加"} onClick={() => edit({ kind })}>
+                  ＋
+                </Action>
+              )}
+            </h3>
+            {shortcuts(kind).map((i) => (
+              <div class={bar}>
+                <a
+                  class={styles.title}
+                  href={browserURL("/" + kind + "s/" + i.id)}
+                  aria-current={
+                    currentURL().pathname === "/" + kind + "s/" + i.id ? "page" : undefined
+                  }
+                >
+                  <Icon name={kind} />
+                  {i.title}
+                </a>
+                <Action
+                  aria-label={i.title + (config().read_only ? " の詳細" : " を編集")}
+                  onClick={() => edit(i)}
+                >
+                  …
+                </Action>
+              </div>
+            ))}
+          </section>
+        ))}
+      </nav>
     </aside>
   );
 }

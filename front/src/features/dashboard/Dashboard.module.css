@@ -1,10 +1,5 @@
-.home {
+.home[data-mode="dashboard"] .layout {
   max-width: 820px;
-  width: 100%;
-  margin: 0 auto;
-}
-.home[data-mode="schedule"] {
-  max-width: none;
 }
 .home header,
 .home header > div,
@@ -17,7 +12,7 @@
 }
 .home header {
   justify-content: space-between;
-  margin-bottom: var(--s3);
+  margin-bottom: var(--s5);
 }
 .home header > div {
   flex-wrap: wrap;
@@ -117,17 +112,12 @@
 .home > a:hover {
   text-decoration: underline;
 }
-@media (max-width: 540px) {
+@media (max-width: 720px) {
   .home header {
-    margin-bottom: var(--s6);
+    margin-bottom: var(--s2);
   }
-  .home header h2 {
-    font-size: var(--large);
-  }
-  .home header button {
-    padding: 7px 9px;
-    font-size: var(--compact);
-  }
+}
+@media (max-width: 540px) {
   .row {
     flex-wrap: wrap;
     gap: 5px var(--s3);

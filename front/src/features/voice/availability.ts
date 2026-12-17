@@ -21,7 +21,10 @@ let pending: Promise<Status> | undefined,
   timer = 0,
   permission: PermissionStatus | undefined;
 
+export let browserDictation = false;
+
 export function voiceFailed() {
+  if (browserDictation) return;
   setAvailability({ error: "音声入力の接続を再確認しています" });
   void checkVoice();
 }
@@ -70,16 +73,20 @@ async function readStatus(manual: boolean): Promise<Status> {
   }
 }
 
-export function monitorVoice() {
+export function monitorVoice(browserOnly = false) {
+  browserDictation = browserOnly;
   if (
     !navigator.mediaDevices?.getUserMedia ||
-    !window.MediaRecorder ||
+    (!browserOnly && !window.MediaRecorder) ||
     !window.AudioContext ||
-    !window.OfflineAudioContext
+    (browserOnly
+      ? !window.AudioWorkletNode || !window.Worker || !window.WebAssembly
+      : !window.OfflineAudioContext)
   ) {
     setAvailability({ unsupported: true, error: "このブラウザでは音声入力を利用できません" });
     return;
   }
+  if (browserOnly) return;
   const track = () => setFocused(!!activeField());
   document.addEventListener("focusin", track);
   document.addEventListener("focusout", () => queueMicrotask(track));

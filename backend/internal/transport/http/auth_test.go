@@ -2,6 +2,7 @@ package http
 
 import (
 	"crypto/rand"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -36,6 +37,12 @@ func TestPasswordAndExternalIdentities(t *testing.T) {
 		}
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, req)
+		if w.Code == http.StatusOK {
+			var cfg app.Config
+			if err := json.Unmarshal(w.Body.Bytes(), &cfg); err != nil || cfg.BrowserDictation != (url == "https://kifu.example.org") {
+				t.Fatalf("unexpected browser dictation setting for %s: %t, %v", url, cfg.BrowserDictation, err)
+			}
+		}
 		if w.Code != status {
 			t.Fatalf("status %d, want %d", w.Code, status)
 		}

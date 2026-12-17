@@ -108,3 +108,22 @@
 .people div > span + span {
   margin-inline-start: 4px;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .table th[aria-sort="ascending"] button span {
+    animation: ascending 160ms ease-out;
+  }
+  .table th[aria-sort="descending"] button span {
+    animation: descending 160ms ease-out;
+  }
+}
+@keyframes ascending {
+  from {
+    translate: 0 4px;
+  }
+}
+@keyframes descending {
+  from {
+    translate: 0 -4px;
+  }
+}

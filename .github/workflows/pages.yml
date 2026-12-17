@@ -31,7 +31,7 @@ jobs:
         with:
           go-version-file: backend/go.mod
           cache: false
-      - run: npm --prefix front ci --workspaces=false
+      - run: ONNXRUNTIME_NODE_INSTALL=skip npm --prefix front ci --workspaces=false
       - run: npm --prefix front run build:demo
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:

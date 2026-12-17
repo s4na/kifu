@@ -75,7 +75,15 @@ async function mount() {
       const next = await loadPage(href);
       if (token !== revision) return;
       // A form may have been edited while the worker was preparing the page.
-      if (!back && hasChanges()) return;
+      if (back) {
+        if (
+          (hasChanges() || document.querySelector("dialog[open] form")) &&
+          !confirm("保存していない変更を破棄して移動しますか？")
+        ) {
+          history.go(index - backIndex);
+          return;
+        }
+      } else if (hasChanges()) return;
       if (next.redirect) return location.replace(next.redirect);
       scroll.set(index, window.scrollY);
       if (back) index = backIndex;
@@ -101,13 +109,6 @@ async function mount() {
     const target = event.state?.index;
     if (target === undefined) return location.reload();
     if (target === index) return;
-    if (
-      (hasChanges() || document.querySelector("dialog[open] form")) &&
-      !confirm("保存していない変更を破棄して移動しますか？")
-    ) {
-      history.go(index - target);
-      return;
-    }
     void visit(location.href, false, target);
   });
   window.addEventListener("kifu-reset", async () => {

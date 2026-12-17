@@ -1,7 +1,26 @@
 dialog.dialog {
-  width: min(590px, 94vw);
-  padding: var(--s4);
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(500px, 94vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  border-radius: 0;
+  padding: max(var(--s4), env(safe-area-inset-top)) max(var(--s4), env(safe-area-inset-right))
+    max(var(--s4), env(safe-area-inset-bottom)) var(--s4);
   overflow-wrap: anywhere;
+}
+dialog.dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.dialog > header {
+  flex: none;
+}
+.dialog > section,
+.dialog > div {
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .dialog header,
 .inbox article > div {
@@ -17,10 +36,7 @@ dialog.dialog {
   margin-right: auto;
   font-size: var(--subtitle);
 }
-.dialog section {
-  max-height: 68dvh;
-  overflow-y: auto;
-}
+
 .inbox article {
   padding: var(--s3) var(--s2);
   border-bottom: 1px solid var(--line);
@@ -52,6 +68,14 @@ dialog.dialog {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  dialog.dialog[open] {
+    animation: slide-in 180ms ease-out;
+  }
+  @keyframes slide-in {
+    from {
+      transform: translateX(100%);
+    }
+  }
   .inbox article {
     transition: background-color 240ms ease-out;
   }
@@ -59,10 +83,10 @@ dialog.dialog {
 
 .bell {
   position: absolute;
-  top: 12px;
+  top: var(--s4);
   right: clamp(18px, 2.4vw, 42px);
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: 1px solid var(--line);
   background: var(--paper);
@@ -99,11 +123,14 @@ dialog.dialog {
 }
 @media (max-width: 720px) {
   .bell {
-    top: 20px;
+    top: var(--s3);
     right: var(--s4);
   }
 }
 @media (max-width: 480px) {
+  .dialog header button {
+    min-height: 44px;
+  }
   .switcher {
     order: 1;
     width: 100%;

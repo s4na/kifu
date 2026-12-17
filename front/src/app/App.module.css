@@ -71,6 +71,15 @@ html:has(.app dialog:modal) {
     grid-template-columns: 48px minmax(0, 1fr);
   }
   .app > main {
-    padding-top: 56px;
+    padding-top: 68px;
+  }
+  .app > main:has(> .bar),
+  .app > main[data-mode] {
+    padding-top: var(--s4);
+  }
+  .app > main > .bar,
+  .app > main[data-mode] > header {
+    min-height: 44px;
+    padding-right: 60px;
   }
 }

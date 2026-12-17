@@ -59,8 +59,14 @@ aside:where(.sidebar) svg:not(.crest svg) {
   color: var(--muted);
 }
 aside:where(.sidebar) h3 {
+  display: flex;
+  align-items: center;
+  margin: var(--s6) 0 var(--s1);
+}
+aside:where(.sidebar) h3 button[aria-expanded] {
+  flex: 1;
   font-size: var(--small);
-  margin: var(--s6) 0 var(--s1) 10px;
+  font-weight: var(--weight-emphasis);
 }
 aside:where(.sidebar) .bar {
   gap: 0;

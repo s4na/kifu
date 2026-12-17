@@ -31,6 +31,25 @@ function restoreSidebar(el: HTMLElement) {
   }
 }
 
+function createDisclosure(key: string) {
+  const [collapsed, setCollapsed] = createSignal(false);
+  try {
+    setCollapsed(localStorage.getItem(key) === "true");
+  } catch {
+    // Storage is optional.
+  }
+  function toggle() {
+    const next = !collapsed();
+    setCollapsed(next);
+    try {
+      localStorage.setItem(key, String(next));
+    } catch {
+      // The current layout still works without persistence.
+    }
+  }
+  return { collapsed, toggle };
+}
+
 export function Sidebar(props: {
   openSearch: () => void;
   workspace: Pick<
@@ -54,21 +73,11 @@ export function Sidebar(props: {
 }) {
   const { active, config, nav, setNav, name, select, edit, tab } = props.workspace;
   const environment = () => (config().mode === "production" ? "" : config().mode);
-  const [collapsed, setCollapsed] = createSignal(false);
-  try {
-    setCollapsed(localStorage.getItem("kifu.sidebar.collapsed") === "true");
-  } catch {
-    // Storage is optional.
-  }
-  function toggleSidebar() {
-    const next = !collapsed();
-    setCollapsed(next);
-    try {
-      localStorage.setItem("kifu.sidebar.collapsed", String(next));
-    } catch {
-      // The current layout still works without persistence.
-    }
-  }
+  const sidebar = createDisclosure("kifu.sidebar.collapsed");
+  const sections = {
+    initiative: createDisclosure("kifu.sidebar.initiative.collapsed"),
+    project: createDisclosure("kifu.sidebar.project.collapsed"),
+  };
   let toggle: HTMLButtonElement;
   let menu: HTMLElement;
   createEffect(nav, (open) => {
@@ -126,7 +135,7 @@ export function Sidebar(props: {
   }
   return (
     <aside
-      data-collapsed={collapsed() ? "" : undefined}
+      data-collapsed={sidebar.collapsed() ? "" : undefined}
       ref={restoreSidebar}
       class={nav() ? styles.sidebar + " " + styles.expanded : styles.sidebar}
     >
@@ -147,9 +156,9 @@ export function Sidebar(props: {
         <Action
           class={styles.collapse}
           icon="menu"
-          aria-expanded={collapsed() ? "false" : "true"}
-          label={collapsed() ? "サイドバーを開く" : "サイドバーを閉じる"}
-          onClick={toggleSidebar}
+          aria-expanded={sidebar.collapsed() ? "false" : "true"}
+          label={sidebar.collapsed() ? "サイドバーを開く" : "サイドバーを閉じる"}
+          onClick={sidebar.toggle}
         />
         <Action
           icon={nav() ? "close" : "menu"}
@@ -268,33 +277,40 @@ export function Sidebar(props: {
         {(["initiative", "project"] as const).map((kind) => (
           <section>
             <h3>
-              {kinds[kind]}{" "}
+              <Action
+                aria-expanded={sections[kind].collapsed() ? "false" : "true"}
+                onClick={sections[kind].toggle}
+              >
+                <span aria-hidden="true">{sections[kind].collapsed() ? "▸" : "▾"}</span>
+                {kinds[kind]}
+              </Action>
               {!config().read_only && (
                 <Action aria-label={kinds[kind] + "を追加"} onClick={() => edit({ kind })}>
                   ＋
                 </Action>
               )}
             </h3>
-            {shortcuts(kind).map((i) => (
-              <div class={bar}>
-                <a
-                  class={styles.title}
-                  href={browserURL("/" + kind + "s/" + i.id)}
-                  aria-current={
-                    currentURL().pathname === "/" + kind + "s/" + i.id ? "page" : undefined
-                  }
-                >
-                  <Icon name={kind} />
-                  {i.title}
-                </a>
-                <Action
-                  aria-label={i.title + (config().read_only ? " の詳細" : " を編集")}
-                  onClick={() => edit(i)}
-                >
-                  …
-                </Action>
-              </div>
-            ))}
+            {!sections[kind].collapsed() &&
+              shortcuts(kind).map((i) => (
+                <div class={bar}>
+                  <a
+                    class={styles.title}
+                    href={browserURL("/" + kind + "s/" + i.id)}
+                    aria-current={
+                      currentURL().pathname === "/" + kind + "s/" + i.id ? "page" : undefined
+                    }
+                  >
+                    <Icon name={kind} />
+                    {i.title}
+                  </a>
+                  <Action
+                    aria-label={i.title + (config().read_only ? " の詳細" : " を編集")}
+                    onClick={() => edit(i)}
+                  >
+                    …
+                  </Action>
+                </div>
+              ))}
           </section>
         ))}
       </nav>

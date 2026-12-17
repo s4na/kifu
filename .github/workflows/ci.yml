@@ -38,7 +38,8 @@ jobs:
       - run: bash -n bin/kifu && python3 -B -m unittest discover -s tests
 
   frontend:
-    runs-on: ubuntu-slim
+    # Oxlint 1.97 crashes with JS plugins on ubuntu-slim (oxc-project/oxc#22095).
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

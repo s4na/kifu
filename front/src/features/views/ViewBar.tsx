@@ -29,12 +29,18 @@ export function ViewBar(props: {
     props.workspace;
   const [filterOpen, setFilterOpen] = createSignal(false),
     [settingsOpen, setSettingsOpen] = createSignal(false);
+  const baseTab = () => {
+    const section = base();
+    const title =
+      section.title === "すべてのイシュー" && section.mode === "list" ? modes.list : section.title;
+    return { ...section, title, key: "base" };
+  };
   return (
     <div class={styles.viewBar}>
       <ViewTabs
         selected={tab()}
         mode={mode()}
-        items={[{ ...base(), key: "base" }, ...views().map((v) => ({ ...v, key: String(v.id) }))]}
+        items={[baseTab(), ...views().map((v) => ({ ...v, key: String(v.id) }))]}
       />
       {!props.workspace.initiativeId() && (
         <>

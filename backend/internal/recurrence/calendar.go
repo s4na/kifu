@@ -68,6 +68,13 @@ func validWeekdays(s string) bool {
 	return true
 }
 
+func CheckHolidayYear(year int) error {
+	if year < 1970 || year > 2050 {
+		return errors.New("日本の祝日データは1970年〜2050年に対応しています")
+	}
+	return nil
+}
+
 func (b businessDays) working(d time.Time) (bool, error) {
 	if v, ok := b.exceptions[d.Format(time.DateOnly)]; ok {
 		return v, nil
@@ -78,8 +85,8 @@ func (b businessDays) working(d time.Time) (bool, error) {
 	if !b.calendar.Japan {
 		return true, nil
 	}
-	if d.Year() < 1970 || d.Year() > 2050 {
-		return false, errors.New("日本の祝日データは1970年〜2050年に対応しています")
+	if err := CheckHolidayYear(d.Year()); err != nil {
+		return false, err
 	}
 	return !holiday.IsHoliday(d), nil
 }

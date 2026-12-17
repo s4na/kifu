@@ -180,14 +180,20 @@ func TestPageRoutes(t *testing.T) {
 	if !json.Valid([]byte(data)) || strings.Count(data, `"body":`) != 1 || strings.Contains(page, "<script>alert") || !strings.Contains(page, "&lt;body&gt;") {
 		t.Fatal("unsafe document or missing detail")
 	}
-	modal := get("/reviews/history?from=%2Fissues%3Fmode%3Dkanban", 200)
-	if !strings.Contains(modal, `"screen":"reviews"`) || !strings.Contains(modal, `"issues":[1]`) || !strings.Contains(modal, `"mode":"kanban"`) {
-		t.Fatal("review modal lost its board")
+	for path, screen := range map[string]string{"/reviews": "reviews", "/reviews/history": "reviews", "/activity": "activity", "/settings": "settings", "/calendars": "calendars"} {
+		doc := get(path+"?from=%2Fissues%3Fmode%3Dkanban", 200)
+		if !strings.Contains(doc, `"screen":"`+screen+`"`) || !strings.Contains(doc, `"issues":[]`) || strings.Contains(doc, `"mode":"kanban"`) {
+			t.Errorf("%s should not load the previous board", path)
+		}
 	}
+	if get("/settings/sprints", 302) != "/settings" {
+		t.Fatal("legacy sprint settings link")
+	}
+	get("/members", 404)
 	if get("/?issue=1", 302) != "/issues/1" {
 		t.Fatal("legacy link")
 	}
-	for _, path := range []string{"/issues", "/issues/new", "/reviews/history", "/activity", "/settings/sprints", "/search", "/archive"} {
+	for _, path := range []string{"/issues", "/issues/new", "/reviews/history", "/activity", "/settings", "/calendars", "/search", "/archive"} {
 		get(path, 200)
 	}
 	for _, path := range []string{"/issues/2", "/projects/1", "/reviews/2", "/views/0", "/issues/invalid"} {

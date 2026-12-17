@@ -3,9 +3,17 @@ import type { Config, Overview, Mode, PendingCount, ScopedView } from "../genera
 import type { Draft } from "./workspace";
 
 type Section = { title: string; mode: Mode; query: string; initiativeId?: number };
-export type Overlay = "search" | "activity" | "settings" | "reviews";
 export type Page = Overview & {
-  screen: "dashboard" | "list" | "editor" | Overlay;
+  screen:
+    | "dashboard"
+    | "list"
+    | "editor"
+    | "reviews"
+    | "activity"
+    | "search"
+    | "settings"
+    | "members"
+    | "calendars";
   config: Config;
   next?: Record<string, number>;
   pending?: PendingCount[];
@@ -21,7 +29,7 @@ export const here = () => location.pathname + location.search;
 export function backTo(value: string | null) {
   if (
     value &&
-    /^\/(?:issues(?:\/(?:new|\d+))?|archive|views\/s\d+|(?:projects|initiatives|views)\/(?:new|\d+(?:\/edit)?)|activity|search|reviews(?:\/history|\/\d+)?)?(?:\?[^#]*)?$/.test(
+    /^\/(?:issues(?:\/(?:new|\d+))?|archive|views\/s\d+|(?:projects|initiatives|views)\/(?:new|\d+(?:\/edit)?)|activity|settings(?:\/sprints)?|members|calendars|search|reviews(?:\/history|\/\d+)?)?(?:\?[^#]*)?$/.test(
       value,
     )
   )

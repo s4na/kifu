@@ -78,6 +78,11 @@ export function createWorkspace(page: Page) {
   let reviewDialog: HTMLDialogElement;
   function openReviews(issueId = 0, history = false, id?: number) {
     setReviewHistory(history);
+    if (page.screen === "reviews" || page.screen === "activity") {
+      const path = id ? "/reviews/" + id : history ? "/reviews/history" : "/reviews";
+      navigate(path + (issueId ? "?issue=" + issueId : ""));
+      return;
+    }
     setReviewId(id);
     setNav(false);
     setReviewScope(issueId);
@@ -130,7 +135,7 @@ export function createWorkspace(page: Page) {
         page.config.me && !dashboard
           ? api.POST("/api/scoped-views", { body: {} }).then(unwrap)
           : scopedViews(),
-        listing.refresh(),
+        page.screen === "list" || dashboard ? listing.refresh() : undefined,
       ]);
       if (current !== revision) return;
       const a = nav.items;
@@ -269,10 +274,6 @@ export function createWorkspace(page: Page) {
     },
     closeReviews: () => reviewDialog.close(),
     reviewsClosed: () => {
-      if (page.screen === "reviews") {
-        leave();
-        return;
-      }
       setReviewScope(undefined);
       refreshReviews();
     },
@@ -307,6 +308,7 @@ export function createWorkspace(page: Page) {
     tab,
     base,
     views,
+    viewTitles: () => [...sharedViews(), ...scopedViews()].map((v) => v.title),
     currentView,
     currentScopedView,
     switchTab,

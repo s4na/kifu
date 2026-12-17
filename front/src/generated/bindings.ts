@@ -202,6 +202,72 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/calendar/holidays": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["HolidayQuery"];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Holiday"][];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Unsupported Media Type */
+        415: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/calendar/save": {
     parameters: {
       query?: never;
@@ -2338,6 +2404,13 @@ export interface components {
       owner?: string;
       version?: number;
     };
+    Holiday: {
+      date: string;
+      name: string;
+    };
+    HolidayQuery: {
+      year: number;
+    };
     Item: {
       /** @description Optional issue priority: urgent, high, normal, low or empty */
       priority?: string;
@@ -2739,6 +2812,8 @@ export type Directory = components["schemas"]["Directory"];
 export type EditGroup = components["schemas"]["EditGroup"];
 export type Filter = components["schemas"]["Filter"];
 export type Group = components["schemas"]["Group"];
+export type Holiday = components["schemas"]["Holiday"];
+export type HolidayQuery = components["schemas"]["HolidayQuery"];
 export type Item = components["schemas"]["Item"];
 export type ItemOption = components["schemas"]["ItemOption"];
 export type ItemSummary = components["schemas"]["ItemSummary"];

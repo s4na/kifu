@@ -63,6 +63,7 @@ func JSONRoutes() []JSONRoute {
 			},
 		},
 		post("/api/calendars", calendars, calendar.Service.ListCalendars),
+		post("/api/calendar/holidays", calendars, calendar.Service.JapaneseHolidays),
 		post("/api/calendar/save", calendars, calendar.Service.SaveCalendar),
 		post("/api/recurrence/preview", calendars, calendar.Service.PreviewRecurrence),
 		post("/api/sprints", sprints, sprint.Service.Save),

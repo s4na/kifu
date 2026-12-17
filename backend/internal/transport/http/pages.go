@@ -132,9 +132,15 @@ func (p *document) resolve(r *http.Request) bool {
 	case "/activity":
 		p.Screen = "activity"
 		p.Title = "アクティビティ"
-	case "/settings/sprints":
-		p.Screen = "settings"
-		p.Title = "スプリント設定"
+	case "/settings":
+		p.Screen, p.Title = "settings", "設定"
+	case "/calendars":
+		p.Screen, p.Title = "calendars", "営業日カレンダー"
+	case "/members":
+		if p.Config.Directory == nil {
+			return false
+		}
+		p.Screen, p.Title = "members", "メンバーとグループ"
 	case "/reviews", "/reviews/history":
 		p.Screen = "reviews"
 		p.Title = "未確認"
@@ -177,7 +183,7 @@ func (p *document) resolve(r *http.Request) bool {
 }
 
 func (p *document) load(ctx context.Context, svc item.Service) ([]item.Item, error) {
-	if p.Screen == "editor" {
+	if p.Screen != "list" && p.Screen != "dashboard" && p.Screen != "search" {
 		return nil, nil
 	}
 	b := item.Browse{Mode: p.Current.Mode, Query: p.Current.Query}
@@ -240,6 +246,10 @@ func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
 	tmpl := template.Must(template.New("workspace").Parse(source))
 	serve := withMember(s, func(s app.Services, w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
+		if r.URL.Path == "/settings/sprints" {
+			http.Redirect(w, r, "/settings", http.StatusFound)
+			return
+		}
 		if id := r.URL.Query().Get("issue"); (r.URL.Path == "/" || r.URL.Path == "/issues") && id != "" {
 			if n, err := strconv.ParseInt(id, 10, 64); err == nil && n > 0 {
 				http.Redirect(w, r, "/issues/"+strconv.FormatInt(n, 10), http.StatusFound)
@@ -276,8 +286,7 @@ func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
 			http.NotFound(w, r)
 			return
 		}
-		overlay := p.Screen != "list" && p.Screen != "editor" && p.Screen != "dashboard"
-		if overlay {
+		if p.Screen == "search" {
 			if from, err := url.ParseRequestURI(r.URL.Query().Get("from")); err == nil {
 				if base, err := url.ParseRequestURI(from.Query().Get("base")); err == nil && !strings.HasPrefix(base.Path, "/views/") {
 					p.listing(base)
@@ -319,7 +328,7 @@ func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Write(buf.Bytes())
 	})
-	for _, path := range []string{"/{$}", "/issues", "/issues/{id}", "/projects/{id}", "/projects/{id}/edit", "/initiatives/{id}", "/initiatives/{id}/edit", "/views/{id}", "/views/{id}/edit", "/archive", "/search", "/activity", "/settings/sprints", "/reviews", "/reviews/{id}"} {
+	for _, path := range []string{"/{$}", "/issues", "/issues/{id}", "/projects/{id}", "/projects/{id}/edit", "/initiatives/{id}", "/initiatives/{id}/edit", "/views/{id}", "/views/{id}/edit", "/archive", "/search", "/activity", "/members", "/calendars", "/settings", "/settings/sprints", "/reviews", "/reviews/{id}"} {
 		mux.HandleFunc("GET "+path, serve)
 	}
 }

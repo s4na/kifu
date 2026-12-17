@@ -78,6 +78,16 @@ aside:where(.sidebar) h3 button {
   justify-content: flex-start;
   overflow-wrap: anywhere;
 }
+@media (min-width: 721px) {
+  aside.sidebar {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: 100dvh;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
 @media (max-width: 720px) {
   :where(.sidebar) h1 {
     margin: 0;

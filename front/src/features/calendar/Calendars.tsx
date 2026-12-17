@@ -1,23 +1,33 @@
 import { createSignal, For } from "solid-js";
 import { api, message, unwrap } from "../../api/client";
 import type { Calendar } from "../../generated/bindings";
-import { Icon } from "../../design/ui";
-import { dismissBackdrop } from "../../design/dialog";
+import { guardChanges } from "../../app/navigation";
 import ui from "../../design/components.module.css";
 import styles from "./Calendar.module.css";
 import { toggleDay, weekdays } from "./rule";
+import { MonthCard } from "./MonthCard";
+import { localDate } from "./month";
 
-export function Calendars(props: { readOnly: boolean; closeNav: () => void }) {
-  let dialog: HTMLDialogElement;
+export function Calendars(props: { readOnly: boolean }) {
+  const [notice, setNotice] = createSignal("");
+  let dirty = false;
+
   const [rows, setRows] = createSignal<Calendar[]>([]);
+  const [selected, setSelected] = createSignal(0);
+  const [month, setMonth] = createSignal(localDate(new Date()).slice(0, 7));
   const [error, setError] = createSignal("");
   const [busy, setBusy] = createSignal(false);
   const [draft, setDraft] = createSignal<Calendar>();
-  function edit(c: Calendar) {
+  guardChanges(() => dirty);
+  const current = () => draft() ?? rows().find((c) => c.id === selected());
+  function edit(c?: Calendar) {
     setError("");
+    dirty = false;
+    setNotice("");
     setDraft(c);
   }
   function patch(changes: Partial<Calendar>) {
+    dirty = true;
     setDraft((c) => ({ ...c!, ...changes }));
   }
   async function load(save?: Calendar) {
@@ -25,153 +35,130 @@ export function Calendars(props: { readOnly: boolean; closeNav: () => void }) {
     setBusy(true);
     setError("");
     try {
-      if (save) await api.POST("/api/calendar/save", { body: save }).then(unwrap);
-      setDraft(undefined);
-      setRows((await api.POST("/api/calendars", { body: {} }).then(unwrap)).calendars ?? []);
+      if (save) {
+        const saved = await api.POST("/api/calendar/save", { body: save }).then(unwrap);
+        setRows((list) =>
+          save.id ? list.map((c) => (c.id === saved.id ? saved : c)) : [...list, saved],
+        );
+        setSelected(saved.id);
+        dirty = false;
+        setDraft(undefined);
+        setNotice("保存しました。");
+      } else {
+        setRows((await api.POST("/api/calendars", { body: {} }).then(unwrap)).calendars ?? []);
+      }
     } catch (e) {
       setError(message(e));
     } finally {
       setBusy(false);
     }
   }
-  function exceptions(key: "open" | "holidays") {
-    const title = key === "open" ? "振替出勤日・臨時営業日" : "追加の休業日";
-    return (
-      <label>
-        {title}
-        <textarea
-          rows={3}
-          value={(draft()?.[key] ?? []).join("\n")}
-          placeholder={"2027-01-02\n2027-08-13..2027-08-16"}
-          onInput={(e) => patch({ [key]: e.currentTarget.value.split("\n") })}
-        />
-      </label>
-    );
-  }
-  function clean(values: string[] | null) {
-    return (values ?? []).map((v) => v.trim()).filter(Boolean);
-  }
+  queueMicrotask(() => void load());
   return (
-    <>
-      <button
-        type="button"
-        aria-haspopup="dialog"
-        onClick={() => {
-          props.closeNav();
-          dialog.showModal();
-          void load();
-        }}
-      >
-        <Icon name="schedule" />
-        営業日カレンダー
-      </button>
-      <dialog
-        class={styles.dialog}
-        aria-label="営業日カレンダー"
-        ref={(el) => {
-          dialog = el;
-        }}
-        onClick={dismissBackdrop}
-      >
-        <header>
-          <h2>営業日カレンダー</h2>
-          <button type="button" aria-label="閉じる" onClick={() => dialog.close()}>
-            ×
-          </button>
-        </header>
-        {!draft() && (
-          <>
-            <p>指定しない場合は標準を使います。カレンダーの変更は次回分の作成から反映されます。</p>
-            <For each={rows()}>
-              {(c) => (
-                <article>
-                  <strong>{c.name}</strong>
-                  <p>
-                    {[..."1234560"]
-                      .filter((k) => c.closed.includes(k))
-                      .map((k) => weekdays[Number(k)] + "曜")
-                      .concat(c.japan ? ["日本の祝日"] : [])
-                      .join("・") || "定休なし"}
-                  </p>
-                  {!!c.holidays?.length && <p>休業日　{c.holidays.join("、")}</p>}
-                  {!!c.open?.length && <p>営業日　{c.open.join("、")}</p>}
-                  {!props.readOnly && (
-                    <button
-                      type="button"
-                      disabled={busy()}
-                      onClick={() => edit(c.id ? c : { ...c, name: "" })}
-                    >
-                      {c.id ? "編集" : "標準をもとに追加"}
-                    </button>
-                  )}
-                </article>
-              )}
-            </For>
-          </>
-        )}
-        {draft() && (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const c = draft()!;
-              void load({ ...c, holidays: clean(c.holidays), open: clean(c.open) });
-            }}
-          >
-            <label>
-              カレンダー名
-              <input
-                required
-                maxlength={80}
-                value={draft()!.name}
-                placeholder="例　会社の営業日"
-                onInput={(e) => patch({ name: e.currentTarget.value })}
-              />
-            </label>
-            <div>
-              定休日
-              <div class={styles.days}>
-                {[..."1234560"].map((k) => (
+    <main class={styles.page}>
+      <h2>営業日カレンダー</h2>
+      {busy() && !current() && <p role="status">読み込み中…</p>}
+      {current() && (
+        <form
+          inert={busy()}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (draft()) void load(draft());
+          }}
+        >
+          {!draft() && (
+            <>
+              <div class={styles.choose}>
+                <select
+                  aria-label="カレンダーを選択"
+                  value={String(selected())}
+                  onChange={(e) => {
+                    setNotice("");
+                    setSelected(Number(e.currentTarget.value));
+                  }}
+                >
+                  <For each={rows()}>{(c) => <option value={String(c.id)}>{c.name}</option>}</For>
+                </select>
+                {!props.readOnly && (
                   <button
                     type="button"
-                    aria-pressed={draft()!.closed.includes(k) ? "true" : "false"}
-                    onClick={() => patch({ closed: toggleDay(draft()!.closed, k) })}
+                    class={ui.primary}
+                    onClick={() => edit(selected() ? current() : { ...current()!, name: "" })}
                   >
-                    {weekdays[Number(k)]}
+                    {selected() ? "編集" : "標準をもとに追加"}
                   </button>
-                ))}
+                )}
               </div>
-            </div>
-            <label class={styles.check}>
-              <input
-                type="checkbox"
-                checked={draft()!.japan}
-                onChange={(e) => patch({ japan: e.currentTarget.checked })}
-              />
-              日本の祝日・振替休日を休みにする
-            </label>
-            <small>
-              1行に1日ずつ入力します。期間は 2027-08-13..2027-08-16 のように指定できます。
-            </small>
-            {exceptions("holidays")}
-            {exceptions("open")}
+              <small>
+                定休日　
+                {[..."1234560"]
+                  .filter((k) => current()!.closed.includes(k))
+                  .map((k) => weekdays[Number(k)] + "曜")
+                  .concat(current()!.japan ? ["日本の祝日"] : [])
+                  .join("・") || "なし"}
+              </small>
+            </>
+          )}
+          {draft() && (
+            <>
+              <label>
+                カレンダー名
+                <input
+                  required
+                  maxlength={80}
+                  value={draft()!.name}
+                  placeholder="例　会社の営業日"
+                  onInput={(e) => patch({ name: e.currentTarget.value })}
+                />
+              </label>
+              <div>
+                定休日
+                <div class={styles.days}>
+                  {[..."1234560"].map((k) => (
+                    <button
+                      type="button"
+                      aria-pressed={draft()!.closed.includes(k) ? "true" : "false"}
+                      onClick={() => patch({ closed: toggleDay(draft()!.closed, k) })}
+                    >
+                      {weekdays[Number(k)]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <label class={styles.check}>
+                <input
+                  type="checkbox"
+                  checked={draft()!.japan}
+                  onChange={(e) => patch({ japan: e.currentTarget.checked })}
+                />
+                日本の祝日・振替休日を休みにする
+              </label>
+            </>
+          )}
+          <MonthCard
+            calendar={current()!}
+            month={month()}
+            go={setMonth}
+            patch={patch}
+            editing={!!draft()}
+          />
+          {!draft() && (
+            <small>指定しない場合は標準を使います。変更は次回分の作成から反映されます。</small>
+          )}
+          {draft() && (
             <footer>
-              <button
-                type="button"
-                onClick={() => {
-                  setDraft(undefined);
-                  setError("");
-                }}
-              >
+              <button type="button" onClick={() => edit()}>
                 キャンセル
               </button>
               <button class={ui.primary} disabled={busy()} type="submit">
                 保存
               </button>
             </footer>
-          </form>
-        )}
-        {error() && <p role="alert">{error()}</p>}
-      </dialog>
-    </>
+          )}
+        </form>
+      )}
+      {error() && <p role="alert">{error()}</p>}
+      {notice() && <p role="status">{notice()}</p>}
+    </main>
   );
 }

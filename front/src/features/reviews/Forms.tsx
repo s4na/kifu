@@ -23,6 +23,7 @@ export function RequestForm(props: {
   issueId: number;
   previous?: Review;
   cancel: () => void;
+  changed: () => void;
   saved: (row: Review) => void;
 }) {
   const prev = untrack(() => props.previous);
@@ -68,7 +69,7 @@ export function RequestForm(props: {
     }
   }
   return (
-    <form class={styles.create} onSubmit={create}>
+    <form class={styles.create} onSubmit={create} onInput={props.changed}>
       <h2>{prev ? "再確認を依頼" : "確認事項を追加"}</h2>
       {fixed ? (
         <label>

@@ -1,7 +1,5 @@
-import { Calendars } from "../calendar/Calendars";
-import { People } from "../people/People";
 import { Notifications } from "../notifications/Notifications";
-import { withReturn, type Overlay } from "../../app/pages";
+import { withReturn } from "../../app/pages";
 import { ItemPicker } from "../selection/ItemPicker";
 import type { ItemOption } from "../../generated/bindings";
 
@@ -10,8 +8,30 @@ import { Action, Icon } from "../../design/ui";
 import { kinds } from "../../app/items";
 import type { Workspace } from "../../app/workspace";
 import styles from "./Sidebar.module.css";
+
+// Page navigation reloads the document. Keep this pane independent of the main scroll.
+function restoreSidebar(el: HTMLElement) {
+  const key = "kifu.sidebar.scrollTop";
+  try {
+    const top = Number(sessionStorage.getItem(key));
+    if (top > 0)
+      requestAnimationFrame(() => {
+        el.scrollTop = top;
+      });
+    el.addEventListener("scroll", () => {
+      try {
+        sessionStorage.setItem(key, String(el.scrollTop));
+      } catch {
+        // Navigation still works when browser storage is unavailable.
+      }
+    });
+  } catch {
+    // The browser may block sessionStorage.
+  }
+}
+
 export function Sidebar(props: {
-  openOverlay?: (name: Overlay) => void;
+  openSearch: () => void;
   workspace: Pick<
     Workspace,
     | "dashboard"
@@ -29,17 +49,16 @@ export function Sidebar(props: {
     | "openInitiative"
     | "initiativeId"
     | "openReviews"
-    | "refreshConfig"
     | "pending"
   >;
 }) {
   const { active, config, nav, setNav, name, select, edit, tab } = props.workspace;
   const bar = `${ui.bar} ${styles.bar}`;
 
-  const open = (name: Overlay) => (e: MouseEvent) => {
-    if (props.openOverlay && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+  const openSearch = (e: MouseEvent) => {
+    if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
       e.preventDefault();
-      props.openOverlay(name);
+      props.openSearch();
     }
   };
   function navigate(option?: ItemOption) {
@@ -63,7 +82,10 @@ export function Sidebar(props: {
     return picked && !first.includes(picked) ? [picked, ...first.slice(0, 5)] : first;
   }
   return (
-    <aside class={nav() ? styles.sidebar + " " + styles.expanded : styles.sidebar}>
+    <aside
+      ref={restoreSidebar}
+      class={nav() ? styles.sidebar + " " + styles.expanded : styles.sidebar}
+    >
       <h1>
         <a href="/" class={styles.home} aria-label="棋譜 トップページ">
           <span class={styles.crest}>
@@ -96,7 +118,7 @@ export function Sidebar(props: {
           changed={navigate}
         />
       </div>
-      <a href={withReturn("/search")} onClick={open("search")}>
+      <a href={withReturn("/search")} onClick={openSearch}>
         <Icon name="search" />
         全文検索 <small>⌘K</small>
       </a>
@@ -133,7 +155,10 @@ export function Sidebar(props: {
         </a>
       )}
       <Notifications workspace={props.workspace} />
-      <a href={withReturn("/reviews")} onClick={open("reviews")}>
+      <a
+        href="/reviews"
+        aria-current={location.pathname.startsWith("/reviews") ? "page" : undefined}
+      >
         <Icon name="review" />
         未確認 <small class={styles.count}>{props.workspace.pending()}</small>
       </a>
@@ -144,15 +169,23 @@ export function Sidebar(props: {
         <Icon name="archive" />
         アーカイブ
       </a>
-      <a href={withReturn("/activity")} onClick={open("activity")}>
+      <a href="/activity" aria-current={location.pathname === "/activity" ? "page" : undefined}>
         <Icon name="activity" />
         アクティビティ
       </a>
-      {config().directory && <People workspace={props.workspace} />}
-      <Calendars readOnly={!!config().read_only} closeNav={() => setNav(false)} />
-      <a href={withReturn("/settings/sprints")} onClick={open("settings")}>
+      {config().directory && (
+        <a href="/members" aria-current={location.pathname === "/members" ? "page" : undefined}>
+          <Icon name="people" />
+          メンバーとグループ
+        </a>
+      )}
+      <a href="/calendars" aria-current={location.pathname === "/calendars" ? "page" : undefined}>
         <Icon name="schedule" />
-        スプリント設定
+        営業日カレンダー
+      </a>
+      <a href="/settings" aria-current={location.pathname === "/settings" ? "page" : undefined}>
+        <Icon name="settings" />
+        設定
       </a>
       {(["initiative", "project"] as const).map((kind) => (
         <section>

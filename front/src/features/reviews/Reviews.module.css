@@ -4,9 +4,45 @@ dialog.dialog {
   max-height: 94dvh;
   overflow-wrap: anywhere;
 }
+main.page {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-block: var(--s6) 0;
+  overflow-wrap: anywhere;
+}
+.page .head {
+  padding: 0 0 var(--s4);
+}
+.page .head h2 {
+  font-size: var(--heading);
+}
+.page .inbox {
+  min-height: 0;
+  flex: 1;
+  height: auto;
+  grid-template-columns: clamp(268px, 32%, 420px) minmax(0, 1fr);
+}
+.page .create {
+  width: 100%;
+  max-height: none;
+  margin: 0 auto;
+}
+@media (max-width: 720px) {
+  main.page {
+    height: calc(100dvh - 68px);
+    padding: 0;
+  }
+  .page .head {
+    padding: 10px;
+  }
+  .page .head h2 {
+    font-size: 16px;
+  }
+}
 .head,
 .queue nav,
-.dialog footer {
+:is(.dialog, .page) footer {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -185,7 +221,7 @@ dialog.dialog {
   width: 16px;
   height: 16px;
 }
-.dialog footer {
+:is(.dialog, .page) footer {
   justify-content: flex-end;
   margin-top: 16px;
 }
@@ -319,4 +355,8 @@ dialog.dialog:modal {
   flex: none;
   accent-color: var(--ink);
   margin: 0;
+}
+
+.page :is(.queue, .detail, .create) {
+  padding-bottom: 76px;
 }

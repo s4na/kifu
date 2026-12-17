@@ -2,9 +2,8 @@ import { createEffect, createSignal, For, onCleanup } from "solid-js";
 import { api, message, unwrap } from "../../api/client";
 import type { Notification as Notice } from "../../generated/bindings";
 import type { Workspace } from "../../app/workspace";
-import { dismissBackdrop } from "../../design/dialog";
 import { ActivityFeed } from "../activity/Activity";
-import { Action, Icon } from "../../design/ui";
+import { Dialog, Action, Icon } from "../../design/ui";
 import { Profile } from "../people/Profile";
 import styles from "./Notifications.module.css";
 
@@ -152,13 +151,12 @@ export function Notifications(props: {
         <Icon name="bell" size={21} />
         {unread() > 0 && <span>{unread() > 99 ? "99+" : unread()}</span>}
       </Action>
-      <dialog
+      <Dialog
         aria-label="通知"
-        ref={(el) => {
+        bind={(el) => {
           dialog = el;
         }}
         class={styles.dialog}
-        onClick={dismissBackdrop}
         onClose={() => {
           setOpened(false);
           target?.abort();
@@ -229,7 +227,7 @@ export function Notifications(props: {
             </section>
           </>
         )}
-      </dialog>
+      </Dialog>
     </>
   );
 }

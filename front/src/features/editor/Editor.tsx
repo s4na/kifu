@@ -10,7 +10,7 @@ import { StatusPicker } from "../issues/StatusPicker";
 import { maximize, type Transfer } from "./transfer";
 import { itemURL, leave, withReturn } from "../../app/pages";
 import { highlight } from "../../design/motion";
-import { Action, Check, Icon, StatusDot } from "../../design/ui";
+import { Dialog, Action, Check, Icon, StatusDot } from "../../design/ui";
 import { nextViewTitle } from "../views/names";
 import { ViewScope, saveScopedView, deleteScopedView } from "../views/scoped";
 import { QueryField } from "../selection/QueryField";
@@ -35,20 +35,8 @@ function timestamp(value?: string) {
   return value ? <time datetime={value}>{new Date(value).toLocaleString("ja-JP")}</time> : "不明";
 }
 
-function onBackdrop(e: MouseEvent & { currentTarget: HTMLDialogElement }) {
-  if (e.target !== e.currentTarget) return false;
-  const rect = e.currentTarget.getBoundingClientRect();
-  return (
-    e.clientX < rect.left ||
-    e.clientX >= rect.right ||
-    e.clientY < rect.top ||
-    e.clientY >= rect.bottom
-  );
-}
-
 export function EditorDialog(props: { workspace: Workspace }) {
   const { draft, editorClosed, bindEditor } = props.workspace;
-  let startedOutside = false;
   let discard: () => void = () => {};
   let hasChanges = () => false;
   async function dismissEditor() {
@@ -57,25 +45,12 @@ export function EditorDialog(props: { workspace: Workspace }) {
     props.workspace.closeEditor();
   }
   return (
-    <dialog
-      onPointerDown={(e) => {
-        startedOutside = draft()?.kind === "issue" && onBackdrop(e);
-      }}
-      onClick={(e) => {
-        const dismiss = startedOutside && onBackdrop(e);
-        startedOutside = false;
-        if (dismiss) void dismissEditor();
-      }}
-      onCancel={(e) => {
-        if (e.target !== e.currentTarget) return;
-        e.preventDefault();
-        void dismissEditor();
-      }}
-      ref={bindEditor}
+    <Dialog
+      onDismiss={dismissEditor}
+      bind={bindEditor}
       class={styles.editor}
       aria-label={props.workspace.config().read_only ? "項目の詳細" : "項目を編集"}
       onClose={() => {
-        startedOutside = false;
         hasChanges = () => false;
         editorClosed();
       }}
@@ -91,7 +66,7 @@ export function EditorDialog(props: { workspace: Workspace }) {
           workspace={props.workspace}
         />
       )}
-    </dialog>
+    </Dialog>
   );
 }
 export function Detail(props: { workspace: Workspace; item: Draft; transfer?: Transfer }) {
@@ -829,13 +804,13 @@ function Editor(props: {
         </footer>
       </form>
       {i.kind === "issue" && (
-        <dialog
-          ref={(el) => {
+        <Dialog
+          bind={(el) => {
             capture = el;
           }}
           aria-label="別のイシューを追加"
-          onCancel={(e) => {
-            if (adding()) e.preventDefault();
+          onDismiss={() => {
+            if (!adding()) capture.close();
           }}
         >
           <form onSubmit={captureIssue}>
@@ -854,7 +829,7 @@ function Editor(props: {
               </Action>
             </div>
           </form>
-        </dialog>
+        </Dialog>
       )}
       {comments()}
     </>

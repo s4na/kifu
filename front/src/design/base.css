@@ -142,3 +142,16 @@ textarea {
     translate: 0 -4px;
   }
 }
+
+dialog {
+  box-shadow: var(--floating);
+  overscroll-behavior: contain;
+  width: min(520px, 95vw);
+  border: 0;
+  border-radius: 15px;
+  padding: 28px;
+  color: inherit;
+}
+dialog::backdrop {
+  background: var(--backdrop);
+}

@@ -1,6 +1,5 @@
 import { browserURL, currentURL } from "../../app/route";
-import { Action } from "../../design/ui";
-import { dismissBackdrop } from "../../design/dialog";
+import { Dialog, Action } from "../../design/ui";
 import type { JSX } from "@solidjs/web";
 import { createSignal, For, onCleanup } from "solid-js";
 import { api, message, unwrap } from "../../api/client";
@@ -91,14 +90,13 @@ export function Search(props: {
     }
   }
   return (
-    <dialog
-      ref={(el) => {
+    <Dialog
+      bind={(el) => {
         dialog = el;
       }}
       class={styles.dialog}
       aria-label="全文検索"
       onClose={props.close}
-      onClick={dismissBackdrop}
     >
       <header>
         <input
@@ -154,6 +152,6 @@ export function Search(props: {
         )}
       </section>
       {props.floating()}
-    </dialog>
+    </Dialog>
   );
 }

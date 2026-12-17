@@ -154,8 +154,17 @@ class AdapterTest(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "403"):
                 notion_status.update("進捗", "完了", "a" * 32)
 
+    def test_invalid_event_does_not_stop_later_hooks(self):
+        with tempfile.TemporaryDirectory() as tmp, patch("sys.stderr"), patch("hooks.invoke") as invoke:
+            root = Path(tmp)
+            (root / "1.json").write_text('{"issue":{"related_urls":null}}')
+            (root / "2.json").write_text('{"to_status":"done"}')
+            hooks.dispatch(root, {"done": [hooks.Route(["notify"])]}, "personal")
+            invoke.assert_called_once()
+
     def test_invalid_rules_do_not_turn_into_unconditional_commands(self):
-        for entry in ({"adapter": "unknown"}, {"adapter": "notion.status"},
+        for entry in ({"command": "run", "macth": "example.org/items/*"},
+                      {"adapter": "unknown"}, {"adapter": "notion.status"},
                       {"command": "run", "match": None}, {"command": "run", "match": "*.org/*"},
                       {"command": "run", "args": ["{url}"]}, {"command": "{url}", "match": "example.org/*"}):
             with self.subTest(entry=entry), self.assertRaises(ValueError):

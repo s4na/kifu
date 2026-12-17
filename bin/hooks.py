@@ -117,6 +117,8 @@ def route(entry, adapters):
             raise ValueError("notion.status の property と status は文字列で指定してください")
         cli = str(Path(__file__).with_name("notion_status.py"))
         return Route([sys.executable, "-I", cli, prop, status], pattern, name)
+    if entry.keys() - {"command", "args", "match"}:
+        raise ValueError("command の設定項目を確認してください")
     path, args = entry.get("command"), entry.get("args", [])
     if not text(path) or "{url}" in path:
         raise ValueError("hooks の command に固定の実行ファイルを指定してください")
@@ -164,7 +166,13 @@ def configured_hooks(mode):
 
 
 def matching_commands(hooks, event):
+    if not isinstance(event, dict) or not isinstance(event.get("issue", {}), dict):
+        raise ValueError("更新イベントの形式が不正です")
     urls = event.get("issue", {}).get("related_urls", [])
+    if not isinstance(urls, list) or not all(text(url) for url in urls):
+        raise ValueError("関連URLの形式が不正です")
+    if "to_status" in event and not isinstance(event["to_status"], str):
+        raise ValueError("ステータスの形式が不正です")
     for rule in matching_routes(hooks, event):
         yield from rule.expand(urls)
 

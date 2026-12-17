@@ -72,3 +72,39 @@ func TestActivityCommitsWithChange(t *testing.T) {
 		t.Fatal("履歴の保存に失敗したコメントが残っています", comments, err)
 	}
 }
+
+func TestIssueUpdatedAfterCommit(t *testing.T) {
+	db, err := openTest(filepath.Join(t.TempDir(), "hooks.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	var events []item.IssueUpdated
+	db.DB.Publish = func(v any) { events = append(events, v.(item.IssueUpdated)) }
+	s := New(db.DB.WithSource("mcp"))
+	task, err := s.Items.Save(item.Item{Kind: "issue", Title: "確認", Status: "todo", RelatedURLs: []string{"https://example.org/task"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	task.Title = "修正"
+	task, err = s.Items.Save(task)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Items.Move(item.Move{ID: task.ID, Version: task.Version, Status: "done"}); err != nil {
+		t.Fatal(err)
+	}
+	if len(events) != 2 || events[0].Issue.Title != "修正" || events[0].Issue.Status != "todo" || events[0].Source != "mcp" || !slices.Equal(events[0].Issue.RelatedURLs, task.RelatedURLs) || events[0].ToStatus != "" {
+		t.Fatal(events)
+	}
+	if e := events[1]; e.Action != "move" || e.FromStatus != "todo" || e.ToStatus != "done" || e.Issue.Status != "done" {
+		t.Fatal(e)
+	}
+	// Abort after recording the activity and capturing the event.
+	if _, err := db.DB.Exec("CREATE TRIGGER reject_undo BEFORE INSERT ON item_undo BEGIN SELECT RAISE(ABORT, 'fail'); END"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Items.Archive(item.Archive{ID: task.ID, Archived: true}); err == nil || len(events) != 2 {
+		t.Fatal(err, events)
+	}
+}

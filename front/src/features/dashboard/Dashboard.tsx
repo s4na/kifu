@@ -184,6 +184,7 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
               <SummaryLink item={item} />
             ) : (
               <Action
+                data-leading={group.today && index() === 0 ? "" : undefined}
                 data-reveal={index() === limit ? "" : undefined}
                 type="button"
                 class={styles.row}
@@ -196,25 +197,23 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
                     item.todos?.some((t) => !t.done) && (
                       <small>次のTodo　{item.todos?.find((t) => !t.done)?.title}</small>
                     )}
-                  {!group.compact && (
-                    <small>
-                      {[
-                        group.today
-                          ? context().paths.get(item.id)
-                          : names().get(item.parent_id ?? 0),
-                        item.status && statuses[item.status],
-                        item.todos?.length
-                          ? "Todo " +
-                            item.todos.filter((t) => t.done).length +
-                            "/" +
-                            item.todos.length
-                          : "",
-                      ]
-                        .filter(Boolean)
-                        .join("　")}
-                    </small>
-                  )}
                 </span>
+                {!group.compact && (
+                  <small class={styles.context}>
+                    {[
+                      group.today ? context().paths.get(item.id) : names().get(item.parent_id ?? 0),
+                      item.status && statuses[item.status],
+                      item.todos?.length
+                        ? "Todo\u00a0" +
+                          item.todos.filter((t) => t.done).length +
+                          "/" +
+                          item.todos.length
+                        : "",
+                    ]
+                      .filter(Boolean)
+                      .join("　")}
+                  </small>
+                )}
                 {!group.review && (
                   <span
                     class={styles.date}

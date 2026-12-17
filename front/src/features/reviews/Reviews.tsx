@@ -148,7 +148,7 @@ export function Reviews(props: {
     url.pathname = path;
     if (term) url.searchParams.set("q", term);
     else url.searchParams.delete("q");
-    window.history.replaceState(null, "", browserURL(url));
+    window.history.replaceState(window.history.state, "", browserURL(url));
   }
   function select(row?: Review) {
     if (row) reviewAddress("/reviews/" + row.id);

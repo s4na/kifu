@@ -1,9 +1,9 @@
-import { browserURL, currentURL } from "./route";
+import { browserURL, currentURL, pagesDemo } from "./route";
 import { scopeLabel } from "../features/views/scoped";
 import { navigate } from "./navigation";
 import { browse, createListing } from "./listing";
 import { projectProgress } from "../features/initiatives/progress";
-import { createMemo, createSignal } from "solid-js";
+import { createMemo, createSignal, onCleanup } from "solid-js";
 import { api, message, ConflictError, loadItem, save, unwrap } from "../api/client";
 import type { Item, Kind, Mode, Archive, SaveItem, ScopedView } from "../generated/bindings";
 import { watchReload } from "../api/reload";
@@ -179,15 +179,23 @@ export function createWorkspace(page: Page) {
   function switchTab(value: string) {
     if (value !== tab()) navigate(viewURL(value));
   }
-  watchReload();
-  window.addEventListener("focus", () => {
+  let editRequest = 0;
+  if (!pagesDemo) watchReload();
+  function focus() {
     if (!reviewDialog?.open) refreshReviews();
     if ((page.screen === "list" || dashboard) && !editor?.open) refresh();
-  });
-  window.addEventListener("pageshow", (e) => {
+  }
+  function show(e: PageTransitionEvent) {
     if (e.persisted) location.reload();
+  }
+  window.addEventListener("focus", focus);
+  window.addEventListener("pageshow", show);
+  onCleanup(() => {
+    ++revision;
+    ++editRequest;
+    window.removeEventListener("focus", focus);
+    window.removeEventListener("pageshow", show);
   });
-  let editRequest = 0;
   async function editById(id: number, comment?: number, signal?: AbortSignal) {
     const request = ++editRequest;
     try {

@@ -127,3 +127,31 @@ dialog .bar {
     gap: var(--s4);
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .primary {
+    transition:
+      scale 150ms ease-out,
+      background-color 110ms ease-out;
+  }
+  .primary:enabled:active {
+    scale: 0.96;
+    transition-duration: 60ms;
+  }
+  .viewTabs [aria-selected="true"]::after {
+    animation: underline 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .modes [data-checked] {
+    animation: settle 180ms ease-out;
+  }
+}
+@keyframes underline {
+  from {
+    scale: 0 1;
+  }
+}
+@keyframes settle {
+  from {
+    scale: 0.94;
+  }
+}

@@ -11,13 +11,15 @@ import (
 
 type DB struct {
 	*sql.DB
-	source string
-	Actor  string
+	source  string
+	Publish func(any)
+	Actor   string
 }
 
 type Tx struct {
 	*sql.Tx
 	Source string
+	Emit   func(any)
 	Actor  string
 }
 
@@ -52,10 +54,21 @@ func (s DB) Write(fn func(Tx) error) error {
 		return err
 	}
 	defer tx.Rollback()
-	if err := fn(Tx{Tx: tx, Source: s.source, Actor: s.Actor}); err != nil {
+	var events []any
+	t := Tx{Tx: tx, Source: s.source, Actor: s.Actor}
+	if s.Publish != nil {
+		t.Emit = func(event any) { events = append(events, event) }
+	}
+	if err := fn(t); err != nil {
 		return err
 	}
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	for _, event := range events {
+		s.Publish(event)
+	}
+	return nil
 }
 
 var digits = regexp.MustCompile(`[0-9]+`)

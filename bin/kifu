@@ -102,6 +102,15 @@ if [[ $web == true ]]; then
     open_web
   ) &
 fi
+if [[ ${KIFU_ENABLE_HOOKS:-} == 1 && $command != build && -z ${KIFU_HOOK_DIR:-} ]]; then
+  hook="$HOME/.config/kifu/hooks/$mode/issue-updated"
+  if [[ -f $hook && -x $hook ]]; then
+    if [[ $command == cli ]]; then
+      exec /usr/bin/python3 -I bin/hooks.py "$hook" "$mode" "$@"
+    fi
+    exec /usr/bin/python3 -I bin/hooks.py "$hook" "$mode" "$command"
+  fi
+fi
 if [[ $command == serve && $mode != test && ${KIFU_PREPARE:-} != 1 &&
       -x /usr/bin/python3 ]] && xcode-select -p >/dev/null 2>&1; then
   exec /usr/bin/python3 -I bin/watch.py "$mode" "$port"
@@ -134,6 +143,9 @@ mkdir -p "$data"
 mount=/data
 if [[ $mode == demo || $mode == personal ]]; then mount=/$mode; fi
 args=(--user "$(id -u):$(id -g)" -v "$data:$mount" -e "KIFU_ENV=$mode" -e "PORT=$port")
+if [[ ${KIFU_ENABLE_HOOKS:-} == 1 && -n ${KIFU_HOOK_DIR:-} ]]; then
+ args+=(-v "$KIFU_HOOK_DIR:/hooks" -e KIFU_ENABLE_HOOKS=1)
+fi
 if [[ $mode != personal ]]; then
  if [[ -d "$HOME/.kifu/directory" ]]; then args+=(-v "$HOME/.kifu/directory:/directory:ro"); fi
  if [[ -f "$HOME/kifu.yaml" ]]; then args+=(-v "$HOME/kifu.yaml:/kifu.yaml:ro"); fi

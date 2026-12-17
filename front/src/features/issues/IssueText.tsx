@@ -1,3 +1,4 @@
+import { browserURL } from "../../app/route";
 import { lookup } from "../../api/client";
 import { references } from "./references";
 import styles from "./IssueText.module.css";
@@ -22,7 +23,7 @@ async function resolveReferences() {
 }
 function issueLink(id: number, title: string) {
   const link = document.createElement("a");
-  link.href = "/issues/" + id;
+  link.href = browserURL("/issues/" + id);
   link.target = "_blank";
   link.rel = "noopener noreferrer";
   link.title = "イシュー " + id + " を新しいタブで開く";

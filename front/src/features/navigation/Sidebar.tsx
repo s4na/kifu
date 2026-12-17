@@ -1,7 +1,5 @@
-import { Calendars } from "../calendar/Calendars";
-import { People } from "../people/People";
 import { Notifications } from "../notifications/Notifications";
-import { withReturn, type Overlay } from "../../app/pages";
+import { withReturn } from "../../app/pages";
 import { ItemPicker } from "../selection/ItemPicker";
 import type { ItemOption } from "../../generated/bindings";
 
@@ -33,7 +31,7 @@ function restoreSidebar(el: HTMLElement) {
 }
 
 export function Sidebar(props: {
-  openOverlay?: (name: Overlay) => void;
+  openSearch: () => void;
   workspace: Pick<
     Workspace,
     | "dashboard"
@@ -51,17 +49,16 @@ export function Sidebar(props: {
     | "openInitiative"
     | "initiativeId"
     | "openReviews"
-    | "refreshConfig"
     | "pending"
   >;
 }) {
   const { active, config, nav, setNav, name, select, edit, tab } = props.workspace;
   const bar = `${ui.bar} ${styles.bar}`;
 
-  const open = (name: Overlay) => (e: MouseEvent) => {
-    if (props.openOverlay && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+  const openSearch = (e: MouseEvent) => {
+    if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
       e.preventDefault();
-      props.openOverlay(name);
+      props.openSearch();
     }
   };
   function navigate(option?: ItemOption) {
@@ -121,7 +118,7 @@ export function Sidebar(props: {
           changed={navigate}
         />
       </div>
-      <a href={withReturn("/search")} onClick={open("search")}>
+      <a href={withReturn("/search")} onClick={openSearch}>
         <Icon name="search" />
         全文検索 <small>⌘K</small>
       </a>
@@ -176,11 +173,19 @@ export function Sidebar(props: {
         <Icon name="activity" />
         アクティビティ
       </a>
-      {config().directory && <People workspace={props.workspace} />}
-      <Calendars readOnly={!!config().read_only} closeNav={() => setNav(false)} />
-      <a href={withReturn("/settings/sprints")} onClick={open("settings")}>
+      {config().directory && (
+        <a href="/members" aria-current={location.pathname === "/members" ? "page" : undefined}>
+          <Icon name="people" />
+          メンバーとグループ
+        </a>
+      )}
+      <a href="/calendars" aria-current={location.pathname === "/calendars" ? "page" : undefined}>
         <Icon name="schedule" />
-        スプリント設定
+        営業日カレンダー
+      </a>
+      <a href="/settings" aria-current={location.pathname === "/settings" ? "page" : undefined}>
+        <Icon name="settings" />
+        設定
       </a>
       {(["initiative", "project"] as const).map((kind) => (
         <section>

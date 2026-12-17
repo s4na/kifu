@@ -135,7 +135,7 @@ export function createWorkspace(page: Page) {
         page.config.me && !dashboard
           ? api.POST("/api/scoped-views", { body: {} }).then(unwrap)
           : scopedViews(),
-        page.screen === "activity" || page.screen === "reviews" ? undefined : listing.refresh(),
+        page.screen === "list" || dashboard ? listing.refresh() : undefined,
       ]);
       if (current !== revision) return;
       const a = nav.items;

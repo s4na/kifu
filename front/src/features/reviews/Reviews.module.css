@@ -356,3 +356,7 @@ dialog.dialog:modal {
   accent-color: var(--ink);
   margin: 0;
 }
+
+.page :is(.queue, .detail, .create) {
+  padding-bottom: 76px;
+}

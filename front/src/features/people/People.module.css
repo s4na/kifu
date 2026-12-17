@@ -29,17 +29,17 @@ span.tip[popover] {
   color: var(--muted);
 }
 
-dialog.dialog {
-  width: min(620px, 95vw);
-  padding: clamp(16px, 4vw, 26px);
+main.page {
+  max-width: 1060px;
+  width: 100%;
 }
-.dialog fieldset {
+.page fieldset {
   min-width: 0;
   margin: 0;
   padding: 0;
   border: none;
 }
-.dialog :is(header, nav, footer),
+.page :is(nav, footer),
 .head,
 .personal,
 .row,
@@ -48,40 +48,41 @@ dialog.dialog {
   align-items: center;
   gap: var(--s2);
 }
-.dialog header {
-  justify-content: space-between;
-}
-.dialog nav {
+.page nav {
   border-bottom: 1px solid var(--line);
   padding: var(--s4) 0 var(--s3);
   margin-bottom: var(--s3);
   gap: var(--s1);
 }
-.dialog nav button {
+.page nav button {
   flex: 1;
   justify-content: center;
   white-space: nowrap;
 }
-.dialog footer {
+.page footer {
+  position: sticky;
+  bottom: 0;
+  background: var(--paper);
+  padding-block: 12px;
   justify-content: flex-end;
   margin-top: var(--s4);
   flex-wrap: wrap;
 }
-.dialog .remove {
+.page .remove {
   margin-right: auto;
   color: var(--danger);
 }
-.dialog input[type="search"] {
+.page input[type="search"] {
   width: 100%;
 }
-.dialog input[type="checkbox"] {
+.page input[type="checkbox"] {
   flex: none;
   margin: 0;
   width: 16px;
   height: 16px;
   accent-color: var(--ink);
 }
-.dialog .personal {
+.page .personal {
   align-items: flex-end;
   margin-bottom: var(--s4);
 }
@@ -95,11 +96,9 @@ dialog.dialog {
 }
 .rows {
   margin-top: var(--s3);
-  max-height: 42dvh;
-  overflow-y: auto;
 }
 .row,
-.dialog article {
+.page article {
   padding: var(--s3) 2px;
   border-top: 1px solid var(--line);
   overflow-wrap: anywhere;
@@ -132,11 +131,11 @@ dialog.dialog {
   color: var(--muted);
   gap: var(--s2) var(--s4);
 }
-.dialog a {
+.page a {
   color: var(--focus);
   font-size: 13px;
   text-decoration: none;
 }
-.dialog a:hover {
+.page a:hover {
   text-decoration: underline;
 }

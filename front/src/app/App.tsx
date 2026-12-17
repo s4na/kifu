@@ -4,6 +4,8 @@ import { dismissBackdrop } from "../design/dialog";
 import { monitorVoice } from "../features/voice/availability";
 import { Activity } from "../features/activity/Activity";
 import { Search } from "../features/search/Search";
+import { People } from "../features/people/People";
+import { Calendars } from "../features/calendar/Calendars";
 import { Settings } from "../features/sprints/Settings";
 import { Voice } from "../features/voice/Voice";
 import { command } from "../features/voice/commands";
@@ -18,7 +20,7 @@ import { handlePageLinks } from "./navigation";
 import { createWorkspace } from "./workspace";
 import { Sidebar } from "../features/navigation/Sidebar";
 import { takeTransfer, type Transfer } from "../features/editor/transfer";
-import { leave, type Page, type Overlay } from "./pages";
+import { leave, type Page } from "./pages";
 import { EditorDialog, Detail } from "../features/editor/Editor";
 
 import { Dashboard } from "../features/dashboard/Dashboard";
@@ -28,7 +30,6 @@ import { IssuePanel } from "../features/issues/IssuePanel";
 const bar = `${ui.bar} ${styles.bar}`;
 function App(props: { page: Page; transfer?: Transfer }) {
   const page = props.page;
-  const detail = page.screen === "editor";
   const inbox = page.screen === "reviews";
   const activity = page.screen === "activity";
   const workspace = createWorkspace(page);
@@ -36,15 +37,14 @@ function App(props: { page: Page; transfer?: Transfer }) {
     () => new Map(workspace.config().directory?.users.map((u) => [u.id, u])),
   );
   handlePageLinks(() => workspace.setNav(false));
-  const [localOverlay, setLocalOverlay] = createSignal<Overlay>();
-  const overlay = () => localOverlay() ?? page.screen;
-  const closeOverlay = () => (localOverlay() ? setLocalOverlay(undefined) : leave());
-  function openOverlay(name: Overlay) {
+  const [searchOpen, setSearchOpen] = createSignal(false);
+  function openSearch() {
     workspace.setNav(false);
-    setLocalOverlay(name);
+    setSearchOpen(true);
   }
+  const closeSearch = () => (page.screen === "search" ? leave() : setSearchOpen(false));
   const start = (open: () => void) => queueMicrotask(open);
-  if (page.screen === "list" || workspace.dashboard || detail || inbox || activity)
+  if (page.screen !== "search")
     window.addEventListener("keydown", (e) => {
       if (
         (e.metaKey || e.ctrlKey) &&
@@ -52,7 +52,7 @@ function App(props: { page: Page; transfer?: Transfer }) {
         !document.querySelector("dialog[open]")
       ) {
         e.preventDefault();
-        openOverlay("search");
+        openSearch();
       }
     });
   function reload() {
@@ -72,8 +72,11 @@ function App(props: { page: Page; transfer?: Transfer }) {
   return (
     <Profiles value={profiles}>
       <div class={styles.app}>
-        <Sidebar workspace={workspace} openOverlay={openOverlay} />
-        {(page.screen === "list" || workspace.dashboard || activity) && <Floating />}
+        <Sidebar workspace={workspace} openSearch={openSearch} />
+        {(page.screen === "list" ||
+          workspace.dashboard ||
+          activity ||
+          page.screen === "settings") && <Floating />}
         {activity && <Activity readOnly={page.config.read_only} changed={reload} />}
         {inbox && (
           <main class={reviews.page}>
@@ -88,21 +91,18 @@ function App(props: { page: Page; transfer?: Transfer }) {
             />
           </main>
         )}
-        {overlay() === "search" && (
-          <Search workspace={workspace} bind={start} close={closeOverlay} floating={Floating} />
+        {(page.screen === "search" || searchOpen()) && (
+          <Search workspace={workspace} bind={start} close={closeSearch} floating={Floating} />
         )}
-        {overlay() === "settings" && (
-          <Settings
-            readOnly={page.config.read_only}
-            bind={start}
-            close={closeOverlay}
-            floating={Floating}
-          />
+        {page.screen === "calendars" && <Calendars readOnly={!!page.config.read_only} />}
+        {page.screen === "members" && page.config.directory && <People workspace={workspace} />}
+        {page.screen === "settings" && (
+          <Settings readOnly={!!page.config.read_only} directory={!!page.config.directory} />
         )}
         {page.screen === "editor" && page.editor && (
           <Detail workspace={workspace} item={page.editor} transfer={props.transfer} />
         )}
-        {!detail && !inbox && !activity && (
+        {(page.screen === "list" || workspace.dashboard || page.screen === "search") && (
           <>
             {workspace.dashboard ? (
               <Dashboard workspace={workspace} />

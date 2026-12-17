@@ -88,6 +88,11 @@ collaboration:
 			for _, path := range []string{"collaboration", "voice", "images/issues", "group", "calendar/save", "scoped-view/save", "comment", "sprints", "undo"} {
 				request("reader", "/api/"+path, "{}", 403)
 			}
+			for _, path := range []string{"/members", "/calendars", "/settings"} {
+				if page := request("reader", path, "", 200); !strings.Contains(page, `"read_only":true`) || !strings.Contains(page, `"screen":"`+path[1:]+`"`) {
+					t.Errorf("wrong screen or access on %s", path)
+				}
+			}
 			request("reader", "/api/calendars", "{}", 200)
 			request("reader", "/api/calendar/holidays", `{"year":2027}`, 200)
 			request("reader", "/api/recurrence/preview", `{"due":"2027-01-08","recurrence":"business"}`, 200)

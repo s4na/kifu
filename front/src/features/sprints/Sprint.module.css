@@ -77,3 +77,43 @@
   color: var(--muted);
   margin-bottom: var(--s1);
 }
+main.settings {
+  max-width: 860px;
+  padding-bottom: 80px;
+  width: 100%;
+}
+.settings section {
+  border-top: 1px solid var(--line);
+  padding: var(--s5) 0;
+}
+.settings h3 {
+  margin-bottom: var(--s4);
+  font-size: 16px;
+  font-weight: var(--weight-emphasis);
+  color: var(--ink);
+}
+.settings a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 14px;
+  text-decoration: none;
+  border-radius: var(--radius);
+  color: inherit;
+  background: var(--canvas);
+  margin-bottom: var(--s2);
+}
+.settings a:hover {
+  background: var(--hover);
+}
+.settings a span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.settings [role="status"] {
+  margin-right: auto;
+  align-self: center;
+  color: var(--success);
+}

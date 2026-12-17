@@ -1,0 +1,50 @@
+main {
+  max-width: 1600px;
+  margin: auto;
+  padding: clamp(12px, 2vw, 32px);
+}
+header,
+nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin-bottom: var(--s4);
+}
+header {
+  justify-content: space-between;
+}
+h1 {
+  font-size: var(--heading);
+}
+a {
+  color: var(--focus);
+}
+nav button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+dialog {
+  width: min(92vw, 560px);
+  border: 1px solid var(--line);
+  border-radius: var(--panel);
+  padding: var(--s6);
+  color: var(--ink);
+}
+dialog::backdrop {
+  background: #19191855;
+}
+form {
+  float: right;
+}
+p,
+blockquote {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+blockquote {
+  margin: var(--s2) 0;
+  padding: var(--s3);
+  background: var(--canvas);
+  border-radius: var(--radius);
+}

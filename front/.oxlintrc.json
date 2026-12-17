@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "jsPlugins": ["./lint/design.mjs"],
+  "overrides": [
+    {
+      "files": ["src/**/*.{js,jsx,ts,tsx}"],
+      "rules": { "kifu/design-system": "error" }
+    },
+    {
+      "files": ["src/design/ui.tsx"],
+      "rules": { "kifu/design-system": "off" }
+    }
+  ]
+}

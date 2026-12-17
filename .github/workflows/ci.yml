@@ -49,10 +49,11 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - run: ONNXRUNTIME_NODE_INSTALL=skip npm --prefix front ci --workspaces=false
-      - run: npm --prefix front run lint
+      - name: Lint frontend and design system (Oxlint + PostCSS)
+        run: npm --prefix front run lint
       - run: npm --prefix front run fmt:check
       - run: npm --prefix front run typecheck
-      - name: Run frontend tests and design system checks
+      - name: Run frontend tests
         run: npm --prefix front test
 
   backend:

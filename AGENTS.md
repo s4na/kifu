@@ -25,7 +25,7 @@
 - 共通部品を画面ごとに再実装することを禁止します。ボタンは `Action`（送信時は `type="submit"`）、チェックボックスは `Check`、タグは `Tag`、ビューのタブは `ViewTabs`、ダイアログは `Dialog` を使ってください。HTML 要素や UI SDK の部品を直接使ってこれらを置き換えないでください。
 - 必要な機能や見た目が足りない場合は、`front/src/design/ui.tsx` と共通 CSS を拡張してください。新しい共通部品は `/design` にも同じ実装で使用例を追加してください。
 - 色、文字サイズ、文字の太さ、定義済みの余白と角丸は `front/src/design/tokens.css` の変数を使ってください。画面側での値の直書きや共通変数の上書きを禁止します。画面固有の配置や寸法は各画面の CSS Modules に記述してください。
-- `npm --prefix front run lint` で共通部品と CSS の検査を実行できます。共通部品を追加したときは、`front/tests/design.test.mjs` で検出できる違反も追加してください。
+- GitHub Actions の `frontend` ジョブと同じ検査は `npm --prefix front run lint` で実行できます。共通部品のルールは Oxlint の `kifu/design-system`（`front/lint/design.mjs`）、CSS とインラインスタイルのルールは `front/lint/styles.mjs` に追加し、`front/tests/design.test.mjs` で検証してください。
 
 ## 依存関係
 

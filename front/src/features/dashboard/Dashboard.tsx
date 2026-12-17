@@ -12,7 +12,7 @@ import { Profile } from "../people/Profile";
 import { Action, Icon, ViewTabs } from "../../design/ui";
 import { today } from "../sprints/calendar";
 import { deadline, priorities, todayPlan } from "./priorities";
-import { levels, sections, summarize, type Level } from "./strategy";
+import { levels, sections, summarize, todayContext, type Level } from "./strategy";
 import styles from "./Dashboard.module.css";
 
 const dayLabel = new Intl.DateTimeFormat("ja-JP", {
@@ -45,7 +45,7 @@ function timing(item: Item, date: string) {
 }
 
 const modes = [
-  { key: "dashboard", title: "いまやること" },
+  { key: "dashboard", title: "今日やること" },
   { key: "schedule", title: "全体スケジュール" },
 ];
 function preference<T extends string>(key: string, values: readonly T[], fallback: T) {
@@ -86,8 +86,11 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
     window.removeEventListener("focus", updateDate);
   });
   const summaries = createMemo(() => summarize(ws.all(), date()));
+  const activeLevel = () => (mode() === "dashboard" ? "issue" : level());
   const rows = createMemo(() =>
-    [...summaries().values()].filter((row) => row.item.kind === level() && !row.item.archived_at),
+    [...summaries().values()].filter(
+      (row) => row.item.kind === activeLevel() && !row.item.archived_at,
+    ),
   );
   const groups = createMemo(() =>
     priorities(
@@ -110,8 +113,11 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
   const edit = (item: Item) => ws.edit(original(item));
   const [showPace, setShowPace] = createSignal(false);
   const plan = createMemo(() => todayPlan(groups(), date(), ws.lastIssue()));
-  const current = () => plan().current;
-  const next = () => plan().next;
+  const issues = createMemo(() => {
+    const { current, next } = plan();
+    return current ? [current, ...next] : next;
+  });
+  const context = createMemo(() => todayContext(issues(), summaries()));
   const names = createMemo(() => new Map(ws.all().map((i) => [i.id, i.title])));
   const reviews = createMemo(() =>
     ws
@@ -120,10 +126,44 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
       .sort((a, b) => ws.pending(b.id) - ws.pending(a.id) || a.id - b.id),
   );
 
+  function SummaryLink(props: { item: Item }) {
+    const row = () => summaries().get(props.item.id)!;
+    return (
+      <a class={styles.row} href={browserURL("/" + props.item.kind + "s/" + props.item.id)}>
+        <span class={styles.copy}>
+          <span>{props.item.title}</span>
+          <small class={styles.stats}>
+            {names().has(props.item.parent_id ?? 0) ? (
+              <span>{names().get(props.item.parent_id ?? 0)}</span>
+            ) : null}
+            <span>
+              {row().total
+                ? "イシュー " + row().done + "/" + row().total + "件完了"
+                : "イシューなし"}
+            </span>
+            {row().working > 0 && <span>進行中 {row().working}件</span>}
+            {row().late > 0 && <span data-late="true">期限・リリース日超過 {row().late}件</span>}
+          </small>
+        </span>
+        <span
+          class={styles.date}
+          data-late={
+            row().end && row().end < date() && (!row().total || row().done < row().total)
+              ? "true"
+              : undefined
+          }
+        >
+          {period(row().display)}
+        </span>
+      </a>
+    );
+  }
+
   function Group(group: {
     title: string;
     rows: Item[];
     empty: string;
+    today?: boolean;
     review?: boolean;
     compact?: boolean;
   }) {
@@ -131,47 +171,61 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
     const limit = 5;
     return (
       <section class={styles.group}>
-        <h3>{group.title}</h3>
+        <h3>
+          {group.title}
+          {group.today && <small>{group.rows.length}件</small>}
+        </h3>
         <For
           each={expanded() ? group.rows : group.rows.slice(0, limit)}
           fallback={<p>{group.empty}</p>}
         >
-          {(item, index) => (
-            <Action
-              data-reveal={index() === limit ? "" : undefined}
-              type="button"
-              class={styles.row}
-              onClick={() => (group.review ? ws.openReviews(item.id) : edit(item))}
-            >
-              <span class={styles.copy}>
-                <span>{item.title}</span>
-                {!group.compact && (
-                  <small>
-                    {[
-                      names().get(item.parent_id ?? 0),
-                      item.status && statuses[item.status],
-                      item.todos?.length
-                        ? "Todo " +
-                          item.todos.filter((t) => t.done).length +
-                          "/" +
-                          item.todos.length
-                        : "",
-                    ]
-                      .filter(Boolean)
-                      .join("　")}
-                  </small>
-                )}
-              </span>
-              {!group.review && (
-                <span
-                  class={styles.date}
-                  data-late={(deadline(item) ?? "9999-12-31") < date() ? "true" : undefined}
-                >
-                  {describe(item)}
+          {(item, index) =>
+            item.kind !== "issue" ? (
+              <SummaryLink item={item} />
+            ) : (
+              <Action
+                data-reveal={index() === limit ? "" : undefined}
+                type="button"
+                class={styles.row}
+                onClick={() => (group.review ? ws.openReviews(item.id) : edit(item))}
+              >
+                <span class={styles.copy}>
+                  <span>{item.title}</span>
+                  {group.today &&
+                    item.id === plan().current?.id &&
+                    item.todos?.some((t) => !t.done) && (
+                      <small>次のTodo　{item.todos?.find((t) => !t.done)?.title}</small>
+                    )}
+                  {!group.compact && (
+                    <small>
+                      {[
+                        group.today
+                          ? context().paths.get(item.id)
+                          : names().get(item.parent_id ?? 0),
+                        item.status && statuses[item.status],
+                        item.todos?.length
+                          ? "Todo " +
+                            item.todos.filter((t) => t.done).length +
+                            "/" +
+                            item.todos.length
+                          : "",
+                      ]
+                        .filter(Boolean)
+                        .join("　")}
+                    </small>
+                  )}
                 </span>
-              )}
-            </Action>
-          )}
+                {!group.review && (
+                  <span
+                    class={styles.date}
+                    data-late={(deadline(item) ?? "9999-12-31") < date() ? "true" : undefined}
+                  >
+                    {describe(item)}
+                  </span>
+                )}
+              </Action>
+            )
+          }
         </For>
         {group.rows.length > limit && (
           <Action
@@ -202,13 +256,11 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
     const grouped = createMemo(() => sections(rows(), date()));
     return (
       <div class={styles.layout}>
-        {mode() === "schedule" && (
-          <Chart
-            items={rows()
-              .map((row) => row.display)
-              .filter((item) => item.planned_start || item.due)}
-          />
-        )}
+        <Chart
+          items={rows()
+            .map((row) => row.display)
+            .filter((item) => item.planned_start || item.due)}
+        />
         <For each={grouped()} fallback={<p>{kinds[level()]}はありません。</p>}>
           {(group) => (
             <section class={styles.group}>
@@ -216,39 +268,7 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
                 {group.title}
                 <small>{group.rows.length}件</small>
               </h3>
-              <For each={group.rows}>
-                {(row) => (
-                  <a class={styles.row} href={browserURL("/" + row.item.kind + "s/" + row.item.id)}>
-                    <span class={styles.copy}>
-                      <span>{row.item.title}</span>
-                      <small class={styles.stats}>
-                        {row.item.parent_id && names().has(row.item.parent_id) ? (
-                          <span>{names().get(row.item.parent_id)}</span>
-                        ) : null}
-                        <span>
-                          {row.total
-                            ? "イシュー " + row.done + "/" + row.total + "件完了"
-                            : "イシューなし"}
-                        </span>
-                        {row.working > 0 && <span>進行中 {row.working}件</span>}
-                        {row.late > 0 && (
-                          <span data-late="true">期限・リリース日超過 {row.late}件</span>
-                        )}
-                      </small>
-                    </span>
-                    <span
-                      class={styles.date}
-                      data-late={
-                        row.end && row.end < date() && (!row.total || row.done < row.total)
-                          ? "true"
-                          : undefined
-                      }
-                    >
-                      {period(row.display)}
-                    </span>
-                  </a>
-                )}
-              </For>
+              <For each={group.rows}>{(row) => <SummaryLink item={row.item} />}</For>
             </section>
           )}
         </For>
@@ -259,38 +279,12 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
   function Focus() {
     return (
       <div class={styles.layout}>
-        <For each={current() ? [current()!] : []}>
-          {(item) => (
-            <section class={styles.current}>
-              <h3>今やっていること</h3>
-              <Action class={styles.row} onClick={() => edit(item)}>
-                <span class={styles.copy}>
-                  <strong>{item.title}</strong>
-                  {item.todos?.some((t) => !t.done) && (
-                    <span>次のTodo　{item.todos?.find((t) => !t.done)?.title}</span>
-                  )}
-                  {!!item.todos?.length && (
-                    <small>
-                      Todo {item.todos!.filter((t) => t.done).length}/{item.todos!.length}
-                    </small>
-                  )}
-                </span>
-                <span
-                  class={styles.date}
-                  data-late={(deadline(item) ?? "9999-12-31") < date() ? "true" : undefined}
-                >
-                  {describe(item)}
-                </span>
-              </Action>
-            </section>
-          )}
-        </For>
-        {(next().length > 0 || !current()) && (
-          <Group
-            title={current() ? "このあと" : "今日の予定"}
-            rows={next()}
-            empty="今日の予定はありません。"
-          />
+        <Group title="イシュー" rows={issues()} today empty="今日の予定はありません。" />
+        {context().projects.length > 0 && (
+          <Group title="プロジェクト" rows={context().projects} today empty="" />
+        )}
+        {context().initiatives.length > 0 && (
+          <Group title="イニシアチブ" rows={context().initiatives} today empty="" />
         )}
         {reviews().length > 0 && (
           <Group title="未確認の依頼" rows={reviews()} compact review empty="" />
@@ -383,20 +377,19 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
       <p role="alert">{ws.error()}</p>
       <Tabs value={mode()} onValueChange={selectMode}>
         <ViewTabs items={modes} selected={mode()} mode={mode()} />
-        <div class={styles.levels} role="group" aria-label="表示単位">
-          {levels.map((key) => (
-            <Action
-              aria-pressed={key === level() ? "true" : "false"}
-              onClick={() => selectLevel(key)}
-            >
-              {kinds[key]}
-            </Action>
-          ))}
-        </div>
-        <TabsPanel value="dashboard">
-          {mode() === "dashboard" && (level() === "issue" ? <Focus /> : <Strategy />)}
-        </TabsPanel>
+        <TabsPanel value="dashboard">{mode() === "dashboard" && <Focus />}</TabsPanel>
         <TabsPanel value="schedule">
+          <div class={styles.levels} role="group" aria-label="表示単位">
+            {levels.map((key) => (
+              <Action
+                aria-pressed={key === level() ? "true" : "false"}
+                onClick={() => selectLevel(key)}
+              >
+                {kinds[key]}
+              </Action>
+            ))}
+          </div>
+
           {mode() === "schedule" && (level() === "issue" ? <Planning /> : <Strategy />)}
         </TabsPanel>
       </Tabs>

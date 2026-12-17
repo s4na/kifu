@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { priorities, todayPlan } from "../src/features/dashboard/priorities.ts";
-import { sections, summarize } from "../src/features/dashboard/strategy.ts";
+import { sections, summarize, todayContext } from "../src/features/dashboard/strategy.ts";
 const date = "2026-12-16";
 const issue = (id, fields) => ({ kind: "issue", status: "todo", id, ...fields });
 test("期限とリリース日の早い順に一度だけ表示し、完了・アーカイブを除く", () => {
@@ -107,4 +107,29 @@ test("アーカイブした親をまたいで集計し、遅れ・未定・完�
     ),
     [[1], [4], [5]],
   );
+});
+
+test("今日のイシューから所属先をたどり、重複を除いて登場順に並べる", () => {
+  const initiative = { id: 1, kind: "initiative", title: "読書体験" };
+  const shelf = { id: 2, kind: "project", title: "本棚", parent_id: 1 };
+  const search = { id: 3, kind: "project", title: "検索", parent_id: 1 };
+  const parent = issue(4, { title: "表示", parent_id: 2 });
+  const child = issue(5, { parent_id: 4 });
+  const standalone = issue(6, {});
+  const other = issue(7, { parent_id: 3 });
+  const all = [
+    initiative,
+    shelf,
+    search,
+    parent,
+    child,
+    standalone,
+    other,
+    { id: 8, kind: "project" },
+  ];
+  const result = todayContext([other, child, parent, standalone], summarize(all, date));
+  assert.deepEqual(result.projects, [search, shelf]);
+  assert.deepEqual(result.initiatives, [initiative]);
+  assert.equal(result.paths.get(5), "読書体験 › 本棚 › 表示");
+  assert.equal(result.paths.get(6), "");
 });

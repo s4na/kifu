@@ -98,3 +98,26 @@ export function sections(rows: Summary[], today: string) {
     { title: "配下のイシューがすべて完了", rows: complete },
   ].filter((group) => group.rows.length);
 }
+
+// Follow the full chain for nested issues, keeping the order of first appearance.
+export function todayContext(issues: Item[], summaries: Map<number, Summary>) {
+  const projects = new Map<number, Item>();
+  const initiatives = new Map<number, Item>();
+  const paths = new Map<number, string>();
+  for (const issue of issues) {
+    const path: string[] = [];
+    let parent = summaries.get(issue.parent_id ?? 0)?.item;
+    const seen = new Set([issue.id]);
+    while (parent && !seen.has(parent.id)) {
+      seen.add(parent.id);
+      if (!parent.archived_at) {
+        if (parent.kind === "project") projects.set(parent.id, parent);
+        if (parent.kind === "initiative") initiatives.set(parent.id, parent);
+        path.push(parent.title);
+      }
+      parent = summaries.get(parent.parent_id ?? 0)?.item;
+    }
+    paths.set(issue.id, path.reverse().join(" › "));
+  }
+  return { paths, projects: [...projects.values()], initiatives: [...initiatives.values()] };
+}

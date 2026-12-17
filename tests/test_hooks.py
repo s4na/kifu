@@ -127,7 +127,10 @@ class AdapterTest(unittest.TestCase):
     def test_notion_page_links_and_database_popup(self):
         rule = hooks.route({"adapter": "notion.status", "property": "進捗", "status": "完了"}, {})
         page = "0123456789abcdef0123456789abcdef"
-        links = [f"https://www.notion.so/workspace/Title-{page}?source=copy_link",
+        current = f"https://app.notion.com/p/{page}"
+        self.assertEqual([cmd[-1] for cmd in rule.expand([current])], [page])
+        links = [current, "https://app.notion.com/other/" + "b" * 32,
+                 f"https://www.notion.so/workspace/Title-{page}?source=copy_link",
                  "https://notion.so/01234567-89ab-cdef-0123-456789abcdef",
                  f"https://www.notion.so/{page}?p=" + "a" * 32,
                  f"https://example.org/{page}", "https://www.notion.so/invalid"]

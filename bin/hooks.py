@@ -63,8 +63,6 @@ class Route:
                 target = "https://github.com" + parsed.path.rstrip("/")
                 command = [*self.argv, target]
             elif self.adapter == "notion.status":
-                if host not in ("notion.so", "www.notion.so"):
-                    continue
                 target = notion_page_id(parsed)
                 if not target:
                     continue
@@ -78,6 +76,12 @@ class Route:
 
 
 def notion_page_id(parsed):
+    host = parsed.netloc.lower()
+    if host == "app.notion.com":
+        if not re.fullmatch(r"/p/[^/]+/?", parsed.path):
+            return None
+    elif host not in ("notion.so", "www.notion.so"):
+        return None
     # A database URL with ?p=... opens a specific page inside the database.
     query = parse_qs(parsed.query, keep_blank_values=True)
     if "p" in query:

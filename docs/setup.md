@@ -103,7 +103,7 @@ personal:
 | 組み込みアダプター | 対象と準備 |
 | --- | --- |
 | `github.close` | `github.com/所有者/リポジトリ/issues/番号` に対して `gh issue close` を実行します。事前に `gh` でログインしてください。`match` を省略すると全リポジトリが対象です。 |
-| `notion.status` | `www.notion.so` と `notion.so` の URL からページ ID を取り出し、付属の CLI が [Notion API](https://developers.notion.com/reference/patch-page) でステータスを更新します。起動環境の `NOTION_TOKEN` に対象ページを更新できるトークンを設定してください。`property` はステータス型のプロパティ名（既定は `Status`）、`status` は変更先の選択肢名です。 |
+| `notion.status` | `app.notion.com/p/ページID`、`www.notion.so`、`notion.so` の URL からページ ID を取り出し、付属の CLI が [Notion API](https://developers.notion.com/reference/patch-page) でステータスを更新します。起動環境の `NOTION_TOKEN` に対象ページを更新できるトークンを設定してください。`property` はステータス型のプロパティ名（既定は `Status`）、`status` は変更先の選択肢名です。 |
 
 同じ Issue やページへのリンクが複数あっても、組み込みアダプターは設定項目ごとに同じ対象を 1 回だけ更新します。Notion のデータベースで開いたチケットの URL では、`?p=` のページ ID が優先されます。共有環境では編集者が追加したリンクも対象になるため、`match` でリポジトリを絞り、Notion の接続には連携したいページだけを共有してください。
 

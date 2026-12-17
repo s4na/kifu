@@ -6,7 +6,7 @@
 
 - [起動と停止](#起動と停止)
 - [モードと保存先](#モードと保存先)
-- [イシュー更新時のフック](#イシュー更新時のフック)
+- [ステータス別のフック](#ステータス別のフック)
 - [バックアップと復元](#バックアップと復元)
 - [設定ファイル](#設定ファイル)
 - [ログイン設定](#ログイン設定)
@@ -43,7 +43,7 @@
 | demo | `kifu --mode demo --web` | [7413](http://127.0.0.1:7413/) |
 | personal | `kifu --mode personal --web` | [7414](http://127.0.0.1:7414/) |
 
-**自分のタスクだけを管理するには `personal` を選びます。** ログインやチームの設定は不要です。`~/kifu.yaml` と共有名簿は読み込まれません。チームのサーバーと同時に起動できます。個人モードはローカルでログインなしで開けるため、ほかの利用者が同じ端末を操作できる場合は注意してください。
+**自分のタスクだけを管理するには `personal` を選びます。** ログインやチームの設定は不要です。`~/kifu.yaml` からはホスト側で `personal.hooks` だけが使われ、共有名簿は読み込まれません。チームのサーバーと同時に起動できます。個人モードはローカルでログインなしで開けるため、ほかの利用者が同じ端末を操作できる場合は注意してください。
 
 保存先は `~/.kifu/<モード名>/kifu.sqlite3` です。たとえば `production` なら `~/.kifu/production/kifu.sqlite3` に保存されます。
 
@@ -53,36 +53,99 @@
 
 **試した内容を残したいときは `test` を選んでください。** `demo` では Web または MCP の起動時、自動再起動時、起動中に `--web` で開き直したときに、[サンプルデータ](../backend/internal/app/demo.yaml)からデモ用のデータベースが復元されます。CLI ではデータが空のときだけサンプルが読み込まれます。URL を直接開いたり、ページを再読み込みしたりしても初期化されません。
 
-## イシュー更新時のフック
+## ステータス別のフック
 
-イシューの保存後に、Mac 上の CLI で Notion のチケットを更新したり、GitHub の Issue を閉じたりできます。**Web サーバー、CLI、MCP のいずれも既定では無効です。** 実行したいモードにだけフックを置き、起動時に `KIFU_ENABLE_HOOKS=1` を指定してください。Mac の `/usr/bin/python3` が必要です。
+イシューが「やってる」に変わったら Notion のチケットを更新し、「完了」に変わったら GitHub の Issue を閉じる、といった処理を Mac 上の CLI で実行できます。**Web サーバー、CLI、MCP ともに既定では無効です。**
 
-たとえば、個人用のイシュー 42 を「完了」に移したときだけ、GitHub の Issue 123 を閉じるには、次の内容を `~/.config/kifu/hooks/personal/issue-updated` に保存します。事前に `jq` をインストールし、`gh` でログインしてください。番号とリポジトリは連携先に合わせて変更します。
+`~/kifu.yaml` の使いたいモードにだけ `hooks` を追加し、`enabled: true` を指定します。[関連URLで連携先を選ぶ](#関連urlで連携先を選ぶ)場合は組み込みアダプターも使えます。次の例では個人用の「完了」で 2 つのコマンドが上から順に実行されます。使わないステータスは省略できます。
 
-```sh
-#!/bin/sh
-set -eu
-if jq -e '.issue.id == 42 and .to_status == "done"' >/dev/null; then
-  gh issue close 123 --repo example/project
-fi
+```yaml
+personal:
+  hooks:
+    enabled: true
+    on_status:
+      backlog:     # いつかやる
+        - command: ~/.kifu/scripts/update-notion.sh
+      todo:        # やる
+        - command: ~/.kifu/scripts/update-notion.sh
+      in_progress: # やってる
+        - command: ~/.kifu/scripts/update-notion.sh
+      waiting:     # まってる
+        - command: ~/.kifu/scripts/update-notion.sh
+      done:        # 完了
+        - command: ~/.kifu/scripts/update-notion.sh
+        - command: ~/.kifu/scripts/close-github-issue.sh
+      archived:    # アーカイブ
+        - command: ~/.kifu/scripts/archive-notion.sh
 ```
 
-```sh
-chmod 700 ~/.config/kifu/hooks/personal/issue-updated
-KIFU_ENABLE_HOOKS=1 kifu --mode personal --web
+指定した状態に変わったときだけ実行されます。新規作成、同じ列での並べ替え、タイトルだけの変更、アーカイブからの復元では実行されません。完了済みのイシューをアーカイブすると `archived` だけが実行されます。取り消しでステータスが変わったり、再びアーカイブされたりした場合も対象です。
+
+`command` には実行ファイル名かパスを指定します。固定の引数は同じ項目に `args: ["--sync", "ticket"]` のように書きます。シェルによる展開はありません。設定を変更したら Web サーバーと MCP を再起動してください。CLI は実行ごとに設定を読み込みます。Mac の `/usr/bin/python3` と `/usr/bin/ruby` を使います。
+
+### 関連URLで連携先を選ぶ
+
+イシューの「関連URL」に GitHub の Issue や Notion のチケットの URL を登録しておくと、棋譜の ID と外部の ID の対応表を用意せずに連携できます。次の例では「完了」に変えたときに、`example/app` の Issue を閉じ、Notion の「ステータス」を「完了」に変更します。登録していないサービスの処理は実行されません。
+
+```yaml
+personal:
+  hooks:
+    enabled: true
+    on_status:
+      done:
+        - adapter: github.close
+          match: "github.com/example/app/issues/*"
+        - adapter: notion.status
+          property: ステータス
+          status: 完了
 ```
 
-起動済みのサーバーは停止してから起動し直します。CLI での編集にも使う場合は、たとえば `KIFU_ENABLE_HOOKS=1 kifu --mode personal issue edit 42 --status done` と実行します。MCP は起動するクライアントの環境変数に同じ設定を追加します。ほかのモードではパスの `personal` をモードの正式名に置き換えてください。
+| 組み込みアダプター | 対象と準備 |
+| --- | --- |
+| `github.close` | `github.com/所有者/リポジトリ/issues/番号` に対して `gh issue close` を実行します。事前に `gh` でログインしてください。`match` を省略すると全リポジトリが対象です。 |
+| `notion.status` | `app.notion.com/p/ページID`、`www.notion.so`、`notion.so` の URL からページ ID を取り出し、付属の CLI が [Notion API](https://developers.notion.com/reference/patch-page) でステータスを更新します。起動環境の `NOTION_TOKEN` に対象ページを更新できるトークンを設定してください。`property` はステータス型のプロパティ名（既定は `Status`）、`status` は変更先の選択肢名です。 |
 
-フックの標準入力には更新ごとに JSON が 1 件渡されます。`issue` は保存した時点のイシューです。`from_status` と `to_status` はステータスが変わったときだけ含まれます。Notion との連携では、手元のスクリプトで `issue.id` に対応するページを選び、`issue.title` や `issue.status` を利用中の CLI に渡してください。
+同じ Issue やページへのリンクが複数あっても、組み込みアダプターは設定項目ごとに同じ対象を 1 回だけ更新します。Notion のデータベースで開いたチケットの URL では、`?p=` のページ ID が優先されます。共有環境では編集者が追加したリンクも対象になるため、`match` でリポジトリを絞り、Notion の接続には連携したいページだけを共有してください。
+
+### 自作のアダプターを使う
+
+`hooks.adapters` に名前を付けておくと、複数のステータスで同じ処理を使えます。1 か所でしか使わない場合は `match`、`command`、`args` をそのままステータスの下に書けます。
+
+```yaml
+personal:
+  hooks:
+    enabled: true
+    adapters:
+      sync-ticket:
+        match: "tickets.example.org/tasks/*"
+        command: ~/.kifu/scripts/sync-ticket.sh
+        args: ["{url}"]
+    on_status:
+      in_progress:
+        - adapter: sync-ticket
+      done:
+        - adapter: sync-ticket
+        - match: "github.com/example/app/issues/*"
+          command: gh
+          args: ["issue", "close", "{url}"]
+```
+
+- `match` にはスキームを除いたホスト名とパスを書きます。ホスト名は大文字と小文字を区別せず完全一致で比較します。パスは大文字と小文字を区別し、`*` は `/` を含む任意の文字列に一致します。クエリとフラグメントは比較しません。
+- 一致した URL ごとに登録順に 1 回実行されます。同一の URL は重複を除きます。`args` の独立した要素 `"{url}"` に、クエリやフラグメントも含む元の URL が 1 引数として渡されます。URL はシェルの命令として評価しないでください。
+- `match` がない通常の `command` は、関連URLの有無や件数にかかわらず従来どおり 1 回実行されます。どのコマンドにも更新時の JSON が標準入力に渡されます。
+
+### 更新内容を CLI に渡す
+
+各コマンドの標準入力に同じ JSON が 1 件ずつ渡されます。`issue` は保存した時点のイシューです。ステータスの変更時には `from_status` と `to_status` が、アーカイブ時には `entered_archive: true` が含まれます。
 
 ```json
-{"source":"web","action":"move","from_status":"todo","to_status":"done","issue":{"id":42,"version":3,"kind":"issue","title":"表示を確認する","status":"done"}}
+{"source":"web","action":"move","from_status":"todo","to_status":"done","issue":{"id":42,"version":3,"kind":"issue","title":"表示を確認する","status":"done","related_urls":["https://github.com/example/app/issues/123"]}}
 ```
 
-- 対象は編集（`edit`）、かんばんの移動（`move`）、Todo のチェックと解除（`check`、`uncheck`）、アーカイブと復元（`archive`、`restore`）、取り消し（`undo`）です。新規作成とコメントは対象外です。取り消し時に外部の変更は自動で元に戻りません。
-- フックは起動ユーザーの権限で実行されます。共有サーバーではほかの利用者の編集でも動きます。連携先は手元で指定し、本文や URL をシェルの命令として実行しないでください。
-- フックの標準出力は破棄されます。失敗や 30 秒のタイムアウトは標準エラーに表示され、保存結果は変わりません。CLI はフックの終了を待ちます。異常終了時の再送や失敗時の自動再試行はありません。フックから呼ぶ棋譜では再実行を防ぐためフックが無効になります。
+- 従来の更新全般を対象にするには、`on_status` と同じ階層の `issue_updated` にコマンドのリストを指定します。編集、かんばん移動、Todo のチェックと解除、アーカイブと復元、取り消しの際に、ステータス別のコマンドより先に実行されます。
+- モードに `hooks` がない場合は、1.30.0 と同じく `KIFU_ENABLE_HOOKS=1` と `~/.config/kifu/hooks/<モード名>/issue-updated` を併用できます。`KIFU_ENABLE_HOOKS=0` で YAML の設定も一時的に無効にできます。
+- フックは起動ユーザーの権限で実行されます。共有サーバーではほかの利用者の編集でも動きます。信頼できる設定ファイルだけを使い、本文や URL をシェルの命令として実行しないでください。
+- 標準出力は破棄されます。失敗やコマンドごとの 30 秒のタイムアウトは標準エラーに表示され、次のコマンドが実行されます。保存結果は変わりません。CLI は実行終了を待ちます。自動再試行はありません。フックから呼ぶ棋譜では再実行を防ぐためフックが無効になります。
 
 ## バックアップと復元
 

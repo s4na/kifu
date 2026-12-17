@@ -6,6 +6,7 @@
 
 - [起動と停止](#起動と停止)
 - [モードと保存先](#モードと保存先)
+- [イシュー更新時のフック](#イシュー更新時のフック)
 - [バックアップと復元](#バックアップと復元)
 - [設定ファイル](#設定ファイル)
 - [ログイン設定](#ログイン設定)
@@ -51,6 +52,37 @@
 `--mode`、環境変数 `KIFU_ENV`、起動方法の既定値の順に優先されます。Homebrew 版の既定値は `production`、リポジトリの `bin/kifu` は `development` です。`prd` と `dev` はそれぞれの短縮名です。起動方法が違っても、同じモードなら同じデータを使います。
 
 **試した内容を残したいときは `test` を選んでください。** `demo` では Web または MCP の起動時、自動再起動時、起動中に `--web` で開き直したときに、[サンプルデータ](../backend/internal/app/demo.yaml)からデモ用のデータベースが復元されます。CLI ではデータが空のときだけサンプルが読み込まれます。URL を直接開いたり、ページを再読み込みしたりしても初期化されません。
+
+## イシュー更新時のフック
+
+イシューの保存後に、Mac 上の CLI で Notion のチケットを更新したり、GitHub の Issue を閉じたりできます。**Web サーバー、CLI、MCP のいずれも既定では無効です。** 実行したいモードにだけフックを置き、起動時に `KIFU_ENABLE_HOOKS=1` を指定してください。Mac の `/usr/bin/python3` が必要です。
+
+たとえば、個人用のイシュー 42 を「完了」に移したときだけ、GitHub の Issue 123 を閉じるには、次の内容を `~/.config/kifu/hooks/personal/issue-updated` に保存します。事前に `jq` をインストールし、`gh` でログインしてください。番号とリポジトリは連携先に合わせて変更します。
+
+```sh
+#!/bin/sh
+set -eu
+if jq -e '.issue.id == 42 and .to_status == "done"' >/dev/null; then
+  gh issue close 123 --repo example/project
+fi
+```
+
+```sh
+chmod 700 ~/.config/kifu/hooks/personal/issue-updated
+KIFU_ENABLE_HOOKS=1 kifu --mode personal --web
+```
+
+起動済みのサーバーは停止してから起動し直します。CLI での編集にも使う場合は、たとえば `KIFU_ENABLE_HOOKS=1 kifu --mode personal issue edit 42 --status done` と実行します。MCP は起動するクライアントの環境変数に同じ設定を追加します。ほかのモードではパスの `personal` をモードの正式名に置き換えてください。
+
+フックの標準入力には更新ごとに JSON が 1 件渡されます。`issue` は保存した時点のイシューです。`from_status` と `to_status` はステータスが変わったときだけ含まれます。Notion との連携では、手元のスクリプトで `issue.id` に対応するページを選び、`issue.title` や `issue.status` を利用中の CLI に渡してください。
+
+```json
+{"source":"web","action":"move","from_status":"todo","to_status":"done","issue":{"id":42,"version":3,"kind":"issue","title":"表示を確認する","status":"done"}}
+```
+
+- 対象は編集（`edit`）、かんばんの移動（`move`）、Todo のチェックと解除（`check`、`uncheck`）、アーカイブと復元（`archive`、`restore`）、取り消し（`undo`）です。新規作成とコメントは対象外です。取り消し時に外部の変更は自動で元に戻りません。
+- フックは起動ユーザーの権限で実行されます。共有サーバーではほかの利用者の編集でも動きます。連携先は手元で指定し、本文や URL をシェルの命令として実行しないでください。
+- フックの標準出力は破棄されます。失敗や 30 秒のタイムアウトは標準エラーに表示され、保存結果は変わりません。CLI はフックの終了を待ちます。異常終了時の再送や失敗時の自動再試行はありません。フックから呼ぶ棋譜では再実行を防ぐためフックが無効になります。
 
 ## バックアップと復元
 

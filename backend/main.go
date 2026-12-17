@@ -97,6 +97,9 @@ func main() {
 		log.Fatal(err)
 	}
 	defer db.Close()
+	if os.Getenv("KIFU_ENABLE_HOOKS") == "1" {
+		db.Publish = publishHook
+	}
 	source := "web"
 	if len(os.Args) > 1 && (os.Args[1] == "cli" || os.Args[1] == "mcp") {
 		source = os.Args[1]

@@ -65,7 +65,7 @@ func reversible(tx sqlite.Tx, a activity.Activity, before map[string]string) err
 	if err != nil {
 		return err
 	}
-	if err := activity.Record(tx, a); err != nil {
+	if err := recordChange(tx, a); err != nil {
 		return err
 	}
 	_, err = tx.Exec(`INSERT OR REPLACE INTO item_undo(item_id,activity_id,version,previous)

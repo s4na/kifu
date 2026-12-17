@@ -61,7 +61,7 @@ func TestNotificationRecipients(t *testing.T) {
 		return list.Notifications
 	}
 	inbox(a, 0)
-	inbox(c, 1)
+	other := inbox(c, 1)
 	messages := inbox(b, 2)
 	if messages[0].ActorID != "a" || messages[0].Kind != "mention" || messages[0].RelatedID != root.ID || messages[1].Kind != "assignment" {
 		t.Fatal(messages)
@@ -73,6 +73,10 @@ func TestNotificationRecipients(t *testing.T) {
 	if _, err := New(db).Notifications.List(notification.NotificationFilter{}); err == nil {
 		t.Fatal("未ログインで受信箱を開けた")
 	}
+	if _, err := b.Notifications.Read(notification.ReadNotification{IDs: []int64{messages[0].ID, other[0].ID}}); err == nil {
+		t.Fatal("別の受信者を含む既読処理が成功した")
+	}
+	inbox(c, 1)
 	inbox(b, 2)
 	read, err := b.Notifications.Read(mark)
 	if err != nil || read.Unread != 1 || read.Notifications[0].ReadAt == "" {
@@ -81,6 +85,10 @@ func TestNotificationRecipients(t *testing.T) {
 	again, err := b.Notifications.Read(mark)
 	if err != nil || again.Unread != 1 || again.Notifications[0].ReadAt != read.Notifications[0].ReadAt {
 		t.Fatal(again, err)
+	}
+	batch, err := b.Notifications.Read(notification.ReadNotification{IDs: []int64{messages[0].ID, messages[1].ID}})
+	if err != nil || batch.Unread != 0 || batch.Notifications[0].ReadAt != read.Notifications[0].ReadAt {
+		t.Fatal(batch, err)
 	}
 	for _, text := range []string{"返信", "@{user:a} 再確認"} {
 		if _, err := b.Comments.Add(comment.NewComment{ItemID: i.ID, ThreadID: root.ID, Body: text}); err != nil {

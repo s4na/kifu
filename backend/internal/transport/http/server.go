@@ -99,8 +99,12 @@ func routes(s app.Services, files fs.FS, mode, port, dataDir string) http.Handle
 		if s.Collaboration.Transport == "websocket" {
 			policy += "; connect-src 'self' " + socketScheme(r) + "://" + r.Host
 		}
+		// The fingerprinted runtime is public code, with no member data.
+		if host != "" && strings.HasPrefix(r.URL.Path, "/assets/ort-wasm-") && strings.HasSuffix(r.URL.Path, ".wasm") {
+			w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
+		}
 		// Only the transcription worker loads external model files and runs WASM.
-		if strings.HasPrefix(r.URL.Path, "/assets/whisper-") && strings.HasSuffix(r.URL.Path, ".js") {
+		if host != "" && strings.HasPrefix(r.URL.Path, "/assets/whisper-") && strings.HasSuffix(r.URL.Path, ".js") {
 			policy = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://huggingface.co https://*.hf.co"
 		}
 		w.Header().Set("Content-Security-Policy", policy)

@@ -131,7 +131,7 @@ go -C backend test ./...
 
 ## 音声入力の処理
 
-ブラウザでの文字起こしには、[OpenAI Whisper Tiny](https://huggingface.co/openai/whisper-tiny) を [ONNX Community が量子化したモデル](https://huggingface.co/onnx-community/whisper-tiny) を使います。利用者がオンにしたときだけ専用の Web Worker が起動し、16 kHz の音声を処理します。録音をキャンセルするか、文字起こしが終わると Worker は終了します。
+クラウド版のブラウザでの文字起こしには、[OpenAI Whisper Tiny](https://huggingface.co/openai/whisper-tiny) を [ONNX Community が量子化したモデル](https://huggingface.co/onnx-community/whisper-tiny) を使います。利用者がオンにしたときだけ専用の Web Worker が起動し、16 kHz の音声を処理します。録音をキャンセルするか、文字起こしが終わると Worker は終了します。
 
 Codex での[音声入力](usage.md#音声入力)では録音ごとに Mac 上の [bin/voice.py](../bin/voice.py) で一時セッションが作成され、[Codex App Server](https://developers.openai.com/codex/app-server) に音声が送信されます。音声を扱うコンテナではログの保存が無効です。認証ファイルは Docker に渡されません。
 

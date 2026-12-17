@@ -3,7 +3,7 @@ import captureURL from "./capture.js?url&no-inline";
 import { dictation } from "./dictation";
 import {
   connectVoice,
-  microphoneDenied,
+  browserDictation,
   availability,
   voiceFailed,
   activeField,
@@ -44,8 +44,9 @@ export function Voice(props: {
   changed?: () => void;
   onConflict?: (error: ConflictError) => void;
 }) {
-  const needsCheck = () => !availability().ready || (!!props.command && !canUseFloating());
-  const [local, setLocal] = createSignal(false);
+  const needsCheck = () =>
+    !browserDictation && (!availability().ready || (!!props.command && !canUseFloating()));
+  const [standalone, setStandalone] = createSignal(false);
   const [isCommand, setIsCommand] = createSignal(!!props.command);
   const [proposal, setProposal] = createSignal<Change>();
   const [transcript, setTranscript] = createSignal("");
@@ -161,7 +162,10 @@ export function Voice(props: {
       if (commit) return accept();
       setPhase("review");
       requestAnimationFrame(() => {
-        if (phase() === "review") preview.focus();
+        if (phase() === "review") {
+          preview.focus();
+          if (standalone()) preview.select();
+        }
       });
     };
     s.finish = (insert) => {
@@ -212,8 +216,8 @@ export function Voice(props: {
       if (!field) return;
       target = field;
     }
-    setLocal(false);
-    setIsCommand(!!props.command && !target);
+    setStandalone(browserDictation && !target);
+    setIsCommand(!browserDictation && !!props.command && !target);
     const s: Recording = {
       controller: new AbortController(),
       stream: null,
@@ -225,22 +229,15 @@ export function Voice(props: {
     session = s;
     preview.value = "";
     setError("");
+    if (browserDictation) {
+      setPhase("offer");
+      popup.showModal();
+      return;
+    }
     setPhase("connecting");
     popup.showModal();
     const status = await connectVoice();
     if (session !== s) return;
-    if (
-      !status.ready &&
-      !status.unsupported &&
-      target &&
-      !document.hidden &&
-      document.hasFocus() &&
-      !microphoneDenied()
-    ) {
-      setLocal(true);
-      setPhase("offer");
-      return;
-    }
     if (
       !status.ready ||
       (props.command && !target && !status.command) ||
@@ -249,9 +246,10 @@ export function Voice(props: {
     ) {
       cleanup();
       setError(
-        (!target && !status.command && !microphoneDenied() && !status.unsupported
-          ? "音声操作には Codex が必要です。文字起こしには入力欄のマイクを使ってください。"
-          : status.error) || "録音を開始できません。もう一度マイクを押してください。",
+        status.error ||
+          (status.ready && !status.command && !target
+            ? "音声操作は利用できません。入力欄で音声入力をお試しください。"
+            : "録音を開始できません。もう一度マイクを押してください。"),
       );
       setPhase("error");
       return;
@@ -322,11 +320,13 @@ export function Voice(props: {
         title={
           availability().unsupported
             ? availability().error
-            : needsCheck()
-              ? "Codex への接続を確認して録音"
-              : props.command
-                ? "入力欄に音声入力 / 音声で操作"
-                : props.label + "を音声入力"
+            : browserDictation
+              ? "ブラウザで音声入力"
+              : needsCheck()
+                ? "Codex への接続を確認して録音"
+                : props.command
+                  ? "入力欄に音声入力 / 音声で操作"
+                  : props.label + "を音声入力"
         }
         onPointerDown={(e) => e.preventDefault()}
         onMouseDown={(e) => e.preventDefault()}
@@ -360,7 +360,7 @@ export function Voice(props: {
               "": "",
               connecting: "Codex への接続を確認しています…",
               offer:
-                "Codex に接続できません。今回だけブラウザで日本語の音声入力をオンにしますか？ 初回は Whisper Tiny と実行ファイルを合わせて約 70 MB ダウンロードします。キャッシュが消えると再ダウンロードが必要です。",
+                "Codex に接続されていません。ブラウザ版の音声入力をダウンロードして使いますか？ 日本語の文字起こしに Whisper Tiny を使います。初回とキャッシュが消えたときは約 70 MB のダウンロードが必要です。",
               loading: "Whisper Tiny を準備しています。準備ができると録音が始まります…",
               permission: "マイクを準備しています…",
               record: !isCommand()
@@ -368,12 +368,14 @@ export function Voice(props: {
                 : "録音中です。話し終わると録音が自動で止まります。",
               busy: isCommand()
                 ? "Codex で操作を読み取り中…"
-                : local()
+                : browserDictation
                   ? "ブラウザで文字起こし中…"
                   : "Codex で文字起こし中…",
               confirm: "対象と変更内容を確認してください。",
               applying: "変更を保存しています…",
-              review: "内容を確認し、Enter キーで入力欄に反映してください。",
+              review: standalone()
+                ? "文字起こしをコピーしてお使いください。"
+                : "内容を確認し、Enter キーで入力欄に反映してください。",
               error: error(),
             }[phase()]
           }
@@ -403,7 +405,7 @@ export function Voice(props: {
             )
           }
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.isComposing && !e.shiftKey) {
+            if (!standalone() && e.key === "Enter" && !e.isComposing && !e.shiftKey) {
               e.preventDefault();
               if (phase() === "record") session?.finish?.(true);
               else if (phase() === "review" || phase() === "error") accept();
@@ -415,17 +417,17 @@ export function Voice(props: {
         )}
         <small>
           録音は最長60秒です。
-          {local()
+          {browserDictation
             ? "音声はブラウザ内で処理され、外部には送信されません。"
             : (isCommand() ? "録音後に" : "録音中から順に") + "音声が Codex に送信されます。"}
         </small>
         <div class={ui.bar}>
           <Action disabled={phase() === "applying"} onClick={cancel}>
-            キャンセル
+            {standalone() && phase() === "review" ? "閉じる" : "キャンセル"}
           </Action>
           {phase() === "offer" && (
             <Action variant="primary" onClick={enableLocal}>
-              オンにして録音
+              ダウンロードして使う
             </Action>
           )}
           {phase() === "confirm" && (
@@ -438,16 +440,17 @@ export function Voice(props: {
               録音を停止
             </Action>
           )}
-          {phase() === "record" && !isCommand() && (
+          {phase() === "record" && !isCommand() && !standalone() && (
             <Action variant="primary" onClick={() => session?.finish?.(true)}>
               確定
             </Action>
           )}
-          {(phase() === "review" || (phase() === "error" && !isCommand() && !!preview?.value)) && (
-            <Action variant="primary" onClick={accept}>
-              確定
-            </Action>
-          )}
+          {!standalone() &&
+            (phase() === "review" || (phase() === "error" && !isCommand() && !!preview?.value)) && (
+              <Action variant="primary" onClick={accept}>
+                確定
+              </Action>
+            )}
         </div>
       </dialog>
     </>

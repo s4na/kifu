@@ -16,12 +16,15 @@ export function activeField() {
 const [focused, setFocused] = createSignal(false);
 export const canUseFloating = () => availability().command || focused();
 
-export const microphoneDenied = () => permission?.state === "denied";
+const denied = () => permission?.state === "denied";
 let pending: Promise<Status> | undefined,
   timer = 0,
   permission: PermissionStatus | undefined;
 
+export let browserDictation = false;
+
 export function voiceFailed() {
+  if (browserDictation) return;
   setAvailability({ error: "音声入力の接続を再確認しています" });
   void checkVoice();
 }
@@ -52,7 +55,7 @@ function probe(manual: boolean) {
 }
 
 async function readStatus(manual: boolean): Promise<Status> {
-  if (microphoneDenied()) return { error: "ブラウザでマイクの使用を許可してください。" };
+  if (denied()) return { error: "ブラウザでマイクの使用を許可してください。" };
   if (document.hidden || !navigator.onLine) return { error: "音声入力はオフラインです。" };
   try {
     const response = await fetch("/api/voice/status", {
@@ -62,7 +65,7 @@ async function readStatus(manual: boolean): Promise<Status> {
     });
     if (!response.ok) throw new Error();
     const result: Status = await response.json();
-    if (document.hidden || microphoneDenied() || !navigator.onLine)
+    if (document.hidden || denied() || !navigator.onLine)
       return { error: "マイクまたは接続を確認してください。" };
     return result;
   } catch {
@@ -70,16 +73,20 @@ async function readStatus(manual: boolean): Promise<Status> {
   }
 }
 
-export function monitorVoice() {
+export function monitorVoice(browserOnly = false) {
+  browserDictation = browserOnly;
   if (
     !navigator.mediaDevices?.getUserMedia ||
-    !window.MediaRecorder ||
+    (!browserOnly && !window.MediaRecorder) ||
     !window.AudioContext ||
-    !window.OfflineAudioContext
+    (browserOnly
+      ? !window.AudioWorkletNode || !window.Worker || !window.WebAssembly
+      : !window.OfflineAudioContext)
   ) {
     setAvailability({ unsupported: true, error: "このブラウザでは音声入力を利用できません" });
     return;
   }
+  if (browserOnly) return;
   const track = () => setFocused(!!activeField());
   document.addEventListener("focusin", track);
   document.addEventListener("focusout", () => queueMicrotask(track));

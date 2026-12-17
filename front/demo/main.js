@@ -60,45 +60,47 @@ async function mount() {
   setPage(initial);
   document.getElementById("app").removeAttribute("role");
   let dispose = await app.mount();
-  let index = history.state?.index ?? 0;
-  history.replaceState({ index }, "");
+  let renderedIndex = history.state?.index ?? 0;
+  history.replaceState({ index: renderedIndex }, "");
   history.scrollRestoration = "manual";
   let revision = 0;
   const scroll = new Map();
 
   // Let Go prepare the next document while the current view stays visible.
   // Commit the URL and replace the Solid root together, before the next paint.
-  async function visit(href, replace, backIndex) {
+  async function visit(href, replace, traversal = false) {
     const token = ++revision;
-    const back = backIndex !== undefined;
+    const initialForm = document.querySelector("dialog[open] form");
     try {
       const next = await loadPage(href);
       if (token !== revision) return;
-      // A form may have been edited while the worker was preparing the page.
-      if (back) {
-        if (
-          (hasChanges() || document.querySelector("dialog[open] form")) &&
-          !confirm("保存していない変更を破棄して移動しますか？")
-        ) {
-          history.go(index - backIndex);
+      // The browser moves before popstate. A click can supersede that
+      // traversal while the previous page is still on screen.
+      const position = history.state.index;
+      const form = document.querySelector("dialog[open] form");
+      if (hasChanges() || (form && (traversal || form !== initialForm))) {
+        if (!traversal || !confirm("保存していない変更を破棄して移動しますか？")) {
+          if (position !== renderedIndex) history.go(renderedIndex - position);
           return;
         }
-      } else if (hasChanges()) return;
+      }
       if (next.redirect) return location.replace(next.redirect);
-      scroll.set(index, window.scrollY);
-      if (back) index = backIndex;
-      else if (replace) history.replaceState({ index }, "", href);
-      else history.pushState({ index: ++index }, "", href);
+      scroll.set(renderedIndex, window.scrollY);
+      if (!traversal) {
+        if (replace) history.replaceState({ index: position }, "", href);
+        else history.pushState({ index: position + 1 }, "", href);
+      }
+      renderedIndex = history.state.index;
       const top = document.querySelector("aside")?.scrollTop ?? 0;
       dispose();
       setPage(next);
       dispose = app.renderPage(next.page);
       const sidebar = document.querySelector("aside");
       if (sidebar) sidebar.scrollTop = top;
-      window.scrollTo(0, back ? (scroll.get(index) ?? 0) : 0);
+      window.scrollTo(0, traversal ? (scroll.get(renderedIndex) ?? 0) : 0);
     } catch {
       if (token !== revision) return;
-      if (back || location.href === href) location.reload();
+      if (traversal || location.href === href) location.reload();
       else if (replace) location.replace(href);
       else location.assign(href);
     }
@@ -108,8 +110,8 @@ async function mount() {
     ++revision;
     const target = event.state?.index;
     if (target === undefined) return location.reload();
-    if (target === index) return;
-    void visit(location.href, false, target);
+    if (target === renderedIndex) return;
+    void visit(location.href, false, true);
   });
   window.addEventListener("kifu-reset", async () => {
     if (!confirm("このブラウザのデモの変更と下書きを消して、初期状態に戻しますか？")) return;

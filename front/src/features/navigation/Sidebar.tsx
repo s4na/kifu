@@ -53,6 +53,7 @@ export function Sidebar(props: {
   >;
 }) {
   const { active, config, nav, setNav, name, select, edit, tab } = props.workspace;
+  const environment = () => (config().mode === "production" ? "" : config().mode);
   const [collapsed, setCollapsed] = createSignal(false);
   try {
     setCollapsed(localStorage.getItem("kifu.sidebar.collapsed") === "true");
@@ -108,14 +109,14 @@ export function Sidebar(props: {
             <Icon name="brand" size={22} />
           </span>
           棋譜
-        </a>{" "}
-        <span class={styles.mode}>
-          <small>{config().mode}</small>
-          <span>
-            {pagesDemo ? "ブラウザに保存" : config().workspace === "team" ? "チーム" : "個人"}
-            {config().read_only && "・閲覧のみ"}
+        </a>
+        {(environment() || pagesDemo || config().read_only) && (
+          <span class={styles.mode}>
+            {environment() && <small>{environment()}</small>}
+            {pagesDemo && <span>ブラウザに保存</span>}
+            {config().read_only && <span>閲覧のみ</span>}
           </span>
-        </span>
+        )}
         <Action
           class={styles.collapse}
           icon="menu"

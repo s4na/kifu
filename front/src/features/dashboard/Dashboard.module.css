@@ -22,7 +22,6 @@
 }
 .home time,
 .copy small,
-.group h3 span,
 .more,
 .date,
 .group p {
@@ -50,9 +49,6 @@
   padding-bottom: 12px;
   color: var(--ink);
   border-bottom: 1px solid var(--control);
-}
-.group h3 span {
-  font-size: 15px;
 }
 .row {
   width: 100%;
@@ -82,12 +78,6 @@
 }
 .date[data-late="true"] {
   color: var(--danger);
-}
-.count {
-  flex: none;
-  background: var(--canvas);
-  padding: 2px 8px;
-  border-radius: var(--radius);
 }
 .more {
   margin-top: 8px;

@@ -72,7 +72,7 @@ function App(props: { page: Page; transfer?: Transfer }) {
         onConflict={reload}
       />
     );
-  const { initiativeId, projects, issues, edit, active, query, tab, switchTab, views } = workspace;
+  const { initiativeId, edit, active, query, tab, switchTab, views } = workspace;
   return (
     <Profiles value={profiles}>
       <div class={styles.app}>
@@ -113,14 +113,7 @@ function App(props: { page: Page; transfer?: Transfer }) {
             ) : (
               <main>
                 <div class={bar}>
-                  <h2>
-                    {initiativeId() ? "プロジェクト" : "イシュー"}{" "}
-                    <small>
-                      {initiativeId()
-                        ? projects().length
-                        : issues().length + (workspace.hasMore() ? "+" : "")}
-                    </small>
-                  </h2>
+                  <h2>{initiativeId() ? "プロジェクト" : "イシュー"}</h2>
                   {!page.config.read_only && (
                     <div class={ui.bar}>
                       <button

@@ -5,7 +5,7 @@ import { ItemPicker } from "../selection/ItemPicker";
 import type { ItemOption } from "../../generated/bindings";
 
 import ui from "../../design/components.module.css";
-import { Action, Icon } from "../../design/ui";
+import { Action, Icon, StatusDot } from "../../design/ui";
 import { kinds } from "../../app/items";
 import type { Workspace } from "../../app/workspace";
 import styles from "./Sidebar.module.css";
@@ -167,7 +167,7 @@ export function Sidebar(props: {
         aria-current={currentURL().pathname.startsWith("/reviews") ? "page" : undefined}
       >
         <Icon name="review" />
-        未確認 <small class={styles.count}>{props.workspace.pending()}</small>
+        未確認 {props.workspace.pending() > 0 && <StatusDot label="未確認あり" />}
       </a>
       <a
         href={browserURL("/archive")}

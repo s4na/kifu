@@ -3,7 +3,7 @@ import { api, message, unwrap } from "../../api/client";
 import type { Notification as Notice } from "../../generated/bindings";
 import type { Workspace } from "../../app/workspace";
 import { dismissBackdrop } from "../../design/dialog";
-import { Action, Icon } from "../../design/ui";
+import { Action, Icon, StatusDot } from "../../design/ui";
 import { Profile } from "../people/Profile";
 import styles from "./Notifications.module.css";
 
@@ -103,11 +103,7 @@ export function Notifications(props: {
       >
         <Icon name="bell" />
         通知
-        {unread() > 0 && (
-          <span class={styles.count} aria-label={"未読 " + unread() + " 件"}>
-            {unread()}
-          </span>
-        )}
+        {unread() > 0 && <StatusDot label="未読あり" />}
       </button>
       <dialog
         aria-label="通知"
@@ -119,9 +115,7 @@ export function Notifications(props: {
         onClose={() => target?.abort()}
       >
         <header>
-          <h2>
-            通知 <small>未読 {unread()} 件</small>
-          </h2>
+          <h2>通知</h2>
           <Action disabled={busy()} onClick={() => load()}>
             更新
           </Action>

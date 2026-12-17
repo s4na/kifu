@@ -98,11 +98,9 @@ export function Board(props: {
                     <Action
                       class={styles.pending}
                       icon="review"
-                      label={i.title + " の未確認 " + props.pending(i.id) + "件"}
+                      label={i.title + " の確認事項を開く"}
                       onClick={() => props.openReviews(i.id)}
-                    >
-                      {props.pending(i.id)}
-                    </Action>
+                    />
                   )}
                 </div>
                 {!!i.todos?.length && (

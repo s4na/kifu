@@ -332,10 +332,10 @@ export function Reviews(props: {
             </form>
             <nav>
               <button aria-pressed={history() ? "false" : "true"} onClick={() => tab(false)}>
-                未確認 <small>{pending().length}</small>
+                未確認
               </button>
               <button aria-pressed={history() ? "true" : "false"} onClick={() => tab(true)}>
-                回答履歴 <small>{answered().length}</small>
+                回答履歴
               </button>
             </nav>
             {Array.from(groups(), ([id, items]) => (

@@ -106,17 +106,6 @@ main.page {
   border-color: var(--ink);
   color: var(--ink);
 }
-.queue nav small {
-  font: inherit;
-  font-variant-numeric: tabular-nums;
-  border-radius: 6px;
-  background: var(--hover);
-  padding: 3px 6px;
-}
-.queue [aria-pressed="true"] small {
-  background: var(--ink);
-  color: var(--paper);
-}
 .queue h3 {
   margin: 18px 4px 9px;
 }

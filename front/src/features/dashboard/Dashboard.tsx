@@ -66,14 +66,7 @@ export function Dashboard(props: { workspace: Workspace }) {
     const limit = group.compact ? 5 : 7;
     return (
       <section class={styles.group}>
-        <h3>
-          {group.title}
-          <span>
-            {group.review
-              ? group.rows.reduce((sum, i) => sum + ws.pending(i.id), 0)
-              : group.rows.length}
-          </span>
-        </h3>
+        <h3>{group.title}</h3>
         <For
           each={expanded() ? group.rows : group.rows.slice(0, limit)}
           fallback={<p>{group.empty}</p>}
@@ -104,9 +97,7 @@ export function Dashboard(props: { workspace: Workspace }) {
                   </small>
                 )}
               </span>
-              {group.review ? (
-                <span class={styles.count}>{ws.pending(item.id)}件</span>
-              ) : (
+              {!group.review && (
                 <span
                   class={styles.date}
                   data-late={(deadline(item) ?? "9999-12-31") < date() ? "true" : undefined}
@@ -123,7 +114,7 @@ export function Dashboard(props: { workspace: Workspace }) {
             aria-expanded={expanded() ? "true" : "false"}
             onClick={() => setExpanded(!expanded())}
           >
-            {expanded() ? "折りたたむ" : "残り" + (group.rows.length - limit) + "件を表示"}
+            {expanded() ? "折りたたむ" : "もっと見る"}
           </button>
         )}
       </section>

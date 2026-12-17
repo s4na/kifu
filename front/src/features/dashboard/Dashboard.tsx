@@ -78,8 +78,9 @@ export function Dashboard(props: { workspace: Workspace }) {
           each={expanded() ? group.rows : group.rows.slice(0, limit)}
           fallback={<p>{group.empty}</p>}
         >
-          {(item) => (
+          {(item, index) => (
             <button
+              data-reveal={index() >= limit ? "" : undefined}
               type="button"
               class={styles.row}
               onClick={() => (group.review ? ws.openReviews(item.id) : ws.edit(item))}
@@ -117,7 +118,11 @@ export function Dashboard(props: { workspace: Workspace }) {
           )}
         </For>
         {group.rows.length > limit && (
-          <button class={styles.more} onClick={() => setExpanded(!expanded())}>
+          <button
+            class={styles.more}
+            aria-expanded={expanded() ? "true" : "false"}
+            onClick={() => setExpanded(!expanded())}
+          >
             {expanded() ? "折りたたむ" : "残り" + (group.rows.length - limit) + "件を表示"}
           </button>
         )}

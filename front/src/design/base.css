@@ -141,3 +141,15 @@ textarea {
     opacity: 0.55;
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal] {
+    animation: reveal-content 160ms ease-out;
+  }
+}
+@keyframes reveal-content {
+  from {
+    opacity: 0.45;
+    translate: 0 -4px;
+  }
+}

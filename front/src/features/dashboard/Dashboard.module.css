@@ -3,6 +3,9 @@
   width: 100%;
   margin: 0 auto;
 }
+.home[data-mode="schedule"] {
+  max-width: none;
+}
 .home header,
 .home header > div,
 .group h3,
@@ -14,7 +17,7 @@
 }
 .home header {
   justify-content: space-between;
-  margin-bottom: var(--s8);
+  margin-bottom: var(--s3);
 }
 .home header > div {
   flex-wrap: wrap;
@@ -31,6 +34,7 @@
   flex: none;
 }
 .layout {
+  margin-top: var(--s6);
   display: grid;
   gap: var(--s8);
   grid-template-columns: minmax(0, 1fr);

@@ -4,7 +4,11 @@ import { createMemo, createSignal, onCleanup, For } from "solid-js";
 import type { Workspace } from "../../app/workspace";
 import type { Item } from "../../generated/bindings";
 import { statuses, priorities as priorityLabels } from "../../app/items";
-import { Action, Icon } from "../../design/ui";
+import { Tabs, TabsPanel } from "@ui-sdk/solid/tabs";
+import { Gantt } from "../issues/Gantt";
+import { totalHours } from "../issues/effort";
+import { Profile } from "../people/Profile";
+import { Action, Icon, ViewTabs } from "../../design/ui";
 import { today } from "../sprints/calendar";
 import { deadline, priorities, todayPlan } from "./priorities";
 import styles from "./Dashboard.module.css";
@@ -38,8 +42,32 @@ function timing(item: Item, date: string) {
   );
 }
 
+const modes = [
+  { key: "dashboard", title: "作業に集中" },
+  { key: "schedule", title: "スケジュール" },
+];
+const modeKey = "kifu.dashboard.mode";
+function initialMode() {
+  try {
+    if (localStorage.getItem(modeKey) === "schedule") return "schedule";
+  } catch {
+    // Storage can be disabled by the browser.
+  }
+  return "dashboard";
+}
+
 export function Dashboard(props: { workspace: Workspace }) {
   const ws = props.workspace;
+  const [mode, setMode] = createSignal<string>(initialMode());
+  function selectMode(value: string | null) {
+    if (!value) return;
+    setMode(value);
+    try {
+      localStorage.setItem(modeKey, value);
+    } catch {
+      // Switching still works for the current page.
+    }
+  }
   const [date, setDate] = createSignal(today());
   const updateDate = () => setDate(today());
   const clock = window.setInterval(updateDate, 30000);
@@ -126,20 +154,8 @@ export function Dashboard(props: { workspace: Workspace }) {
       </section>
     );
   }
-  return (
-    <main class={styles.home}>
-      <header>
-        <div>
-          <h2>今日</h2>
-          <time datetime={date()}>{dayLabel.format(new Date(date()))}</time>
-        </div>
-        {!ws.config().read_only && (
-          <Action icon="plus" variant="primary" onClick={() => ws.edit({ kind: "issue" })}>
-            イシューを追加
-          </Action>
-        )}
-      </header>
-      <p role="alert">{ws.error()}</p>
+  function Focus() {
+    return (
       <div class={styles.layout}>
         <For each={current() ? [current()!] : []}>
           {(item) => (
@@ -196,6 +212,86 @@ export function Dashboard(props: { workspace: Workspace }) {
           </details>
         </div>
       </div>
+    );
+  }
+
+  function Planning() {
+    const open = createMemo(() => ws.active("issue").filter((i) => i.status !== "done"));
+    const planned = createMemo(() => open().filter((i) => i.planned_start || i.due));
+    const late = createMemo(() => groups().urgent.filter((i) => deadline(i)! < date()));
+    const releases = createMemo(() =>
+      open()
+        .filter((i) => i.release_date && i.release_date >= date())
+        .sort((a, b) => a.release_date!.localeCompare(b.release_date!)),
+    );
+    const workload = createMemo(() => {
+      const rows = open().flatMap((i) => i.assignments ?? []);
+      const byUser = new Map<string, typeof rows>();
+      for (const row of rows) {
+        const assignments = byUser.get(row.user);
+        if (assignments) assignments.push(row);
+        else byUser.set(row.user, [row]);
+      }
+      return [...byUser]
+        .map(([user, assignments]) => ({ user, hours: totalHours(assignments) }))
+        .sort((a, b) => b.hours - a.hours);
+    });
+    return (
+      <div class={styles.layout}>
+        <section class={styles.group}>
+          <h3>作業計画</h3>
+          {planned().length ? (
+            <Gantt rows={planned()} edit={ws.edit} />
+          ) : (
+            <p>作業予定期間または期限を設定すると、ここにガントチャートが表示されます。</p>
+          )}
+        </section>
+        <Group
+          title="期限・リリース日を過ぎた作業"
+          rows={late()}
+          empty="遅れている作業はありません。"
+        />
+        <Group title="リリース予定" rows={releases()} empty="リリース予定はありません。" />
+        {workload().length > 0 && (
+          <section class={styles.group}>
+            <h3>担当者別の予定工数（未完了分）</h3>
+            <For each={workload()}>
+              {(row) => (
+                <div class={styles.row}>
+                  <Profile id={row.user} />
+                  <span>{row.hours} h</span>
+                </div>
+              )}
+            </For>
+          </section>
+        )}
+        <Group
+          title="作業予定期間・期限が未設定"
+          rows={open().filter((i) => !i.planned_start && !i.due)}
+          empty="すべての作業に日程が設定されています。"
+        />
+      </div>
+    );
+  }
+  return (
+    <main class={styles.home} data-mode={mode()}>
+      <header>
+        <div>
+          <h2>今日</h2>
+          <time datetime={date()}>{dayLabel.format(new Date(date()))}</time>
+        </div>
+        {!ws.config().read_only && (
+          <Action icon="plus" variant="primary" onClick={() => ws.edit({ kind: "issue" })}>
+            イシューを追加
+          </Action>
+        )}
+      </header>
+      <p role="alert">{ws.error()}</p>
+      <Tabs value={mode()} onValueChange={selectMode}>
+        <ViewTabs items={modes} selected={mode()} mode={mode()} />
+        <TabsPanel value="dashboard">{mode() === "dashboard" && <Focus />}</TabsPanel>
+        <TabsPanel value="schedule">{mode() === "schedule" && <Planning />}</TabsPanel>
+      </Tabs>
       <a href={browserURL("/issues")}>
         <Icon name="list" />
         すべてのイシューを見る

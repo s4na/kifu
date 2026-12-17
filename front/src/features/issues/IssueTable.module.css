@@ -4,7 +4,7 @@
 }
 .table {
   width: 100%;
-  min-width: 845px;
+  min-width: 530px;
   border-collapse: collapse;
   text-align: left;
   font-size: var(--body);
@@ -31,8 +31,8 @@
   font-weight: var(--weight-emphasis);
   color: var(--ink);
 }
-.table thead th:not([aria-sort]) span {
-  color: var(--muted);
+.table thead th:not([aria-sort]) button:not(:hover, :focus-visible) span {
+  visibility: hidden;
 }
 .table tbody tr {
   cursor: pointer;

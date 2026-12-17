@@ -68,3 +68,8 @@ html:has(.app dialog:modal) {
 .confirmLeave > div {
   justify-content: flex-end;
 }
+@media (min-width: 721px) {
+  .app:has(> aside[data-collapsed]) {
+    grid-template-columns: 48px minmax(0, 1fr);
+  }
+}

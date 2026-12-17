@@ -131,3 +131,36 @@ aside:where(.sidebar) h3 button {
     rotate: 90deg;
   }
 }
+.collapse {
+  display: none;
+}
+@media (min-width: 721px) {
+  .sidebar h1 {
+    margin-left: 0;
+    gap: var(--s1);
+  }
+  .sidebar .mode {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .sidebar .collapse {
+    flex: none;
+    display: inline-flex;
+    margin-left: auto;
+    padding: var(--s1);
+  }
+  aside.sidebar[data-collapsed] {
+    padding-inline: var(--s2);
+  }
+  .sidebar[data-collapsed] h1 {
+    margin-inline: 0;
+    justify-content: center;
+  }
+  .sidebar[data-collapsed] .collapse {
+    margin: 0;
+  }
+  aside.sidebar[data-collapsed] > :not(h1, dialog),
+  aside.sidebar[data-collapsed] h1 > :not(.collapse) {
+    display: none;
+  }
+}

@@ -72,6 +72,8 @@ jobs:
           cache: false
       - run: ONNXRUNTIME_NODE_INSTALL=skip npm --prefix front ci
       - run: npm --prefix front run build
+      - name: Check navigation layout in Chrome
+        run: npm --prefix front run test:layout
       - name: Check Go formatting
         run: |
           files=$(git ls-files -z -- '*.go' | xargs -0 gofmt -l)

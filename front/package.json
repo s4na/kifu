@@ -8,6 +8,7 @@
   "scripts": {
     "build": "vite build",
     "build:demo": "sh demo/build.sh",
+    "test:layout": "sh demo/build.sh && node --test tests/navigation.layout.mjs",
     "test": "node --test tests/*.test.mjs",
     "lint": "oxlint src demo/vite.config.js demo/main.js demo/worker.js demo/check.mjs tests vite.config.js",
     "fmt": "cd .. && oxfmt --write front/src front/demo/index.html front/demo/vite.config.js front/demo/main.js front/demo/worker.js front/demo/check.mjs front/tests front/vite.config.js front/index.html front/design.html front/package.json front/bindings/package.json front/tsconfig.json .github/workflows",
@@ -35,6 +36,7 @@
     "d3-color": "3.1.1",
     "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
+    "playwright-core": "1.65.2",
     "postcss": "8.5.34",
     "rolldown": "1.4.0",
     "sql.js": "1.17.0",

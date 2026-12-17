@@ -98,7 +98,7 @@ docker run --rm -p 127.0.0.1:8081:8080 \
 
 ## 変更を確認する
 
-ローカルで [CI](../.github/workflows/ci.yml) と同じ検査を実行するには、Node.js 24、npm、[go.mod](../backend/go.mod) に対応する Go、C コンパイラ、Python 3 が必要です。Go のバイナリには画面が埋め込まれるため、先にフロントエンドをビルドします。
+ローカルで [CI](../.github/workflows/ci.yml) と同じ検査を実行するには、Node.js 24、npm、[go.mod](../backend/go.mod) に対応する Go、C コンパイラ、Python 3、Google Chrome が必要です。Go のバイナリには画面が埋め込まれるため、先にフロントエンドをビルドします。
 
 ```sh
 bash -n bin/kifu
@@ -111,10 +111,13 @@ git diff --exit-code -- front/src/generated/bindings.ts
 npm --prefix front run typecheck
 npm --prefix front test
 npm --prefix front run build
+npm --prefix front run test:layout
 gofmt -l backend
 go -C backend vet ./...
 go -C backend test ./...
 ```
+
+`test:layout` はデモをビルドして一時サーバーを起動し、Chrome で「今日」から「すべてのイシュー」に移動します。幅 375px、452px、1280px でメニューを開いたときやページを移動したときに、本文や見出し、追加ボタンの位置が 1px を超えてずれると失敗します。
 
 `lint` には Oxlint、`fmt:check` には Oxfmt を使います。整形するには `npm --prefix front run fmt` を実行します。型を変更した場合は、再生成後の差分を確認してステージに追加し、もう一度生成して差分が出ないか確認します。`gofmt -l backend` の出力は空なら正常です。
 

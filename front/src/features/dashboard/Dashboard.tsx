@@ -11,7 +11,7 @@ import { totalHours } from "../issues/effort";
 import { Profile } from "../people/Profile";
 import { Action, Icon, ViewTabs } from "../../design/ui";
 import { today } from "../sprints/calendar";
-import { deadline, priorities, todayPlan } from "./priorities";
+import { dailyLists, deadline, priorities, todayPlan } from "./priorities";
 import { levels, sections, summarize, todayContext, type Level } from "./strategy";
 import styles from "./Dashboard.module.css";
 
@@ -126,6 +126,8 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
       .sort((a, b) => ws.pending(b.id) - ws.pending(a.id) || a.id - b.id),
   );
 
+  const lists = createMemo(() => dailyLists(ws.active("issue"), groups(), date(), ws.pending));
+
   function SummaryLink(props: { item: Item }) {
     const row = () => summaries().get(props.item.id)!;
     return (
@@ -163,6 +165,7 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
     empty: string;
     today?: boolean;
     review?: boolean;
+    count?: boolean;
     compact?: boolean;
   }) {
     const [expanded, setExpanded] = createSignal(false);
@@ -171,7 +174,7 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
       <section class={styles.group}>
         <h3>
           {group.title}
-          {group.today && <small>{group.rows.length}件</small>}
+          {(group.today || group.review || group.count) && <small>{group.rows.length}件</small>}
         </h3>
         <For
           each={expanded() ? group.rows : group.rows.slice(0, limit)}
@@ -210,7 +213,8 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
                     </span>
                   </small>
                 )}
-                {!group.review && (
+                {group.review && <small>未確認 {ws.pending(item.id)}件</small>}
+                {!group.review && item.status !== "done" && (
                   <span
                     class={styles.date}
                     data-late={(deadline(item) ?? "9999-12-31") < date() ? "true" : undefined}
@@ -274,17 +278,29 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
   function Focus() {
     return (
       <div class={styles.layout}>
-        <Group title="イシュー" rows={issues()} today empty="今日の予定はありません。" />
+        <Group title="今日の予定" rows={issues()} today empty="今日の予定はありません。" />
+        {reviews().length > 0 && (
+          <Group title="未確認の依頼" rows={reviews()} compact review empty="" />
+        )}
+        {lists().candidates.length > 0 && (
+          <Group title="今日進める候補" rows={lists().candidates} count empty="" />
+        )}
+        {lists().completed.length > 0 && (
+          <Group title="今日完了したイシュー" rows={lists().completed} count empty="" />
+        )}
         {context().projects.length > 0 && (
           <Group title="プロジェクト" rows={context().projects} today empty="" />
         )}
         {context().initiatives.length > 0 && (
           <Group title="イニシアチブ" rows={context().initiatives} today empty="" />
         )}
-        {reviews().length > 0 && (
-          <Group title="未確認の依頼" rows={reviews()} compact review empty="" />
-        )}
         <div class={styles.other}>
+          {lists().waiting.length > 0 && (
+            <details>
+              <summary>まってる（{lists().waiting.length}件）</summary>
+              <Group title="予定のないイシュー" rows={lists().waiting} empty="" />
+            </details>
+          )}
           <details>
             <summary>今後の予定</summary>
             <Group
@@ -293,9 +309,6 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
               compact
               empty="次の予定はありません。"
             />
-            {groups().unscheduled.length > 0 && (
-              <Group title="日程未定の「やる」" rows={groups().unscheduled} empty="" />
-            )}
           </details>
           <details onToggle={(e) => setShowPace(e.currentTarget.open)}>
             <summary>完了ペース</summary>

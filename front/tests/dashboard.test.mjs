@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { priorities, todayPlan } from "../src/features/dashboard/priorities.ts";
+import { dailyLists, priorities, todayPlan } from "../src/features/dashboard/priorities.ts";
 import { sections, summarize, todayContext } from "../src/features/dashboard/strategy.ts";
 const date = "2026-12-16";
 const issue = (id, fields) => ({ kind: "issue", status: "todo", id, ...fields });
@@ -132,4 +132,36 @@ test("今日のイシューから所属先をたどり、重複を除いて登�
   assert.deepEqual(result.initiatives, [initiative]);
   assert.equal(result.paths.get(5), "読書体験 › 本棚 › 表示");
   assert.equal(result.paths.get(6), "");
+});
+
+test("予定と確認依頼を候補や待ちから除き、優先度と現地の完了日時で並べる", () => {
+  const items = [
+    issue(1, {}),
+    issue(2, { priority: "high" }),
+    issue(3, { priority: "urgent" }),
+    issue(4, { status: "waiting" }),
+    issue(5, { status: "waiting", resume_date: date }),
+    issue(6, { due: "2026-12-20" }),
+    issue(7, {}),
+    issue(8, { status: "waiting" }),
+    ...["00:00", "23:59"].map((time, index) =>
+      issue(9 + index, { status: "done", completed_at: new Date(date + "T" + time).toISOString() }),
+    ),
+    issue(11, { status: "done", completed_at: "2026-12-15T23:59" }),
+  ];
+  const lists = dailyLists(items, priorities(items, date), date, (id) =>
+    Number(id === 7 || id === 8),
+  );
+  assert.deepEqual(
+    lists.candidates.map((i) => i.id),
+    [3, 2, 1],
+  );
+  assert.deepEqual(
+    lists.waiting.map((i) => i.id),
+    [4],
+  );
+  assert.deepEqual(
+    lists.completed.map((i) => i.id),
+    [10, 9],
+  );
 });

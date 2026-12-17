@@ -35,14 +35,11 @@
 }
 .pending {
   flex: none;
-  gap: var(--s1);
-  padding: 1px 5px;
-  min-height: 24px;
+  padding: var(--s1);
   border: 1px solid var(--control);
-  border-radius: 999px;
+  border-radius: 50%;
   background: var(--paper);
   color: var(--ink);
-  font-size: var(--small);
 }
 .kanban .title {
   padding: 0;

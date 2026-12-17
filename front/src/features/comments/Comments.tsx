@@ -271,9 +271,7 @@ export function Comments(props: {
   return (
     <section class={styles.comments} aria-label="コメント">
       <header>
-        <h3>
-          コメント <small>{comments().length}</small>
-        </h3>
+        <h3>コメント</h3>
         <Action label="コメントを更新" disabled={sending() || loading()} onClick={load}>
           更新
         </Action>

@@ -184,11 +184,6 @@ main.detail {
   }
 }
 
-.pageHeader small {
-  font: inherit;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
 @media (max-width: 660px) {
   .pageHeader > button span {
     display: none;

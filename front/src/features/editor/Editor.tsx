@@ -9,7 +9,7 @@ import { StatusPicker } from "../issues/StatusPicker";
 import { maximize, type Transfer } from "./transfer";
 import { itemURL, leave, withReturn } from "../../app/pages";
 import { highlight } from "../../design/motion";
-import { Icon } from "../../design/ui";
+import { Icon, StatusDot } from "../../design/ui";
 import { nextViewTitle } from "../views/names";
 import { ViewScope, saveScopedView, deleteScopedView } from "../views/scoped";
 import { QueryField } from "../selection/QueryField";
@@ -323,15 +323,12 @@ function Editor(props: {
         <button
           type="button"
           onClick={() => props.workspace.openReviews(i.id)}
-          aria-label={"確認事項 未確認 " + props.workspace.pending(i.id)}
+          aria-label={props.workspace.pending(i.id) ? "確認事項（未確認あり）" : "確認事項"}
           title="確認事項"
         >
           {props.detail && <Icon name="review" />}
-          <span>確認事項</span>{" "}
-          <small>
-            <span>未確認 </span>
-            {props.workspace.pending(i.id)}
-          </small>
+          <span>確認事項</span>
+          {props.workspace.pending(i.id) > 0 && <StatusDot label="未確認あり" />}
         </button>
       )}
       {!props.detail && scope() === "shared" && (

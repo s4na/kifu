@@ -8,6 +8,7 @@ import { StatusPicker } from "../issues/StatusPicker";
 import { maximize, type Transfer } from "./transfer";
 import { itemURL, leave, withReturn } from "../../app/pages";
 import { Icon } from "../../design/ui";
+import { nextViewTitle } from "../views/names";
 import { ViewScope, saveScopedView, deleteScopedView } from "../views/scoped";
 import { QueryField } from "../selection/QueryField";
 import { ItemPicker } from "../selection/ItemPicker";
@@ -23,7 +24,7 @@ import { Body } from "../body/Body";
 import { createAttachments } from "../body/attachments";
 import { createSignal, For, onCleanup } from "solid-js";
 import { options, kinds, modes, priorities } from "../../app/items";
-import type { Todo, Comment } from "../../generated/bindings";
+import type { Todo, Comment, Mode } from "../../generated/bindings";
 import styles from "./Editor.module.css";
 import type { Draft, Workspace } from "../../app/workspace";
 const bar = `${ui.bar} ${styles.bar}`;
@@ -130,6 +131,10 @@ function Editor(props: {
   let todoEditor: HTMLFieldSetElement;
   const i = props.item;
   const readOnly = props.workspace.config().read_only;
+  let autoTitle = i.kind === "view" && !i.id && !i.scopedView && !i.title && !props.transfer;
+  const [title, setTitle] = createSignal(
+    autoTitle ? nextViewTitle(i.mode || "list", props.workspace.viewTitles()) : (i.title ?? ""),
+  );
   // Only a shared view can be transferred to the full-page editor.
   const [scope, setScope] = createSignal(
     i.scopedView?.team_id
@@ -440,7 +445,10 @@ function Editor(props: {
               type="text"
               name="title"
               required
-              value={i.title || ""}
+              value={title()}
+              onInput={() => {
+                autoTitle = false;
+              }}
             />
             <Voice label="タイトル" />
           </div>
@@ -636,7 +644,16 @@ function Editor(props: {
           <>
             <label>
               表示モード
-              <select name="mode" value={i.mode}>
+              <select
+                name="mode"
+                value={i.mode || "list"}
+                onChange={(e) => {
+                  if (autoTitle)
+                    setTitle(
+                      nextViewTitle(e.currentTarget.value as Mode, props.workspace.viewTitles()),
+                    );
+                }}
+              >
                 {options(modes)}
               </select>
             </label>

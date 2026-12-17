@@ -307,6 +307,7 @@ export function createWorkspace(page: Page) {
     tab,
     base,
     views,
+    viewTitles: () => [...sharedViews(), ...scopedViews()].map((v) => v.title),
     currentView,
     currentScopedView,
     switchTab,

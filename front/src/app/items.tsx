@@ -12,12 +12,7 @@ export const priorities: Record<string, string> = {
   normal: "通常",
   low: "低",
 };
-export const modes = {
-  list: "リスト",
-  kanban: "かんばん",
-  schedule: "リリーススケジュール",
-  gantt: "ガントチャート",
-};
+export { modes } from "../features/views/names";
 export const kinds = {
   initiative: "イニシアチブ",
   project: "プロジェクト",

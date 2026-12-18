@@ -36,6 +36,7 @@ function Message(props: {
 }
 
 export function Comments(props: {
+  onDataChange: import("../../app/workspace").Workspace["onDataChange"];
   config: Config;
   titles: ReadonlyMap<number, string>;
   initial?: string;
@@ -106,11 +107,22 @@ export function Comments(props: {
       add(items[active()][0]);
     } else if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) setQuery(null);
   }
+  const fetchComments = () => api.POST("/api/comments", { body: { item_id } }).then(unwrap);
+  let revision = 0;
+  props.onDataChange(async () => {
+    if (sending() || loading()) return;
+    const current = revision;
+    const result = await fetchComments();
+    if (current !== revision) return;
+    setComments(result.comments);
+    return true;
+  });
   async function load() {
+    revision++;
     setLoading(true);
     setError("");
     try {
-      setComments((await api.POST("/api/comments", { body: { item_id } }).then(unwrap)).comments);
+      setComments((await fetchComments()).comments);
       if (props.target)
         requestAnimationFrame(() => {
           const hit = list.querySelector<HTMLElement>('[data-comment="' + props.target + '"]');
@@ -138,6 +150,7 @@ export function Comments(props: {
       return;
     }
     const body = withRecipients(recipients(), field.value.trim());
+    revision++;
     setSending(true);
     setError("");
     try {

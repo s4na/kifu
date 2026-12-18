@@ -26,6 +26,7 @@ import { leave, type Page } from "./pages";
 import { EditorDialog, Detail } from "../features/editor/Editor";
 
 import { Dashboard } from "../features/dashboard/Dashboard";
+import { DirectoryList } from "../features/initiatives/DirectoryList";
 import { ProjectList } from "../features/initiatives/ProjectList";
 import { ViewBar } from "../features/views/ViewBar";
 import { IssuePanel } from "../features/issues/IssuePanel";
@@ -74,6 +75,14 @@ function App(props: { page: Page; transfer?: Transfer }) {
       />
     );
   const { initiativeId, edit, active, query, tab, switchTab, views } = workspace;
+  const parent = () =>
+    workspace
+      .all()
+      .find(
+        (row) =>
+          row.kind + ":" + row.id === page.current.scope &&
+          (row.kind === "initiative" || row.kind === "project"),
+      );
   const AddItem = () =>
     !page.config.read_only && (
       <div class={ui.bar}>
@@ -106,6 +115,12 @@ function App(props: { page: Page; transfer?: Transfer }) {
           workspace.dashboard ||
           activity ||
           page.screen === "settings") && <Floating />}
+        {(page.screen === "initiatives" || page.screen === "projects") && (
+          <DirectoryList
+            workspace={workspace}
+            kind={page.screen === "initiatives" ? "initiative" : "project"}
+          />
+        )}
         {page.screen === "work" && <Work config={page.config} />}
         {activity && <Activity readOnly={page.config.read_only} changed={reload} />}
         {inbox && (
@@ -138,6 +153,17 @@ function App(props: { page: Page; transfer?: Transfer }) {
               <Dashboard workspace={workspace} add={<AddItem />} />
             ) : (
               <main>
+                {parent() && (
+                  <div class={styles.parent}>
+                    <strong>{parent()!.title}</strong>
+                    <Action
+                      aria-label={parent()!.title + " の詳細"}
+                      onClick={() => edit(parent()!)}
+                    >
+                      詳細
+                    </Action>
+                  </div>
+                )}
                 <div class={bar}>
                   <h2>{initiativeId() ? "プロジェクト" : "イシュー"}</h2>
                   <AddItem />

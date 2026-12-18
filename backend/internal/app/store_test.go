@@ -189,3 +189,41 @@ func TestConcurrentEdits(t *testing.T) {
 		t.Fatal(updated, err)
 	}
 }
+
+func TestDataVersion(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "live.db")
+	a, err := openTest(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.Close()
+	b, err := openTest(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer b.Close()
+	version := func() string {
+		v := a.DataVersion(t.Context())
+		if v == "" {
+			t.Fatal("no version")
+		}
+		return v
+	}
+	previous := version()
+	if version() != previous {
+		t.Fatal("changed on read")
+	}
+	for _, writer := range []testDB{a, b} {
+		if _, err := writer.Items.Save(item.Item{Kind: "issue", Title: "確認"}); err != nil {
+			t.Fatal(err)
+		}
+		if version() == previous {
+			t.Fatal("missed write")
+		}
+		previous = version()
+	}
+	a.SetMaxIdleConns(0)
+	if version() == version() {
+		t.Fatal("reused version across connections")
+	}
+}

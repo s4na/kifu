@@ -75,11 +75,14 @@ export function createRowDrag<T, R extends { after: boolean }>(
 ) {
   let dragged: T | undefined;
   let marker: HTMLElement | undefined;
+  let source: HTMLElement | undefined;
   function clearMarker() {
     marker?.removeAttribute("data-insert");
     marker = undefined;
   }
   function clear() {
+    source?.removeAttribute("data-dragging");
+    source = undefined;
     dragged = undefined;
     clearMarker();
   }
@@ -91,6 +94,8 @@ export function createRowDrag<T, R extends { after: boolean }>(
           e.preventDefault();
           return;
         }
+        source = e.currentTarget;
+        source.setAttribute("data-dragging", "");
         dragged = item;
         e.dataTransfer.setData("application/x-kifu-row", "move");
         e.dataTransfer.effectAllowed = "move";

@@ -85,7 +85,10 @@ export function createWorkspace(page: Page) {
   ]);
   const tab = () =>
     page.scopedViewId ? "s" + page.scopedViewId : page.viewId ? String(page.viewId) : "base";
-  const base = () => page.base;
+  const base = createMemo(() => {
+    const row = navigation().find((i) => i.kind + ":" + i.id === page.base.scope);
+    return row ? { ...page.base, title: row.title } : page.base;
+  });
   const initiativeId = () => (tab() === "base" ? base().initiativeId : undefined);
   const projects = createMemo(() => {
     const id = initiativeId();
@@ -154,41 +157,50 @@ export function createWorkspace(page: Page) {
     setDraft(null);
     setError("");
   }
-  async function refresh(): Promise<void> {
+  async function refresh() {
+    await reconcile(false);
+  }
+  async function reconcile(background: boolean) {
     const current = ++revision;
     const overview = initiativeId();
-    if (page.screen === "editor") return;
+
     try {
-      const [nav, scoped] = await Promise.all([
+      const [nav, scoped, listed] = await Promise.all([
         browse({ mode: "navigation", query: query() === "archived:true" ? "archived:all" : "" }),
-        page.config.me && !dashboard
+        page.config.me && !dashboard && page.screen !== "editor"
           ? api.POST("/api/scoped-views", { body: {} }).then(unwrap)
           : scopedViews(),
-        page.screen === "list" || dashboard ? listing.refresh() : undefined,
+        page.screen === "list" || dashboard ? listing.refresh() : true,
       ]);
       if (current !== revision) return;
+      if (background && blocked()) return;
       const a = nav.items;
       const next = a.filter((i) => i.kind === "view" && !i.archived_at);
       const previous = currentView();
       if (JSON.stringify(next) !== JSON.stringify(sharedViews())) setSharedViews(next);
       const previousScoped = currentScopedView();
       if (JSON.stringify(scoped) !== JSON.stringify(scopedViews())) setScopedViews(scoped);
-      setNavigation(a);
+      if (JSON.stringify(a) !== JSON.stringify(navigation())) setNavigation(a);
+      if (page.screen === "editor") return true;
       if (
         page.screen === "list" &&
-        ((overview && !a.some((i) => i.id === overview && !i.archived_at)) ||
+        ((page.current.scope?.startsWith("project:") &&
+          !a.some((i) => "project:" + i.id === page.current.scope && !i.archived_at)) ||
+          (overview && !a.some((i) => i.id === overview && !i.archived_at)) ||
           (page.viewId && !next.some((i) => i.id === page.viewId)) ||
           (page.scopedViewId && !scoped.some((v) => v.id === page.scopedViewId)))
       ) {
         location.replace(browserURL("/issues"));
         return;
       }
+      if (!listed) return;
       if (
         (previous &&
           JSON.stringify(next.find((i) => i.id === previous.id)) !== JSON.stringify(previous)) ||
         (previousScoped && currentScopedView()?.version !== previousScoped.version)
       )
         location.reload();
+      return true;
     } catch (e) {
       if (current === revision) setError(message(e));
     }
@@ -208,7 +220,56 @@ export function createWorkspace(page: Page) {
     if (value !== tab()) navigate(viewURL(value));
   }
   let editRequest = 0;
-  if (!pagesDemo) watchReload();
+  // Each subscriber acknowledges its own snapshot. A busy editor or failed
+  // request can catch up later without re-fetching the entire listing.
+  let latest = page.dataVersion;
+  const listeners = new Set<() => void>();
+  function onDataChange(update: () => Promise<boolean | undefined>) {
+    let seen = page.dataVersion;
+    let running = false;
+    function check() {
+      if (running || latest === seen) return;
+      const target = latest;
+      running = true;
+      void update()
+        .then((ok) => {
+          if (ok) seen = target;
+        })
+        .catch(() => {
+          // Retry on the next poll.
+        })
+        .finally(() => {
+          running = false;
+        });
+    }
+    listeners.add(check);
+    onCleanup(() => listeners.delete(check));
+  }
+  function blocked() {
+    return (
+      editor?.open ||
+      reviewDialog?.open ||
+      reordering() ||
+      listing.refreshing() ||
+      window.getSelection()?.type === "Range" ||
+      !!document.querySelector("[data-view-options] input, [data-dragging]")
+    );
+  }
+  if (!pagesDemo) {
+    onDataChange(async () => {
+      if (blocked()) return;
+      return reconcile(true);
+    });
+    onDataChange(async () => {
+      if (reviewDialog?.open) return;
+      await refreshReviews();
+      return true;
+    });
+    watchReload((version) => {
+      latest = version;
+      for (const check of listeners) check();
+    });
+  }
   function focus() {
     if (!reviewDialog?.open) refreshReviews();
     if ((page.screen === "list" || dashboard) && !editor?.open) refresh();
@@ -234,7 +295,7 @@ export function createWorkspace(page: Page) {
     }
   }
   function edit(item: Draft, comment?: number) {
-    if (item.id && item.kind === "issue" && (page.screen === "list" || dashboard)) {
+    if (item.id && item.kind !== "view" && (page.screen === "list" || dashboard)) {
       void editById(item.id, comment).catch((e) => setError(message(e)));
       return;
     }
@@ -310,6 +371,7 @@ export function createWorkspace(page: Page) {
 
   return {
     dashboard,
+    onDataChange,
     reorder,
     orderScope: page.current.scope,
     reordering,

@@ -23,7 +23,7 @@ func routes(s app.Services, files fs.FS, mode, port, dataDir string) http.Handle
 	mux := http.NewServeMux()
 	pageRoutes(mux, files, s)
 	imageRoutes(mux, filepath.Join(dataDir, "images", "issues"))
-	reload := reloadHandler(os.Getenv("KIFU_GENERATION"))
+	reload := reloadHandler(os.Getenv("KIFU_GENERATION"), s.DataVersion)
 	mux.Handle("GET /api/reload", reload)
 	mux.Handle("POST /api/reload", reload)
 	mux.Handle("GET /", http.FileServerFS(files))
@@ -66,7 +66,7 @@ func routes(s app.Services, files fs.FS, mode, port, dataDir string) http.Handle
 			http.Error(w, "Invalid host", 403)
 			return
 		}
-		if auth != nil && !(local && r.Method == http.MethodGet && r.URL.Path == "/api/reload") {
+		if auth != nil && !(local && r.Method == http.MethodGet && r.URL.Path == "/api/reload" && r.URL.RawQuery == "") {
 			w.Header().Set("Cache-Control", "no-store")
 			user, ok := auth(r)
 			if !ok {

@@ -112,11 +112,7 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
     [derived(item) && period(item), timing(item, date())].filter(Boolean).join(" · ");
   const edit = (item: Item) => ws.edit(original(item));
   const [showPace, setShowPace] = createSignal(false);
-  const plan = createMemo(() => todayPlan(groups(), date(), ws.lastIssue()));
-  const issues = createMemo(() => {
-    const { current, next } = plan();
-    return current ? [current, ...next] : next;
-  });
+  const issues = createMemo(() => todayPlan(groups()));
   const context = createMemo(() => todayContext(issues(), summaries()));
   const names = createMemo(() => new Map(ws.all().map((i) => [i.id, i.title])));
   const reviews = createMemo(() =>
@@ -197,11 +193,6 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
                     )}
                     {item.title}
                   </span>
-                  {group.today &&
-                    item.id === plan().current?.id &&
-                    item.todos?.some((t) => !t.done) && (
-                      <small>次のTodo　{item.todos?.find((t) => !t.done)?.title}</small>
-                    )}
                 </span>
                 {!group.compact && (
                   <small class={styles.context}>

@@ -193,6 +193,12 @@ export function Sidebar(props: {
             デモを初期状態に戻す
           </Action>
         )}
+        {(pagesDemo || environment() === "demo") && (
+          <a href={pagesDemo ? "./design.html" : "/design"} target="_self">
+            <Icon name="dashboard" />
+            デザインシステム
+          </a>
+        )}
         <div class={styles.search}>
           <ItemPicker
             field="jump"
@@ -259,7 +265,7 @@ export function Sidebar(props: {
           aria-current={currentURL().pathname === "/work" ? "page" : undefined}
         >
           <Icon name="schedule" />
-          月間稼働表
+          カレンダー
         </a>
         <a
           href={browserURL("/activity")}

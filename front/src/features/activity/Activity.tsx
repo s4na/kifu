@@ -52,6 +52,7 @@ function describe(row: EventRow) {
     );
   if (row.action === "check" || row.action === "uncheck") labels.push(row.related_id + " 件目");
   if (row.action === "comment") labels.push("ID " + row.related_id);
+  if (row.reason) labels.push(row.reason);
   return [actions[row.action] ?? row.action, ...labels].join(" · ");
 }
 

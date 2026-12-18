@@ -2,6 +2,7 @@ import { currentURL, pagesDemo } from "./route";
 import { Profiles } from "../features/people/Profile";
 import { createMemo, createSignal, onCleanup } from "solid-js";
 import { monitorVoice } from "../features/voice/availability";
+import { Work } from "../features/work/Work";
 import { Activity } from "../features/activity/Activity";
 import { Search } from "../features/search/Search";
 import { People } from "../features/people/People";
@@ -105,6 +106,7 @@ function App(props: { page: Page; transfer?: Transfer }) {
           workspace.dashboard ||
           activity ||
           page.screen === "settings") && <Floating />}
+        {page.screen === "work" && <Work config={page.config} />}
         {activity && <Activity readOnly={page.config.read_only} changed={reload} />}
         {inbox && (
           <main class={reviews.page}>

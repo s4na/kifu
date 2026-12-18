@@ -60,7 +60,7 @@ export function IssuePanel(props: {
           優先度 {priorities[i.priority]}
         </small>
       )}
-      {i.assignments?.map((a) => (
+      {i.effort?.map((a) => (
         <small>
           <Profile id={a.user} /> {props.workspace.showDetails() && a.actual_hours + "h"}
         </small>
@@ -106,11 +106,11 @@ export function IssuePanel(props: {
       {status(i, true)}
       <div class={styles.summary}>
         <Action class={styles.title} onClick={() => edit(i)}>
-          {i.title}
+          {i.title} {i.archive_reason}
         </Action>
-        {!!i.assignments?.length && (
+        {!!i.effort?.length && (
           <span class={styles.people}>
-            {i.assignments.map((a, idx) => (
+            {i.effort.map((a, idx) => (
               <>
                 {idx > 0 && "・"}
                 <Profile id={a.user} />
@@ -189,7 +189,7 @@ export function IssuePanel(props: {
               showAssignments={
                 props.workspace.config().workspace !== "personal" ||
                 props.workspace.config().users?.some((user) => user !== "自分") ||
-                issues().some((i) => i.assignments?.some((row) => row.user !== "自分"))
+                issues().some((i) => i.effort?.some((row) => row.user !== "自分"))
               }
               rowClass={styles.row}
             />
@@ -209,7 +209,9 @@ export function IssuePanel(props: {
           .map((i) => (
             <Action class={styles.archived} onClick={() => edit(i)}>
               <small>{kinds[i.kind]}</small>
-              <span>{i.title}</span>
+              <span>
+                {i.title} {i.archive_reason}
+              </span>
             </Action>
           ))}
       {board()}

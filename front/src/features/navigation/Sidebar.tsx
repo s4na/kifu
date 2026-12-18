@@ -255,6 +255,13 @@ export function Sidebar(props: {
           アーカイブ
         </a>
         <a
+          href={browserURL("/work")}
+          aria-current={currentURL().pathname === "/work" ? "page" : undefined}
+        >
+          <Icon name="schedule" />
+          月間稼働表
+        </a>
+        <a
           href={browserURL("/activity")}
           aria-current={currentURL().pathname === "/activity" ? "page" : undefined}
         >

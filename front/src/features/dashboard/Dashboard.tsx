@@ -338,7 +338,7 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
         .sort((a, b) => a.release_date!.localeCompare(b.release_date!)),
     );
     const workload = createMemo(() => {
-      const rows = ws.active("issue").flatMap((i) => i.assignments ?? []);
+      const rows = ws.active("issue").flatMap((i) => i.effort ?? []);
       const byUser = new Map<string, typeof rows>();
       for (const row of rows) {
         const assignments = byUser.get(row.user);

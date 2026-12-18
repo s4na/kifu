@@ -138,7 +138,7 @@ func readerRoute(method, pattern string) bool {
 		return pattern != "GET /api/collaboration/socket"
 	}
 	switch pattern {
-	case "POST /api/calendars", "POST /api/calendar/holidays", "POST /api/recurrence/preview", "POST /api/activity", "POST /api/browse", "POST /api/comments",
+	case "POST /api/calendars", "POST /api/calendar/holidays", "POST /api/recurrence/preview", "POST /api/work", "POST /api/activity", "POST /api/browse", "POST /api/comments",
 		"POST /api/item-options", "POST /api/list", "POST /api/lookup",
 		"POST /api/notifications", "POST /api/notifications/read", "POST /api/overview",
 		"POST /api/parents", "POST /api/reload", "POST /api/reviews", "POST /api/scoped-views", "POST /api/search":

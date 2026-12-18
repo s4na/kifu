@@ -1,0 +1,100 @@
+.page header,
+.detail {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s3);
+}
+.page header h2 {
+  margin: 0 auto 0 0;
+}
+.detail {
+  margin: var(--s4) 0 var(--s2);
+  padding: var(--s2) var(--s3);
+  background: var(--canvas);
+  border-radius: var(--radius);
+  min-height: 52px;
+  overflow-wrap: anywhere;
+}
+.page small,
+.axis {
+  color: var(--muted);
+}
+.scroll {
+  overflow-x: auto;
+  margin: var(--s3) 0 var(--s6);
+}
+.row {
+  display: grid;
+  min-width: 790px;
+  grid-template-columns: 74px 1fr 68px;
+  align-items: center;
+  text-align: center;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--compact);
+  height: 29px;
+}
+.row[data-weekend] {
+  background: var(--canvas);
+}
+.row[data-selected] {
+  background: var(--open-bg);
+}
+.row button {
+  padding: 0;
+  min-height: 0;
+  height: 100%;
+  font-size: var(--compact);
+}
+.axis,
+.track {
+  position: relative;
+  height: 100%;
+}
+.axis span {
+  position: absolute;
+  transform: translateX(-50%);
+  top: var(--s1);
+}
+.track {
+  background: repeating-linear-gradient(
+    to right,
+    var(--line) 0 1px,
+    transparent 1px calc(100% / 24)
+  );
+  border-right: 1px solid var(--line);
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+}
+.track span {
+  position: absolute;
+  top: var(--s1);
+  bottom: var(--s1);
+  background: var(--warning);
+  border-radius: var(--s1);
+  cursor: ew-resize;
+  min-width: 1px;
+  box-shadow: inset -0.5px 0 var(--paper);
+}
+.track span[data-assigned] {
+  background: var(--focus);
+}
+.track span:hover {
+  opacity: 0.8;
+}
+.page table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.page :is(td, th) {
+  text-align: right;
+  padding: var(--s2);
+  border-bottom: 1px solid var(--line);
+}
+.page :is(td, th):first-child {
+  text-align: left;
+}
+.page form select {
+  max-width: 100%;
+}

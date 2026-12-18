@@ -91,6 +91,7 @@ export function IssueTable(props: {
                     <div
                       style={{ "margin-inline-start": `calc(${Math.min(depth, 6)} * var(--s4))` }}
                     >
+                      {item.archive_reason && <small>{item.archive_reason}</small>}
                       <PlannedDates item={item} />
                       {item.resume_date && (
                         <small>
@@ -112,11 +113,11 @@ export function IssueTable(props: {
                     {item.priority ? priorities[item.priority] : "—"}
                   </td>
                   <td class={styles.people} hidden={!props.showAssignments}>
-                    {item.assignments?.length
-                      ? item.assignments.map((row) => (
+                    {item.effort?.length
+                      ? item.effort.map((row) => (
                           <div>
                             <Profile id={row.user} /> 
-                            {(item.assignments?.length ?? 0) > 1 && (
+                            {(item.effort?.length ?? 0) > 1 && (
                               <span class={styles.number}>{row.actual_hours}h</span>
                             )}
                           </div>
@@ -124,7 +125,7 @@ export function IssueTable(props: {
                       : "—"}
                   </td>
                   <td class={styles.number} hidden={hidden("hours")}>
-                    {item.assignments?.length ? totalHours(item.assignments) + "h" : "—"}
+                    {item.effort?.length ? totalHours(item.effort) + "h" : "—"}
                   </td>
                   <td class={styles.number}>
                     {item.due ? <time datetime={item.due}>{item.due}</time> : "—"}

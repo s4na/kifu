@@ -10,6 +10,7 @@ export type Page = Overview & {
     | "list"
     | "editor"
     | "reviews"
+    | "work"
     | "activity"
     | "search"
     | "settings"
@@ -31,7 +32,7 @@ export const here = () => currentURL().pathname + currentURL().search;
 export function backTo(value: string | null) {
   if (
     value &&
-    /^\/(?:issues(?:\/(?:new|\d+))?|archive|views\/s\d+|(?:projects|initiatives|views)\/(?:new|\d+(?:\/edit)?)|activity|settings(?:\/sprints)?|members|calendars|search|reviews(?:\/history|\/\d+)?)?(?:\?[^#]*)?$/.test(
+    /^\/(?:issues(?:\/(?:new|\d+))?|archive|views\/s\d+|(?:projects|initiatives|views)\/(?:new|\d+(?:\/edit)?)|work|activity|settings(?:\/sprints)?|members|calendars|search|reviews(?:\/history|\/\d+)?)?(?:\?[^#]*)?$/.test(
       value,
     )
   )

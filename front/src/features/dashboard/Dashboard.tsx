@@ -193,6 +193,18 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
                     )}
                     {item.title}
                   </span>
+                </span>
+                {!group.compact && (
+                  <small class={styles.context}>
+                    {mode() === "schedule" && <span>{names().get(item.parent_id ?? 0)}</span>}
+                    <span>{item.status && statuses[item.status]}</span>
+                    <span>
+                      {!!item.todos?.length &&
+                        "Todo " + item.todos.filter((t) => t.done).length + "/" + item.todos.length}
+                    </span>
+                  </small>
+                )}
+                {group.review && <small>未確認 {ws.pending(item.id)}件</small>}
                 {!group.review && item.status !== "done" && (
                   <span
                     class={styles.date}

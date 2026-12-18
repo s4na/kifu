@@ -165,7 +165,13 @@ function App(props: { page: Page; transfer?: Transfer }) {
                   </div>
                 )}
                 <div class={bar}>
-                  <h2>{initiativeId() ? "プロジェクト" : "イシュー"}</h2>
+                  <h2>
+                    {initiativeId()
+                      ? "プロジェクト"
+                      : query().split(/\s+/).includes("project:none")
+                        ? "プロジェクト未登録のイシュー"
+                        : "イシュー"}
+                  </h2>
                   <AddItem />
                 </div>
                 <Tabs value={tab()} onValueChange={(v) => v && switchTab(v)}>

@@ -1,6 +1,6 @@
 import { For } from "solid-js";
 import type { Workspace } from "../../app/workspace";
-import { browserURL } from "../../app/route";
+import { browserURL, currentURL } from "../../app/route";
 import { kinds } from "../../app/items";
 import { Action, Icon } from "../../design/ui";
 import { LoadMore } from "../issues/LoadMore";
@@ -9,18 +9,29 @@ import styles from "./ProjectList.module.css";
 
 export function DirectoryList(props: { workspace: Workspace; kind: "initiative" | "project" }) {
   const { kind, workspace } = props;
-  const rows = () => workspace.active(kind);
+  const unassigned = kind === "project" && currentURL().searchParams.get("initiative") === "none";
+  const title = unassigned ? "イニシアチブ未登録のプロジェクト" : kinds[kind] + "一覧";
+  const child = kind === "initiative" ? "project" : "issue";
+  const path = kind === "initiative" ? "/projects?initiative=none" : "/issues?q=project:none";
+  const rows = () =>
+    unassigned ? workspace.active(kind).filter((row) => !row.parent_id) : workspace.active(kind);
   const range = createRange(rows, 40);
   return (
     <main>
-      <h2>{kinds[kind]}一覧</h2>
+      <h2>{title}</h2>
+      {!unassigned && (
+        <a href={browserURL(path)}>
+          <Icon name={child} />
+          未登録（{kinds[kind]}に属さない{kinds[child]}）
+        </a>
+      )}
       <p role="alert">{workspace.error()}</p>
       {!rows().length ? (
-        <p>{kinds[kind]}はまだありません。</p>
+        <p>{unassigned ? title : kinds[kind]}はまだありません。</p>
       ) : (
         <>
           <div class={styles.scroll}>
-            <table class={styles.projects} aria-label={kinds[kind] + "一覧"}>
+            <table class={styles.projects} aria-label={title}>
               <thead>
                 <tr>
                   <th scope="col">{kinds[kind]}</th>

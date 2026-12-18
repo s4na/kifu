@@ -80,6 +80,14 @@ func (s Service) predicates(q listQuery) (string, []any) {
 	for _, tag := range q.Tags {
 		add("id IN (SELECT issue_id FROM issue_tags WHERE tag=?)", tag)
 	}
+	// A subissue inherits its root issue's project, even when its parent
+	// is hidden by another filter.
+	if q.WithoutProject {
+		clauses = append(clauses, `id IN (WITH RECURSIVE unassigned(id) AS (
+ SELECT id FROM items WHERE kind='issue' AND parent_id=0
+ UNION ALL SELECT child.id FROM items child JOIN unassigned u ON child.parent_id=u.id WHERE child.kind='issue'
+ ) SELECT id FROM unassigned)`)
+	}
 	for _, id := range q.Under {
 		add(`id IN (WITH RECURSIVE descendants(id) AS (
  SELECT id FROM items WHERE parent_id=?

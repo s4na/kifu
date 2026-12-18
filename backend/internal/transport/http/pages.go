@@ -62,6 +62,9 @@ func (p *document) listing(u *url.URL) bool {
 	case u.Path == "/" || u.Path == "/issues":
 		if q.Has("q") && q.Get("q") != "" {
 			sec.Title = "検索結果"
+			if q.Get("q") == "project:none" {
+				sec.Title = "プロジェクト未登録のイシュー"
+			}
 		}
 	case u.Path == "/archive":
 		sec.Title = "アーカイブ"
@@ -135,6 +138,9 @@ func (p *document) resolve(r *http.Request) bool {
 		p.Screen, p.Title = "initiatives", "イニシアチブ一覧"
 	case "/projects":
 		p.Screen, p.Title = "projects", "プロジェクト一覧"
+		if q.Get("initiative") == "none" {
+			p.Title = "イニシアチブ未登録のプロジェクト"
+		}
 	case "/search":
 		p.Screen = "search"
 		p.Title = "全文検索"

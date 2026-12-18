@@ -156,3 +156,22 @@ func TestLongMovesChangeOneRow(t *testing.T) {
 	}
 	expectOrder(t, s, item.Browse{Mode: "list", Limit: 2}, 1, 2)
 }
+
+func TestIssuesWithoutProject(t *testing.T) {
+	s := openItems(t, filepath.Join(t.TempDir(), "unassigned.db"))
+	for _, row := range []item.Item{
+		{Kind: "project", Title: "P"},
+		{Kind: "issue", Title: "A", Parent: 1},
+		{Kind: "issue", Title: "B", Parent: 2, Status: "todo"},
+		{Kind: "issue", Title: "C", Status: "done"},
+		{Kind: "issue", Title: "D", Parent: 4, Status: "todo"},
+		{Kind: "issue", Title: "E", Parent: 5, Status: "todo"},
+	} {
+		if _, err := s.Save(row); err != nil {
+			t.Fatal(err)
+		}
+	}
+	expectOrder(t, s, item.Browse{Mode: "list", Query: "project:none"}, 4, 5, 6)
+	expectOrder(t, s, item.Browse{Mode: "list", Query: "project:none status:todo", Limit: 1, Offset: 1}, 6)
+	expectOrder(t, s, item.Browse{Mode: "kanban", Query: "project:none", Status: "todo"}, 5, 6)
+}

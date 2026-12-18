@@ -99,25 +99,34 @@ export function sections(rows: Summary[], today: string) {
   ].filter((group) => group.rows.length);
 }
 
-// Follow the full chain for nested issues, keeping the order of first appearance.
+function ancestors(issue: Item, summaries: Map<number, Summary>) {
+  const parents: Item[] = [];
+  let parent = summaries.get(issue.parent_id ?? 0)?.item;
+  const seen = new Set([issue.id]);
+  while (parent && !seen.has(parent.id)) {
+    seen.add(parent.id);
+    if (!parent.archived_at) parents.push(parent);
+    parent = summaries.get(parent.parent_id ?? 0)?.item;
+  }
+  return parents;
+}
+
+export function issuePath(issue: Item, summaries: Map<number, Summary>) {
+  return ancestors(issue, summaries)
+    .filter((parent) => parent.kind === "project" || parent.kind === "issue")
+    .reverse()
+    .map((parent) => parent.title)
+    .join(" › ");
+}
+
 export function todayContext(issues: Item[], summaries: Map<number, Summary>) {
   const projects = new Map<number, Item>();
   const initiatives = new Map<number, Item>();
-  const paths = new Map<number, string>();
   for (const issue of issues) {
-    const path: string[] = [];
-    let parent = summaries.get(issue.parent_id ?? 0)?.item;
-    const seen = new Set([issue.id]);
-    while (parent && !seen.has(parent.id)) {
-      seen.add(parent.id);
-      if (!parent.archived_at) {
-        if (parent.kind === "project") projects.set(parent.id, parent);
-        if (parent.kind === "initiative") initiatives.set(parent.id, parent);
-        path.push(parent.title);
-      }
-      parent = summaries.get(parent.parent_id ?? 0)?.item;
+    for (const parent of ancestors(issue, summaries)) {
+      if (parent.kind === "project") projects.set(parent.id, parent);
+      if (parent.kind === "initiative") initiatives.set(parent.id, parent);
     }
-    paths.set(issue.id, path.reverse().join(" › "));
   }
-  return { paths, projects: [...projects.values()], initiatives: [...initiatives.values()] };
+  return { projects: [...projects.values()], initiatives: [...initiatives.values()] };
 }

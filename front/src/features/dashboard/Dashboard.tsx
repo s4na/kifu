@@ -12,7 +12,7 @@ import { Profile } from "../people/Profile";
 import { Action, Icon, ViewTabs } from "../../design/ui";
 import { today } from "../sprints/calendar";
 import { dailyLists, deadline, priorities, todayPlan } from "./priorities";
-import { levels, sections, summarize, todayContext, type Level } from "./strategy";
+import { issuePath, levels, sections, summarize, todayContext, type Level } from "./strategy";
 import styles from "./Dashboard.module.css";
 
 const dayLabel = new Intl.DateTimeFormat("ja-JP", {
@@ -191,7 +191,12 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
                 onClick={() => (group.review ? ws.openReviews(item.id) : edit(item))}
               >
                 <span class={styles.copy}>
-                  <span>{item.title}</span>
+                  <span>
+                    {mode() === "dashboard" && (
+                      <span class={styles.path}>{issuePath(item, summaries())}</span>
+                    )}
+                    {item.title}
+                  </span>
                   {group.today &&
                     item.id === plan().current?.id &&
                     item.todos?.some((t) => !t.done) && (
@@ -200,11 +205,7 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
                 </span>
                 {!group.compact && (
                   <small class={styles.context}>
-                    <span>
-                      {group.today
-                        ? context().paths.get(item.id)
-                        : names().get(item.parent_id ?? 0)}
-                    </span>
+                    {mode() === "schedule" && <span>{names().get(item.parent_id ?? 0)}</span>}
                     <span>{item.status && statuses[item.status]}</span>
                     <span>
                       {!!item.todos?.length &&
@@ -287,13 +288,18 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
         {lists().completed.length > 0 && (
           <Group title="今日完了したイシュー" rows={lists().completed} count empty="" />
         )}
-        {context().projects.length > 0 && (
-          <Group title="プロジェクト" rows={context().projects} today empty="" />
-        )}
-        {context().initiatives.length > 0 && (
-          <Group title="イニシアチブ" rows={context().initiatives} today empty="" />
-        )}
         <div class={styles.other}>
+          {(context().projects.length > 0 || context().initiatives.length > 0) && (
+            <details>
+              <summary>今日の予定に関連するプロジェクト・イニシアチブ</summary>
+              {context().projects.length > 0 && (
+                <Group title="プロジェクト" rows={context().projects} today empty="" />
+              )}
+              {context().initiatives.length > 0 && (
+                <Group title="イニシアチブ" rows={context().initiatives} today empty="" />
+              )}
+            </details>
+          )}
           {lists().waiting.length > 0 && (
             <details>
               <summary>まってる（{lists().waiting.length}件）</summary>

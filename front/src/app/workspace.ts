@@ -23,25 +23,6 @@ export type Draft = (
 export type Workspace = ReturnType<typeof createWorkspace>;
 export function createWorkspace(page: Page) {
   const dashboard = page.screen === "dashboard";
-  const recentKey = "kifu.lastIssue." + page.config.mode + "." + (page.config.me ?? "");
-  function recentIssue() {
-    try {
-      return Number(sessionStorage.getItem(recentKey));
-    } catch {
-      return 0;
-    }
-  }
-  const [lastIssue, setLastIssue] = createSignal(recentIssue());
-  function remember(item: Draft) {
-    if (item.kind !== "issue" || !item.id || item.status !== "in_progress") return;
-    setLastIssue(item.id);
-    try {
-      sessionStorage.setItem(recentKey, String(item.id));
-    } catch {
-      // Keep the selection for this page when storage is unavailable.
-    }
-  }
-  if (page.editor) remember(page.editor);
   const [error, setError] = createSignal("");
   const [navigation, setNavigation] = createSignal(page.items.filter((i) => i.kind !== "issue"));
   const listing = createListing(page, setError);
@@ -265,7 +246,6 @@ export function createWorkspace(page: Page) {
       navigate(withReturn(itemURL(item) + (comment ? "?comment=" + comment : "")));
       return;
     }
-    remember(item);
     setCommentTarget(comment);
 
     setError("");
@@ -293,7 +273,6 @@ export function createWorkspace(page: Page) {
         path === "save"
           ? await save(data)
           : await api.POST("/api/archive", { body: data }).then(unwrap);
-      if ("kind" in saved) remember(saved);
       if ("kind" in saved && saved.kind === "view") {
         if (page.screen === "editor") return saved;
         location.replace(browserURL("/views/" + saved.id));
@@ -334,7 +313,6 @@ export function createWorkspace(page: Page) {
     reorder,
     orderScope: page.current.scope,
     reordering,
-    lastIssue,
     showDetails,
     changeDetails,
     issueTitles,

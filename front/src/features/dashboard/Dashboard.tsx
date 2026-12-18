@@ -44,6 +44,7 @@ function timing(item: Item, date: string) {
   );
 }
 
+const densities = ["compact", "standard"] as const;
 const modes = [
   { key: "dashboard", title: "今日やること" },
   { key: "schedule", title: "全体スケジュール" },
@@ -77,6 +78,8 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
     "dashboard",
   );
   const [level, selectLevel] = preference<Level>("kifu.dashboard.level", levels, "issue");
+  const [density, selectDensity] = preference("kifu.dashboard.density", densities, "compact");
+  const dense = () => mode() === "dashboard" && density() === "compact";
   const [date, setDate] = createSignal(today());
   const updateDate = () => setDate(today());
   const clock = window.setInterval(updateDate, 30000);
@@ -112,11 +115,7 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
     [derived(item) && period(item), timing(item, date())].filter(Boolean).join(" · ");
   const edit = (item: Item) => ws.edit(original(item));
   const [showPace, setShowPace] = createSignal(false);
-  const plan = createMemo(() => todayPlan(groups(), date(), ws.lastIssue()));
-  const issues = createMemo(() => {
-    const { current, next } = plan();
-    return current ? [current, ...next] : next;
-  });
+  const issues = createMemo(() => todayPlan(groups()));
   const context = createMemo(() => todayContext(issues(), summaries()));
   const names = createMemo(() => new Map(ws.all().map((i) => [i.id, i.title])));
   const reviews = createMemo(() =>
@@ -166,10 +165,10 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
     today?: boolean;
     review?: boolean;
     count?: boolean;
-    compact?: boolean;
+    hideStatus?: boolean;
   }) {
     const [expanded, setExpanded] = createSignal(false);
-    const limit = 5;
+    const limit = () => (dense() ? 20 : 5);
     return (
       <section class={styles.group}>
         <h3>
@@ -177,7 +176,7 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
           {(group.today || group.review || group.count) && <small>{group.rows.length}件</small>}
         </h3>
         <For
-          each={expanded() ? group.rows : group.rows.slice(0, limit)}
+          each={expanded() ? group.rows : group.rows.slice(0, limit())}
           fallback={<p>{group.empty}</p>}
         >
           {(item, index) =>
@@ -185,7 +184,7 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
               <SummaryLink item={item} />
             ) : (
               <Action
-                data-reveal={index() === limit ? "" : undefined}
+                data-reveal={index() === limit() ? "" : undefined}
                 type="button"
                 class={styles.row}
                 onClick={() => (group.review ? ws.openReviews(item.id) : edit(item))}
@@ -197,13 +196,8 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
                     )}
                     {item.title}
                   </span>
-                  {group.today &&
-                    item.id === plan().current?.id &&
-                    item.todos?.some((t) => !t.done) && (
-                      <small>次のTodo　{item.todos?.find((t) => !t.done)?.title}</small>
-                    )}
                 </span>
-                {!group.compact && (
+                {!group.hideStatus && (
                   <small class={styles.context}>
                     {mode() === "schedule" && <span>{names().get(item.parent_id ?? 0)}</span>}
                     <span>{item.status && statuses[item.status]}</span>
@@ -226,7 +220,7 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
             )
           }
         </For>
-        {group.rows.length > limit && (
+        {group.rows.length > limit() && (
           <Action
             class={styles.more}
             aria-expanded={expanded() ? "true" : "false"}
@@ -280,7 +274,7 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
       <div class={styles.layout}>
         <Group title="今日の予定" rows={issues()} today empty="今日の予定はありません。" />
         {reviews().length > 0 && (
-          <Group title="未確認の依頼" rows={reviews()} compact review empty="" />
+          <Group title="未確認の依頼" rows={reviews()} hideStatus review empty="" />
         )}
         {lists().candidates.length > 0 && (
           <Group title="今日進める候補" rows={lists().candidates} count empty="" />
@@ -311,7 +305,7 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
             <Group
               title="次の予定"
               rows={groups().upcoming}
-              compact
+              hideStatus
               empty="次の予定はありません。"
             />
           </details>
@@ -379,7 +373,11 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
     );
   }
   return (
-    <main class={styles.home} data-mode={mode()}>
+    <main
+      class={styles.home}
+      data-mode={mode()}
+      data-density={mode() === "dashboard" ? density() : undefined}
+    >
       <header>
         <div>
           <h2>今日</h2>
@@ -389,7 +387,21 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
       </header>
       <p role="alert">{ws.error()}</p>
       <Tabs value={mode()} onValueChange={selectMode}>
-        <ViewTabs items={modes} selected={mode()} mode={mode()} />
+        <div class={styles.toolbar}>
+          <ViewTabs items={modes} selected={mode()} mode={mode()} />
+          {mode() === "dashboard" && (
+            <div class={styles.levels} role="group" aria-label="表示密度">
+              {densities.map((key) => (
+                <Action
+                  aria-pressed={key === density() ? "true" : "false"}
+                  onClick={() => selectDensity(key)}
+                >
+                  {key === "compact" ? "コンパクト" : "標準"}
+                </Action>
+              ))}
+            </div>
+          )}
+        </div>
         <TabsPanel value="dashboard">{mode() === "dashboard" && <Focus />}</TabsPanel>
         <TabsPanel value="schedule">
           <div class={styles.levels} role="group" aria-label="表示単位">

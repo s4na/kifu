@@ -5,7 +5,15 @@ import { browse, createListing } from "./listing";
 import { projectProgress } from "../features/initiatives/progress";
 import { createMemo, createSignal, onCleanup } from "solid-js";
 import { api, message, ConflictError, loadItem, save, unwrap } from "../api/client";
-import type { Item, Kind, Mode, Archive, SaveItem, ScopedView } from "../generated/bindings";
+import type {
+  Item,
+  Reorder,
+  Kind,
+  Mode,
+  Archive,
+  SaveItem,
+  ScopedView,
+} from "../generated/bindings";
 import { watchReload } from "../api/reload";
 import { changeListing, leave, itemURL, viewURL, withReturn, type Page } from "./pages";
 export type Draft = (
@@ -100,7 +108,12 @@ export function createWorkspace(page: Page) {
   const initiativeId = () => (tab() === "base" ? base().initiativeId : undefined);
   const projects = createMemo(() => {
     const id = initiativeId();
-    return id ? projectProgress(all(), id) : [];
+    if (!id) return [];
+    const positions = new Map(listing.projectIds().map((key, index) => [key, index]));
+    return projectProgress(all(), id).sort(
+      (a, b) =>
+        (positions.get(a.project.id) ?? Infinity) - (positions.get(b.project.id) ?? Infinity),
+    );
   });
   const currentView = () => sharedViews().find((v) => v.id === page.viewId);
   const currentScopedView = () => scopedViews().find((v) => v.id === page.scopedViewId);
@@ -299,27 +312,28 @@ export function createWorkspace(page: Page) {
       return false;
     }
   }
-  const [swapping, setSwapping] = createSignal(false);
-  async function swap(first: number, second: number) {
-    if (swapping()) return;
-    setSwapping(true);
+  const [reordering, setReordering] = createSignal(false);
+  async function reorder(body: Reorder) {
+    if (reordering()) return;
+    setReordering(true);
     try {
-      await api.POST("/api/swap", { body: { first, second } }).then(unwrap);
+      await api.POST("/api/reorder", { body }).then(unwrap);
       if (page.screen === "editor") {
         setNavigation((await browse({ mode: "navigation" })).items);
       } else await refresh();
     } catch (e) {
       await handleWriteError(e);
     } finally {
-      setSwapping(false);
+      setReordering(false);
     }
   }
   const active = (kind: Kind) => all().filter((x) => x.kind === kind && !x.archived_at);
 
   return {
     dashboard,
-    swap,
-    swapping,
+    reorder,
+    orderScope: page.current.scope,
+    reordering,
     lastIssue,
     showDetails,
     changeDetails,

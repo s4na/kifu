@@ -2,12 +2,14 @@ package item
 
 import (
 	"context"
+	"strings"
 
 	"github.com/s4na/kifu/internal/issue"
 )
 
 // Browse is the Web read model. List and Get still return complete editable items.
 type Browse struct {
+	Scope  string `json:"scope,omitempty"`
 	Mode   string `json:"mode"`
 	Query  string `json:"query,omitempty"`
 	Status string `json:"status,omitempty"`
@@ -18,8 +20,9 @@ type Browse struct {
 }
 
 type Page struct {
-	Items []Item `json:"items"`
-	Next  int64  `json:"next,omitempty" jsonschema:"ID of the first omitted issue, also the insertion point after the last visible card."`
+	ProjectIDs []int64 `json:"project_ids,omitempty"`
+	Items      []Item  `json:"items"`
+	Next       int64   `json:"next,omitempty" jsonschema:"ID of the first omitted issue, also the insertion point after the last visible card."`
 }
 
 func (s Service) Browse(ctx context.Context, b Browse) (Page, error) {
@@ -40,6 +43,15 @@ func (s Service) Browse(ctx context.Context, b Browse) (Page, error) {
 			b.Limit = 15
 		}
 	case "list":
+		if b.Scope == "" {
+			b.Scope = "issues"
+		}
+		if b.Scope == "sidebar" || strings.HasPrefix(b.Scope, "initiative:") {
+			return Page{}, ErrInvalid
+		}
+		if err := s.checkScope(ctx, s.DB, b.Scope); err != nil {
+			return Page{}, err
+		}
 		if b.Limit == 0 {
 			b.Limit = 40
 		}
@@ -72,6 +84,9 @@ func (s Service) Browse(ctx context.Context, b Browse) (Page, error) {
 			return Page{}, err
 		}
 		ids = tree
+		if b.Sort == "" {
+			args = append([]any{b.Scope}, args...)
+		}
 		args = append(args, b.Offset+b.Limit+1)
 	}
 	if paged {
@@ -81,7 +96,8 @@ func (s Service) Browse(ctx context.Context, b Browse) (Page, error) {
 	const columns = "'',''," + summaryColumns
 	query := "WITH page(page_id) AS (" + ids + ") SELECT " + columns + " FROM page CROSS JOIN items ON items.id=page.page_id"
 	if b.Mode == "navigation" {
-		query = "SELECT " + columns + " FROM items" + where + " ORDER BY coalesce(list_order,id)"
+		query = "SELECT " + columns + " FROM items" + where + " ORDER BY " + positionSQL
+		args = append(args, "sidebar")
 	}
 	rows, err := s.DB.QueryContext(ctx, query, args...)
 	if err != nil {
@@ -92,6 +108,26 @@ func (s Service) Browse(ctx context.Context, b Browse) (Page, error) {
 		return Page{}, err
 	}
 	page := Page{Items: items}
+	if b.Mode == "progress" && strings.HasPrefix(b.Scope, "initiative:") {
+		if err := s.checkScope(ctx, s.DB, b.Scope); err != nil {
+			return Page{}, err
+		}
+		rows, err := s.DB.QueryContext(ctx, "SELECT id FROM items WHERE kind='project' AND parent_id=? AND archived_at IS NULL ORDER BY "+positionSQL, strings.TrimPrefix(b.Scope, "initiative:"), b.Scope)
+		if err != nil {
+			return Page{}, err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var id int64
+			if err := rows.Scan(&id); err != nil {
+				return Page{}, err
+			}
+			page.ProjectIDs = append(page.ProjectIDs, id)
+		}
+		if err := rows.Err(); err != nil {
+			return Page{}, err
+		}
+	}
 	if paged && len(items) > b.Limit {
 		page.Next = items[b.Limit].ID
 		page.Items = items[:b.Limit]
@@ -105,7 +141,7 @@ func (s Service) Browse(ctx context.Context, b Browse) (Page, error) {
 // may rescan the entire status index for each parent.
 func treeIDs(where string, b Browse) (string, error) {
 	key := map[string]string{
-		"": "coalesce(list_order,id)", "id": "id", "title": "kifu_sort(title)",
+		"": positionSQL, "id": "id", "title": "kifu_sort(title)",
 		"priority":    "CASE priority WHEN 'urgent' THEN 1 WHEN 'high' THEN 2 WHEN 'normal' THEN 3 WHEN 'low' THEN 4 END",
 		"status":      "CASE status WHEN 'backlog' THEN 1 WHEN 'todo' THEN 2 WHEN 'in_progress' THEN 3 WHEN 'waiting' THEN 4 WHEN 'done' THEN 5 END",
 		"due":         "nullif(due,'')",

@@ -1404,6 +1404,81 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/reorder": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["Reorder"];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Reorder"];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Conflict */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Unsupported Media Type */
+        415: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/review": {
     parameters: {
       query?: never;
@@ -2124,81 +2199,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/swap": {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post: {
-      parameters: {
-        query?: never;
-        header?: never;
-        path?: never;
-        cookie?: never;
-      };
-      requestBody: {
-        content: {
-          "application/json": components["schemas"]["Swap"];
-        };
-      };
-      responses: {
-        /** @description OK */
-        200: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "application/json": components["schemas"]["Swap"];
-          };
-        };
-        /** @description Bad Request */
-        400: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "text/plain": string;
-          };
-        };
-        /** @description Forbidden */
-        403: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "text/plain": string;
-          };
-        };
-        /** @description Conflict */
-        409: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "text/plain": string;
-          };
-        };
-        /** @description Unsupported Media Type */
-        415: {
-          headers: {
-            [name: string]: unknown;
-          };
-          content: {
-            "text/plain": string;
-          };
-        };
-      };
-    };
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   "/api/undo": {
     parameters: {
       query?: never;
@@ -2391,6 +2391,7 @@ export interface components {
       actual_hours: number;
     };
     Browse: {
+      scope?: string;
       mode: string;
       query?: string;
       status?: string;
@@ -2683,6 +2684,7 @@ export interface components {
       query?: null | string;
     };
     Page: {
+      project_ids?: number[];
       items: components["schemas"]["ItemSummary"][];
       /** @description ID of the first omitted issue, also the insertion point after the last visible card. */
       next?: number;
@@ -2711,6 +2713,12 @@ export interface components {
       id?: number;
       /** @description Up to 50 visible notification IDs, instead of id. */
       ids?: null | number[];
+    };
+    Reorder: {
+      scope: string;
+      id: number;
+      target: number;
+      after: boolean;
     };
     Review: {
       messages?: components["schemas"]["Message"][];
@@ -2864,10 +2872,6 @@ export interface components {
     };
     /** @enum {string} */
     Status: "backlog" | "todo" | "in_progress" | "waiting" | "done";
-    Swap: {
-      first: number;
-      second: number;
-    };
     Todo: {
       title: string;
       done: boolean;
@@ -2942,6 +2946,7 @@ export type PendingCount = components["schemas"]["PendingCount"];
 export type Preview = components["schemas"]["Preview"];
 export type PreviewRequest = components["schemas"]["PreviewRequest"];
 export type ReadNotification = components["schemas"]["ReadNotification"];
+export type Reorder = components["schemas"]["Reorder"];
 export type Review = components["schemas"]["Review"];
 export type ReviewFilter = components["schemas"]["ReviewFilter"];
 export type ReviewList = components["schemas"]["ReviewList"];
@@ -2953,7 +2958,6 @@ export type SearchRequest = components["schemas"]["SearchRequest"];
 export type SearchResults = components["schemas"]["SearchResults"];
 export type SprintSettings = components["schemas"]["SprintSettings"];
 export type Status = components["schemas"]["Status"];
-export type Swap = components["schemas"]["Swap"];
 export type Todo = components["schemas"]["Todo"];
 export type TodoCheck = components["schemas"]["TodoCheck"];
 export type UndoRequest = components["schemas"]["UndoRequest"];

@@ -162,3 +162,10 @@ dialog .bar {
     scale: 0.94;
   }
 }
+
+:global([draggable="true"][data-insert="before"]) {
+  box-shadow: inset 0 2px var(--focus);
+}
+:global([draggable="true"][data-insert="after"]) {
+  box-shadow: inset 0 -2px var(--focus);
+}

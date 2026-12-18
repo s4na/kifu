@@ -19,8 +19,9 @@ import styles from "./IssuePanel.module.css";
 export function IssuePanel(props: {
   workspace: Pick<
     Workspace,
-    | "swap"
-    | "swapping"
+    | "orderScope"
+    | "reorder"
+    | "reordering"
     | "config"
     | "select"
     | "showDetails"
@@ -48,7 +49,7 @@ export function IssuePanel(props: {
     !props.workspace.sort() &&
     issues().length > 1 &&
     !issues().some((i) => i.archived_at);
-  const order = createOrderActions(issues, props.workspace);
+  const order = createOrderActions(issues, props.workspace, props.workspace.orderScope);
   const tags = (i: Item) =>
     i.tags?.map((tag) => <Tag name={tag} onClick={() => select(tag, "tag:" + tag, mode())} />);
   const metadata = (i: Item, className: string) => (

@@ -19,6 +19,7 @@ import (
 
 // A document is selected by Go on every navigation. Solid enhances the delivered page.
 type document struct {
+	ProjectIDs   []int64               `json:"projectIds,omitempty"`
 	Title        string                `json:"title"`
 	Screen       string                `json:"screen"`
 	Config       app.Config            `json:"config"`
@@ -35,6 +36,7 @@ type document struct {
 	ReviewID     int64                 `json:"reviewId,omitempty"`
 }
 type section struct {
+	Scope      string `json:"scope,omitempty"`
 	Title      string `json:"title"`
 	Query      string `json:"query"`
 	Mode       string `json:"mode"`
@@ -53,7 +55,7 @@ func (p *document) find(kind, id string) *item.Item {
 
 func (p *document) listing(u *url.URL) bool {
 	parts := strings.Split(strings.TrimPrefix(u.Path, "/"), "/")
-	sec := section{Title: "すべてのイシュー", Mode: "list", Query: p.Config.Query}
+	sec := section{Scope: "issues", Title: "すべてのイシュー", Mode: "list", Query: p.Config.Query}
 	q := u.Query()
 	switch {
 	case u.Path == "/" || u.Path == "/issues":
@@ -67,6 +69,7 @@ func (p *document) listing(u *url.URL) bool {
 		for _, v := range p.ScopedViews {
 			if parts[1] == "s"+strconv.FormatInt(v.ID, 10) {
 				p.ScopedViewID = v.ID
+				sec.Scope = "scoped:" + parts[1][1:]
 				sec.Title, sec.Mode, sec.Query = v.Title, v.Mode, v.Query
 				break
 			}
@@ -80,6 +83,7 @@ func (p *document) listing(u *url.URL) bool {
 			return false
 		}
 		sec.Title = row.Title
+		sec.Scope = row.Kind + ":" + parts[1]
 		switch row.Kind {
 		case "initiative":
 			sec.Initiative = row.ID
@@ -198,6 +202,7 @@ func (p *document) load(ctx context.Context, svc item.Service) ([]item.Item, err
 		}
 		p.Items = append(p.Items, archived.Items...)
 	}
+	b.Scope = p.Current.Scope
 	columns := []string{""}
 	if b.Mode == "kanban" {
 		columns = issue.Statuses()
@@ -209,6 +214,7 @@ func (p *document) load(ctx context.Context, svc item.Service) ([]item.Item, err
 		if err != nil {
 			return nil, err
 		}
+		p.ProjectIDs = page.ProjectIDs
 		if page.Next != 0 {
 			p.Next[column] = page.Next
 		}

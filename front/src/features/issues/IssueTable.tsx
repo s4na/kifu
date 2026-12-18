@@ -1,3 +1,4 @@
+import type { createOrderActions } from "../../app/order";
 import { Action } from "../../design/ui";
 import { recurrenceLabel } from "../calendar/rule";
 import { priorities } from "../../app/items";
@@ -19,7 +20,7 @@ export function IssueTable(props: {
   tags: Cell;
   status: Cell;
   addChild?: Cell;
-  order?: Cell;
+  order?: ReturnType<typeof createOrderActions>;
   showDetails: boolean;
   showAssignments: boolean;
   rowClass: string;
@@ -67,6 +68,7 @@ export function IssueTable(props: {
               return (
                 <tr
                   class={props.rowClass}
+                  {...props.order?.drag(item)}
                   onClick={(event) => {
                     if (event.target.closest('button, select, [role="listbox"]')) return;
                     if (window.getSelection()?.type === "Range") return;
@@ -77,7 +79,7 @@ export function IssueTable(props: {
                     {item.id}
                   </td>
                   <th scope="row">
-                    {props.order?.(item)}
+                    {props.order?.buttons(item)}
                     <Action
                       class={styles.title}
                       style={{ "margin-inline-start": `calc(${Math.min(depth, 6)} * var(--s4))` }}

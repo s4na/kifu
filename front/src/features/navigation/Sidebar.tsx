@@ -55,8 +55,8 @@ export function Sidebar(props: {
   openSearch: () => void;
   workspace: Pick<
     Workspace,
-    | "swap"
-    | "swapping"
+    | "reorder"
+    | "reordering"
     | "dashboard"
     | "active"
     | "all"
@@ -79,8 +79,8 @@ export function Sidebar(props: {
   const sidebar = createDisclosure("kifu.sidebar.collapsed");
   const [ordering, setOrdering] = createSignal<string>();
   const actions = {
-    initiative: createOrderActions(() => active("initiative"), props.workspace),
-    project: createOrderActions(() => active("project"), props.workspace),
+    initiative: createOrderActions(() => active("initiative"), props.workspace, "sidebar"),
+    project: createOrderActions(() => active("project"), props.workspace, "sidebar"),
   };
   const sections = {
     initiative: createDisclosure("kifu.sidebar.initiative.collapsed"),
@@ -310,9 +310,10 @@ export function Sidebar(props: {
             </h3>
             {!sections[kind].collapsed() &&
               shortcuts(kind).map((i) => (
-                <div class={bar}>
+                <div class={bar} {...(ordering() === kind ? actions[kind].drag(i) : {})}>
                   <a
                     class={styles.title}
+                    draggable={ordering() === kind ? "false" : undefined}
                     href={browserURL("/" + kind + "s/" + i.id)}
                     aria-current={
                       currentURL().pathname === "/" + kind + "s/" + i.id ? "page" : undefined
@@ -322,7 +323,7 @@ export function Sidebar(props: {
                     {i.title}
                   </a>
                   {ordering() === kind ? (
-                    actions[kind](i)
+                    actions[kind].buttons(i)
                   ) : (
                     <Action
                       aria-label={i.title + (config().read_only ? " の詳細" : " を編集")}

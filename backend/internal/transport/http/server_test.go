@@ -246,20 +246,20 @@ func TestManualListOrder(t *testing.T) {
 			t.Fatal(w.Body.String())
 		}
 	}
-	for _, body := range []string{`{"first":1,"second":2}`, `{"first":3,"second":6}`} {
-		if w := post("swap", body); w.Code != 200 {
+	for _, body := range []string{`{"scope":"sidebar","id":1,"target":2,"after":true}`, `{"scope":"issues","id":6,"target":3}`} {
+		if w := post("reorder", body); w.Code != 200 {
 			t.Fatal(w.Body.String())
 		}
 	}
-	for _, body := range []string{`{"first":3,"second":6}`, `{"first":2,"second":3}`} {
-		if w := post("swap", body); w.Code != 409 {
+	for _, body := range []string{`{"scope":"issues","id":6,"target":3}`, `{"scope":"sidebar","id":2,"target":3}`} {
+		if w := post("reorder", body); w.Code != 409 {
 			t.Fatal(w.Code, w.Body.String())
 		}
 	}
 	for body, want := range map[string]string{
 		`{"mode":"navigation"}`:                "Q P",
-		`{"mode":"list"}`:                      "C B A Child",
-		`{"mode":"list","offset":2,"limit":2}`: "A Child",
+		`{"mode":"list"}`:                      "C A Child B",
+		`{"mode":"list","offset":2,"limit":2}`: "Child B",
 		`{"mode":"list","sort":"id"}`:          "A Child B C",
 		`{"mode":"kanban","status":"todo"}`:    "A B Child C",
 	} {

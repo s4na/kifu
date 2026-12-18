@@ -4,6 +4,7 @@ import (
 	"errors"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"testing"
 
 	"github.com/s4na/kifu/internal/directory"
@@ -129,5 +130,57 @@ func TestScopedViewFilters(t *testing.T) {
 	anonymous := New(db).Items
 	if rows, err := anonymous.IssueIDs("assignee:me"); err != nil || len(rows) != 0 {
 		t.Fatal(rows, err)
+	}
+}
+
+func TestOrderAccessFollowsViewMembership(t *testing.T) {
+	db, err := sqlite.Open(filepath.Join(t.TempDir(), "orders.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	d := directory.Directory{Teams: []directory.Group{{ID: "dev", Members: []string{"a", "b"}}}}
+	a, b, c := member(db, "a", d), member(db, "b", d), member(db, "c", d)
+	for _, title := range []string{"A", "B"} {
+		if _, err := a.Items.Save(item.Item{Kind: "issue", Title: title}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, team := range []string{"", "dev"} {
+		v, err := a.ScopedViews.SaveScopedView(view.ScopedView{Title: "V", Mode: "list", TeamID: team})
+		if err != nil {
+			t.Fatal(err)
+		}
+		scope := "scoped:" + strconv.FormatInt(v.ID, 10)
+		input := item.Reorder{Scope: scope, ID: 2, Target: 1}
+		list := item.Browse{Scope: scope, Mode: "list"}
+		for _, denied := range []item.Service{New(db).Items, c.Items} {
+			if _, err := denied.Browse(t.Context(), list); err == nil {
+				t.Fatal("read allowed")
+			}
+			if _, err := denied.Reorder(input); err == nil {
+				t.Fatal("write allowed")
+			}
+		}
+		writer := b.Items
+		if team == "" {
+			if _, err := b.Items.Reorder(input); err == nil {
+				t.Fatal("private order exposed")
+			}
+			writer = a.Items
+		}
+		if _, err := writer.Reorder(input); err != nil {
+			t.Fatal(err)
+		}
+		if page, err := a.Items.Browse(t.Context(), list); err != nil || len(page.Items) != 2 || page.Items[0].ID != 2 {
+			t.Fatal(page, err)
+		}
+		if _, err := a.ScopedViews.DeleteScopedView(view.ScopedVersion{ID: v.ID, Version: v.Version, TeamID: team}); err != nil {
+			t.Fatal(err)
+		}
+		var n int
+		if err := db.QueryRow("SELECT count(*) FROM item_orders").Scan(&n); err != nil || n != 0 {
+			t.Fatal(n, err)
+		}
 	}
 }

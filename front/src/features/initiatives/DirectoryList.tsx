@@ -2,6 +2,7 @@ import { For } from "solid-js";
 import type { Workspace } from "../../app/workspace";
 import { browserURL, currentURL } from "../../app/route";
 import { kinds } from "../../app/items";
+import { createDirectorySort, OrderButton, UpdatedAt, UpdatedHeader } from "../issues/ListSort";
 import { Action, Icon } from "../../design/ui";
 import { LoadMore } from "../issues/LoadMore";
 import { createRange } from "../navigation/range";
@@ -15,16 +16,20 @@ export function DirectoryList(props: { workspace: Workspace; kind: "initiative" 
   const path = kind === "initiative" ? "/projects?initiative=none" : "/issues?q=project:none";
   const rows = () =>
     unassigned ? workspace.active(kind).filter((row) => !row.parent_id) : workspace.active(kind);
-  const range = createRange(rows, 40);
+  const sorting = createDirectorySort(rows, (row) => row);
+  const range = createRange(sorting.rows, 40);
   return (
     <main>
       <h2>{title}</h2>
-      {!unassigned && (
-        <a href={browserURL(path)}>
-          <Icon name={child} />
-          未登録（{kinds[kind]}に属さない{kinds[child]}）
-        </a>
-      )}
+      <div class={styles.tools}>
+        {!unassigned && (
+          <a href={browserURL(path)}>
+            <Icon name={child} />
+            未登録（{kinds[kind]}に属さない{kinds[child]}）
+          </a>
+        )}
+        <OrderButton sort={sorting.sort()} sortBy={sorting.sortBy} />
+      </div>
       <p role="alert">{workspace.error()}</p>
       {!rows().length ? (
         <p>{unassigned ? title : kinds[kind]}はまだありません。</p>
@@ -37,6 +42,7 @@ export function DirectoryList(props: { workspace: Workspace; kind: "initiative" 
                   <th scope="col">{kinds[kind]}</th>
                   <th scope="col">開始予定日</th>
                   <th scope="col">終了予定日</th>
+                  <UpdatedHeader sort={sorting.sort()} sortBy={sorting.sortBy} />
                   <th scope="col">詳細</th>
                 </tr>
               </thead>
@@ -52,6 +58,7 @@ export function DirectoryList(props: { workspace: Workspace; kind: "initiative" 
                       </th>
                       <td>{row.planned_start}</td>
                       <td>{row.planned_end}</td>
+                      <UpdatedAt item={row} />
                       <td>
                         <Action
                           aria-label={row.title + " の詳細"}

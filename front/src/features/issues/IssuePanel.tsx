@@ -11,6 +11,7 @@ import { Schedule } from "./Schedule";
 import { Gantt } from "./Gantt";
 import { Action, Tag } from "../../design/ui";
 import { Board } from "./Board";
+import { OrderButton } from "./ListSort";
 import { IssueTable } from "./IssueTable";
 import type { Item } from "../../generated/bindings";
 import { kinds, priorities } from "../../app/items";
@@ -162,6 +163,13 @@ export function IssuePanel(props: {
     if (mode() === "list")
       return (
         <>
+          <OrderButton
+            sort={props.workspace.sort()}
+            sortBy={(column) => {
+              setOrdering(false);
+              return props.workspace.sortBy(column);
+            }}
+          />
           {canOrder() && (
             <Action
               aria-pressed={ordering() ? "true" : "false"}

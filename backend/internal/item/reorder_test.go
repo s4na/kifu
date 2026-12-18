@@ -175,3 +175,29 @@ func TestIssuesWithoutProject(t *testing.T) {
 	expectOrder(t, s, item.Browse{Mode: "list", Query: "project:none status:todo", Limit: 1, Offset: 1}, 6)
 	expectOrder(t, s, item.Browse{Mode: "kanban", Query: "project:none", Status: "todo"}, 5, 6)
 }
+
+func TestUpdatedAtAndSavedOrder(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "updated.db")
+	s := openItems(t, path)
+	for _, kind := range []string{"initiative", "project", "issue", "issue", "issue"} {
+		row, err := s.Save(item.Item{Kind: kind, Title: "作成", UpdatedAt: "invalid"})
+		if err != nil || row.UpdatedAt == "" || row.UpdatedAt == "invalid" {
+			t.Fatal(row, err)
+		}
+	}
+	if _, err := s.Reorder(item.Reorder{Scope: "issues", ID: 5, Target: 3}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.DB.Exec("UPDATE items SET updated_at='2020-01-01T00:00:00Z' WHERE id=4"); err != nil {
+		t.Fatal(err)
+	}
+	expectOrder(t, s, item.Browse{Mode: "list", Sort: "updated_at"}, 4, 3, 5)
+	title := "編集"
+	if _, err := s.Update(item.ItemUpdate{ID: 4, Version: 1, Title: &title}); err != nil {
+		t.Fatal(err)
+	}
+	fresh := openItems(t, path)
+	expectOrder(t, fresh, item.Browse{Mode: "list", Sort: "updated_at", Desc: true, Limit: 2}, 4, 5)
+	expectOrder(t, fresh, item.Browse{Mode: "list", Sort: "order", Desc: true}, 4, 3, 5)
+	expectOrder(t, fresh, item.Browse{Mode: "list"}, 5, 3, 4)
+}

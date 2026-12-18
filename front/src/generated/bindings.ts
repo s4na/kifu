@@ -2730,6 +2730,8 @@ export interface components {
       mode?: components["schemas"]["Mode"];
       /** @description Space separated title terms, status:todo, tag:design, assignee:ID, memberof:ID, priority:high, under:ID, due:YYYY-MM-DD, archived:true for views */
       query?: string;
+      /** @description Read-only last item change in UTC */
+      updated_at?: string;
       /** @description Read-only issue creation timestamp in UTC */
       created_at?: string;
       /** @description Read-only issue completion timestamp in UTC */
@@ -2783,6 +2785,8 @@ export interface components {
       mode?: components["schemas"]["Mode"];
       /** @description Space separated title terms, status:todo, tag:design, assignee:ID, memberof:ID, priority:high, under:ID, due:YYYY-MM-DD, archived:true for views */
       query?: string;
+      /** @description Read-only last item change in UTC */
+      updated_at?: string;
       /** @description Read-only issue creation timestamp in UTC */
       created_at?: string;
       /** @description Read-only issue completion timestamp in UTC */

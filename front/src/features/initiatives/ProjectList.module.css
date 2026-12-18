@@ -42,7 +42,7 @@
   white-space: nowrap;
   font-size: var(--compact);
 }
-.projects td:nth-child(4) {
+.projects td:nth-child(5):not(:last-child) {
   width: 25%;
 }
 
@@ -107,4 +107,26 @@
   .progress span {
     text-align: center;
   }
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  margin-block: var(--s3);
+}
+.tools a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s2);
+  color: var(--ink);
+  background: var(--canvas);
+  border-radius: var(--radius);
+  text-decoration: none;
+  font-size: var(--compact);
+}
+.tools a:hover {
+  background: var(--hover);
+  text-decoration: underline;
 }

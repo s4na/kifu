@@ -35,6 +35,7 @@ type Item struct {
 	Due           string             `json:"due,omitempty" jsonschema:"YYYY-MM-DD or empty"`
 	Mode          string             `json:"mode,omitempty" jsonschema:"list, kanban, schedule or gantt for views"`
 	Query         string             `json:"query,omitempty" jsonschema:"Space separated title terms, status:todo, tag:design, assignee:ID, memberof:ID, priority:high, under:ID, due:YYYY-MM-DD, archived:true for views"`
+	UpdatedAt     string             `json:"updated_at,omitempty" yaml:"-" jsonschema:"Read-only last item change in UTC"`
 	CreatedAt     string             `json:"created_at,omitempty" jsonschema:"Read-only issue creation timestamp in UTC"`
 	CompletedAt   string             `yaml:"completed_at" json:"completed_at,omitempty" jsonschema:"Read-only issue completion timestamp in UTC"`
 	ArchiveReason string             `json:"archive_reason,omitempty"`

@@ -1,4 +1,5 @@
 import type { createOrderActions } from "../../app/order";
+import { UpdatedAt, UpdatedHeader } from "./ListSort";
 import { Action } from "../../design/ui";
 import { recurrenceLabel } from "../calendar/rule";
 import { priorities } from "../../app/items";
@@ -59,6 +60,7 @@ export function IssueTable(props: {
                 </th>
               );
             })}
+            <UpdatedHeader sort={props.sort} sortBy={props.sortBy} />
             {props.addChild && <th scope="col" aria-label="サブイシューを追加"></th>}
           </tr>
         </thead>
@@ -134,6 +136,7 @@ export function IssueTable(props: {
                       <small class={styles.recurrence}>{recurrenceLabel(item.recurrence)}</small>
                     )}
                   </td>
+                  <UpdatedAt item={item} />
                   {props.addChild && <td>{props.addChild(item)}</td>}
                 </tr>
               );

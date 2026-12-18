@@ -10,7 +10,7 @@ type Query struct {
 	Statuses, Tags, DueDates, Words []string
 	Assignees, MemberOf, Priorities []string
 	Under                           []int64
-	Invalid                         bool
+	Invalid, WithoutProject         bool
 }
 
 // Parse retains repeated conditions. An item must satisfy all of them.
@@ -18,6 +18,10 @@ func Parse(query string) Query {
 	q := Query{Archived: "false"}
 	for word := range strings.FieldsSeq(query) {
 		key, value, _ := strings.Cut(word, ":")
+		if word == "project:none" {
+			q.WithoutProject = true
+			continue
+		}
 		switch key {
 		case "status":
 			q.Statuses = append(q.Statuses, value)

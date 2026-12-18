@@ -80,6 +80,7 @@ func (s Service) saveAt(tx sqlite.Tx, i Item, at time.Time) (Item, error) {
 		}
 		i.CompletedAt = previous.CompletionTime(i.Status, at)
 	}
+	i.UpdatedAt = at.UTC().Format(time.RFC3339Nano)
 	return s.persist(tx, i, false)
 }
 
@@ -130,8 +131,8 @@ func (s Service) persist(tx sqlite.Tx, i Item, generated bool) (Item, error) {
 	}
 
 	if i.ID == 0 {
-		err = tx.QueryRow(`INSERT INTO items(priority,recurrence,resume_date,release_date,related_urls,assignments,planned_start,planned_end,body,todos,kind,title,parent_id,status,due,mode,query,created_at,completed_at)
- VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,nullif(?,''),nullif(?,'')) RETURNING id,version`, i.Priority, i.Recurrence, i.ResumeDate, i.ReleaseDate, string(links), assignments, i.PlannedStart, i.PlannedEnd, i.Body, todos, i.Kind, i.Title, i.Parent, i.Status, i.Due, i.Mode, i.Query, i.CreatedAt, i.CompletedAt).Scan(&i.ID, &i.Version)
+		err = tx.QueryRow(`INSERT INTO items(priority,recurrence,resume_date,release_date,related_urls,assignments,planned_start,planned_end,body,todos,kind,title,parent_id,status,due,mode,query,created_at,completed_at,updated_at)
+ VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,nullif(?,''),nullif(?,''),nullif(?,'')) RETURNING id,version`, i.Priority, i.Recurrence, i.ResumeDate, i.ReleaseDate, string(links), assignments, i.PlannedStart, i.PlannedEnd, i.Body, todos, i.Kind, i.Title, i.Parent, i.Status, i.Due, i.Mode, i.Query, i.CreatedAt, i.CompletedAt, i.UpdatedAt).Scan(&i.ID, &i.Version)
 	} else {
 		err = tx.QueryRow(`UPDATE items SET priority=?,recurrence=?,resume_date=?,release_date=?,related_urls=?,assignments=?,planned_start=?,planned_end=?,title=?,parent_id=?,status=?,due=?,mode=?,query=?,body=?,todos=?,board_order=CASE WHEN status=? THEN board_order END,
  completed_at=nullif(?,''),version=version+1

@@ -26,6 +26,7 @@ export function update(body: ItemUpdate) {
 export function save(item: SaveItem & Partial<Item>) {
   const {
     board_order: _order,
+    updated_at: _updated,
     created_at: _created,
     completed_at: _completed,
     archived_at: _archived,

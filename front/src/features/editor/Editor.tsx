@@ -259,6 +259,14 @@ function Editor(props: {
   const [hideDone, setHideDone] = createSignal(false);
   const completed = () => todos().filter((todo) => todo.done).length;
 
+  let archiveDialog: HTMLDialogElement;
+  async function archive(reason: string) {
+    if (await mutate("archive", { id: i.id!, archived: !i.archived_at, reason })) {
+      dirty = false;
+      comment = "";
+      if (props.detail) leave();
+    }
+  }
   let capture: HTMLDialogElement;
   const [adding, setAdding] = createSignal(false);
   const [captureError, setCaptureError] = createSignal("");
@@ -632,6 +640,7 @@ function Editor(props: {
                 ＋ Todoを追加
               </Action>
             </fieldset>
+            <small>実績工数は直接入力できます。作業ログがある人はログを優先して集計します。</small>
             <Assignments
               rows={assignments()}
               users={props.workspace.config().users ?? []}
@@ -780,11 +789,8 @@ function Editor(props: {
                     !(await confirmLeave(i.archived_at ? "復元する" : "アーカイブする"))
                   )
                     return;
-                  if (await mutate("archive", { id: i.id!, archived: !i.archived_at })) {
-                    dirty = false;
-                    comment = "";
-                    if (props.detail) leave();
-                  }
+                  if (i.archived_at) await archive("");
+                  else archiveDialog.showModal();
                 }}
               >
                 {i.archived_at ? "復元" : "アーカイブ"}
@@ -831,6 +837,33 @@ function Editor(props: {
           </form>
         </Dialog>
       )}
+      <Dialog
+        bind={(el) => {
+          archiveDialog = el;
+        }}
+        aria-label="アーカイブ"
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const reason = String(new FormData(e.currentTarget).get("reason") ?? "");
+            archiveDialog.close();
+            void archive(reason);
+          }}
+        >
+          <h2>アーカイブ</h2>
+          <label>
+            理由（任意）
+            <textarea name="reason" rows={3} />
+          </label>
+          <div class={bar}>
+            <Action onClick={() => archiveDialog.close()}>キャンセル</Action>
+            <Action type="submit" variant="primary">
+              アーカイブする
+            </Action>
+          </div>
+        </form>
+      </Dialog>
       {comments()}
     </>
   );

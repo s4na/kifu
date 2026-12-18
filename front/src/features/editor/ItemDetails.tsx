@@ -44,7 +44,7 @@ export function ItemDetails(props: {
   return (
     <>
       <h2>{i.title}</h2>
-      {i.archived_at && <small>アーカイブ済み</small>}
+      {i.archived_at && <small>アーカイブ済み {i.archive_reason}</small>}
       {i.parent_id && (
         <Parent
           id={i.parent_id}
@@ -69,10 +69,10 @@ export function ItemDetails(props: {
             {i.release_date && <span>リリース {i.release_date}</span>}
           </div>
           {!!i.tags?.length && <div>タグ　{i.tags.join("、")}</div>}
-          {!!i.assignments?.length && (
+          {!!i.effort?.length && (
             <div class={styles.info}>
               担当者と実績工数
-              {i.assignments.map((row) => (
+              {i.effort.map((row) => (
                 <span>
                   <Profile id={row.user} /> {row.actual_hours} 時間
                 </span>

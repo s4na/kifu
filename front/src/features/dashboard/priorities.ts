@@ -47,13 +47,8 @@ export function priorities(items: Item[], date: string) {
   };
 }
 
-export function todayPlan(groups: ReturnType<typeof priorities>, date: string, lastIssue: number) {
-  const rows = [...groups.urgent, ...groups.working];
-  const active = rows.filter(
-    (row) => row.status === "in_progress" && (!row.resume_date || row.resume_date <= date),
-  );
-  const current = active.find((row) => row.id === lastIssue) ?? active[0];
-  return { current, next: rows.filter((row) => row !== current) };
+export function todayPlan(groups: ReturnType<typeof priorities>) {
+  return [...groups.urgent, ...groups.working];
 }
 
 const rank: Record<string, number> = { urgent: 1, high: 2, normal: 3, low: 4 };

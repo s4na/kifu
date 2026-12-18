@@ -1,3 +1,4 @@
+import { pagesDemo } from "../app/route";
 import ui from "./components.module.css";
 import styles from "./catalog.module.css";
 import { watchReload } from "../api/reload";
@@ -18,7 +19,7 @@ function Catalog() {
   ].map((v) => ({ ...v, mode: v.key }));
   return (
     <main class={styles.catalog}>
-      <a href="/">← 棋譜</a>
+      <a href="./">← 棋譜</a>
       <h1>デザインシステム</h1>
       <h2>色</h2>
       <div class={bar}>
@@ -77,4 +78,4 @@ function Catalog() {
 }
 render(() => <Catalog />, document.getElementById("catalog")!);
 
-watchReload();
+if (!pagesDemo) watchReload();

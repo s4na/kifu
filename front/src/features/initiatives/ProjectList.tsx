@@ -1,3 +1,4 @@
+import { createOrderActions } from "../../app/order";
 import { browserURL } from "../../app/route";
 import { PlannedDates } from "../sprints/PlannedDates";
 import { Action, Icon } from "../../design/ui";
@@ -7,10 +8,19 @@ import styles from "./ProjectList.module.css";
 export function ProjectList(props: {
   workspace: Pick<
     Workspace,
-    "config" | "active" | "initiativeId" | "projects" | "select" | "edit" | "error"
+    | "swap"
+    | "swapping"
+    | "config"
+    | "active"
+    | "initiativeId"
+    | "projects"
+    | "select"
+    | "edit"
+    | "error"
   >;
 }) {
   const { projects, edit, error } = props.workspace;
+  const order = createOrderActions(() => projects().map((row) => row.project), props.workspace);
   const action = props.workspace.config().read_only ? "詳細" : "編集";
   return (
     <>
@@ -38,6 +48,7 @@ export function ProjectList(props: {
               {projects().map(({ project, done, total }) => (
                 <tr>
                   <th scope="row">
+                    {!props.workspace.config().read_only && projects().length > 1 && order(project)}
                     <a href={browserURL("/projects/" + project.id)}>
                       <Icon name="project" />
                       {project.title}

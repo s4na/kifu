@@ -2124,6 +2124,81 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/swap": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["Swap"];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Swap"];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Conflict */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Unsupported Media Type */
+        415: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/undo": {
     parameters: {
       query?: never;
@@ -2789,6 +2864,10 @@ export interface components {
     };
     /** @enum {string} */
     Status: "backlog" | "todo" | "in_progress" | "waiting" | "done";
+    Swap: {
+      first: number;
+      second: number;
+    };
     Todo: {
       title: string;
       done: boolean;
@@ -2874,6 +2953,7 @@ export type SearchRequest = components["schemas"]["SearchRequest"];
 export type SearchResults = components["schemas"]["SearchResults"];
 export type SprintSettings = components["schemas"]["SprintSettings"];
 export type Status = components["schemas"]["Status"];
+export type Swap = components["schemas"]["Swap"];
 export type Todo = components["schemas"]["Todo"];
 export type TodoCheck = components["schemas"]["TodoCheck"];
 export type UndoRequest = components["schemas"]["UndoRequest"];

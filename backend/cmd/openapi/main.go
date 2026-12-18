@@ -54,7 +54,8 @@ func main() {
 			op["requestBody"] = object{"required": true, "content": object{"application/json": body}}
 			responses["400"] = failure(http.StatusBadRequest)
 			responses["415"] = failure(http.StatusUnsupportedMediaType)
-			if model := types[route.Input.Name()]; route.Input == reflect.TypeFor[review.AnswerReview]() || (model != nil && model.Properties["version"] != nil) {
+			if model := types[route.Input.Name()]; route.Input == reflect.TypeFor[review.AnswerReview]() ||
+				route.Input == reflect.TypeFor[item.Swap]() || (model != nil && model.Properties["version"] != nil) {
 				responses["409"] = failure(http.StatusConflict)
 			}
 		}

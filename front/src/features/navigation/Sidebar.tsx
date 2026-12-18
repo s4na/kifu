@@ -1,3 +1,4 @@
+import { createOrderActions } from "../../app/order";
 import { createEffect, createSignal } from "solid-js";
 import { browserURL, currentURL, pagesDemo } from "../../app/route";
 import { withReturn } from "../../app/pages";
@@ -54,6 +55,8 @@ export function Sidebar(props: {
   openSearch: () => void;
   workspace: Pick<
     Workspace,
+    | "swap"
+    | "swapping"
     | "dashboard"
     | "active"
     | "all"
@@ -74,6 +77,11 @@ export function Sidebar(props: {
   const { active, config, nav, setNav, name, select, edit, tab } = props.workspace;
   const environment = () => (config().mode === "production" ? "" : config().mode);
   const sidebar = createDisclosure("kifu.sidebar.collapsed");
+  const [ordering, setOrdering] = createSignal<string>();
+  const actions = {
+    initiative: createOrderActions(() => active("initiative"), props.workspace),
+    project: createOrderActions(() => active("project"), props.workspace),
+  };
   const sections = {
     initiative: createDisclosure("kifu.sidebar.initiative.collapsed"),
     project: createDisclosure("kifu.sidebar.project.collapsed"),
@@ -129,6 +137,7 @@ export function Sidebar(props: {
   }
   function shortcuts(kind: "initiative" | "project") {
     const rows = active(kind);
+    if (ordering() === kind) return rows;
     const picked = rows.find((i) => currentURL().pathname === "/" + kind + "s/" + i.id);
     const first = rows.slice(0, 6);
     return picked && !first.includes(picked) ? [picked, ...first.slice(0, 5)] : first;
@@ -284,6 +293,15 @@ export function Sidebar(props: {
                 <span aria-hidden="true">{sections[kind].collapsed() ? "▸" : "▾"}</span>
                 {kinds[kind]}
               </Action>
+              {!config().read_only && !sections[kind].collapsed() && active(kind).length > 1 && (
+                <Action
+                  label={kinds[kind] + "の並べ替え"}
+                  aria-pressed={ordering() === kind ? "true" : "false"}
+                  onClick={() => setOrdering(ordering() === kind ? undefined : kind)}
+                >
+                  {ordering() === kind ? "完了" : "並べ替え"}
+                </Action>
+              )}
               {!config().read_only && (
                 <Action aria-label={kinds[kind] + "を追加"} onClick={() => edit({ kind })}>
                   ＋
@@ -303,12 +321,16 @@ export function Sidebar(props: {
                     <Icon name={kind} />
                     {i.title}
                   </a>
-                  <Action
-                    aria-label={i.title + (config().read_only ? " の詳細" : " を編集")}
-                    onClick={() => edit(i)}
-                  >
-                    …
-                  </Action>
+                  {ordering() === kind ? (
+                    actions[kind](i)
+                  ) : (
+                    <Action
+                      aria-label={i.title + (config().read_only ? " の詳細" : " を編集")}
+                      onClick={() => edit(i)}
+                    >
+                      …
+                    </Action>
+                  )}
                 </div>
               ))}
           </section>

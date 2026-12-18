@@ -19,6 +19,7 @@ export function IssueTable(props: {
   tags: Cell;
   status: Cell;
   addChild?: Cell;
+  order?: Cell;
   showDetails: boolean;
   showAssignments: boolean;
   rowClass: string;
@@ -76,6 +77,7 @@ export function IssueTable(props: {
                     {item.id}
                   </td>
                   <th scope="row">
+                    {props.order?.(item)}
                     <Action
                       class={styles.title}
                       style={{ "margin-inline-start": `calc(${Math.min(depth, 6)} * var(--s4))` }}

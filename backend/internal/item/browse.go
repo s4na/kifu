@@ -79,7 +79,11 @@ func (s Service) Browse(ctx context.Context, b Browse) (Page, error) {
 		args = append(args, b.Limit+1, b.Offset)
 	}
 	const columns = "'',''," + summaryColumns
-	rows, err := s.DB.QueryContext(ctx, "WITH page(page_id) AS ("+ids+") SELECT "+columns+" FROM page CROSS JOIN items ON items.id=page.page_id", args...)
+	query := "WITH page(page_id) AS (" + ids + ") SELECT " + columns + " FROM page CROSS JOIN items ON items.id=page.page_id"
+	if b.Mode == "navigation" {
+		query = "SELECT " + columns + " FROM items" + where + " ORDER BY coalesce(list_order,id)"
+	}
+	rows, err := s.DB.QueryContext(ctx, query, args...)
 	if err != nil {
 		return Page{}, err
 	}
@@ -101,7 +105,7 @@ func (s Service) Browse(ctx context.Context, b Browse) (Page, error) {
 // may rescan the entire status index for each parent.
 func treeIDs(where string, b Browse) (string, error) {
 	key := map[string]string{
-		"": "id", "id": "id", "title": "kifu_sort(title)",
+		"": "coalesce(list_order,id)", "id": "id", "title": "kifu_sort(title)",
 		"priority":    "CASE priority WHEN 'urgent' THEN 1 WHEN 'high' THEN 2 WHEN 'normal' THEN 3 WHEN 'low' THEN 4 END",
 		"status":      "CASE status WHEN 'backlog' THEN 1 WHEN 'todo' THEN 2 WHEN 'in_progress' THEN 3 WHEN 'waiting' THEN 4 WHEN 'done' THEN 5 END",
 		"due":         "nullif(due,'')",
@@ -118,7 +122,7 @@ func treeIDs(where string, b Browse) (string, error) {
 		dir = " DESC"
 	}
 	order := "sort_key" + dir + " NULLS LAST, id"
-	if b.Sort == "" || b.Sort == "id" {
+	if b.Sort == "id" {
 		order = "id" + dir
 	}
 	return `WITH RECURSIVE matches AS NOT MATERIALIZED (

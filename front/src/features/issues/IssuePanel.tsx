@@ -1,3 +1,5 @@
+import { createOrderActions } from "../../app/order";
+import { createSignal } from "solid-js";
 import { recurrenceLabel } from "../calendar/rule";
 import { Menu, MenuTrigger, MenuContent, MenuItem } from "@ui-sdk/solid/menu";
 import { showStatus } from "./motion";
@@ -17,6 +19,8 @@ import styles from "./IssuePanel.module.css";
 export function IssuePanel(props: {
   workspace: Pick<
     Workspace,
+    | "swap"
+    | "swapping"
     | "config"
     | "select"
     | "showDetails"
@@ -38,6 +42,13 @@ export function IssuePanel(props: {
   const { select, mode, edit, issues, refresh, handleWriteError, query, all, error } =
     props.workspace;
   const readOnly = props.workspace.config().read_only;
+  const [ordering, setOrdering] = createSignal(false);
+  const canOrder = () =>
+    !readOnly &&
+    !props.workspace.sort() &&
+    issues().length > 1 &&
+    !issues().some((i) => i.archived_at);
+  const order = createOrderActions(issues, props.workspace);
   const tags = (i: Item) =>
     i.tags?.map((tag) => <Tag name={tag} onClick={() => select(tag, "tag:" + tag, mode())} />);
   const metadata = (i: Item, className: string) => (
@@ -150,13 +161,25 @@ export function IssuePanel(props: {
     if (mode() === "list")
       return (
         <>
+          {canOrder() && (
+            <Action
+              aria-pressed={ordering() ? "true" : "false"}
+              onClick={() => setOrdering(!ordering())}
+            >
+              {ordering() ? "並べ替えを完了" : "並べ替え"}
+            </Action>
+          )}
           {issues().length === 0 ? (
             <p>該当するイシューはありません。</p>
           ) : (
             <IssueTable
               showDetails={props.workspace.showDetails()}
               sort={props.workspace.sort()}
-              sortBy={props.workspace.sortBy}
+              order={ordering() && canOrder() ? order : undefined}
+              sortBy={(column) => {
+                setOrdering(false);
+                return props.workspace.sortBy(column);
+              }}
               rows={issues()}
               edit={edit}
               tags={tags}

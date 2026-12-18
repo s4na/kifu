@@ -299,10 +299,27 @@ export function createWorkspace(page: Page) {
       return false;
     }
   }
+  const [swapping, setSwapping] = createSignal(false);
+  async function swap(first: number, second: number) {
+    if (swapping()) return;
+    setSwapping(true);
+    try {
+      await api.POST("/api/swap", { body: { first, second } }).then(unwrap);
+      if (page.screen === "editor") {
+        setNavigation((await browse({ mode: "navigation" })).items);
+      } else await refresh();
+    } catch (e) {
+      await handleWriteError(e);
+    } finally {
+      setSwapping(false);
+    }
+  }
   const active = (kind: Kind) => all().filter((x) => x.kind === kind && !x.archived_at);
 
   return {
     dashboard,
+    swap,
+    swapping,
     lastIssue,
     showDetails,
     changeDetails,

@@ -1,3 +1,5 @@
+import { LoadMore } from "../issues/LoadMore";
+import { createRange } from "./range";
 import { createOrderActions } from "../../app/order";
 import { createEffect, createMemo, createSignal } from "solid-js";
 import { browserURL, currentURL, pagesDemo } from "../../app/route";
@@ -141,14 +143,11 @@ export function Sidebar(props: {
   }
   const canOrder = (kind: "initiative" | "project") =>
     !config().read_only && rowsByKind[kind]().length > 1;
-  function shortcuts(kind: "initiative" | "project") {
-    const rows = rowsByKind[kind]();
-    if (ordering() === kind) return rows;
-    const picked = rows.find((i) => currentURL().pathname === "/" + kind + "s/" + i.id);
-    const first = rows.slice(0, 6);
-    // Keep the displayed order consistent with the saved order for drag targets.
-    return picked && !first.includes(picked) ? [...first.slice(0, 5), picked] : first;
-  }
+  const selected = Number(currentURL().pathname.split("/")[2]);
+  const ranges = {
+    initiative: createRange(rowsByKind.initiative, 6, "kifu.sidebar.initiatives", selected),
+    project: createRange(rowsByKind.project, 6, "kifu.sidebar.projects", selected),
+  };
   return (
     <aside
       data-collapsed={sidebar.collapsed() ? "" : undefined}
@@ -225,6 +224,15 @@ export function Sidebar(props: {
           <Icon name="dashboard" />
           今日
         </a>
+        {(["initiative", "project"] as const).map((kind) => (
+          <a
+            href={browserURL("/" + kind + "s")}
+            aria-current={currentURL().pathname === "/" + kind + "s" ? "page" : undefined}
+          >
+            <Icon name={kind} />
+            {kinds[kind]}一覧
+          </a>
+        ))}
         <a
           href={browserURL("/issues")}
           aria-current={
@@ -237,7 +245,7 @@ export function Sidebar(props: {
           }
         >
           <Icon name="issue" />
-          すべてのイシュー
+          イシュー一覧
         </a>
         {config().me && (
           <a
@@ -329,7 +337,7 @@ export function Sidebar(props: {
               )}
             </h3>
             {!sections[kind].collapsed() &&
-              shortcuts(kind).map((i) => (
+              (ordering() === kind ? rowsByKind[kind]() : ranges[kind].visible()).map((i) => (
                 <div class={bar} {...(canOrder(kind) ? actions[kind].drag(i) : {})}>
                   <a
                     class={styles.title}
@@ -354,6 +362,9 @@ export function Sidebar(props: {
                   )}
                 </div>
               ))}
+            {!sections[kind].collapsed() && ordering() !== kind && (
+              <LoadMore paging={ranges[kind].paging} column="" />
+            )}
           </section>
         ))}
       </nav>

@@ -69,3 +69,13 @@ html:has(.app dialog:modal) {
     padding-right: 60px;
   }
 }
+.parent {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-bottom: var(--s3);
+  overflow-wrap: anywhere;
+}
+.parent button {
+  flex-shrink: 0;
+}

@@ -6,6 +6,8 @@ import type { Draft } from "./workspace";
 type Section = { scope: string; title: string; mode: Mode; query: string; initiativeId?: number };
 export type Page = Overview & {
   screen:
+    | "initiatives"
+    | "projects"
     | "dashboard"
     | "list"
     | "editor"
@@ -33,7 +35,7 @@ export const here = () => currentURL().pathname + currentURL().search;
 export function backTo(value: string | null) {
   if (
     value &&
-    /^\/(?:issues(?:\/(?:new|\d+))?|archive|views\/s\d+|(?:projects|initiatives|views)\/(?:new|\d+(?:\/edit)?)|work|activity|settings(?:\/sprints)?|members|calendars|search|reviews(?:\/history|\/\d+)?)?(?:\?[^#]*)?$/.test(
+    /^\/(?:initiatives|projects|issues(?:\/(?:new|\d+))?|archive|views\/s\d+|(?:projects|initiatives|views)\/(?:new|\d+(?:\/edit)?)|work|activity|settings(?:\/sprints)?|members|calendars|search|reviews(?:\/history|\/\d+)?)?(?:\?[^#]*)?$/.test(
       value,
     )
   )

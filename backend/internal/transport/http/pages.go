@@ -131,6 +131,10 @@ func (p *document) resolve(r *http.Request) bool {
 		return true
 	}
 	switch r.URL.Path {
+	case "/initiatives":
+		p.Screen, p.Title = "initiatives", "イニシアチブ一覧"
+	case "/projects":
+		p.Screen, p.Title = "projects", "プロジェクト一覧"
 	case "/search":
 		p.Screen = "search"
 		p.Title = "全文検索"
@@ -338,7 +342,7 @@ func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Write(buf.Bytes())
 	})
-	for _, path := range []string{"/{$}", "/issues", "/issues/{id}", "/projects/{id}", "/projects/{id}/edit", "/initiatives/{id}", "/initiatives/{id}/edit", "/views/{id}", "/views/{id}/edit", "/archive", "/work", "/search", "/activity", "/members", "/calendars", "/settings", "/settings/sprints", "/reviews", "/reviews/{id}"} {
+	for _, path := range []string{"/{$}", "/initiatives", "/projects", "/issues", "/issues/{id}", "/projects/{id}", "/projects/{id}/edit", "/initiatives/{id}", "/initiatives/{id}/edit", "/views/{id}", "/views/{id}/edit", "/archive", "/work", "/search", "/activity", "/members", "/calendars", "/settings", "/settings/sprints", "/reviews", "/reviews/{id}"} {
 		mux.HandleFunc("GET "+path, serve)
 	}
 }

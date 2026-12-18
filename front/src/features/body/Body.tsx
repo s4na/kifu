@@ -81,7 +81,12 @@ export function Body(props: {
       <div class={styles.toolbar}>
         <label for="body">本文</label>
         {props.revision && (
-          <Action type="button" aria-pressed={sharing() ? "true" : "false"} onClick={toggle}>
+          <Action
+            data-sharing={sharing() ? "" : undefined}
+            type="button"
+            aria-pressed={sharing() ? "true" : "false"}
+            onClick={toggle}
+          >
             {sharing() ? "共同編集を終了" : "共同編集に参加"}
           </Action>
         )}

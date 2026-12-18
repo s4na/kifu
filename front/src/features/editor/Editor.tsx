@@ -1,4 +1,4 @@
-import { save as createItem, message } from "../../api/client";
+import { loadItem, save as createItem, message } from "../../api/client";
 import { browserURL } from "../../app/route";
 import { Recurrence } from "../calendar/Recurrence";
 import { parseRule, units } from "../calendar/rule";
@@ -97,14 +97,57 @@ export function Detail(props: { workspace: Workspace; item: Draft; transfer?: Tr
     </main>
   );
 }
-function Editor(props: {
+type EditorProps = {
   item: Draft;
   workspace: Workspace;
   transfer?: Transfer;
   detail?: boolean;
   dismiss?: () => void;
   bindChanges: (check: () => boolean, clear: () => void) => void;
-}) {
+};
+function Editor(props: EditorProps) {
+  const [item, setItem] = createSignal(props.item);
+  const [hideDone, setHideDone] = createSignal(false);
+  let protectedInput = () => false;
+  const id = props.item.id;
+  if (id && props.item.kind !== "view" && !props.transfer) {
+    const blocked = () =>
+      protectedInput() ||
+      !!document.querySelector(
+        "[data-sharing], dialog dialog[open], [data-detail-editor] dialog[open], [data-dragging]",
+      );
+    props.workspace.onDataChange(async () => {
+      if (blocked()) return;
+      const fresh = await loadItem(id);
+      if (blocked()) return;
+      if (JSON.stringify(fresh) !== JSON.stringify(item())) setItem(fresh);
+      return true;
+    });
+  }
+  return (
+    <For each={[item()]}>
+      {(row) => (
+        <EditorFields
+          {...props}
+          item={row}
+          hideDone={hideDone}
+          setHideDone={setHideDone}
+          protect={(check) => {
+            protectedInput = check;
+          }}
+        />
+      )}
+    </For>
+  );
+}
+
+function EditorFields(
+  props: EditorProps & {
+    hideDone: () => boolean;
+    setHideDone: (value: boolean) => void;
+    protect: (check: () => boolean) => void;
+  },
+) {
   const { closeEditor, error, mutate, all } = props.workspace;
   let relatedURLs = () => i.related_urls ?? [];
   let todoEditor: HTMLFieldSetElement;
@@ -269,7 +312,7 @@ function Editor(props: {
       setBusy(false);
     }
   }
-  const [hideDone, setHideDone] = createSignal(false);
+  const { hideDone, setHideDone } = props;
   const completed = () => todos().filter((todo) => todo.done).length;
 
   let archiveDialog: HTMLDialogElement;
@@ -437,6 +480,7 @@ function Editor(props: {
     i.id &&
     i.kind !== "view" && (
       <Comments
+        onDataChange={props.workspace.onDataChange}
         config={props.workspace.config()}
         titles={props.workspace.issueTitles()}
         initial={props.transfer?.comment}
@@ -482,6 +526,10 @@ function Editor(props: {
     );
   }
   const local = useDrafts(i, props.workspace.config().mode, attachments, props.transfer?.draftId);
+  props.protect(
+    () =>
+      dirty || !!comment || !!reply || busy() || !!formEl?.querySelector("#parent-search:focus"),
+  );
   props.bindChanges(() => dirty || comment.length > 0, local.clear);
   return (
     <>

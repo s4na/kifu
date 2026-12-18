@@ -7,7 +7,7 @@ import (
 )
 
 func TestReloadLease(t *testing.T) {
-	handler := reloadHandler("release-a")
+	handler := reloadHandler("release-a", nil)
 	for _, tc := range []struct {
 		method, origin string
 		code           int
@@ -28,7 +28,7 @@ func TestReloadLease(t *testing.T) {
 		}
 	}
 	w := httptest.NewRecorder()
-	reloadHandler("")(w, httptest.NewRequest("GET", "/api/reload", nil))
+	reloadHandler("", nil)(w, httptest.NewRequest("GET", "/api/reload", nil))
 	if w.Code != 204 {
 		t.Fatal(w.Code)
 	}

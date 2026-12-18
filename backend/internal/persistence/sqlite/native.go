@@ -3,6 +3,7 @@
 package sqlite
 
 import (
+	"crypto/rand"
 	"database/sql"
 	"strings"
 
@@ -12,6 +13,10 @@ import (
 // Match view.Query's Unicode case folding before applying the page limit.
 func init() {
 	sql.Register("kifu-sqlite", &sqlite3.SQLiteDriver{ConnectHook: func(conn *sqlite3.SQLiteConn) error {
+		id := rand.Text()
+		if err := conn.RegisterFunc("kifu_connection", func() string { return id }, true); err != nil {
+			return err
+		}
 		if err := conn.RegisterFunc("kifu_lower", strings.ToLower, true); err != nil {
 			return err
 		}

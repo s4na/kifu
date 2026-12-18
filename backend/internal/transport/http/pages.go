@@ -19,6 +19,7 @@ import (
 
 // A document is selected by Go on every navigation. Solid enhances the delivered page.
 type document struct {
+	DataVersion  string                `json:"dataVersion,omitempty"`
 	ProjectIDs   []int64               `json:"projectIds,omitempty"`
 	Title        string                `json:"title"`
 	Screen       string                `json:"screen"`
@@ -266,12 +267,13 @@ func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
 			http.NotFound(w, r)
 			return
 		}
+		version := s.DataVersion(r.Context())
 		nav, err := s.Items.Browse(r.Context(), item.Browse{Mode: "navigation"})
 		if err != nil {
 			http.Error(w, "項目を取得できません", 500)
 			return
 		}
-		p := document{Config: s.Config, Items: nav.Items, Issues: []int64{}, Next: map[string]int64{}}
+		p := document{DataVersion: version, Config: s.Config, Items: nav.Items, Issues: []int64{}, Next: map[string]int64{}}
 		if s.Config.Me != "" {
 			p.ScopedViews, err = s.ScopedViews.ListScopedViews(view.ScopedFilter{})
 			if err != nil {

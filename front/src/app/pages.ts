@@ -16,6 +16,7 @@ export type Page = Overview & {
     | "settings"
     | "members"
     | "calendars";
+  dataVersion?: string;
   config: Config;
   projectIds?: number[];
   next?: Record<string, number>;

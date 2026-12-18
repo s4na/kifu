@@ -8,13 +8,15 @@ import styles from "./Work.module.css";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const duration = (m: number) => Math.floor(m / 60) + ":" + pad(m % 60);
+const elapsed = (m: number) =>
+  (m >= 60 ? Math.floor(m / 60) + "時間" : "") + (m % 60 ? (m % 60) + "分" : "");
 const stamp = (day: string, m: number) =>
   new Date(Date.parse(day + "T00:00Z") + m * 60000).toISOString().slice(0, 16);
 const weekdays = "日月火水木金土";
 const weekday = (d: string) => new Date(d + "T00:00Z").getUTCDay();
 const views = [
-  { key: "schedule", title: "月表示", mode: "schedule" },
   { key: "gantt", title: "時間軸", mode: "gantt" },
+  { key: "schedule", title: "月表示", mode: "schedule" },
 ];
 const position = (m: number) => m / 14.4 + "%";
 function segments(day: string, logs: WorkLog[]) {
@@ -35,7 +37,7 @@ export function Work(props: { config: Config }) {
   const [report, setReport] = createSignal<WorkReport>();
   const todayKey = current + "-" + pad(today.getDate());
   const [day, setDay] = createSignal(todayKey);
-  const [view, setView] = createSignal("schedule");
+  const [view, setView] = createSignal("gantt");
   const [draft, setDraft] = createSignal<WorkLog>();
   const [error, setError] = createSignal("");
   const [busy, setBusy] = createSignal(false);
@@ -44,11 +46,18 @@ export function Work(props: { config: Config }) {
   const writable = !props.config.read_only;
   const totals = () => report()?.totals ?? [];
   const logs = () => report()?.logs ?? [];
-  const title = (w: WorkLog) => totals().find((t) => t.id === w.issue_id)?.title ?? "未割当";
+  const titles = createMemo(() => new Map(totals().map((t) => [t.id, t.title])));
+  const title = (w: WorkLog) => titles().get(w.issue_id ?? 0) ?? "未割当";
+  const [preview, setPreview] = createSignal<{ day: string; log: WorkLog; below: boolean }>();
+  function showPreview(target: HTMLElement, day: string, log: WorkLog) {
+    setPreview({ day, log, below: target.getBoundingClientRect().top < 150 });
+  }
+  const hidePreview = () => setPreview(undefined);
   createEffect(
     () => ({ month: month(), user: user(), revision: revision() }),
     (q) => {
       let active = true;
+      hidePreview();
       setReport(undefined);
       setError("");
       if (q.user)
@@ -126,6 +135,7 @@ export function Work(props: { config: Config }) {
   }
   function drag(e: PointerEvent, d: string) {
     if (e.button !== 0) return;
+    hidePreview();
     setDay(d);
     if (!writable) return;
     const track = e.currentTarget as HTMLElement;
@@ -167,7 +177,13 @@ export function Work(props: { config: Config }) {
         </select>
       </header>
       {error() && !draft() && <p role="alert">{error()}</p>}
-      <Tabs value={view()} onValueChange={setView}>
+      <Tabs
+        value={view()}
+        onValueChange={(value) => {
+          hidePreview();
+          if (value) setView(value);
+        }}
+      >
         <div class={styles.toolbar}>
           <strong>
             {month().slice(0, 4)}年{Number(month().slice(5))}月
@@ -188,7 +204,7 @@ export function Work(props: { config: Config }) {
           </Action>
           <ViewTabs items={views} selected={view()} mode={view()} />
         </div>
-        <div class={styles.layout}>
+        <div class={styles.layout} data-view={view()}>
           <TabsPanel value="schedule">
             <div class={styles.grid}>
               {Array.from(weekdays, (w) => (
@@ -221,11 +237,7 @@ export function Work(props: { config: Config }) {
             </div>
           </TabsPanel>
           <TabsPanel value="gantt">
-            {writable && (
-              <p>
-                空き時間をドラッグして追加し、帯の端をドラッグして長さを変えます。破線は未割当です。
-              </p>
-            )}
+            {writable && <p>空き時間をドラッグして追加し、帯の端をドラッグして長さを変えます。</p>}
             <div class={styles.scroll}>
               <div class={styles.row}>
                 <span>日付</span>
@@ -234,7 +246,7 @@ export function Work(props: { config: Config }) {
                     <span style={{ left: position(h * 180) }}>{h * 3}</span>
                   ))}
                 </div>
-                <span>時間</span>
+                <span>合計</span>
               </div>
               <For each={days()}>
                 {(d) => {
@@ -250,12 +262,57 @@ export function Work(props: { config: Config }) {
                       </Action>
                       <div class={styles.track} onPointerDown={(e) => drag(e, d)}>
                         {entries(d).map(({ log: w, a, b }) => (
-                          <span
-                            data-log={w.id}
-                            data-assigned={!!w.issue_id}
-                            title={w.start + " 〜 " + w.end + " " + title(w) + " " + (w.note ?? "")}
-                            style={{ left: position(a), width: position(b - a) }}
-                          />
+                          <>
+                            <span
+                              class={styles.bar}
+                              data-log={w.id}
+                              data-assigned={!!w.issue_id}
+                              role="img"
+                              tabindex={0}
+                              aria-label={
+                                title(w) +
+                                " " +
+                                duration(a) +
+                                "〜" +
+                                duration(b) +
+                                " " +
+                                (w.note ?? "")
+                              }
+                              style={{ left: position(a), width: position(b - a) }}
+                              onPointerEnter={(e) => {
+                                if (e.pointerType !== "touch" && !e.buttons)
+                                  showPreview(e.currentTarget, d, w);
+                              }}
+                              onPointerLeave={hidePreview}
+                              onFocus={(e) => {
+                                if (e.currentTarget.matches(":focus-visible"))
+                                  showPreview(e.currentTarget, d, w);
+                              }}
+                              onBlur={hidePreview}
+                              onKeyDown={(e) => {
+                                if (e.key === "Escape") hidePreview();
+                              }}
+                            />
+                            {preview()?.day === d && preview()?.log === w && (
+                              <span
+                                class={styles.tip}
+                                role="tooltip"
+                                data-below={preview()?.below || undefined}
+                                style={{
+                                  left:
+                                    "clamp(0px, calc(" +
+                                    position((a + b) / 2) +
+                                    " - 120px), max(0px, 100% - 240px))",
+                                }}
+                              >
+                                <strong>{title(w)}</strong>
+                                {w.note && <span>{w.note}</span>}
+                                <span>
+                                  {duration(a)} – {duration(b)} ・ {elapsed(b - a)}
+                                </span>
+                              </span>
+                            )}
+                          </>
                         ))}
                       </div>
                       <span>{total(d) ? duration(total(d)) : ""}</span>
@@ -275,7 +332,7 @@ export function Work(props: { config: Config }) {
                 <div class={styles.entry}>
                   <div>
                     <span>
-                      {duration(a)} – {duration(b)}
+                      {duration(a)} – {duration(b)} ・ {elapsed(b - a)}
                     </span>
                     {writable && <Action onClick={() => edit(w)}>編集</Action>}
                   </div>

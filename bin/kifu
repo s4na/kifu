@@ -12,6 +12,10 @@ kifu [--mode MODE] user show ID | save  (ユーザーの取得・JSON での登�
 kifu [--mode MODE] search [--offset N] キーワード
 kifu [--mode MODE] backup create | list | restore ファイル名 --confirm
 kifu [--mode MODE] calendar list | preview --due 日付 --recurrence 条件 [--id ID]
+kifu [--mode MODE] work list [--month YYYY-MM] [--user USER]
+kifu [--mode MODE] work create --start YYYY-MM-DDTHH:MM --end YYYY-MM-DDTHH:MM [--issue ID] [--user USER] [--note TEXT]
+kifu [--mode MODE] work edit ID [--start DATETIME] [--end DATETIME] [--issue ID] [--user USER] [--note TEXT]
+kifu [--mode MODE] work delete ID
 kifu [--mode MODE] activity list [--item ID] [--source web|cli|mcp] [--before ID]
 kifu [--mode MODE] {initiative|project|issue|view} 操作 [ID] [オプション]
 kifu [--mode MODE] review 操作 [ID] [オプション]
@@ -20,7 +24,7 @@ kifu [--mode MODE] review 操作 [ID] [オプション]
   show ID                      詳細
   create --title タイトル      新規作成
   edit ID [--version 版番号]   指定した項目だけ更新
-  archive ID / restore ID      アーカイブ・復元
+  archive ID [--reason 理由] / restore ID      アーカイブ・復元
   comments ID / comment ID --body 本文 [--reply-to コメントID]  コメント（ビューを除く）
   issue check ID --index 番号 --title Todo名                    0 から数えてチェック（解除は uncheck）
   view run ID                  保存した条件でイシューを検索
@@ -57,7 +61,7 @@ while (( $# )); do
       exit 0 ;;
     --version) cat VERSION; exit 0 ;;
     -h|--help|help) help_text; exit 0 ;;
-    initiative|project|issue|view|review|calendar|activity|search|backup|config|user|directory)
+    initiative|project|issue|view|review|calendar|work|activity|search|backup|config|user|directory)
       [[ -z $command && $web == false ]] || usage
       if [[ ${2:-} == --help || ${2:-} == -h ]]; then help_text; exit 0; fi
       command=cli

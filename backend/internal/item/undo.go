@@ -41,7 +41,7 @@ func (s Service) Undo(req UndoRequest) (UndoRequest, error) {
 			if action == "create" {
 				at = time.Now().UTC().Format(time.RFC3339Nano)
 			}
-			if _, err := tx.Exec("UPDATE items SET archived_at=nullif(?,''),version=version+1 WHERE id=?", at, i.ID); err != nil {
+			if _, err := tx.Exec("UPDATE items SET archived_at=nullif(?,''),archive_reason=?,version=version+1 WHERE id=?", at, old["archive_reason"], i.ID); err != nil {
 				return err
 			}
 		default:

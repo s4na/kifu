@@ -148,4 +148,11 @@ review_platforms:
 	if delivery.Intent != "execute" || len(delivery.Messages) != 1 || delivery.Messages[0].Label != "書名順" {
 		t.Fatal(delivery)
 	}
+
+	call("archive_item", map[string]any{"id": task.ID, "archived": true, "reason": "merged"})
+	call("archive_item", map[string]any{"id": task.ID, "archived": false})
+	decode(call("list_activity", map[string]any{"item_id": task.ID}), &events)
+	if len(events.Activities) < 2 || events.Activities[1].Reason != "merged" {
+		t.Fatal(events)
+	}
 }

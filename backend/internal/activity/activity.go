@@ -10,6 +10,7 @@ type ActivityFilter struct {
 }
 
 type Activity struct {
+	Reason     string   `json:"reason,omitempty"`
 	ActorID    string   `json:"actor_id,omitempty"`
 	CanUndo    bool     `json:"can_undo,omitempty"`
 	ID         int64    `json:"id"`

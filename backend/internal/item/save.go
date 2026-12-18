@@ -16,7 +16,23 @@ func (s Service) Save(i Item) (Item, error) {
 	err := s.DB.Write(func(tx sqlite.Tx) error {
 		var err error
 		saved, err = s.saveAt(tx, i, time.Now())
-		return err
+		if err != nil {
+			return err
+		}
+		// Return computed effort and archive metadata from this transaction, never from the draft.
+		rows, err := tx.Query("SELECT body,related_urls,"+summaryColumns+" FROM items WHERE id=?", saved.ID)
+		if err != nil {
+			return err
+		}
+		items, err := readItems(rows, listQuery{})
+		if err != nil {
+			return err
+		}
+		if len(items) != 1 {
+			return sql.ErrNoRows
+		}
+		saved = items[0]
+		return nil
 	})
 	return saved, err
 }

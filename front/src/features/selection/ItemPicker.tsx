@@ -1,8 +1,8 @@
 import { Action } from "../../design/ui";
 import { createSignal, onCleanup } from "solid-js";
 import { api, lookup, unwrap } from "../../api/client";
-import type { ItemOption, Kind } from "../../generated/bindings";
-import { kinds } from "../../app/items";
+import type { ItemOption } from "../../generated/bindings";
+import { itemLabel } from "../../app/items";
 import styles from "./ItemPicker.module.css";
 
 export function ItemPicker(props: {
@@ -31,7 +31,8 @@ export function ItemPicker(props: {
   let controller: AbortController | undefined;
   let timer: number | undefined;
   let composing = false;
-  const display = (row?: ItemOption) => (row ? row.title + "（ID " + row.id + "）" : "");
+  const display = (row?: ItemOption) =>
+    row?.kind === "issue" ? row.title + "（ID " + row.id + "）" : (row?.title ?? "");
   if (!props.initial && initial) {
     lookup([initial.id])
       .then(([row]) => {
@@ -177,9 +178,7 @@ export function ItemPicker(props: {
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => choose(row)}
             >
-              <span>
-                {kinds[row.kind as Kind]} {row.id}
-              </span>
+              <span>{itemLabel(row.kind, row.id)}</span>
               <span>
                 {row.title}
                 {row.archived_at && "（アーカイブ）"}

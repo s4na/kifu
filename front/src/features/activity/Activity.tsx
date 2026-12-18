@@ -2,7 +2,7 @@ import { Action } from "../../design/ui";
 import { browserURL } from "../../app/route";
 import { createSignal, For } from "solid-js";
 import { api, unwrap, message } from "../../api/client";
-import { statuses, kinds } from "../../app/items";
+import { statuses, itemLabel } from "../../app/items";
 import type { ActivityList } from "../../generated/bindings";
 import { Profile } from "../people/Profile";
 import styles from "./Activity.module.css";
@@ -51,7 +51,6 @@ function describe(row: EventRow) {
         statuses[row.to_status as keyof typeof statuses],
     );
   if (row.action === "check" || row.action === "uncheck") labels.push(row.related_id + " 件目");
-  if (row.action === "comment") labels.push("ID " + row.related_id);
   if (row.reason) labels.push(row.reason);
   return [actions[row.action] ?? row.action, ...labels].join(" · ");
 }
@@ -69,23 +68,23 @@ export function ActivityFeed(props: { changed?: () => void }) {
   let serial = 0;
   const [rows, setRows] = createSignal<EventRow[]>([]);
   const [source, setSource] = createSignal("");
-  const [item, setItem] = createSignal<number>();
+  const [item, setItem] = createSignal<EventRow>();
   const [next, setNext] = createSignal<number>();
   const [error, setError] = createSignal("");
   const [loading, setLoading] = createSignal(false);
-  async function load(origin: string, id?: number, before?: number) {
+  async function load(origin: string, target?: EventRow, before?: number) {
     const request = ++serial;
     setError("");
     setLoading(true);
     setSource(origin);
-    setItem(id);
+    setItem(target);
     if (!before) {
       setRows([]);
       setNext(undefined);
     }
     try {
       const result = await api
-        .POST("/api/activity", { body: { source: origin, item_id: id, before } })
+        .POST("/api/activity", { body: { source: origin, item_id: target?.item_id, before } })
         .then(unwrap);
       if (request !== serial) return;
       setRows((old) => [...old, ...(result.activities ?? [])]);
@@ -124,7 +123,11 @@ export function ActivityFeed(props: { changed?: () => void }) {
             <option value={key}>{name}</option>
           ))}
         </select>
-        {item() && <Action onClick={() => load(source())}>ID {item()} ×</Action>}
+        {item() && (
+          <Action onClick={() => load(source())}>
+            {item()?.kind === "issue" ? "#" + item()?.item_id : item()?.title} ×
+          </Action>
+        )}
         <Action disabled={loading()} onClick={() => load(source(), item())}>
           更新
         </Action>
@@ -159,12 +162,9 @@ export function ActivityFeed(props: { changed?: () => void }) {
                           <Action
                             class={styles.target}
                             title="この項目の履歴に絞る"
-                            onClick={() => load(source(), row.item_id)}
+                            onClick={() => load(source(), row)}
                           >
-                            {row.title}{" "}
-                            <small>
-                              {kinds[row.kind as keyof typeof kinds]} #{row.item_id}
-                            </small>
+                            {row.title} <small>{itemLabel(row.kind, row.item_id)}</small>
                           </Action>
                         )}
                       </td>

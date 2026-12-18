@@ -370,7 +370,8 @@ export function Work(props: { config: Config }) {
                 .map((t) => (
                   <tr>
                     <td>
-                      #{t.id} {t.title} {t.archived && "（アーカイブ）"}
+                      {kind === "issue" && "#" + t.id + " "}
+                      {t.title} {t.archived && "（アーカイブ）"}
                     </td>
                     <td>{duration(t.minutes)}</td>
                     <td>{Number(t.lifetime_hours.toFixed(4))}</td>

@@ -19,5 +19,9 @@ export const kinds = {
   issue: "イシュー",
   view: "ビュー",
 };
+export function itemLabel(kind: string, id?: number) {
+  const label = kinds[kind as keyof typeof kinds];
+  return kind === "issue" && id ? label + " #" + id : label;
+}
 export const options = (obj: Record<string, string>) =>
   Object.entries(obj).map(([value, name]) => <option value={value}>{name}</option>);

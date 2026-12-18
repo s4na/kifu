@@ -65,6 +65,7 @@ aside:where(.sidebar) h3 {
 }
 aside:where(.sidebar) h3 button[aria-expanded] {
   flex: 1;
+  gap: var(--s1);
   font-size: var(--small);
   font-weight: var(--weight-emphasis);
 }
@@ -75,6 +76,10 @@ aside:where(.sidebar) .bar button:last-child,
 aside:where(.sidebar) h3 button {
   color: var(--muted);
   padding: 6px var(--s2);
+}
+aside:where(.sidebar) h3 button[aria-pressed] {
+  font-size: var(--small);
+  padding-inline: var(--s1);
 }
 .navToggle {
   display: none;

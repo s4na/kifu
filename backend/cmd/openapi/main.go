@@ -54,7 +54,8 @@ func main() {
 			op["requestBody"] = object{"required": true, "content": object{"application/json": body}}
 			responses["400"] = failure(http.StatusBadRequest)
 			responses["415"] = failure(http.StatusUnsupportedMediaType)
-			if model := types[route.Input.Name()]; route.Input == reflect.TypeFor[review.AnswerReview]() || (model != nil && model.Properties["version"] != nil) {
+			if model := types[route.Input.Name()]; route.Input == reflect.TypeFor[review.AnswerReview]() ||
+				route.Input == reflect.TypeFor[item.Reorder]() || (model != nil && model.Properties["version"] != nil) {
 				responses["409"] = failure(http.StatusConflict)
 			}
 		}
@@ -137,6 +138,9 @@ func (types schemas) model(t reflect.Type) *schema {
 		delete(summary.Properties, "related_urls")
 		types["ItemSummary"] = summary
 		fields["items"] = &schema{Type: "array", Items: ref("ItemSummary")}
+		if t == reflect.TypeFor[item.Page]() {
+			fields["project_ids"] = &schema{Type: "array", Items: &schema{Type: "integer"}}
+		}
 		if t == reflect.TypeFor[item.Overview]() {
 			fields["issues"] = &schema{Type: "array", Items: &schema{Type: "integer"}}
 		}

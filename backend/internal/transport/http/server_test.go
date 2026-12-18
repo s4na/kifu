@@ -231,3 +231,49 @@ func TestPageRoutes(t *testing.T) {
 	}
 
 }
+
+func TestManualListOrder(t *testing.T) {
+	post := testAPI(t)
+	for _, body := range []string{
+		`{"kind":"project","title":"P"}`,
+		`{"kind":"project","title":"Q"}`,
+		`{"kind":"issue","title":"A","status":"todo"}`,
+		`{"kind":"issue","title":"B","status":"todo"}`,
+		`{"kind":"issue","title":"Child","parent_id":3,"status":"todo"}`,
+		`{"kind":"issue","title":"C","status":"todo"}`,
+	} {
+		if w := post("save", body); w.Code != 200 {
+			t.Fatal(w.Body.String())
+		}
+	}
+	for _, body := range []string{`{"scope":"sidebar","id":1,"target":2,"after":true}`, `{"scope":"issues","id":6,"target":3}`} {
+		if w := post("reorder", body); w.Code != 200 {
+			t.Fatal(w.Body.String())
+		}
+	}
+	for _, body := range []string{`{"scope":"issues","id":6,"target":3}`, `{"scope":"sidebar","id":2,"target":3}`} {
+		if w := post("reorder", body); w.Code != 409 {
+			t.Fatal(w.Code, w.Body.String())
+		}
+	}
+	for body, want := range map[string]string{
+		`{"mode":"navigation"}`:                "Q P",
+		`{"mode":"list"}`:                      "C A Child B",
+		`{"mode":"list","offset":2,"limit":2}`: "Child B",
+		`{"mode":"list","sort":"id"}`:          "A Child B C",
+		`{"mode":"kanban","status":"todo"}`:    "A B Child C",
+	} {
+		w := post("browse", body)
+		var page item.Page
+		if err := json.Unmarshal(w.Body.Bytes(), &page); err != nil {
+			t.Fatal(w.Body.String())
+		}
+		var titles []string
+		for _, row := range page.Items {
+			titles = append(titles, row.Title)
+		}
+		if strings.Join(titles, " ") != want {
+			t.Errorf("%s: got %v, want %s", body, titles, want)
+		}
+	}
+}

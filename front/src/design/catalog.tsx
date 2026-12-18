@@ -23,14 +23,24 @@ function Catalog() {
       <h1>デザインシステム</h1>
       <h2>色</h2>
       <div class={bar}>
-        {["paper", "canvas", "line", "muted", "ink", "focus", "warning", "success", "danger"].map(
-          (t) => (
-            <div>
-              <div class={styles.sample} style={{ background: "var(--" + t + ")" }} />
-              <small>{t}</small>
-            </div>
-          ),
-        )}
+        {[
+          "paper",
+          "canvas",
+          "line",
+          "muted",
+          "ink",
+          "slate",
+          "slate-bg",
+          "focus",
+          "warning",
+          "success",
+          "danger",
+        ].map((t) => (
+          <div>
+            <div class={styles.sample} style={{ background: "var(--" + t + ")" }} />
+            <small>{t}</small>
+          </div>
+        ))}
       </div>
       <h2>文字と余白</h2>
       <p>

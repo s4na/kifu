@@ -134,7 +134,7 @@ func (p *document) resolve(r *http.Request) bool {
 		p.Screen = "search"
 		p.Title = "全文検索"
 	case "/work":
-		p.Screen, p.Title = "work", "月間稼働表"
+		p.Screen, p.Title = "work", "カレンダー"
 	case "/activity":
 		p.Screen = "activity"
 		p.Title = "アクティビティ"

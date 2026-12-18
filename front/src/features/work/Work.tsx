@@ -1,5 +1,6 @@
-import { createEffect, createSignal, For, useContext } from "solid-js";
-import { Action, Dialog } from "../../design/ui";
+import { createEffect, createMemo, createSignal, For, useContext } from "solid-js";
+import { Tabs, TabsPanel } from "@ui-sdk/solid/tabs";
+import { Action, Dialog, ViewTabs } from "../../design/ui";
 import { api, unwrap, message } from "../../api/client";
 import type { Config, WorkLog, WorkReport } from "../../generated/bindings";
 import { Profiles } from "../people/Profile";
@@ -9,6 +10,12 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const duration = (m: number) => Math.floor(m / 60) + ":" + pad(m % 60);
 const stamp = (day: string, m: number) =>
   new Date(Date.parse(day + "T00:00Z") + m * 60000).toISOString().slice(0, 16);
+const weekdays = "日月火水木金土";
+const weekday = (d: string) => new Date(d + "T00:00Z").getUTCDay();
+const views = [
+  { key: "schedule", title: "月表示", mode: "schedule" },
+  { key: "gantt", title: "時間軸", mode: "gantt" },
+];
 const position = (m: number) => m / 14.4 + "%";
 function segments(day: string, logs: WorkLog[]) {
   const base = Date.parse(day + "T00:00Z");
@@ -26,7 +33,9 @@ export function Work(props: { config: Config }) {
   const [user, setUser] = createSignal(props.config.me || users[0] || "");
   const [month, setMonth] = createSignal(current);
   const [report, setReport] = createSignal<WorkReport>();
-  const [day, setDay] = createSignal(current + "-" + pad(today.getDate()));
+  const todayKey = current + "-" + pad(today.getDate());
+  const [day, setDay] = createSignal(todayKey);
+  const [view, setView] = createSignal("schedule");
   const [draft, setDraft] = createSignal<WorkLog>();
   const [error, setError] = createSignal("");
   const [busy, setBusy] = createSignal(false);
@@ -74,6 +83,24 @@ export function Work(props: { config: Config }) {
       },
       (_, i) => month() + "-" + pad(i + 1),
     );
+  const records = createMemo(
+    () => new Map(days().map((d) => [d, segments(d, logs()).sort((a, b) => a.a - b.a)])),
+  );
+  const entries = (d: string) => records().get(d) ?? [];
+  function summary(d: string) {
+    const parts = entries(d);
+    if (parts.length !== 1) return parts.length + "件の記録";
+    const w = parts[0].log;
+    return w.issue_id ? title(w) : w.note || "未割当";
+  }
+  const total = (d: string) => entries(d).reduce((sum, x) => sum + x.b - x.a, 0);
+  const selectedDate = () =>
+    Number(day().slice(5, 7)) +
+    "月" +
+    Number(day().slice(8)) +
+    "日（" +
+    weekdays[weekday(day())] +
+    "）";
   function edit(w: WorkLog) {
     if (!writable) return;
     setError("");
@@ -127,10 +154,10 @@ export function Work(props: { config: Config }) {
   return (
     <main class={styles.page}>
       <header>
-        <h2>月間稼働表</h2>
-        <Action onClick={() => move(-1)}>前月</Action>
-        <strong>{month()}</strong>
-        <Action onClick={() => move(1)}>翌月</Action>
+        <h2>カレンダー</h2>
+        <span class={styles.monthTotal}>
+          月の合計 <strong>{duration(report()?.minutes ?? 0)}</strong>
+        </span>
         <select aria-label="メンバー" onChange={(e) => setUser(e.currentTarget.value)}>
           {users.map((u) => (
             <option value={u} selected={u === user()}>
@@ -138,69 +165,134 @@ export function Work(props: { config: Config }) {
             </option>
           ))}
         </select>
-        <strong>合計 {duration(report()?.minutes ?? 0)}</strong>
-        {writable && (
-          <Action variant="primary" onClick={() => add(day())}>
-            作業を追加
-          </Action>
-        )}
       </header>
       {error() && !draft() && <p role="alert">{error()}</p>}
-      <div class={styles.detail}>
-        <strong>{day()}</strong>
-        {segments(day(), logs()).map(({ log: w, a, b }) => (
-          <span>
-            {duration(a)}〜{duration(b)} {title(w)} {w.note}
-            {writable && <Action onClick={() => edit(w)}>編集</Action>}
-          </span>
-        ))}
-        {!segments(day(), logs()).length && "記録なし"}
-      </div>
-      {writable && (
-        <small>
-          青はイシューあり、茶色は未割当です。空き時間をドラッグして追加し、帯の端をドラッグして開始・終了を調整できます。
-        </small>
-      )}
-      <div class={styles.scroll}>
-        <div class={styles.row}>
-          <span>日付</span>
-          <div class={styles.axis}>
-            {Array.from({ length: 25 }, (_, h) => (
-              <span style={{ left: position(h * 60) }}>{h}</span>
-            ))}
-          </div>
-          <span>時間</span>
+      <Tabs value={view()} onValueChange={setView}>
+        <div class={styles.toolbar}>
+          <strong>
+            {month().slice(0, 4)}年{Number(month().slice(5))}月
+          </strong>
+          <Action label="前月" onClick={() => move(-1)}>
+            ‹
+          </Action>
+          <Action label="翌月" onClick={() => move(1)}>
+            ›
+          </Action>
+          <Action
+            onClick={() => {
+              setMonth(current);
+              setDay(todayKey);
+            }}
+          >
+            今日
+          </Action>
+          <ViewTabs items={views} selected={view()} mode={view()} />
         </div>
-        <For each={days()}>
-          {(d) => {
-            const parts = () => segments(d, logs());
-            const weekday = new Date(d + "T00:00Z").getUTCDay();
-            return (
-              <div
-                class={styles.row}
-                data-selected={day() === d}
-                data-weekend={weekday === 0 || weekday === 6}
-              >
-                <Action onClick={() => setDay(d)}>
-                  {d.slice(8)} {"日月火水木金土"[weekday]}
-                </Action>
-                <div class={styles.track} onPointerDown={(e) => drag(e, d)}>
-                  {parts().map(({ log: w, a, b }) => (
-                    <span
-                      data-log={w.id}
-                      data-assigned={!!w.issue_id}
-                      title={w.start + " 〜 " + w.end + " " + title(w) + " " + (w.note ?? "")}
-                      style={{ left: position(a), width: position(b - a) }}
-                    />
+        <div class={styles.layout}>
+          <TabsPanel value="schedule">
+            <div class={styles.grid}>
+              {Array.from(weekdays, (w) => (
+                <span>{w}</span>
+              ))}
+              {Array.from({ length: weekday(days()[0]) }, () => (
+                <span />
+              ))}
+              <For each={days()}>
+                {(d) => (
+                  <Action
+                    class={styles.cell}
+                    aria-pressed={day() === d ? "true" : "false"}
+                    aria-current={d === todayKey ? "date" : undefined}
+                    onClick={() => setDay(d)}
+                  >
+                    <span>{Number(d.slice(8))}</span>
+                    {total(d) > 0 && (
+                      <strong>
+                        <small>{summary(d)}</small>
+                        {duration(total(d))}
+                      </strong>
+                    )}
+                  </Action>
+                )}
+              </For>
+              {Array.from({ length: 6 - weekday(days()[days().length - 1]) }, () => (
+                <span />
+              ))}
+            </div>
+          </TabsPanel>
+          <TabsPanel value="gantt">
+            {writable && (
+              <p>
+                空き時間をドラッグして追加し、帯の端をドラッグして長さを変えます。破線は未割当です。
+              </p>
+            )}
+            <div class={styles.scroll}>
+              <div class={styles.row}>
+                <span>日付</span>
+                <div class={styles.axis}>
+                  {Array.from({ length: 9 }, (_, h) => (
+                    <span style={{ left: position(h * 180) }}>{h * 3}</span>
                   ))}
                 </div>
-                <span>{duration(parts().reduce((sum, x) => sum + x.b - x.a, 0))}</span>
+                <span>時間</span>
               </div>
-            );
-          }}
-        </For>
-      </div>
-      <h3>イシューとプロジェクトの工数</h3>
+              <For each={days()}>
+                {(d) => {
+                  const wd = weekday(d);
+                  return (
+                    <div
+                      class={styles.row}
+                      data-selected={day() === d}
+                      data-weekend={wd === 0 || wd === 6}
+                    >
+                      <Action onClick={() => setDay(d)}>
+                        {d.slice(8)} {weekdays[wd]}
+                      </Action>
+                      <div class={styles.track} onPointerDown={(e) => drag(e, d)}>
+                        {entries(d).map(({ log: w, a, b }) => (
+                          <span
+                            data-log={w.id}
+                            data-assigned={!!w.issue_id}
+                            title={w.start + " 〜 " + w.end + " " + title(w) + " " + (w.note ?? "")}
+                            style={{ left: position(a), width: position(b - a) }}
+                          />
+                        ))}
+                      </div>
+                      <span>{total(d) ? duration(total(d)) : ""}</span>
+                    </div>
+                  );
+                }}
+              </For>
+            </div>
+          </TabsPanel>
+          <section class={styles.detail}>
+            <header>
+              <strong>{selectedDate()}</strong>
+              <span>{duration(total(day()))}</span>
+            </header>
+            <For each={entries(day())} fallback={<p>この日の記録はありません。</p>}>
+              {({ log: w, a, b }) => (
+                <div class={styles.entry}>
+                  <div>
+                    <span>
+                      {duration(a)} – {duration(b)}
+                    </span>
+                    {writable && <Action onClick={() => edit(w)}>編集</Action>}
+                  </div>
+                  <strong>{title(w)}</strong>
+                  {w.note && <div>{w.note}</div>}
+                </div>
+              )}
+            </For>
+            {writable && (
+              <Action icon="plus" onClick={() => add(day())}>
+                記録を追加
+              </Action>
+            )}
+          </section>
+        </div>
+      </Tabs>
+      <h3>作業時間の内訳</h3>
       <p>
         当月はログのみ。累計はイシューごとにログを優先し、ログがない場合は直接入力した実績を使います。
       </p>

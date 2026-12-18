@@ -16,6 +16,7 @@ export function createListing(page: Page, report: (message: string) => void) {
         ? { mode: "progress", query: "archived:all under:" + overview }
         : page.current;
   const columns = mode === "kanban" ? Object.keys(statuses) : [""];
+  const [projectIds, setProjectIds] = createSignal(page.projectIds ?? []);
   const [issues, setIssues] = createSignal(page.items.filter((i) => i.kind === "issue"));
   const [next, setNext] = createSignal<Record<string, number>>(page.next ?? {});
   const [sort, setSort] = createSignal<Sort>();
@@ -27,6 +28,7 @@ export function createListing(page: Page, report: (message: string) => void) {
     column ? issues().filter((i) => i.status === column).length : issues().length;
   const request = (status: string, offset: number, limit?: number, order?: Sort) =>
     browse({
+      scope: page.current.scope,
       mode,
       query,
       status,
@@ -57,10 +59,11 @@ export function createListing(page: Page, report: (message: string) => void) {
             );
             rows.push(...result.items);
           } while (current === revision && result.next && rows.length < target);
-          return { column, rows, next: result.next };
+          return { column, rows, projectIds: result.project_ids, next: result.next };
         }),
       );
       if (current !== revision) return;
+      if (overview) setProjectIds(pages[0].projectIds ?? []);
       setIssues(pages.flatMap((p) => p.rows));
       setNext(Object.fromEntries(pages.map((p) => [p.column, p.next ?? 0])));
       if (reset) setSort(order);
@@ -102,6 +105,7 @@ export function createListing(page: Page, report: (message: string) => void) {
   }
   return {
     issues,
+    projectIds,
     sort,
     sortBy: (column: Column) => refresh(true, nextSort(sort(), column)),
     refresh,

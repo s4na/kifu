@@ -61,3 +61,44 @@ func TestMigrationUpgradeAndRollback(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestUpgradeManualOrder(t *testing.T) {
+	db, err := sql.Open("sqlite3", filepath.Join(t.TempDir(), "order.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	previous := fstest.MapFS{}
+	entries, err := sqlite.Migrations.ReadDir("migrations")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries[:23] {
+		path := "migrations/" + entry.Name()
+		data, err := sqlite.Migrations.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		previous[path] = &fstest.MapFile{Data: data}
+	}
+	if err := sqlite.Migrate(db, previous); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO items(kind,title,parent_id,status,due,mode,query,list_order) VALUES
+ ('project','P',0,'','','','',2),('project','Q',0,'','','','',1),
+ ('issue','A',1,'todo','','','',4),('issue','B',1,'todo','','','',3)`); err != nil {
+		t.Fatal(err)
+	}
+	if err := sqlite.Migrate(db, sqlite.Migrations); err != nil {
+		t.Fatal(err)
+	}
+	s := item.Service{DB: sqlite.DB{DB: db}}
+	for b, want := range map[item.Browse]string{
+		{Mode: "navigation"}: "QP", {Mode: "list"}: "BA", {Mode: "list", Scope: "project:1", Query: "under:1"}: "AB",
+	} {
+		page, err := s.Browse(t.Context(), b)
+		if err != nil || len(page.Items) != 2 || page.Items[0].Title+page.Items[1].Title != want {
+			t.Fatal(b, page, err)
+		}
+	}
+}

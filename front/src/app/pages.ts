@@ -3,7 +3,7 @@ import { navigate } from "./navigation";
 import type { Config, Overview, Mode, PendingCount, ScopedView } from "../generated/bindings";
 import type { Draft } from "./workspace";
 
-type Section = { title: string; mode: Mode; query: string; initiativeId?: number };
+type Section = { scope: string; title: string; mode: Mode; query: string; initiativeId?: number };
 export type Page = Overview & {
   screen:
     | "dashboard"
@@ -16,6 +16,7 @@ export type Page = Overview & {
     | "members"
     | "calendars";
   config: Config;
+  projectIds?: number[];
   next?: Record<string, number>;
   pending?: PendingCount[];
   base: Section;

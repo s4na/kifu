@@ -75,16 +75,6 @@
   font-family: inherit;
   overflow-wrap: anywhere;
 }
-.row[data-leading] {
-  background: var(--canvas);
-}
-.row[data-leading] .copy > span {
-  font-size: var(--medium);
-  font-weight: var(--weight-emphasis);
-}
-.row[data-leading]:hover {
-  background: var(--hover);
-}
 .row .date:empty {
   display: none;
 }

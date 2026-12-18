@@ -185,7 +185,6 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
               <SummaryLink item={item} />
             ) : (
               <Action
-                data-leading={group.today && index() === 0 ? "" : undefined}
                 data-reveal={index() === limit ? "" : undefined}
                 type="button"
                 class={styles.row}

@@ -10,6 +10,11 @@
   align-items: center;
   margin: 6px 0;
 }
+.grip {
+  color: var(--muted);
+  cursor: grab;
+  user-select: none;
+}
 .todoEditor > button {
   font-size: var(--body);
   background: var(--canvas);

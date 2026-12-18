@@ -176,7 +176,8 @@ export function IssuePanel(props: {
             <IssueTable
               showDetails={props.workspace.showDetails()}
               sort={props.workspace.sort()}
-              order={ordering() && canOrder() ? order : undefined}
+              order={canOrder() ? order : undefined}
+              showOrderButtons={ordering()}
               sortBy={(column) => {
                 setOrdering(false);
                 return props.workspace.sortBy(column);

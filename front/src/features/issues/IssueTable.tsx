@@ -21,6 +21,7 @@ export function IssueTable(props: {
   status: Cell;
   addChild?: Cell;
   order?: ReturnType<typeof createOrderActions>;
+  showOrderButtons: boolean;
   showDetails: boolean;
   showAssignments: boolean;
   rowClass: string;
@@ -79,7 +80,7 @@ export function IssueTable(props: {
                     {item.id}
                   </td>
                   <th scope="row">
-                    {props.order?.buttons(item)}
+                    {props.showOrderButtons && props.order?.buttons(item)}
                     <Action
                       class={styles.title}
                       style={{ "margin-inline-start": `calc(${Math.min(depth, 6)} * var(--s4))` }}

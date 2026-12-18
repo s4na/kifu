@@ -31,50 +31,13 @@ export function createOrderActions(
     if (!target || !from || !to || id === target || from.parent !== to.parent) return;
     return { scope, id, target, after: from.index < to.index };
   }
-  let dragged = 0;
-  let marker: HTMLElement | undefined;
-  function clearMarker() {
-    marker?.removeAttribute("data-insert");
-    marker = undefined;
-  }
-  function clear() {
-    dragged = 0;
-    clearMarker();
-  }
+  const events = createRowDrag(
+    (from: Item, to: Item) => move(from.id, to.id),
+    workspace.reorder,
+    workspace.reordering,
+  );
   function drag(item: Item) {
-    return {
-      draggable: "true" as const,
-      onDragStart(e: RowEvent) {
-        if (workspace.reordering() || !e.dataTransfer) {
-          e.preventDefault();
-          return;
-        }
-        dragged = item.id;
-        e.dataTransfer.clearData();
-        e.dataTransfer.setData("text/plain", String(item.id));
-        e.dataTransfer.effectAllowed = "move";
-      },
-      onDragEnd: clear,
-      onDragOver(e: RowEvent) {
-        clearMarker();
-        const request = move(dragged, item.id);
-        if (!request) return;
-        e.preventDefault();
-        marker = e.currentTarget;
-        marker.dataset.insert = request.after ? "after" : "before";
-      },
-      onDragLeave(e: RowEvent) {
-        if (marker === e.currentTarget && !marker.contains(e.relatedTarget as Node | null))
-          clearMarker();
-      },
-      onDrop(e: RowEvent) {
-        if (!dragged) return;
-        e.preventDefault();
-        const request = move(dragged, item.id);
-        clear();
-        if (request) void workspace.reorder(request);
-      },
-    };
+    return { draggable: "true" as const, ...events(item) };
   }
   function buttons(item: Item) {
     const up = () => neighbors().get(item.id)?.up;
@@ -103,4 +66,56 @@ export function createOrderActions(
     );
   }
   return { drag, buttons };
+}
+
+export function createRowDrag<T, R extends { after: boolean }>(
+  move: (from: T, to: T) => R | undefined,
+  commit: (request: R) => void,
+  busy: () => boolean = () => false,
+) {
+  let dragged: T | undefined;
+  let marker: HTMLElement | undefined;
+  function clearMarker() {
+    marker?.removeAttribute("data-insert");
+    marker = undefined;
+  }
+  function clear() {
+    dragged = undefined;
+    clearMarker();
+  }
+  return function drag(item: T) {
+    return {
+      onDragStart(e: RowEvent) {
+        if (e.target instanceof HTMLInputElement) return;
+        if (busy() || !e.dataTransfer) {
+          e.preventDefault();
+          return;
+        }
+        dragged = item;
+        e.dataTransfer.setData("application/x-kifu-row", "move");
+        e.dataTransfer.effectAllowed = "move";
+      },
+      onDragEnd: clear,
+      onDragOver(e: RowEvent) {
+        if (dragged === undefined) return;
+        clearMarker();
+        const request = move(dragged, item);
+        if (!request) return;
+        e.preventDefault();
+        marker = e.currentTarget;
+        marker.dataset.insert = request.after ? "after" : "before";
+      },
+      onDragLeave(e: RowEvent) {
+        if (marker === e.currentTarget && !marker.contains(e.relatedTarget as Node | null))
+          clearMarker();
+      },
+      onDrop(e: RowEvent) {
+        if (dragged === undefined) return;
+        e.preventDefault();
+        const request = move(dragged, item);
+        clear();
+        if (request) commit(request);
+      },
+    };
+  };
 }

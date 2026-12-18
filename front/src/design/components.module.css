@@ -163,9 +163,9 @@ dialog .bar {
   }
 }
 
-:global([draggable="true"][data-insert="before"]) {
+:global([data-insert="before"]) {
   box-shadow: inset 0 2px var(--focus);
 }
-:global([draggable="true"][data-insert="after"]) {
+:global([data-insert="after"]) {
   box-shadow: inset 0 -2px var(--focus);
 }

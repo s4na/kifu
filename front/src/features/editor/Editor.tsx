@@ -27,6 +27,7 @@ import { Body } from "../body/Body";
 import { createAttachments } from "../body/attachments";
 import { createSignal, For, onCleanup } from "solid-js";
 import { options, kinds, modes, priorities } from "../../app/items";
+import { createRowDrag } from "../../app/order";
 import type { Todo, Comment, Mode } from "../../generated/bindings";
 import styles from "./Editor.module.css";
 import type { Draft, Workspace } from "../../app/workspace";
@@ -157,6 +158,18 @@ function Editor(props: {
   let reply: Comment | undefined = props.transfer?.reply;
   if (props.transfer) dirty = true;
 
+  const todoDrag = createRowDrag(
+    (source: Todo, target: Todo) => {
+      const from = todos().indexOf(source);
+      const to = todos().indexOf(target);
+      if (from < 0 || to < 0 || from === to) return;
+      return { from, to, after: from < to };
+    },
+    ({ from, to }) => {
+      dirty = true;
+      setTodos((items) => items.toSpliced(from, 1).toSpliced(to, 0, items[from]));
+    },
+  );
   function addTodo() {
     dirty = true;
     setTodos((items) => [...items, { title: "", done: false }]);
@@ -600,7 +613,12 @@ function Editor(props: {
               </legend>
               <For each={todos()}>
                 {(todo, n) => (
-                  <div class={styles.todoRow} hidden={hideDone() && todo.done}>
+                  <div class={styles.todoRow} hidden={hideDone() && todo.done} {...todoDrag(todo)}>
+                    {todos().length > 1 && (
+                      <span class={styles.grip} draggable="true" title="ドラッグして並べ替え">
+                        ⠿
+                      </span>
+                    )}
                     <Check
                       label={"Todo " + (n() + 1) + " を完了"}
                       checked={todo.done}

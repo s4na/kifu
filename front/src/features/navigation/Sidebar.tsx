@@ -1,5 +1,5 @@
 import { createOrderActions } from "../../app/order";
-import { createEffect, createSignal } from "solid-js";
+import { createEffect, createMemo, createSignal } from "solid-js";
 import { browserURL, currentURL, pagesDemo } from "../../app/route";
 import { withReturn } from "../../app/pages";
 import { ItemPicker } from "../selection/ItemPicker";
@@ -78,9 +78,13 @@ export function Sidebar(props: {
   const environment = () => (config().mode === "production" ? "" : config().mode);
   const sidebar = createDisclosure("kifu.sidebar.collapsed");
   const [ordering, setOrdering] = createSignal<string>();
+  const rowsByKind = {
+    initiative: createMemo(() => active("initiative")),
+    project: createMemo(() => active("project")),
+  };
   const actions = {
-    initiative: createOrderActions(() => active("initiative"), props.workspace, "sidebar"),
-    project: createOrderActions(() => active("project"), props.workspace, "sidebar"),
+    initiative: createOrderActions(rowsByKind.initiative, props.workspace, "sidebar"),
+    project: createOrderActions(rowsByKind.project, props.workspace, "sidebar"),
   };
   const sections = {
     initiative: createDisclosure("kifu.sidebar.initiative.collapsed"),
@@ -135,12 +139,15 @@ export function Sidebar(props: {
     if (row.kind === "initiative") props.workspace.openInitiative(row);
     else select(row.title, "under:" + row.id);
   }
+  const canOrder = (kind: "initiative" | "project") =>
+    !config().read_only && rowsByKind[kind]().length > 1;
   function shortcuts(kind: "initiative" | "project") {
-    const rows = active(kind);
+    const rows = rowsByKind[kind]();
     if (ordering() === kind) return rows;
     const picked = rows.find((i) => currentURL().pathname === "/" + kind + "s/" + i.id);
     const first = rows.slice(0, 6);
-    return picked && !first.includes(picked) ? [picked, ...first.slice(0, 5)] : first;
+    // Keep the displayed order consistent with the saved order for drag targets.
+    return picked && !first.includes(picked) ? [...first.slice(0, 5), picked] : first;
   }
   return (
     <aside
@@ -306,7 +313,7 @@ export function Sidebar(props: {
                 <span aria-hidden="true">{sections[kind].collapsed() ? "▸" : "▾"}</span>
                 {kinds[kind]}
               </Action>
-              {!config().read_only && !sections[kind].collapsed() && active(kind).length > 1 && (
+              {canOrder(kind) && !sections[kind].collapsed() && (
                 <Action
                   label={kinds[kind] + "の並べ替え"}
                   aria-pressed={ordering() === kind ? "true" : "false"}
@@ -323,10 +330,10 @@ export function Sidebar(props: {
             </h3>
             {!sections[kind].collapsed() &&
               shortcuts(kind).map((i) => (
-                <div class={bar} {...(ordering() === kind ? actions[kind].drag(i) : {})}>
+                <div class={bar} {...(canOrder(kind) ? actions[kind].drag(i) : {})}>
                   <a
                     class={styles.title}
-                    draggable={ordering() === kind ? "false" : undefined}
+                    draggable={canOrder(kind) ? "false" : undefined}
                     href={browserURL("/" + kind + "s/" + i.id)}
                     aria-current={
                       currentURL().pathname === "/" + kind + "s/" + i.id ? "page" : undefined

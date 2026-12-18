@@ -278,7 +278,7 @@ export function Work(props: { config: Config }) {
                                 " " +
                                 (w.note ?? "")
                               }
-                              style={{ left: position(a), width: position(b - a) }}
+                              style={{ left: position(a), width: `calc(${position(b - a)} - 2px)` }}
                               onPointerEnter={(e) => {
                                 if (e.pointerType !== "touch" && !e.buttons)
                                   showPreview(e.currentTarget, d, w);

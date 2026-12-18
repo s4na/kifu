@@ -272,25 +272,18 @@
 }
 .bar {
   position: absolute;
-  height: 100%;
+  inset-block: var(--s2);
   min-width: 1px;
   cursor: ew-resize;
-}
-.bar::before {
-  content: "";
-  position: absolute;
-  inset: var(--s2) 0;
-  width: max(1px, calc(100% - 2px));
-  box-sizing: border-box;
   background: var(--paper);
   border: 1px dashed var(--muted);
   border-radius: var(--s1);
 }
-.bar[data-assigned]::before {
+.bar[data-assigned] {
   background: var(--secondary);
   border: 0;
 }
-.bar:is(:hover, :focus-visible)::before {
+.bar:is(:hover, :focus-visible) {
   background: var(--slate);
 }
 .tip {

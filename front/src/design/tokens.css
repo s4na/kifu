@@ -30,6 +30,8 @@
   --primary-hover: #383837;
   --tag-text: #51514f;
   --check-border: #777;
+  --todo-checked: #82827f;
+  --todo-complete: #92928f;
   --badge: 10px;
   --caption: 11px;
   --compact: 13px;

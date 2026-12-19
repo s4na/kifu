@@ -8,7 +8,7 @@ import { Action } from "../../design/ui";
 import { statuses } from "../../app/items";
 import styles from "./Board.module.css";
 import { Checklist } from "./Checklist";
-import { For } from "solid-js";
+import { For, Show } from "solid-js";
 import { api, unwrap } from "../../api/client";
 type ColumnEvent = DragEvent & { currentTarget: HTMLElement };
 export function Board(props: {
@@ -94,14 +94,18 @@ export function Board(props: {
                   <Action class={styles.title} onClick={() => props.edit(i)}>
                     {i.title}
                   </Action>
-                  {props.pending(i.id) > 0 && (
-                    <Action
-                      class={styles.pending}
-                      icon="review"
-                      label={i.title + " の確認事項を開く"}
-                      onClick={() => props.openReviews(i.id)}
-                    />
-                  )}
+                  <Show when={props.pending(i.id)}>
+                    {(count) => (
+                      <Action
+                        class={styles.pending}
+                        icon="review"
+                        label={`${i.title} の確認事項を開く（未確認${count()}件）`}
+                        onClick={() => props.openReviews(i.id)}
+                      >
+                        {count()}
+                      </Action>
+                    )}
+                  </Show>
                 </div>
                 {!!i.todos?.length && (
                   <Checklist item={i} readOnly={props.readOnly} onError={props.onError} />

@@ -56,14 +56,14 @@ button.command {
   width: 46px;
   height: 46px;
   border-radius: 50%;
-  background: var(--ink);
-  color: var(--canvas);
+  background: var(--paper);
+  color: var(--secondary);
+  border: 1px solid var(--control);
   box-shadow: var(--floating);
 }
 button.command:disabled {
   background: var(--hover);
   color: var(--muted);
-  border: 1px solid var(--control);
   opacity: 1;
 }
 body:has(dialog:modal) button.command:not(dialog:modal *) {

@@ -4,7 +4,9 @@
 
 棋譜は Mac 向けのタスク管理アプリです。ブラウザで登録したタスクを、ターミナルや AI アシスタントからも検索・更新できます。
 
-**[デモを試す（インストール不要）](https://s4na.github.io/kifu/)** · [Mac で始める](#クイックスタート) · [ガイド](#ガイド)
+- **[デモを試す（インストール不要）](https://s4na.github.io/kifu/)**
+- [Mac で始める](#クイックスタート)
+- [ガイド](#ガイド)
 
 ![読書アプリの開発タスクを進捗別に並べた「今週のボード」](docs/screenshots/kanban.png)
 
@@ -24,7 +26,12 @@ kifu --web
 
 ## ガイド
 
-[使い方](docs/usage.md) · [チームで使う](docs/team.md) · [起動と設定](docs/setup.md) · [CLI](docs/cli.md) · [AI 連携（MCP）](docs/mcp.md) · [開発ガイド](docs/development.md)
+- [使い方](docs/usage.md)
+- [チームで使う](docs/team.md)
+- [起動と設定](docs/setup.md)
+- [CLI](docs/cli.md)
+- [AI 連携（MCP）](docs/mcp.md)
+- [開発ガイド](docs/development.md)
 
 ## ライセンス
 

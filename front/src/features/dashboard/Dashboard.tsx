@@ -1,12 +1,11 @@
 import type { JSX } from "@solidjs/web";
 import { browserURL } from "../../app/route";
-import { Pace } from "./Pace";
-import { createMemo, createSignal, onCleanup, For } from "solid-js";
+import { AsyncContent } from "../../app/AsyncContent";
+import { createMemo, createSignal, lazy, onCleanup, For } from "solid-js";
 import type { Workspace } from "../../app/workspace";
 import type { Item } from "../../generated/bindings";
 import { kinds, statuses, priorities as priorityLabels } from "../../app/items";
 import { Tabs, TabsPanel } from "@ui-sdk/solid/tabs";
-import { Gantt } from "../issues/Gantt";
 import { totalHours } from "../issues/effort";
 import { Profile } from "../people/Profile";
 import { Action, Icon, ViewTabs } from "../../design/ui";
@@ -14,6 +13,9 @@ import { today } from "../sprints/calendar";
 import { dailyLists, deadline, priorities, todayPlan } from "./priorities";
 import { issuePath, levels, sections, summarize, todayContext, type Level } from "./strategy";
 import styles from "./Dashboard.module.css";
+
+const Pace = lazy(() => import("./Pace"), { export: "Pace" });
+const Gantt = lazy(() => import("../issues/Gantt"), { export: "Gantt" });
 
 const dayLabel = new Intl.DateTimeFormat("ja-JP", {
   month: "long",
@@ -234,7 +236,9 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
       <section class={styles.group}>
         <h3>作業計画</h3>
         {props.items.length ? (
-          <Gantt rows={props.items} edit={edit} label={kinds[level()]} derived={derived} />
+          <AsyncContent>
+            <Gantt rows={props.items} edit={edit} label={kinds[level()]} derived={derived} />
+          </AsyncContent>
         ) : (
           <p>作業予定期間または期限を設定すると、ここにガントチャートが表示されます。</p>
         )}
@@ -308,7 +312,11 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
           </details>
           <details onToggle={(e) => setShowPace(e.currentTarget.open)}>
             <summary>完了ペース</summary>
-            {showPace() && <Pace workspace={ws} date={date()} />}
+            {showPace() && (
+              <AsyncContent>
+                <Pace workspace={ws} date={date()} />
+              </AsyncContent>
+            )}
           </details>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import { createOrderActions } from "../../app/order";
-import { createSignal } from "solid-js";
+import { AsyncContent } from "../../app/AsyncContent";
+import { createSignal, lazy } from "solid-js";
 import { recurrenceLabel } from "../calendar/rule";
 import { Menu, MenuTrigger, MenuContent, MenuItem } from "@ui-sdk/solid/menu";
 import { showStatus } from "./motion";
@@ -7,16 +8,18 @@ import { update } from "../../api/client";
 import { LoadMore } from "./LoadMore";
 import { StatusPicker } from "./StatusPicker";
 import { Profile } from "../people/Profile";
-import { Schedule } from "./Schedule";
-import { Gantt } from "./Gantt";
 import { Action, Tag } from "../../design/ui";
-import { Board } from "./Board";
 import { OrderButton } from "./ListSort";
 import { IssueTable } from "./IssueTable";
 import type { Item } from "../../generated/bindings";
 import { kinds, priorities } from "../../app/items";
 import type { Workspace } from "../../app/workspace";
 import styles from "./IssuePanel.module.css";
+
+const Board = lazy(() => import("./Board"), { export: "Board" });
+const Schedule = lazy(() => import("./Schedule"), { export: "Schedule" });
+const Gantt = lazy(() => import("./Gantt"), { export: "Gantt" });
+
 export function IssuePanel(props: {
   workspace: Pick<
     Workspace,
@@ -223,7 +226,7 @@ export function IssuePanel(props: {
               </span>
             </Action>
           ))}
-      {board()}
+      <AsyncContent>{board()}</AsyncContent>
     </>
   );
 }

@@ -7,7 +7,7 @@ import { ItemDetails } from "./ItemDetails";
 import { RelatedLinks } from "./RelatedLinks";
 import { Assignments } from "./Assignments";
 import { StatusPicker } from "../issues/StatusPicker";
-import { maximize, type Transfer } from "./transfer";
+import { maximize, takeTransfer, type Transfer } from "./transfer";
 import { itemURL, leave, withReturn } from "../../app/pages";
 import { highlight } from "../../design/motion";
 import { Dialog, Action, Check, Icon, StatusDot } from "../../design/ui";
@@ -25,7 +25,7 @@ import { Input } from "@ui-sdk/solid/input";
 import { useDrafts } from "./drafts";
 import { Body } from "../body/Body";
 import { createAttachments } from "../body/attachments";
-import { createSignal, For, onCleanup } from "solid-js";
+import { createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import { options, kinds, modes, priorities } from "../../app/items";
 import { createRowDrag } from "../../app/order";
 import type { Todo, Comment, Mode } from "../../generated/bindings";
@@ -36,41 +36,21 @@ function timestamp(value?: string) {
   return value ? <time datetime={value}>{new Date(value).toLocaleString("ja-JP")}</time> : "不明";
 }
 
-export function EditorDialog(props: { workspace: Workspace }) {
-  const { draft, editorClosed, bindEditor } = props.workspace;
-  let discard: () => void = () => {};
-  let hasChanges = () => false;
-  async function dismissEditor() {
-    if (hasChanges() && !(await confirmLeave("破棄して閉じる"))) return;
-    discard();
-    props.workspace.closeEditor();
+export function Detail(props: { workspace: Workspace; item: Draft }) {
+  if (props.workspace.config().read_only || !location.hash.startsWith("#expand=")) {
+    return <DetailEditor {...props} />;
   }
+  // Consume the one-use draft only after the editor module has loaded.
+  const item = props.item;
+  const handoff = createMemo(async () => ({ transfer: await takeTransfer(item) }));
   return (
-    <Dialog
-      onDismiss={dismissEditor}
-      bind={bindEditor}
-      class={styles.editor}
-      aria-label={props.workspace.config().read_only ? "項目の詳細" : "項目を編集"}
-      onClose={() => {
-        hasChanges = () => false;
-        editorClosed();
-      }}
-    >
-      {draft() && (
-        <Editor
-          dismiss={dismissEditor}
-          bindChanges={(check, clear) => {
-            discard = clear;
-            hasChanges = check;
-          }}
-          item={draft()!}
-          workspace={props.workspace}
-        />
-      )}
-    </Dialog>
+    <Show when={handoff()} keyed>
+      {({ transfer }) => <DetailEditor {...props} transfer={transfer} />}
+    </Show>
   );
 }
-export function Detail(props: { workspace: Workspace; item: Draft; transfer?: Transfer }) {
+
+function DetailEditor(props: { workspace: Workspace; item: Draft; transfer?: Transfer }) {
   let hasChanges = () => false;
   guardChanges(() => hasChanges());
   return (
@@ -105,7 +85,7 @@ type EditorProps = {
   dismiss?: () => void;
   bindChanges: (check: () => boolean, clear: () => void) => void;
 };
-function Editor(props: EditorProps) {
+export function Editor(props: EditorProps) {
   const [item, setItem] = createSignal(props.item);
   const [hideDone, setHideDone] = createSignal(false);
   let protectedInput = () => false;

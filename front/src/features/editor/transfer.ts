@@ -23,6 +23,6 @@ export async function takeTransfer(editor: Draft): Promise<Transfer | undefined>
   const result = await transaction<Transfer | undefined>((store) => store.get(id));
   if (!result?.item || result.item.id !== editor.id || result.item.kind !== editor.kind) return;
   await transaction((store) => store.delete(id));
-  history.replaceState(null, "", location.pathname + location.search);
+  history.replaceState(history.state, "", location.pathname + location.search);
   return result;
 }

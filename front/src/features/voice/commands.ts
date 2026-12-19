@@ -2,6 +2,7 @@ import { api, ConflictError, save, unwrap, update, loadItem } from "../../api/cl
 import { kinds, modes, statuses } from "../../app/items";
 import type { Workspace } from "../../app/workspace";
 import type { Item, Review, SaveItem, ItemUpdate, ItemVersion } from "../../generated/bindings";
+import { describe, type TreeItem } from "./hierarchy";
 import { option, pick, reviewAnswer, type Call, type Change, type Plan } from "./call";
 
 const display = (show: () => void): Plan => ({ kind: "display", show });
@@ -33,7 +34,6 @@ function edit(
   );
   return { ...plan, item: { id, version, kind } };
 }
-const describe = (i: Item) => kinds[i.kind] + " " + i.id + "　" + i.title;
 const question = (r: Review) => r.question;
 const unsupported = () => new Error("この画面では実行できません。対象や操作を確認してください。");
 
@@ -95,7 +95,7 @@ export function reviewCommand({ name, args }: Call, screen: ReviewScreen): Plan 
 }
 
 async function itemSave(
-  args: Call["args"],
+  { args, newParent }: Call,
   resolve: (ref: string) => Promise<Item>,
   item?: Item,
 ): Promise<Plan> {
@@ -112,19 +112,26 @@ async function itemSave(
     data.title = args.title;
     detail("タイトル", item?.title, data.title);
   }
+  let parent: TreeItem | undefined;
   if (args.parent !== undefined) {
-    const parent = args.parent === "0" ? undefined : await resolve(args.parent);
+    parent = args.parent === "0" ? undefined : (newParent ?? (await resolve(args.parent)));
     if (kind !== "project" && kind !== "issue") throw unsupported();
     if (
       parent &&
-      (parent.id === item?.id ||
+      ((item && parent.id === item.id) ||
         (kind === "project"
           ? parent.kind !== "initiative"
           : !["project", "issue"].includes(parent.kind)))
     )
       throw new Error("親に指定できない項目です。");
-    data.parent_id = parent?.id ?? 0;
-    detail("親", item?.parent_id ? "#" + item.parent_id : "", parent ? describe(parent) : "");
+    const before = item?.parent_id ? await resolve("#" + item.parent_id) : undefined;
+    detail("親", before ? describe(before) : "", parent ? describe(parent) : "");
+  }
+  function parentFields() {
+    if (args.parent === undefined) return {};
+    if (!parent) return { parent_id: 0 };
+    if (!parent.id) throw new Error("作成した親の番号を確認できません。");
+    return { parent_id: parent.id };
   }
   if (kind !== "issue" && ["status", "due", "body", "tags"].some((k) => k in args))
     throw unsupported();
@@ -164,12 +171,25 @@ async function itemSave(
     data.query = args.query;
     detail("絞り込み", item?.query, data.query);
   }
-  if ("kind" in data) return change(kinds[kind] + "を追加", details, () => save(data));
+  if ("kind" in data) {
+    const child: TreeItem = { kind, title: data.title };
+    const plan = change(kinds[kind] + "を追加", details, async () => {
+      const saved = await save({ ...data, ...parentFields() });
+      if (!Number.isSafeInteger(saved.id) || saved.id <= 0 || saved.kind !== kind)
+        throw new Error("作成した項目の番号と種類を確認できません。");
+      child.id = saved.id;
+    });
+    if (kind !== "view") plan.placement = { child, parent };
+    return plan;
+  }
   if (!item || details.length === 1) throw unsupported();
   const fields = Object.keys(args).filter((key) => key !== "target");
-  return edit(item, kinds[kind] + "を更新", details, fields, (version) =>
-    update({ ...data, version }),
+  const plan = edit(item, kinds[kind] + "を更新", details, fields, (version) =>
+    update({ ...data, ...parentFields(), version }),
   );
+  if (args.parent !== undefined) plan.placement = { child: item, parent };
+  plan.newTitle = args.title;
+  return plan;
 }
 
 function itemChange({ name, args }: Call, item: Item): Plan {
@@ -259,7 +279,18 @@ export async function command(
         throw new Error("順番はリスト表示で指定してください。");
       return pick(ref, ws.issues(), (i) => i.title);
     }
-    if (ref === "current") return pick(ref, [], (i: Item) => i.title, current);
+    if (ref === "current") {
+      const scope = reviews
+        ? undefined
+        : ws
+            .all()
+            .find(
+              (i) =>
+                (i.kind === "project" || i.kind === "initiative") &&
+                i.kind + ":" + i.id === ws.orderScope,
+            );
+      return pick(ref, [], (i: Item) => i.title, current ?? scope);
+    }
     if (/^#[1-9]\d*$/.test(ref)) {
       const id = Number(ref.slice(1));
       if (!Number.isSafeInteger(id)) throw unsupported();
@@ -314,7 +345,7 @@ export async function command(
       return answer(row, args, describe(await resolve("#" + row.issue_id)));
     }
     case "create_item":
-      return itemSave(args, resolve);
+      return itemSave(call, resolve);
     default: {
       const item = await resolve(args.target);
       const target = item.id === current?.id ? current : item;
@@ -324,7 +355,7 @@ export async function command(
         args.body !== undefined && target !== current && target.body === undefined
           ? await loadItem(target.id)
           : target;
-      return itemSave(args, resolve, full);
+      return itemSave(call, resolve, full);
     }
   }
 }

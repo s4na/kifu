@@ -119,6 +119,8 @@ function App(props: { page: Page }) {
         <Sidebar workspace={workspace} openSearch={openSearch} />
         <Notifications workspace={workspace} />
         {(page.screen === "list" ||
+          page.screen === "initiatives" ||
+          page.screen === "projects" ||
           workspace.dashboard ||
           activity ||
           page.screen === "settings") && <Floating />}

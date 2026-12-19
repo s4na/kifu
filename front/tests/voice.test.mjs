@@ -251,3 +251,169 @@ test("確認事項の画面でも回答と別のイシューの変更をまと�
     ],
   );
 });
+
+const create = (kind, title, parent = null) => ({
+  name: "create_item",
+  args: { kind, title, parent },
+});
+const move = (target, parent) => ({ name: "update_item", args: { target, parent } });
+
+test("親、兄弟、孫を許可後に作成し、同名の既存項目ではなく各保存結果の番号で結ぶ", async (t) => {
+  const ids = [41, 98, 201, 360, 470];
+  const post = t.mock.method(api, "POST", async (path, { body }) => {
+    assert.equal(path, "/api/save");
+    return { data: { ...body, id: ids.shift() } };
+  });
+  const plan = await prepareProgram(
+    [
+      create("initiative", "読書推進"),
+      create("project", "読書会", "$1"),
+      create("issue", "配色", "$2"),
+      create("issue", "見本", "$3"),
+      create("issue", "会場", "$2"),
+    ],
+    (call) => command(ws, call),
+  );
+  assert.equal(post.mock.callCount(), 0);
+  assert.deepEqual(
+    plan.hierarchy.map(({ depth }) => depth),
+    [0, 1, 2, 3, 2],
+  );
+  assert.match(plan.hierarchy[3].label, /イシュー 新規 \$4.*見本/);
+  assert.match(plan.steps[3].details.join(" "), /親.*新規 \$3.*配色/);
+  assert.deepEqual(JSON.parse(plan.code)[3], create("issue", "見本", "$3"));
+  await plan.apply(() => {});
+  assert.deepEqual(
+    post.mock.calls.map((c) => c.arguments[1].body.parent_id),
+    [undefined, 41, 98, 201, 98],
+  );
+});
+
+test("既存プロジェクトの移動と改名では、未読込の子孫と移動前後の親を確認する", async (t) => {
+  const old = { ...item, id: 1, kind: "initiative", title: "旧企画" };
+  const project = { ...item, id: 2, kind: "project", title: "読書会", parent_id: 1 };
+  const issues = [
+    { ...item, parent_id: 2 },
+    { ...item, id: 8, title: "見本", parent_id: 7 },
+  ];
+  const post = t.mock.method(api, "POST", async (path, { body }) => {
+    if (path === "/api/overview") return { data: { items: [old, project, ...issues] } };
+    return { data: { ...body, id: body.id ?? 99, version: 3 } };
+  });
+  const prepare = (call) => command({ all: () => [old, project] }, call);
+  const plan = await prepareProgram(
+    [
+      create("initiative", "新企画"),
+      { name: "update_item", args: { target: "#2", title: "春の読書会", parent: "$1" } },
+    ],
+    prepare,
+  );
+  assert.deepEqual(
+    post.mock.calls.map((c) => c.arguments[0]),
+    ["/api/overview"],
+  );
+  assert.match(plan.steps[1].details.join(" "), /旧企画 → .*新企画/);
+  assert.deepEqual(
+    plan.hierarchy.map(({ depth, label }) => [depth, label.split("　").at(-1)]),
+    [
+      [0, "新企画"],
+      [1, "春の読書会"],
+      [2, "配色"],
+      [3, "見本"],
+    ],
+  );
+  await plan.apply(() => {});
+  assert.deepEqual(post.mock.calls.at(-1).arguments, [
+    "/api/update",
+    { body: { id: 2, version: 2, parent_id: 99, title: "春の読書会" } },
+  ]);
+});
+
+test("現在の親を使って作成でき、移動では各保存時点での循環を拒否する", async (t) => {
+  const project = { ...item, kind: "project", id: 1, title: "読書会" };
+  const root = { ...item, parent_id: 1 };
+  const child = { ...item, id: 8, parent_id: 7 };
+  const leaf = { ...item, id: 9, parent_id: 8 };
+  const items = [project, root, child, leaf];
+  const prepare = (call) => command({ all: () => items, orderScope: "project:1" }, call);
+  const post = t.mock.method(api, "POST", async (path, { body }) =>
+    path === "/api/overview"
+      ? { data: { items } }
+      : { data: { ...body, id: body.id ?? 51, version: 3 } },
+  );
+  const createPlan = await prepareProgram([create("issue", "告知", "current")], prepare);
+  assert.match(createPlan.hierarchy[0].label, /読書会/);
+  for (const calls of [
+    [move("#7", "#9"), move("#8", "0")],
+    [create("issue", "子", "#7"), move("#7", "$1")],
+    [move("#8", "0"), move("#7", "#8"), move("#8", "#7")],
+    [move("#9", "#7"), move("#7", "#9")],
+  ])
+    await assert.rejects(prepareProgram(calls, prepare), /循環|重複/);
+  assert.ok(post.mock.calls.every((c) => c.arguments[0] === "/api/overview"));
+  const plan = await prepareProgram([move("#8", "0"), move("#7", "#9")], prepare);
+  assert.deepEqual(
+    plan.hierarchy.map((r) => r.depth),
+    [0, 1, 2],
+  );
+  await plan.apply(() => {});
+  assert.deepEqual(
+    post.mock.calls.slice(-2).map((c) => c.arguments[1].body.parent_id),
+    [0, 9],
+  );
+});
+
+test("後続の親、作成以外の参照、種類違い、親の保存失敗では子を書き込まない", async (t) => {
+  const post = t.mock.method(api, "POST", async () => ({ data: {} }));
+  const prepare = (call) => command(ws, call);
+  const parent = create("project", "読書会");
+  const child = create("issue", "会場", "$1");
+  for (const calls of [
+    [child, parent],
+    [create("issue", "会場", "$2"), parent],
+    [parent, create("issue", "会場", "$0")],
+    [parent, create("project", "別企画", "$1")],
+    [create("view", "一覧"), child],
+    [move("#7", "0"), child],
+    [parent, move("$1", "0")],
+    [create("initiative", "新企画"), child],
+  ])
+    await assert.rejects(prepareProgram(calls, prepare));
+  assert.equal(post.mock.callCount(), 0);
+  const plan = await prepareProgram([parent, child], prepare);
+  await assert.rejects(
+    plan.apply(() => {}),
+    /番号と種類/,
+  );
+  assert.equal(post.mock.callCount(), 1);
+});
+
+test("許可待ちの間に移動する子孫が増えたり作成先の所属が変わったりしたら、最初の保存前に止める", async (t) => {
+  const project = { ...item, id: 1, kind: "project", title: "読書会" };
+  const items = [project, item];
+  const prepare = (call) => command({ all: () => items }, call);
+  const post = t.mock.method(api, "POST", async (path, { body }) => {
+    if (path === "/api/overview") return { data: { items } };
+    if (path === "/api/list") return { data: items.filter((i) => i.id === body.id) };
+    throw new Error("保存は許可されていない");
+  });
+  const movePlan = await prepareProgram(
+    [create("initiative", "読書推進"), move("#1", "$1")],
+    prepare,
+  );
+  items.push({ ...item, id: 8, parent_id: 1 });
+  await assert.rejects(
+    movePlan.apply(() => {}),
+    /親子関係が変更/,
+  );
+  const addPlan = await prepareProgram([create("issue", "準備", "#7")], prepare);
+  items[1] = { ...item, parent_id: 1, version: 3 };
+  await assert.rejects(
+    addPlan.apply(() => {}),
+    /親子関係が変更/,
+  );
+  assert.deepEqual(
+    post.mock.calls.map((c) => c.arguments[0]),
+    ["/api/overview", "/api/overview", "/api/list", "/api/list"],
+  );
+});

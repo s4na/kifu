@@ -231,6 +231,7 @@ export function Reviews(props: {
             label="音声で操作"
             disabled={busy()}
             changed={() => {
+              props.workspace.refresh();
               props.workspace.refreshReviews();
               void load(query());
             }}

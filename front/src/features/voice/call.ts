@@ -1,12 +1,25 @@
 import functions from "./skill/functions.json" with { type: "json" };
+import {
+  hierarchy,
+  verifyHierarchy,
+  type Branch,
+  type Placement,
+  type TreeItem,
+} from "./hierarchy";
 import type { Item, Review } from "../../generated/bindings";
 
-export type Call = { name: keyof typeof functions; args: Record<string, string> };
+export type Call = {
+  name: keyof typeof functions;
+  args: Record<string, string>;
+  newParent?: TreeItem;
+};
 export type Change = {
   kind: "change";
   title: string;
   details: string[];
   fields: string[];
+  placement?: Placement;
+  newTitle?: string;
   item?: Pick<Item, "id" | "version" | "kind">;
   apply: (versions?: Map<number, number>) => Promise<unknown>;
 };
@@ -15,6 +28,7 @@ export type Plan = Display | Change;
 export type Program = {
   kind: "program";
   steps: Change[];
+  hierarchy: Branch[];
   code: string;
   apply: (progress: (completed: number) => void) => Promise<void>;
 };
@@ -59,7 +73,18 @@ export async function prepareProgram(
   const versions = new Map<number, number>();
   for (const call of calls) {
     signal?.throwIfAborted();
-    const step = await prepare(call);
+    const { parent, target } = call.args;
+    let newParent: TreeItem | undefined;
+    if (parent?.startsWith("$")) {
+      if (
+        /^\$[1-9]\d*$/.test(parent) &&
+        (call.name === "create_item" || call.name === "update_item")
+      )
+        newParent = steps[Number(parent.slice(1)) - 1]?.placement?.child;
+      if (!newParent || newParent.id) throw new Error("先に作成する親を指定してください。");
+    }
+    if (target?.startsWith("$")) throw new Error("新規項目は親としてのみ指定できます。");
+    const step = await prepare(newParent ? { ...call, newParent } : call);
     if (step.kind === "display") {
       if (calls.length !== 1) throw new Error("表示や検索は単独で指示してください。");
       return step;
@@ -75,16 +100,21 @@ export async function prepareProgram(
         throw new Error("確認中に対象が更新されました。もう一度お試しください。");
       versions.set(id, version);
     }
+    if (step.placement && !step.placement.child.id)
+      step.placement.child.ref = "$" + (steps.length + 1);
     steps.push(step);
   }
+  const preview = await hierarchy(steps, { signal });
   let started = false;
   return {
     kind: "program",
     steps,
+    hierarchy: preview,
     code: "[\n  " + calls.map((call) => JSON.stringify(call)).join(",\n  ") + "\n]",
     async apply(progress) {
       if (started) throw new Error("この操作はすでに実行されています。");
       started = true;
+      await verifyHierarchy(steps, preview);
       for (const [index, step] of steps.entries()) {
         await step.apply(versions);
         progress(index + 1);

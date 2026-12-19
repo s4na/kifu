@@ -11,6 +11,7 @@ import {
 import ui from "../../design/components.module.css";
 import voice from "./Voice.module.css";
 import { ConflictError, message } from "../../api/client";
+import { HierarchyError } from "./hierarchy";
 import { prepareProgram, type Call, type Plan, type Program } from "./call";
 import { createSignal, onCleanup } from "solid-js";
 import { Dialog, Action, Icon } from "../../design/ui";
@@ -200,6 +201,12 @@ export function Voice(props: {
       });
     } catch (e) {
       if (e instanceof ConflictError && !count) props.onConflict?.(e);
+      if (e instanceof HierarchyError) {
+        setProposal(undefined);
+        setError(e.message);
+        setPhase("error");
+        return;
+      }
       const remaining = plan.steps.length - count - 1;
       setError(
         `${count + 1} 件目で停止しました。${count} 件の保存を確認しました。残り ${remaining} 件は未実行です。${message(e)}`,
@@ -397,6 +404,17 @@ export function Voice(props: {
                     イシュー更新時のフックが有効です。設定によっては外部サービスにも変更が反映されます。
                   </p>
                 )}
+              {proposal()!.hierarchy.length > 0 && (
+                <div class={voice.tree}>
+                  <strong>{phase() === "error" ? "予定していた構成" : "変更後の構成"}</strong>
+                  {proposal()!.hierarchy.map(({ depth, label }) => (
+                    <div class={voice.branch} style={{ "--depth": Math.min(depth, 8) }}>
+                      {depth > 0 && <span aria-hidden="true" />}
+                      {label}
+                    </div>
+                  ))}
+                </div>
+              )}
               <ol>
                 {proposal()!.steps.map((step, index) => (
                   <li>
@@ -447,7 +465,7 @@ export function Voice(props: {
         />
         {(phase() === "permission" || phase() === "record") && isCommand() && (
           <p>
-            複数の変更をまとめて指示できます。変更には許可が必要です。表示と検索は単独ですぐに実行されます。
+            イニシアチブ、プロジェクト、イシューの作成や移動をまとめて指示できます。変更には許可が必要です。表示と検索は単独ですぐに実行されます。
           </p>
         )}
         {!proposal() && (

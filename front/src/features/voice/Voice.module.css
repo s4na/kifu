@@ -89,6 +89,25 @@ body:has(dialog:modal) button.command:not(dialog:modal *) {
 .proposal {
   margin-top: var(--s4);
 }
+.tree {
+  padding: var(--s3);
+  margin-bottom: var(--s3);
+  background: var(--canvas);
+  border-radius: var(--panel);
+}
+.branch {
+  padding-inline-start: calc(var(--depth) * var(--s4));
+  margin-top: var(--s1);
+}
+.branch span {
+  display: inline-block;
+  width: var(--s2);
+  height: var(--s2);
+  margin-right: var(--s1);
+  vertical-align: middle;
+  border-left: 1px solid var(--muted);
+  border-bottom: 1px solid var(--muted);
+}
 .proposal ol {
   padding-left: var(--s8);
   padding-right: var(--s3);

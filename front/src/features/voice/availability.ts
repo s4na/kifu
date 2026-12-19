@@ -1,6 +1,12 @@
 import { createSignal } from "solid-js";
 
-type Status = { unsupported?: boolean; ready?: boolean; command?: boolean; error?: string };
+type Status = {
+  unsupported?: boolean;
+  ready?: boolean;
+  command?: boolean;
+  hooks?: boolean;
+  error?: string;
+};
 const [availability, setAvailability] = createSignal<Status>({});
 export { availability };
 export function activeField() {
@@ -13,9 +19,6 @@ export function activeField() {
   )
     return field;
 }
-const [focused, setFocused] = createSignal(false);
-export const canUseFloating = () => availability().command || focused();
-
 const denied = () => permission?.state === "denied";
 let pending: Promise<Status> | undefined,
   timer = 0,
@@ -87,10 +90,6 @@ export function monitorVoice(browserOnly = false) {
     return;
   }
   if (browserOnly) return;
-  const track = () => setFocused(!!activeField());
-  document.addEventListener("focusin", track);
-  document.addEventListener("focusout", () => queueMicrotask(track));
-  track();
   void checkVoice();
   navigator.permissions
     ?.query({ name: "microphone" })

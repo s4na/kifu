@@ -119,6 +119,8 @@ function App(props: { page: Page }) {
         <Sidebar workspace={workspace} openSearch={openSearch} />
         <Notifications workspace={workspace} />
         {(page.screen === "list" ||
+          page.screen === "initiatives" ||
+          page.screen === "projects" ||
           workspace.dashboard ||
           activity ||
           page.screen === "settings") && <Floating />}
@@ -137,6 +139,7 @@ function App(props: { page: Page }) {
           {inbox && (
             <main class={reviews.page}>
               <Reviews
+                workspace={workspace}
                 config={workspace.config()}
                 titles={workspace.issueTitles()}
                 platforms={workspace.config().review_platforms ?? []}
@@ -214,6 +217,7 @@ function App(props: { page: Page }) {
           {workspace.reviewScope() !== undefined && (
             <AsyncContent close={workspace.closeReviews}>
               <Reviews
+                workspace={workspace}
                 config={workspace.config()}
                 titles={workspace.issueTitles()}
                 platforms={workspace.config().review_platforms ?? []}

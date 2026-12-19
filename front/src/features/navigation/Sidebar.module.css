@@ -106,8 +106,7 @@ aside:where(.sidebar) h3 button[aria-pressed] {
 @media (max-width: 720px) {
   .navToggle {
     display: flex;
-    margin-left: auto;
-    margin-right: 48px;
+    order: -1;
   }
   aside.sidebar {
     position: relative;

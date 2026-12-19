@@ -1,11 +1,13 @@
-import { createEffect, createSignal, For, onCleanup } from "solid-js";
+import { createEffect, createSignal, For, lazy, onCleanup } from "solid-js";
 import { api, message, unwrap } from "../../api/client";
 import type { Notification as Notice } from "../../generated/bindings";
 import type { Workspace } from "../../app/workspace";
-import { ActivityFeed } from "../activity/Activity";
+import { AsyncContent } from "../../app/AsyncContent";
 import { Dialog, Action, Icon } from "../../design/ui";
 import { Profile } from "../people/Profile";
 import styles from "./Notifications.module.css";
+
+const ActivityFeed = lazy(() => import("../activity/Activity"), { export: "ActivityFeed" });
 
 const labels: Record<string, string> = {
   mention: "メンション",
@@ -181,7 +183,11 @@ export function Notifications(props: {
           )}
           <Action label="閉じる" icon="close" onClick={() => dialog.close()} />
         </header>
-        {opened() && !mine() && <ActivityFeed />}
+        {opened() && !mine() && (
+          <AsyncContent>
+            <ActivityFeed />
+          </AsyncContent>
+        )}
         {opened() && mine() && (
           <>
             <p role="alert">{error()}</p>

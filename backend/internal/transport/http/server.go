@@ -26,7 +26,7 @@ func routes(s app.Services, files fs.FS, mode, port, dataDir string) http.Handle
 	reload := reloadHandler(os.Getenv("KIFU_GENERATION"), s.DataVersion)
 	mux.Handle("GET /api/reload", reload)
 	mux.Handle("POST /api/reload", reload)
-	mux.Handle("GET /", http.FileServerFS(files))
+	mux.Handle("GET /", staticFiles(files))
 	mux.HandleFunc("GET /design", func(w http.ResponseWriter, r *http.Request) {
 		http.ServeFileFS(w, r, files, "design.html")
 	})

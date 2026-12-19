@@ -1,17 +1,30 @@
 import functions from "./skill/functions.json" with { type: "json" };
-import type { Review } from "../../generated/bindings";
+import type { Item, Review } from "../../generated/bindings";
 
 export type Call = { name: keyof typeof functions; args: Record<string, string> };
-export type Plan =
-  | { kind: "display"; show: () => void }
-  | { kind: "change"; title: string; details: string[]; apply: () => Promise<unknown> };
+export type Change = {
+  kind: "change";
+  title: string;
+  details: string[];
+  fields: string[];
+  item?: Pick<Item, "id" | "version" | "kind">;
+  apply: (versions?: Map<number, number>) => Promise<unknown>;
+};
+type Display = { kind: "display"; show: () => void };
+export type Plan = Display | Change;
+export type Program = {
+  kind: "program";
+  steps: Change[];
+  code: string;
+  apply: (progress: (completed: number) => void) => Promise<void>;
+};
 
 function object(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
 export function parseCall(value: unknown): Call {
-  const invalid = new Error("操作を特定できません。対象と操作を一つずつ話してください。");
+  const invalid = new Error("操作を特定できません。対象と操作を具体的に話してください。");
   if (!object(value) || Object.keys(value).length !== 2) throw invalid;
   const { name, args } = value;
   if (typeof name !== "string" || !Object.hasOwn(functions, name) || !object(args)) throw invalid;
@@ -29,6 +42,55 @@ export function parseCall(value: unknown): Call {
     if (!Object.hasOwn(result, field) || (!result[field] && field !== "query")) throw invalid;
   }
   return { name: key, args: result };
+}
+
+// A program is a flat list of Kifu calls. Resolve all targets before exposing
+// the approval button. Only local plans can read the UI or perform a write.
+export async function prepareProgram(
+  value: unknown,
+  prepare: (call: Call) => Plan | Promise<Plan>,
+  signal?: AbortSignal,
+): Promise<Display | Program> {
+  if (!Array.isArray(value) || !value.length)
+    throw new Error("操作を特定できません。対象と操作を具体的に話してください。");
+  const calls = value.map(parseCall);
+  const steps: Change[] = [];
+  const fields = new Set<string>();
+  const versions = new Map<number, number>();
+  for (const call of calls) {
+    signal?.throwIfAborted();
+    const step = await prepare(call);
+    if (step.kind === "display") {
+      if (calls.length !== 1) throw new Error("表示や検索は単独で指示してください。");
+      return step;
+    }
+    for (const field of step.fields) {
+      if (fields.has(field))
+        throw new Error("同じ項目に対する変更が重複しています。変更する値を一つに絞ってください。");
+      fields.add(field);
+    }
+    if (step.item) {
+      const { id, version } = step.item;
+      if (versions.has(id) && versions.get(id) !== version)
+        throw new Error("確認中に対象が更新されました。もう一度お試しください。");
+      versions.set(id, version);
+    }
+    steps.push(step);
+  }
+  let started = false;
+  return {
+    kind: "program",
+    steps,
+    code: "[\n  " + calls.map((call) => JSON.stringify(call)).join(",\n  ") + "\n]",
+    async apply(progress) {
+      if (started) throw new Error("この操作はすでに実行されています。");
+      started = true;
+      for (const [index, step] of steps.entries()) {
+        await step.apply(versions);
+        progress(index + 1);
+      }
+    },
+  };
 }
 
 export function pick<T>(ref: string, rows: T[], title: (row: T) => string, current?: T): T {

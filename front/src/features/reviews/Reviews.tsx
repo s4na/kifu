@@ -9,7 +9,8 @@ import { Check, Action } from "../../design/ui";
 import { Decision, methods, RequestForm } from "./Forms";
 import { staticHTML } from "./material";
 import { Voice } from "../voice/Voice";
-import { reviewCommand } from "../voice/commands";
+import type { Workspace } from "../../app/workspace";
+import { command } from "../voice/commands";
 import styles from "./Reviews.module.css";
 
 const date = new Intl.DateTimeFormat("ja-JP", {
@@ -20,6 +21,7 @@ const date = new Intl.DateTimeFormat("ja-JP", {
 });
 
 export function Reviews(props: {
+  workspace: Workspace;
   config: Config;
   titles: ReadonlyMap<number, string>;
   platforms: NonNullable<Config["review_platforms"]>;
@@ -226,10 +228,16 @@ export function Reviews(props: {
         <h2>{props.issueId ? title(props.issueId) : "確認事項"}</h2>
         {!props.config.read_only && (
           <Voice
-            label="確認事項を音声で操作"
+            label="音声で操作"
             disabled={busy()}
-            command={(call) =>
-              reviewCommand(call, {
+            changed={() => {
+              props.workspace.refreshReviews();
+              void load(query());
+            }}
+            command={(call) => {
+              if (request() && requestDirty)
+                throw new Error("編集中の確認事項を保存してから、もう一度お試しください。");
+              return command(props.workspace, call, undefined, {
                 rows: [...groups().values()].flat(),
                 current: detail?.getClientRects().length ? current() : undefined,
                 drafts,
@@ -238,8 +246,8 @@ export function Reviews(props: {
                 select,
                 saved,
                 tab,
-              })
-            }
+              });
+            }}
           />
         )}
         {!request() && (

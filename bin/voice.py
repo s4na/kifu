@@ -56,23 +56,30 @@ def command_schema(functions):
         return {"type": "object", "properties": properties,
                 "additionalProperties": False, "required": list(properties)}
 
-    calls = [{"type": "null"}]
+    calls = []
     for name, spec in functions.items():
         args = {key: {"type": "string"} for key in spec["required"]}
         args.update({key: {"type": ["string", "null"]} for key in spec["optional"]})
         calls.append(obj({"name": {"type": "string", "enum": [name]}, "args": obj(args)}))
-    return obj({"text": {"type": "string"}, "call": {"anyOf": calls}})
+    return obj({"text": {"type": "string"},
+                "program": {"type": "array", "items": {"anyOf": calls}}})
 
 
 def parse_command(text, functions):
     result = json.loads(text)
-    if not isinstance(result, dict) or result.keys() != {"text", "call"}:
+    if not isinstance(result, dict) or result.keys() != {"text", "program"}:
         raise ValueError()
     if not isinstance(result["text"], str) or not result["text"].strip():
         raise ValueError()
-    call = result["call"]
-    if call is None:
-        return result
+    program = result["program"]
+    if not isinstance(program, list):
+        raise ValueError()
+    for call in program:
+        validate_call(call, functions)
+    return result
+
+
+def validate_call(call, functions):
     if not isinstance(call, dict) or call.keys() != {"name", "args"}:
         raise ValueError()
     if not isinstance(call["name"], str) or call["name"] not in functions:
@@ -84,7 +91,6 @@ def parse_command(text, functions):
     for key, value in args.items():
         if not isinstance(value, str) and not (value is None and key in spec["optional"]):
             raise ValueError()
-    return result
 
 
 async def dictate(server, pcm, command=False):
@@ -126,7 +132,10 @@ async def dictate(server, pcm, command=False):
     if not model:
         raise Unavailable("Codex で音声入力に対応したモデルが見つかりませんでした。")
     if pcm is None:
-        return {"ready": True, "command": bool(FUNCTIONS)}
+        status = {"ready": True, "command": bool(FUNCTIONS)}
+        if os.getenv("KIFU_ENABLE_HOOKS") == "1" and os.getenv("KIFU_HOOK_DIR"):
+            status["hooks"] = True
+        return status
     instructions = INSTRUCTIONS
     turn = {}
     if command:

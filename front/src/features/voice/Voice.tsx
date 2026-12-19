@@ -7,12 +7,11 @@ import {
   availability,
   voiceFailed,
   activeField,
-  canUseFloating,
 } from "./availability";
 import ui from "../../design/components.module.css";
 import voice from "./Voice.module.css";
 import { ConflictError, message } from "../../api/client";
-import { parseCall, type Call, type Plan } from "./call";
+import { prepareProgram, type Call, type Plan, type Program } from "./call";
 import { createSignal, onCleanup } from "solid-js";
 import { Dialog, Action, Icon } from "../../design/ui";
 
@@ -36,7 +35,6 @@ async function pcm(blob: Blob) {
   return Int16Array.from(samples, (x) => Math.round(Math.max(-1, Math.min(1, x)) * 32767));
 }
 
-type Change = Extract<Plan, { kind: "change" }>;
 export function Voice(props: {
   label: string;
   command?: (call: Call) => Plan | Promise<Plan>;
@@ -45,10 +43,11 @@ export function Voice(props: {
   onConflict?: (error: ConflictError) => void;
 }) {
   const needsCheck = () =>
-    !browserDictation && (!availability().ready || (!!props.command && !canUseFloating()));
+    !browserDictation && (!availability().ready || (!!props.command && !availability().command));
   const [standalone, setStandalone] = createSignal(false);
   const [isCommand, setIsCommand] = createSignal(!!props.command);
-  const [proposal, setProposal] = createSignal<Change>();
+  const [proposal, setProposal] = createSignal<Program>();
+  const [completed, setCompleted] = createSignal(0);
   const [transcript, setTranscript] = createSignal("");
   const [phase, setPhase] = createSignal<
       | ""
@@ -82,12 +81,15 @@ export function Voice(props: {
   onCleanup(cleanup);
   function cancel() {
     if (applying) return;
+    const changed = completed() > 0;
+    setCompleted(0);
     setProposal(undefined);
     setTranscript("");
     cleanup();
     popup.close();
     setPhase("");
     target?.focus();
+    if (changed) props.changed?.();
   }
   function fail(s: Recording, message: string) {
     if (session !== s) return;
@@ -107,7 +109,7 @@ export function Voice(props: {
     const result = await response.json();
     if (typeof result.text !== "string" || !result.text.trim())
       throw new Error(result.error || "音声を聞き取れませんでした。");
-    return result as { text: string; call: unknown };
+    return result as { text: string; program?: unknown; call?: unknown };
   }
   async function runCommand(s: Recording, blob: Blob) {
     if (session !== s || !props.command) return;
@@ -119,7 +121,9 @@ export function Voice(props: {
       const result = await request(s, await pcm(blob), true);
       if (session !== s) return;
       setTranscript(result.text);
-      const plan = await props.command(parseCall(result.call));
+      // Older launchers return a single call.
+      const calls = "program" in result ? result.program : [result.call];
+      const plan = await prepareProgram(calls, props.command, s.controller.signal);
       if (session !== s) return;
       if (plan.kind === "display") {
         cancel();
@@ -186,20 +190,26 @@ export function Voice(props: {
     const plan = proposal();
     if (!plan || applying || phase() !== "confirm") return;
     applying = true;
-    setProposal(undefined);
+    popup.scrollTop = 0;
     setPhase("applying");
+    let count = 0;
     try {
-      await plan.apply();
+      await plan.apply((n) => {
+        count = n;
+        setCompleted(n);
+      });
     } catch (e) {
-      if (e instanceof ConflictError) props.onConflict?.(e);
-      setError(message(e));
+      if (e instanceof ConflictError && !count) props.onConflict?.(e);
+      const remaining = plan.steps.length - count - 1;
+      setError(
+        `${count + 1} 件目で停止しました。${count} 件の保存を確認しました。残り ${remaining} 件は未実行です。${message(e)}`,
+      );
       setPhase("error");
       return;
     } finally {
       applying = false;
     }
     cancel();
-    props.changed?.();
   }
   function stop() {
     if (session?.finish) return session.finish(false);
@@ -208,7 +218,7 @@ export function Voice(props: {
   async function start(e: MouseEvent & { currentTarget: HTMLButtonElement }) {
     if (session || props.disabled || availability().unsupported) return;
     if (props.command) {
-      target = activeField();
+      target = browserDictation ? activeField() : undefined;
     } else {
       const field = e.currentTarget.parentElement?.querySelector<Field>(
         "input[type=text],textarea",
@@ -325,7 +335,7 @@ export function Voice(props: {
               : needsCheck()
                 ? "Codex への接続を確認して録音"
                 : props.command
-                  ? "入力欄に音声入力 / 音声で操作"
+                  ? "音声で複数の操作を指示"
                   : props.label + "を音声入力"
         }
         onPointerDown={(e) => e.preventDefault()}
@@ -368,8 +378,8 @@ export function Voice(props: {
                 : browserDictation
                   ? "ブラウザで文字起こし中…"
                   : "Codex で文字起こし中…",
-              confirm: "対象と変更内容を確認してください。",
-              applying: "変更を保存しています…",
+              confirm: `次の ${proposal()?.steps.length} 件の操作を許可しますか？`,
+              applying: `${proposal()?.steps.length} 件中 ${completed()} 件を保存しました。実行中です…`,
               review: standalone()
                 ? "文字起こしをコピーしてお使いください。"
                 : "内容を確認し、Enter キーで入力欄に反映してください。",
@@ -377,14 +387,40 @@ export function Voice(props: {
             }[phase()]
           }
         </p>
-        {transcript() && <p class={voice.transcript}>「{transcript()}」</p>}
-        {proposal() && (
-          <div class={voice.proposal}>
-            <strong>{proposal()!.title}</strong>
-            {proposal()!.details.map((detail) => (
-              <div>{detail}</div>
-            ))}
-          </div>
+        <div class={voice.content}>
+          {transcript() && <p class={voice.transcript}>「{transcript()}」</p>}
+          {proposal() && (
+            <div class={voice.proposal}>
+              {availability().hooks &&
+                proposal()!.steps.some((step) => step.item?.kind === "issue") && (
+                  <p>
+                    イシュー更新時のフックが有効です。設定によっては外部サービスにも変更が反映されます。
+                  </p>
+                )}
+              <ol>
+                {proposal()!.steps.map((step, index) => (
+                  <li>
+                    <strong>{step.title}</strong>
+                    {index < completed()
+                      ? "（保存済み）"
+                      : phase() === "error" && (index === completed() ? "（停止）" : "（未実行）")}
+                    {step.details.map((detail) => (
+                      <div>{detail}</div>
+                    ))}
+                  </li>
+                ))}
+              </ol>
+              <details>
+                <summary>実行コードを確認</summary>
+                <pre>
+                  <code>{proposal()!.code}</code>
+                </pre>
+              </details>
+            </div>
+          )}
+        </div>
+        {phase() === "confirm" && proposal()!.steps.length > 1 && (
+          <small>上から順に保存されます。途中で止まっても、保存済みの変更は残ります。</small>
         )}
         <textarea
           aria-label="文字起こし"
@@ -410,17 +446,23 @@ export function Voice(props: {
           }}
         />
         {(phase() === "permission" || phase() === "record") && isCommand() && (
-          <p>表示と検索はすぐに実行されます。変更する場合は、先に内容が表示されます。</p>
+          <p>
+            複数の変更をまとめて指示できます。変更には許可が必要です。表示と検索は単独ですぐに実行されます。
+          </p>
         )}
-        <small>
-          録音は最長60秒です。
-          {browserDictation
-            ? "音声はブラウザ内で処理され、外部には送信されません。"
-            : (isCommand() ? "録音後に" : "録音中から順に") + "音声が Codex に送信されます。"}
-        </small>
+        {!proposal() && (
+          <small>
+            録音は最長60秒です。
+            {browserDictation
+              ? "音声はブラウザ内で処理され、外部には送信されません。"
+              : (isCommand() ? "録音後に" : "録音中から順に") + "音声が Codex に送信されます。"}
+          </small>
+        )}
         <div class={ui.bar}>
           <Action disabled={phase() === "applying"} onClick={cancel}>
-            {standalone() && phase() === "review" ? "閉じる" : "キャンセル"}
+            {phase() === "error" || (standalone() && phase() === "review")
+              ? "閉じる"
+              : "キャンセル"}
           </Action>
           {phase() === "offer" && (
             <Action variant="primary" onClick={enableLocal}>
@@ -429,7 +471,7 @@ export function Voice(props: {
           )}
           {phase() === "confirm" && (
             <Action variant="primary" onClick={apply}>
-              実行する
+              許可して実行
             </Action>
           )}
           {phase() === "record" && (

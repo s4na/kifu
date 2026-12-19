@@ -137,6 +137,7 @@ function App(props: { page: Page }) {
           {inbox && (
             <main class={reviews.page}>
               <Reviews
+                workspace={workspace}
                 config={workspace.config()}
                 titles={workspace.issueTitles()}
                 platforms={workspace.config().review_platforms ?? []}
@@ -214,6 +215,7 @@ function App(props: { page: Page }) {
           {workspace.reviewScope() !== undefined && (
             <AsyncContent close={workspace.closeReviews}>
               <Reviews
+                workspace={workspace}
                 config={workspace.config()}
                 titles={workspace.issueTitles()}
                 platforms={workspace.config().review_platforms ?? []}

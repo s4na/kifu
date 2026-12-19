@@ -402,7 +402,7 @@ function EditorFields(
       )}
       {!readOnly && scope() === "shared" && (current || !i.id) && (
         <Voice
-          label="この項目を音声で操作"
+          label="音声で操作"
           onConflict={props.workspace.handleWriteError}
           command={async (call) => {
             const plan = await command(props.workspace, call, current);

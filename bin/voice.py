@@ -19,7 +19,12 @@ FEATURE_DIR = Path(__file__).resolve().parents[1] / "front/src/features"
 SKILL = FEATURE_DIR / "voice/skill"
 # Pin the instructions to this launcher process, just like the bundled front end.
 try:
-    CHAT_GUIDE = (FEATURE_DIR / "chat/protocol.txt").read_text(encoding="utf-8")
+    CHAT_GUIDE = (
+        "あなたは棋譜のチャットです。入力の messages は古い順の会話履歴です。"
+        "最後の user の依頼に答えてください。棋譜のデータや外部サービスにはアクセスできません。"
+        "未提供の事実を作らず、更新や実行をしたと述べないでください。\n"
+        + (FEATURE_DIR.parent / "interactive/protocol.txt").read_text(encoding="utf-8")
+    )
 except OSError:
     CHAT_GUIDE = ""
 try:

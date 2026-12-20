@@ -132,7 +132,9 @@ go -C backend test ./...
 
 ## 対話型 UI
 
-[チャット](usage.md#チャット)と確認資料の `format: "ui"` では、同じ[部品の定義と描画処理](../front/src/interactive/)を使います。確認資料の `body` は次のように、1 行につき 1 つの JSON オブジェクトを並べた文字列です。上限は 64 部品、合計 64 KiB です。
+[チャット](usage.md#チャット)と確認資料の `format: "ui"` では、同じ[対話型 UI ライブラリ](../front/src/interactive/)を使います。ほかのアプリで使うには、フロントエンドの依存関係をインストールした後、リポジトリのルートで `npm --prefix front run pack:interactive` を実行します。`front/dist/` に JavaScript、型定義、CSS を含むパッケージが生成されます。
+
+確認資料の `body` は次のように、1 行につき 1 つの JSON オブジェクトを並べた文字列です。上限は 64 部品、合計 64 KiB です。
 
 ```jsonl
 {"type":"choice","id":"plan","label":"公開方法","options":["一括","段階的"]}
@@ -141,7 +143,7 @@ go -C backend test ./...
 {"type":"metric","label":"合計工数","source":"people","factor":6,"unit":"時間"}
 ```
 
-この例では、確認事項の `kind` が `choice` で、`options` が `["一括","段階的"]` なら、資料で選んだ値が回答の下書きに反映されます。確定には既存の回答操作が必要です。試算用の値は保存されません。見出し、表、入力欄などの指定方法は[モデルへの指示と例](../front/src/features/chat/protocol.txt)を参照してください。
+この例では、確認事項の `kind` が `choice` で、`options` が `["一括","段階的"]` なら、資料で選んだ値が回答の下書きに反映されます。確定には既存の回答操作が必要です。試算用の値は保存されません。見出し、表、入力欄などの指定方法は[モデルへの指示と例](../front/src/interactive/protocol.txt)を参照してください。
 
 `POST /api/chat` では、音声入力と同じ Mac 上のプロセスで Codex の一時セッションが作成されます。応答は改行区切りの JSON で、各 `delta` に生成中の文字列が入り、最後に `done` または `error` が届きます。ブラウザでは部品の 1 行分が揃うたびに検証され、前の部品を残して末尾に追加されます。入力値は回答ごとに部品の ID で管理されます。生成されたコードや HTML は実行されません。
 

@@ -1,0 +1,14 @@
+.host {
+  --iui-gap: var(--s4);
+  --iui-small-gap: var(--s2);
+  --iui-padding: var(--s3);
+  --iui-accent: var(--slate);
+  --iui-tint: var(--slate-bg);
+  --iui-control: var(--control);
+  --iui-radius: var(--radius);
+  --iui-line: var(--line);
+  --iui-canvas: var(--canvas);
+  --iui-title: var(--subtitle);
+  --iui-number: var(--section);
+  --iui-emphasis: var(--weight-emphasis);
+}

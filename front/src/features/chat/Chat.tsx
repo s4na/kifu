@@ -3,33 +3,30 @@ import { Action, Dialog } from "../../design/ui";
 import { guardChanges } from "../../app/navigation";
 import { message } from "../../api/client";
 import type { Config } from "../../generated/bindings";
-import { Surface, type Values } from "../../interactive/Surface";
-import type { Block } from "../../interactive/blocks";
+import { Surface } from "../../design/Surface";
+import { createSurface, type Values } from "../../interactive";
 import { RequestForm } from "../reviews/Forms";
 import { readReply, requestBody, type Message } from "./stream";
 import styles from "./Chat.module.css";
 
 function createTurn(question: string) {
-  const [blocks, setBlocks] = createSignal<Block[]>([]);
+  const model = createSurface();
   const [status, setStatus] = createSignal("生成中…");
   const [values, setValues] = createSignal<Values>(new Map());
   return {
     question,
-    blocks,
+    model,
     values,
     setValues,
-    hasNote: () => blocks().some((b) => b.type === "input" && !!values().get(b.id)?.trim()),
+    hasNote: () => {
+      const edits = values();
+      return model.blocks.some((b) => b.type === "input" && !!edits.get(b.id)?.trim());
+    },
     status,
     setStatus,
-    append: (items: Block[]) => setBlocks((prev) => [...prev, ...items]),
   };
 }
 type Turn = ReturnType<typeof createTurn>;
-const serialize = (turn: Turn) =>
-  turn
-    .blocks()
-    .map((b) => JSON.stringify(b))
-    .join("\n");
 
 export function Chat(props: { config: Config; changed: () => void }) {
   const [turns, setTurns] = createSignal<Turn[]>([]);
@@ -65,7 +62,7 @@ export function Chat(props: { config: Config; changed: () => void }) {
         body: requestBody(history, question),
         signal: controller.signal,
       });
-      const reply = await readReply(response, turn.append);
+      const reply = await readReply(response, turn.model);
       history.push({ role: "user", text: question }, { role: "assistant", text: reply });
       turn.setStatus("");
     } catch (err) {
@@ -76,11 +73,12 @@ export function Chat(props: { config: Config; changed: () => void }) {
       setBusy(false);
     }
   }
-  function readSelection(turn: Turn, values: Values) {
+  function readSelection(turn: Turn) {
+    const values = turn.model.values;
     const lines = [];
-    for (const field of turn.blocks()) {
+    for (const field of turn.model.blocks) {
       if (!("id" in field)) continue;
-      const value = values.get(field.id) ?? (field.type === "slider" ? String(field.value) : "");
+      const value = values.get(field.id);
       if (value) lines.push(field.label + "：" + value);
     }
     if (!lines.length) return;
@@ -138,11 +136,14 @@ export function Chat(props: { config: Config; changed: () => void }) {
                 >
                   {turn.question}
                 </p>
-                <Surface blocks={turn.blocks()} changed={turn.setValues} />
+                <Surface
+                  model={turn.model}
+                  changed={(_id, _value, values) => turn.setValues(values)}
+                />
                 <div class={styles.tools}>
                   <span role="status">{turn.status()}</span>
                   {!!turn.values().size && (
-                    <Action onClick={() => readSelection(turn, turn.values())}>
+                    <Action onClick={() => readSelection(turn)}>
                       選択・入力をメッセージに追加
                     </Action>
                   )}
@@ -207,7 +208,7 @@ export function Chat(props: { config: Config; changed: () => void }) {
       >
         <Show when={review()} keyed>
           {(turn) => {
-            const choice = turn.blocks().find((b) => b.type === "choice");
+            const choice = turn.model.blocks.find((b) => b.type === "choice");
             return (
               <RequestForm
                 config={props.config}
@@ -215,7 +216,7 @@ export function Chat(props: { config: Config; changed: () => void }) {
                 platforms={props.config.review_platforms ?? []}
                 issueId={0}
                 material={{
-                  body: serialize(turn),
+                  body: turn.model.serialize(),
                   options: choice?.options,
                   question: choice?.label ?? "",
                 }}

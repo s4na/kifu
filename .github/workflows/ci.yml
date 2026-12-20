@@ -54,6 +54,7 @@ jobs:
         run: npm --prefix front run lint
       - run: npm --prefix front run fmt:check
       - run: npm --prefix front run typecheck
+      - run: npm --prefix front run pack:interactive
       - name: Run frontend tests
         run: npm --prefix front test
 

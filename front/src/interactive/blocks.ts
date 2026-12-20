@@ -1,4 +1,4 @@
-export type Choice = { type: "choice"; id: string; label: string; options: string[] };
+export type Choice = { type: "choice"; id: string; label: string; options: readonly string[] };
 type Slider = {
   type: "slider";
   id: string;
@@ -7,23 +7,24 @@ type Slider = {
   max: number;
   value: number;
 };
-type Field = Choice | Slider | { type: "input"; id: string; label: string };
-type Conditional = { when?: [string, string] };
-export type Block =
+export type Field = Choice | Slider | { type: "input"; id: string; label: string };
+type Conditional = { when?: readonly [string, string] };
+export type Block = Readonly<
   | Field
   | { type: "heading"; text: string }
   | (Conditional &
       (
         | { type: "text"; text: string }
-        | { type: "table"; rows: string[][] }
+        | { type: "table"; rows: readonly (readonly string[])[] }
         | { type: "metric"; label: string; source: string; factor: number; unit: string }
-      ));
+      ))
+>;
 
 const validText = (value: unknown): value is string =>
   typeof value === "string" && !!value.trim() && value.length <= 4096;
 
 // Blocks can refer only to earlier fields. No source strings, dynamic attributes or callbacks.
-function parse(line: string, fields: Map<string, Field>): Block {
+export function parse(line: string, fields: ReadonlyMap<string, Field>): Block {
   const b = JSON.parse(line);
   const keys = (...allowed: string[]) =>
     Object.keys(b).every((key) => key === "type" || allowed.includes(key));
@@ -101,38 +102,8 @@ function parse(line: string, fields: Map<string, Field>): Block {
         )
       )
         break;
-      fields.set(b.id, b);
       return b;
     }
   }
   throw new Error();
-}
-
-export function blockStream() {
-  const fields = new Map<string, Field>();
-  let pending = "";
-  let count = 0;
-  let bytes = 0;
-  return (delta: string, done = false) => {
-    bytes += new TextEncoder().encode(delta).length;
-    if (bytes > 65536) throw new Error("画面のデータが大きすぎます。");
-    const lines = (pending + delta).split("\n");
-    pending = done ? "" : lines.pop()!;
-    const blocks: Block[] = [];
-    for (const line of lines) {
-      if (!line.trim()) continue;
-      if (++count > 64) throw new Error("画面の部品が64件を超えています。");
-      try {
-        blocks.push(parse(line, fields));
-      } catch {
-        throw new Error(`画面の${count}件目の部品を読み取れませんでした。`);
-      }
-    }
-    if (done && !count) throw new Error("表示する部品がありません。");
-    return blocks;
-  };
-}
-
-export function readBlocks(body: string) {
-  return blockStream()(body, true);
 }

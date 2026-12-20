@@ -1,4 +1,5 @@
-import { Surface } from "../interactive/Surface";
+import { Surface } from "./Surface";
+import { createSurface } from "../interactive";
 import { pagesDemo } from "../app/route";
 import ui from "./components.module.css";
 import styles from "./catalog.module.css";
@@ -68,12 +69,12 @@ function Catalog() {
       </div>
       <h2>対話型 UI</h2>
       <Surface
-        blocks={[
+        model={createSurface([
           { type: "choice", id: "plan", label: "公開方法", options: ["一括", "段階的"] },
           { type: "text", text: "段階ごとに反応を確認します。", when: ["plan", "段階的"] },
           { type: "slider", id: "size", label: "人数", min: 1, max: 10, value: 2 },
           { type: "metric", source: "size", label: "合計工数", factor: 6, unit: "時間" },
-        ]}
+        ])}
       />
       <h2>ダイアログ</h2>
       <Action onClick={() => dialog.showModal()}>ダイアログを開く</Action>

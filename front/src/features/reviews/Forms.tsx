@@ -1,10 +1,10 @@
 import { Action } from "../../design/ui";
-import { Surface } from "../../interactive/Surface";
-import { readBlocks, type Block } from "../../interactive/blocks";
+import { Surface } from "../../design/Surface";
+import { createSurface, type SurfaceModel } from "../../interactive";
 import { Profile } from "../people/Profile";
 import { IssueText } from "../issues/IssueText";
 import { ItemPicker } from "../selection/ItemPicker";
-import { createMemo, createSignal, Show, untrack } from "solid-js";
+import { createEffect, createMemo, createSignal, Show, untrack } from "solid-js";
 import { api, message, unwrap, ConflictError } from "../../api/client";
 import { options } from "../../app/items";
 import type { Config, NewReview, Review } from "../../generated/bindings";
@@ -24,7 +24,7 @@ export function RequestForm(props: {
   title: (id: number) => string;
   issueId: number;
   previous?: Review;
-  material?: { body: string; question: string; options?: string[] };
+  material?: { body: string; question: string; options?: readonly string[] };
   cancel: () => void;
   changed: () => void;
   saved: (row: Review) => void;
@@ -45,7 +45,7 @@ export function RequestForm(props: {
   const preview = createMemo(() => {
     if (format() !== "ui" || !body().trim()) return;
     try {
-      return readBlocks(body());
+      return createSurface(body());
     } catch {
       return;
     }
@@ -77,7 +77,7 @@ export function RequestForm(props: {
     };
     setSaving(true);
     try {
-      if (request.format === "ui") readBlocks(request.body ?? "");
+      if (request.format === "ui") createSurface(request.body ?? "");
       props.saved(await api.POST("/api/review", { body: request }).then(unwrap));
     } catch (e) {
       setError(message(e));
@@ -189,7 +189,7 @@ export function RequestForm(props: {
           <>
             <strong>確認用のプレビュー</strong>
             <Show when={preview()} keyed>
-              {(blocks) => <Surface blocks={blocks} />}
+              {(model) => <Surface model={model} />}
             </Show>
             <small>
               画面の定義だけが共有されます。チャットやプレビューでの選択や入力は含まれません。
@@ -276,15 +276,16 @@ export function Decision(props: {
   const [selected, setSelected] = createSignal(String(draft?.get("answer") ?? ""));
   const choice = () => r.choices?.find((c) => c.label === selected());
   const values = r.kind === "approval" ? ["approve", "return"] : r.options;
-  let blocks: Block[] = [];
+  let model: SurfaceModel | undefined;
   let invalid = false;
   if (r.format === "ui") {
     try {
-      blocks = readBlocks(r.body ?? "");
+      model = createSurface(r.body ?? "");
     } catch {
       invalid = true;
     }
   }
+  const blocks = model?.blocks ?? [];
   const first = blocks.find((b) => b.type === "choice");
   const bound =
     first &&
@@ -304,18 +305,29 @@ export function Decision(props: {
     data.set("answer", value);
     props.drafts.set(r.id, data);
   }
+  if (model && bound) {
+    const ui = model;
+    createEffect(
+      () => r.answer ?? selected(),
+      (value) => {
+        ui.setValue(bound, value);
+      },
+    );
+  }
   const material = invalid ? (
     <>
       <p role="alert">対話型の資料を表示できないため、元の内容をテキストで表示しています。</p>
       <p class={styles.copy}>{r.body}</p>
     </>
   ) : (
-    blocks.length > 0 && (
+    model && (
       <>
         <Surface
-          blocks={blocks}
+          model={model}
           disabled={locked || props.sending}
-          answer={bound ? { id: bound, value: r.answer ?? selected(), choose: select } : undefined}
+          changed={(id, value) => {
+            if (id === bound) select(value);
+          }}
         />
         {blocks.some((b) => "id" in b && b.id !== bound) && (
           <small>

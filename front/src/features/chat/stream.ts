@@ -1,4 +1,4 @@
-import { blockStream, type Block } from "../../interactive/blocks.ts";
+import type { SurfaceModel } from "../../interactive/index.ts";
 
 export type Message = { role: "user" | "assistant"; text: string };
 
@@ -14,10 +14,9 @@ export function requestBody(history: Message[], text: string) {
 }
 
 // Transport records and generated UI lines can both span arbitrary UTF-8 chunks.
-export async function readReply(response: Response, append: (blocks: Block[]) => void) {
+export async function readReply(response: Response, model: SurfaceModel) {
   if (!response.ok) throw new Error((await response.text()).trim() || "チャットに接続できません。");
   if (!response.body) throw new Error("回答を受け取れませんでした。");
-  const read = blockStream();
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let pending = "";
   let reply = "";
@@ -31,14 +30,12 @@ export async function readReply(response: Response, append: (blocks: Block[]) =>
         const event = JSON.parse(line);
         if (event.error) throw new Error(event.error);
         if (event.done === true) {
-          const last = read("", true);
-          if (last.length) append(last);
+          model.finish();
           return reply;
         }
         if (typeof event.delta !== "string") throw new Error("回答の形式を読み取れません。");
-        const blocks = read(event.delta);
+        model.write(event.delta);
         reply += event.delta;
-        if (blocks.length) append(blocks);
       }
     }
   } finally {

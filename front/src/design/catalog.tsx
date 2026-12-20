@@ -1,3 +1,4 @@
+import { pagesDemo } from "../app/route";
 import ui from "./components.module.css";
 import styles from "./catalog.module.css";
 import { watchReload } from "../api/reload";
@@ -18,18 +19,28 @@ function Catalog() {
   ].map((v) => ({ ...v, mode: v.key }));
   return (
     <main class={styles.catalog}>
-      <a href="/">← 棋譜</a>
+      <a href="./">← 棋譜</a>
       <h1>デザインシステム</h1>
       <h2>色</h2>
       <div class={bar}>
-        {["paper", "canvas", "line", "muted", "ink", "focus", "warning", "success", "danger"].map(
-          (t) => (
-            <div>
-              <div class={styles.sample} style={{ background: "var(--" + t + ")" }} />
-              <small>{t}</small>
-            </div>
-          ),
-        )}
+        {[
+          "paper",
+          "canvas",
+          "line",
+          "muted",
+          "ink",
+          "slate",
+          "slate-bg",
+          "focus",
+          "warning",
+          "success",
+          "danger",
+        ].map((t) => (
+          <div>
+            <div class={styles.sample} style={{ background: "var(--" + t + ")" }} />
+            <small>{t}</small>
+          </div>
+        ))}
       </div>
       <h2>文字と余白</h2>
       <p>
@@ -77,4 +88,4 @@ function Catalog() {
 }
 render(() => <Catalog />, document.getElementById("catalog")!);
 
-watchReload();
+if (!pagesDemo) watchReload();

@@ -1,15 +1,10 @@
 import { currentURL, pagesDemo } from "./route";
 import { Profiles } from "../features/people/Profile";
-import { createMemo, createSignal, onCleanup } from "solid-js";
+import { createMemo, createSignal, lazy, onCleanup } from "solid-js";
 import { monitorVoice } from "../features/voice/availability";
-import { Activity } from "../features/activity/Activity";
 import { Search } from "../features/search/Search";
-import { People } from "../features/people/People";
-import { Calendars } from "../features/calendar/Calendars";
-import { Settings } from "../features/sprints/Settings";
 import { Voice } from "../features/voice/Voice";
 import { command } from "../features/voice/commands";
-import { Reviews } from "../features/reviews/Reviews";
 import reviews from "../features/reviews/Reviews.module.css";
 import ui from "../design/components.module.css";
 import styles from "./App.module.css";
@@ -20,16 +15,30 @@ import { handlePageLinks } from "./navigation";
 import { createWorkspace } from "./workspace";
 import { Sidebar } from "../features/navigation/Sidebar";
 import { Notifications } from "../features/notifications/Notifications";
-import { takeTransfer, type Transfer } from "../features/editor/transfer";
+import { AsyncContent } from "./AsyncContent";
 import { leave, type Page } from "./pages";
-import { EditorDialog, Detail } from "../features/editor/Editor";
+import { EditorDialog } from "../features/editor/EditorDialog";
 
 import { Dashboard } from "../features/dashboard/Dashboard";
-import { ProjectList } from "../features/initiatives/ProjectList";
 import { ViewBar } from "../features/views/ViewBar";
 import { IssuePanel } from "../features/issues/IssuePanel";
+
+const Activity = lazy(() => import("../features/activity/Activity"), { export: "Activity" });
+const Work = lazy(() => import("../features/work/Work"), { export: "Work" });
+const People = lazy(() => import("../features/people/People"), { export: "People" });
+const Calendars = lazy(() => import("../features/calendar/Calendars"), { export: "Calendars" });
+const Settings = lazy(() => import("../features/sprints/Settings"), { export: "Settings" });
+const Reviews = lazy(() => import("../features/reviews/Reviews"), { export: "Reviews" });
+const Detail = lazy(() => import("../features/editor/Editor"), { export: "Detail" });
+const DirectoryList = lazy(() => import("../features/initiatives/DirectoryList"), {
+  export: "DirectoryList",
+});
+const ProjectList = lazy(() => import("../features/initiatives/ProjectList"), {
+  export: "ProjectList",
+});
+
 const bar = `${ui.bar} ${styles.bar}`;
-function App(props: { page: Page; transfer?: Transfer }) {
+function App(props: { page: Page }) {
   const page = props.page;
   const inbox = page.screen === "reviews";
   const activity = page.screen === "activity";
@@ -73,6 +82,14 @@ function App(props: { page: Page; transfer?: Transfer }) {
       />
     );
   const { initiativeId, edit, active, query, tab, switchTab, views } = workspace;
+  const parent = () =>
+    workspace
+      .all()
+      .find(
+        (row) =>
+          row.kind + ":" + row.id === page.current.scope &&
+          (row.kind === "initiative" || row.kind === "project"),
+      );
   const AddItem = () =>
     !page.config.read_only && (
       <div class={ui.bar}>
@@ -102,49 +119,80 @@ function App(props: { page: Page; transfer?: Transfer }) {
         <Sidebar workspace={workspace} openSearch={openSearch} />
         <Notifications workspace={workspace} />
         {(page.screen === "list" ||
+          page.screen === "initiatives" ||
+          page.screen === "projects" ||
           workspace.dashboard ||
           activity ||
           page.screen === "settings") && <Floating />}
-        {activity && <Activity readOnly={page.config.read_only} changed={reload} />}
-        {inbox && (
-          <main class={reviews.page}>
-            <Reviews
-              config={workspace.config()}
-              titles={workspace.issueTitles()}
-              platforms={workspace.config().review_platforms ?? []}
-              issueId={Number(new URLSearchParams(currentURL().search).get("issue")) || 0}
-              history={currentURL().pathname === "/reviews/history"}
-              selected={page.reviewId}
-              changed={workspace.refreshReviews}
-            />
-          </main>
-        )}
         {(page.screen === "search" || searchOpen()) && (
           <Search workspace={workspace} bind={start} close={closeSearch} floating={Floating} />
         )}
-        {page.screen === "calendars" && <Calendars readOnly={!!page.config.read_only} />}
-        {page.screen === "members" && page.config.directory && <People workspace={workspace} />}
-        {page.screen === "settings" && (
-          <Settings readOnly={!!page.config.read_only} directory={!!page.config.directory} />
-        )}
-        {page.screen === "editor" && page.editor && (
-          <Detail workspace={workspace} item={page.editor} transfer={props.transfer} />
-        )}
+        <AsyncContent>
+          {(page.screen === "initiatives" || page.screen === "projects") && (
+            <DirectoryList
+              workspace={workspace}
+              kind={page.screen === "initiatives" ? "initiative" : "project"}
+            />
+          )}
+          {page.screen === "work" && <Work config={page.config} />}
+          {activity && <Activity readOnly={page.config.read_only} changed={reload} />}
+          {inbox && (
+            <main class={reviews.page}>
+              <Reviews
+                workspace={workspace}
+                config={workspace.config()}
+                titles={workspace.issueTitles()}
+                platforms={workspace.config().review_platforms ?? []}
+                issueId={Number(new URLSearchParams(currentURL().search).get("issue")) || 0}
+                history={currentURL().pathname === "/reviews/history"}
+                selected={page.reviewId}
+                changed={workspace.refreshReviews}
+              />
+            </main>
+          )}
+          {page.screen === "calendars" && <Calendars readOnly={!!page.config.read_only} />}
+          {page.screen === "members" && page.config.directory && <People workspace={workspace} />}
+          {page.screen === "settings" && (
+            <Settings readOnly={!!page.config.read_only} directory={!!page.config.directory} />
+          )}
+          {page.screen === "editor" && page.editor && (
+            <Detail workspace={workspace} item={page.editor} />
+          )}
+        </AsyncContent>
         {(page.screen === "list" || workspace.dashboard || page.screen === "search") && (
           <>
             {workspace.dashboard ? (
               <Dashboard workspace={workspace} add={<AddItem />} />
             ) : (
               <main>
+                {parent() && (
+                  <div class={styles.parent}>
+                    <strong>{parent()!.title}</strong>
+                    <Action
+                      aria-label={parent()!.title + " の詳細"}
+                      onClick={() => edit(parent()!)}
+                    >
+                      詳細
+                    </Action>
+                  </div>
+                )}
                 <div class={bar}>
-                  <h2>{initiativeId() ? "プロジェクト" : "イシュー"}</h2>
+                  <h2>
+                    {initiativeId()
+                      ? "プロジェクト"
+                      : query().split(/\s+/).includes("project:none")
+                        ? "プロジェクト未登録のイシュー"
+                        : "イシュー"}
+                  </h2>
                   <AddItem />
                 </div>
                 <Tabs value={tab()} onValueChange={(v) => v && switchTab(v)}>
                   <ViewBar workspace={workspace} />
                   <TabsPanel value="base">
                     {initiativeId() ? (
-                      <ProjectList workspace={workspace} />
+                      <AsyncContent>
+                        <ProjectList workspace={workspace} />
+                      </AsyncContent>
                     ) : (
                       <IssuePanel workspace={workspace} />
                     )}
@@ -167,31 +215,32 @@ function App(props: { page: Page; transfer?: Transfer }) {
           aria-label="確認事項"
         >
           {workspace.reviewScope() !== undefined && (
-            <Reviews
-              config={workspace.config()}
-              titles={workspace.issueTitles()}
-              platforms={workspace.config().review_platforms ?? []}
-              issueId={workspace.reviewScope()!}
-              history={workspace.reviewHistory()}
-              selected={workspace.reviewId()}
-              close={workspace.closeReviews}
-            />
+            <AsyncContent close={workspace.closeReviews}>
+              <Reviews
+                workspace={workspace}
+                config={workspace.config()}
+                titles={workspace.issueTitles()}
+                platforms={workspace.config().review_platforms ?? []}
+                issueId={workspace.reviewScope()!}
+                history={workspace.reviewHistory()}
+                selected={workspace.reviewId()}
+                close={workspace.closeReviews}
+              />
+            </AsyncContent>
           )}
         </Dialog>
       </div>
     </Profiles>
   );
 }
-export async function mount() {
+export function mount() {
   const page: Page = JSON.parse(document.getElementById("page")!.textContent!);
   if (!page.config.read_only) monitorVoice(!!page.config.browser_dictation);
-  const transfer =
-    page.editor && !page.config.read_only ? await takeTransfer(page.editor) : undefined;
-  return renderPage(page, transfer);
+  return renderPage(page);
 }
-export function renderPage(page: Page, transfer?: Transfer) {
+export function renderPage(page: Page) {
   const root = document.getElementById("app")!;
   root.replaceChildren();
-  return render(() => <App page={page} transfer={transfer} />, root);
+  return render(() => <App page={page} />, root);
 }
-if (!pagesDemo) void mount();
+if (!pagesDemo) mount();

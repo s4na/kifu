@@ -1,4 +1,4 @@
-import { save as createItem, message } from "../../api/client";
+import { loadItem, save as createItem, message } from "../../api/client";
 import { browserURL } from "../../app/route";
 import { Recurrence } from "../calendar/Recurrence";
 import { parseRule, units } from "../calendar/rule";
@@ -7,7 +7,7 @@ import { ItemDetails } from "./ItemDetails";
 import { RelatedLinks } from "./RelatedLinks";
 import { Assignments } from "./Assignments";
 import { StatusPicker } from "../issues/StatusPicker";
-import { maximize, type Transfer } from "./transfer";
+import { maximize, takeTransfer, type Transfer } from "./transfer";
 import { itemURL, leave, withReturn } from "../../app/pages";
 import { highlight } from "../../design/motion";
 import { Dialog, Action, Check, Icon, StatusDot } from "../../design/ui";
@@ -25,8 +25,9 @@ import { Input } from "@ui-sdk/solid/input";
 import { useDrafts } from "./drafts";
 import { Body } from "../body/Body";
 import { createAttachments } from "../body/attachments";
-import { createSignal, For, onCleanup } from "solid-js";
+import { createMemo, createSignal, For, onCleanup, Show } from "solid-js";
 import { options, kinds, modes, priorities } from "../../app/items";
+import { createRowDrag } from "../../app/order";
 import type { Todo, Comment, Mode } from "../../generated/bindings";
 import styles from "./Editor.module.css";
 import type { Draft, Workspace } from "../../app/workspace";
@@ -35,41 +36,21 @@ function timestamp(value?: string) {
   return value ? <time datetime={value}>{new Date(value).toLocaleString("ja-JP")}</time> : "不明";
 }
 
-export function EditorDialog(props: { workspace: Workspace }) {
-  const { draft, editorClosed, bindEditor } = props.workspace;
-  let discard: () => void = () => {};
-  let hasChanges = () => false;
-  async function dismissEditor() {
-    if (hasChanges() && !(await confirmLeave("破棄して閉じる"))) return;
-    discard();
-    props.workspace.closeEditor();
+export function Detail(props: { workspace: Workspace; item: Draft }) {
+  if (props.workspace.config().read_only || !location.hash.startsWith("#expand=")) {
+    return <DetailEditor {...props} />;
   }
+  // Consume the one-use draft only after the editor module has loaded.
+  const item = props.item;
+  const handoff = createMemo(async () => ({ transfer: await takeTransfer(item) }));
   return (
-    <Dialog
-      onDismiss={dismissEditor}
-      bind={bindEditor}
-      class={styles.editor}
-      aria-label={props.workspace.config().read_only ? "項目の詳細" : "項目を編集"}
-      onClose={() => {
-        hasChanges = () => false;
-        editorClosed();
-      }}
-    >
-      {draft() && (
-        <Editor
-          dismiss={dismissEditor}
-          bindChanges={(check, clear) => {
-            discard = clear;
-            hasChanges = check;
-          }}
-          item={draft()!}
-          workspace={props.workspace}
-        />
-      )}
-    </Dialog>
+    <Show when={handoff()} keyed>
+      {({ transfer }) => <DetailEditor {...props} transfer={transfer} />}
+    </Show>
   );
 }
-export function Detail(props: { workspace: Workspace; item: Draft; transfer?: Transfer }) {
+
+function DetailEditor(props: { workspace: Workspace; item: Draft; transfer?: Transfer }) {
   let hasChanges = () => false;
   guardChanges(() => hasChanges());
   return (
@@ -96,14 +77,57 @@ export function Detail(props: { workspace: Workspace; item: Draft; transfer?: Tr
     </main>
   );
 }
-function Editor(props: {
+type EditorProps = {
   item: Draft;
   workspace: Workspace;
   transfer?: Transfer;
   detail?: boolean;
   dismiss?: () => void;
   bindChanges: (check: () => boolean, clear: () => void) => void;
-}) {
+};
+export function Editor(props: EditorProps) {
+  const [item, setItem] = createSignal(props.item);
+  const [hideDone, setHideDone] = createSignal(false);
+  let protectedInput = () => false;
+  const id = props.item.id;
+  if (id && props.item.kind !== "view" && !props.transfer) {
+    const blocked = () =>
+      protectedInput() ||
+      !!document.querySelector(
+        "[data-sharing], dialog dialog[open], [data-detail-editor] dialog[open], [data-dragging]",
+      );
+    props.workspace.onDataChange(async () => {
+      if (blocked()) return;
+      const fresh = await loadItem(id);
+      if (blocked()) return;
+      if (JSON.stringify(fresh) !== JSON.stringify(item())) setItem(fresh);
+      return true;
+    });
+  }
+  return (
+    <For each={[item()]}>
+      {(row) => (
+        <EditorFields
+          {...props}
+          item={row}
+          hideDone={hideDone}
+          setHideDone={setHideDone}
+          protect={(check) => {
+            protectedInput = check;
+          }}
+        />
+      )}
+    </For>
+  );
+}
+
+function EditorFields(
+  props: EditorProps & {
+    hideDone: () => boolean;
+    setHideDone: (value: boolean) => void;
+    protect: (check: () => boolean) => void;
+  },
+) {
   const { closeEditor, error, mutate, all } = props.workspace;
   let relatedURLs = () => i.related_urls ?? [];
   let todoEditor: HTMLFieldSetElement;
@@ -157,6 +181,18 @@ function Editor(props: {
   let reply: Comment | undefined = props.transfer?.reply;
   if (props.transfer) dirty = true;
 
+  const todoDrag = createRowDrag(
+    (source: Todo, target: Todo) => {
+      const from = todos().indexOf(source);
+      const to = todos().indexOf(target);
+      if (from < 0 || to < 0 || from === to) return;
+      return { from, to, after: from < to };
+    },
+    ({ from, to }) => {
+      dirty = true;
+      setTodos((items) => items.toSpliced(from, 1).toSpliced(to, 0, items[from]));
+    },
+  );
   function addTodo() {
     dirty = true;
     setTodos((items) => [...items, { title: "", done: false }]);
@@ -256,9 +292,17 @@ function Editor(props: {
       setBusy(false);
     }
   }
-  const [hideDone, setHideDone] = createSignal(false);
+  const { hideDone, setHideDone } = props;
   const completed = () => todos().filter((todo) => todo.done).length;
 
+  let archiveDialog: HTMLDialogElement;
+  async function archive(reason: string) {
+    if (await mutate("archive", { id: i.id!, archived: !i.archived_at, reason })) {
+      dirty = false;
+      comment = "";
+      if (props.detail) leave();
+    }
+  }
   let capture: HTMLDialogElement;
   const [adding, setAdding] = createSignal(false);
   const [captureError, setCaptureError] = createSignal("");
@@ -358,7 +402,7 @@ function Editor(props: {
       )}
       {!readOnly && scope() === "shared" && (current || !i.id) && (
         <Voice
-          label="この項目を音声で操作"
+          label="音声で操作"
           onConflict={props.workspace.handleWriteError}
           command={async (call) => {
             const plan = await command(props.workspace, call, current);
@@ -416,6 +460,7 @@ function Editor(props: {
     i.id &&
     i.kind !== "view" && (
       <Comments
+        onDataChange={props.workspace.onDataChange}
         config={props.workspace.config()}
         titles={props.workspace.issueTitles()}
         initial={props.transfer?.comment}
@@ -461,6 +506,10 @@ function Editor(props: {
     );
   }
   const local = useDrafts(i, props.workspace.config().mode, attachments, props.transfer?.draftId);
+  props.protect(
+    () =>
+      dirty || !!comment || !!reply || busy() || !!formEl?.querySelector("#parent-search:focus"),
+  );
   props.bindChanges(() => dirty || comment.length > 0, local.clear);
   return (
     <>
@@ -592,7 +641,12 @@ function Editor(props: {
               </legend>
               <For each={todos()}>
                 {(todo, n) => (
-                  <div class={styles.todoRow} hidden={hideDone() && todo.done}>
+                  <div class={styles.todoRow} hidden={hideDone() && todo.done} {...todoDrag(todo)}>
+                    {todos().length > 1 && (
+                      <span class={styles.grip} draggable="true" title="ドラッグして並べ替え">
+                        ⠿
+                      </span>
+                    )}
                     <Check
                       label={"Todo " + (n() + 1) + " を完了"}
                       checked={todo.done}
@@ -632,6 +686,7 @@ function Editor(props: {
                 ＋ Todoを追加
               </Action>
             </fieldset>
+            <small>実績工数は直接入力できます。作業ログがある人はログを優先して集計します。</small>
             <Assignments
               rows={assignments()}
               users={props.workspace.config().users ?? []}
@@ -780,11 +835,8 @@ function Editor(props: {
                     !(await confirmLeave(i.archived_at ? "復元する" : "アーカイブする"))
                   )
                     return;
-                  if (await mutate("archive", { id: i.id!, archived: !i.archived_at })) {
-                    dirty = false;
-                    comment = "";
-                    if (props.detail) leave();
-                  }
+                  if (i.archived_at) await archive("");
+                  else archiveDialog.showModal();
                 }}
               >
                 {i.archived_at ? "復元" : "アーカイブ"}
@@ -831,6 +883,33 @@ function Editor(props: {
           </form>
         </Dialog>
       )}
+      <Dialog
+        bind={(el) => {
+          archiveDialog = el;
+        }}
+        aria-label="アーカイブ"
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const reason = String(new FormData(e.currentTarget).get("reason") ?? "");
+            archiveDialog.close();
+            void archive(reason);
+          }}
+        >
+          <h2>アーカイブ</h2>
+          <label>
+            理由（任意）
+            <textarea name="reason" rows={3} />
+          </label>
+          <div class={bar}>
+            <Action onClick={() => archiveDialog.close()}>キャンセル</Action>
+            <Action type="submit" variant="primary">
+              アーカイブする
+            </Action>
+          </div>
+        </form>
+      </Dialog>
       {comments()}
     </>
   );

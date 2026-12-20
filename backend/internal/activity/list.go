@@ -10,7 +10,7 @@ func (s Service) List(f ActivityFilter) (ActivityList, error) {
 		return ActivityList{}, errors.New("操作元または履歴の ID を確認してください")
 	}
 	out := ActivityList{Activities: []Activity{}}
-	q := `SELECT id,actor_id,created_at,source,action,item_id,kind,title,related_id,fields,from_status,to_status,
+	q := `SELECT id,actor_id,created_at,source,action,item_id,kind,title,related_id,fields,from_status,to_status,reason,
  EXISTS(SELECT 1 FROM item_undo u JOIN items i ON i.id=u.item_id AND u.version=i.version WHERE u.activity_id=activity.id) FROM activity WHERE 1=1`
 	var args []any
 	if f.ItemID != 0 {
@@ -37,7 +37,7 @@ func (s Service) List(f ActivityFilter) (ActivityList, error) {
 		}
 		var a Activity
 		var fields string
-		if err := rows.Scan(&a.ID, &a.ActorID, &a.CreatedAt, &a.Source, &a.Action, &a.ItemID, &a.Kind, &a.Title, &a.RelatedID, &fields, &a.FromStatus, &a.ToStatus, &a.CanUndo); err != nil {
+		if err := rows.Scan(&a.ID, &a.ActorID, &a.CreatedAt, &a.Source, &a.Action, &a.ItemID, &a.Kind, &a.Title, &a.RelatedID, &fields, &a.FromStatus, &a.ToStatus, &a.Reason, &a.CanUndo); err != nil {
 			return out, err
 		}
 		if fields != "" {

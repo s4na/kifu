@@ -166,7 +166,7 @@ func (types schemas) model(t reflect.Type) *schema {
 // A saved item always has both fields, but only updates send them back.
 func saveItem(item *schema) *schema {
 	create := item.CloneSchemas()
-	for _, field := range []string{"board_order", "created_at", "completed_at", "archived_at"} {
+	for _, field := range []string{"board_order", "updated_at", "created_at", "completed_at", "archived_at", "archive_reason", "effort"} {
 		delete(create.Properties, field)
 	}
 	update := create.CloneSchemas()

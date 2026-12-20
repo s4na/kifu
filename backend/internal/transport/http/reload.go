@@ -13,12 +13,13 @@ import (
 )
 
 // Editing tabs renew a short lease. A closed tab cannot block updates forever.
-func reloadHandler(generation string) http.HandlerFunc {
+func reloadHandler(generation string, version func(context.Context) string) http.HandlerFunc {
 	var mu sync.Mutex
 	var until time.Time
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
-		if generation == "" {
+		data := r.URL.Query().Has("data")
+		if generation == "" && !data {
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}
@@ -33,7 +34,11 @@ func reloadHandler(generation string) http.HandlerFunc {
 		busy := time.Now().Before(until)
 		mu.Unlock()
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]any{"generation": generation, "busy": busy})
+		state := map[string]any{"generation": generation, "busy": busy}
+		if data {
+			state["dataVersion"] = version(r.Context())
+		}
+		json.NewEncoder(w).Encode(state)
 	}
 }
 

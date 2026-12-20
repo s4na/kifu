@@ -48,13 +48,15 @@ export function createListing(page: Page, report: (message: string) => void) {
       const pages = await Promise.all(
         columns.map(async (column) => {
           const target = reset ? 0 : size(column);
+          const complete = !next()[column];
+          const limit = target + (complete ? (column ? 15 : 40) : 0);
           const rows: ItemSummary[] = [];
           let result;
           do {
             result = await request(
               column,
               rows.length,
-              target ? Math.min(200, target - rows.length) : undefined,
+              target ? Math.min(200, limit - rows.length) : undefined,
               reset ? order : sort(),
             );
             rows.push(...result.items);
@@ -64,10 +66,12 @@ export function createListing(page: Page, report: (message: string) => void) {
       );
       if (current !== revision) return;
       if (overview) setProjectIds(pages[0].projectIds ?? []);
-      setIssues(pages.flatMap((p) => p.rows));
+      const rows = pages.flatMap((p) => p.rows);
+      if (JSON.stringify(rows) !== JSON.stringify(issues())) setIssues(rows);
       setNext(Object.fromEntries(pages.map((p) => [p.column, p.next ?? 0])));
       if (reset) setSort(order);
       report("");
+      return true;
     } catch (e) {
       if (current === revision) {
         // Do not retry a failed reconciliation on every observer notification.
@@ -104,6 +108,7 @@ export function createListing(page: Page, report: (message: string) => void) {
     }
   }
   return {
+    refreshing,
     issues,
     projectIds,
     sort,

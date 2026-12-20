@@ -4,6 +4,8 @@
   --confetti-orange: #e89a24;
   --confetti-purple: #8878dc;
   --confetti-red: #e76c68;
+  --slate: #435c70;
+  --slate-bg: #eef3f6;
   --paper: #fff;
   --canvas: #f7f7f6;
   --hover: #ededeb;
@@ -28,6 +30,8 @@
   --primary-hover: #383837;
   --tag-text: #51514f;
   --check-border: #777;
+  --todo-checked: #82827f;
+  --todo-complete: #92928f;
   --badge: 10px;
   --caption: 11px;
   --compact: 13px;

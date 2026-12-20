@@ -1,5 +1,7 @@
+import { LoadMore } from "../issues/LoadMore";
+import { createRange } from "./range";
 import { createOrderActions } from "../../app/order";
-import { createEffect, createSignal } from "solid-js";
+import { createEffect, createMemo, createSignal } from "solid-js";
 import { browserURL, currentURL, pagesDemo } from "../../app/route";
 import { withReturn } from "../../app/pages";
 import { ItemPicker } from "../selection/ItemPicker";
@@ -78,9 +80,13 @@ export function Sidebar(props: {
   const environment = () => (config().mode === "production" ? "" : config().mode);
   const sidebar = createDisclosure("kifu.sidebar.collapsed");
   const [ordering, setOrdering] = createSignal<string>();
+  const rowsByKind = {
+    initiative: createMemo(() => active("initiative")),
+    project: createMemo(() => active("project")),
+  };
   const actions = {
-    initiative: createOrderActions(() => active("initiative"), props.workspace, "sidebar"),
-    project: createOrderActions(() => active("project"), props.workspace, "sidebar"),
+    initiative: createOrderActions(rowsByKind.initiative, props.workspace, "sidebar"),
+    project: createOrderActions(rowsByKind.project, props.workspace, "sidebar"),
   };
   const sections = {
     initiative: createDisclosure("kifu.sidebar.initiative.collapsed"),
@@ -135,13 +141,13 @@ export function Sidebar(props: {
     if (row.kind === "initiative") props.workspace.openInitiative(row);
     else select(row.title, "under:" + row.id);
   }
-  function shortcuts(kind: "initiative" | "project") {
-    const rows = active(kind);
-    if (ordering() === kind) return rows;
-    const picked = rows.find((i) => currentURL().pathname === "/" + kind + "s/" + i.id);
-    const first = rows.slice(0, 6);
-    return picked && !first.includes(picked) ? [picked, ...first.slice(0, 5)] : first;
-  }
+  const canOrder = (kind: "initiative" | "project") =>
+    !config().read_only && rowsByKind[kind]().length > 1;
+  const selected = Number(currentURL().pathname.split("/")[2]);
+  const ranges = {
+    initiative: createRange(rowsByKind.initiative, 6, "kifu.sidebar.initiatives", selected),
+    project: createRange(rowsByKind.project, 6, "kifu.sidebar.projects", selected),
+  };
   return (
     <aside
       data-collapsed={sidebar.collapsed() ? "" : undefined}
@@ -193,6 +199,12 @@ export function Sidebar(props: {
             デモを初期状態に戻す
           </Action>
         )}
+        {(pagesDemo || environment() === "demo") && (
+          <a href={pagesDemo ? "./design.html" : "/design"} target="_self">
+            <Icon name="dashboard" />
+            デザインシステム
+          </a>
+        )}
         <div class={styles.search}>
           <ItemPicker
             field="jump"
@@ -212,6 +224,15 @@ export function Sidebar(props: {
           <Icon name="dashboard" />
           今日
         </a>
+        {(["initiative", "project"] as const).map((kind) => (
+          <a
+            href={browserURL("/" + kind + "s")}
+            aria-current={currentURL().pathname === "/" + kind + "s" ? "page" : undefined}
+          >
+            <Icon name={kind} />
+            {kinds[kind]}一覧
+          </a>
+        ))}
         <a
           href={browserURL("/issues")}
           aria-current={
@@ -224,7 +245,7 @@ export function Sidebar(props: {
           }
         >
           <Icon name="issue" />
-          すべてのイシュー
+          イシュー一覧
         </a>
         {config().me && (
           <a
@@ -253,6 +274,13 @@ export function Sidebar(props: {
         >
           <Icon name="archive" />
           アーカイブ
+        </a>
+        <a
+          href={browserURL("/work")}
+          aria-current={currentURL().pathname === "/work" ? "page" : undefined}
+        >
+          <Icon name="schedule" />
+          カレンダー
         </a>
         <a
           href={browserURL("/activity")}
@@ -293,7 +321,7 @@ export function Sidebar(props: {
                 <span aria-hidden="true">{sections[kind].collapsed() ? "▸" : "▾"}</span>
                 {kinds[kind]}
               </Action>
-              {!config().read_only && !sections[kind].collapsed() && active(kind).length > 1 && (
+              {canOrder(kind) && !sections[kind].collapsed() && (
                 <Action
                   label={kinds[kind] + "の並べ替え"}
                   aria-pressed={ordering() === kind ? "true" : "false"}
@@ -309,11 +337,11 @@ export function Sidebar(props: {
               )}
             </h3>
             {!sections[kind].collapsed() &&
-              shortcuts(kind).map((i) => (
-                <div class={bar} {...(ordering() === kind ? actions[kind].drag(i) : {})}>
+              (ordering() === kind ? rowsByKind[kind]() : ranges[kind].visible()).map((i) => (
+                <div class={bar} {...(canOrder(kind) ? actions[kind].drag(i) : {})}>
                   <a
                     class={styles.title}
-                    draggable={ordering() === kind ? "false" : undefined}
+                    draggable={canOrder(kind) ? "false" : undefined}
                     href={browserURL("/" + kind + "s/" + i.id)}
                     aria-current={
                       currentURL().pathname === "/" + kind + "s/" + i.id ? "page" : undefined
@@ -334,6 +362,9 @@ export function Sidebar(props: {
                   )}
                 </div>
               ))}
+            {!sections[kind].collapsed() && ordering() !== kind && (
+              <LoadMore paging={ranges[kind].paging} column="" />
+            )}
           </section>
         ))}
       </nav>

@@ -1,5 +1,6 @@
 import { createOrderActions } from "../../app/order";
-import { createSignal } from "solid-js";
+import { AsyncContent } from "../../app/AsyncContent";
+import { createSignal, lazy } from "solid-js";
 import { recurrenceLabel } from "../calendar/rule";
 import { Menu, MenuTrigger, MenuContent, MenuItem } from "@ui-sdk/solid/menu";
 import { showStatus } from "./motion";
@@ -7,15 +8,18 @@ import { update } from "../../api/client";
 import { LoadMore } from "./LoadMore";
 import { StatusPicker } from "./StatusPicker";
 import { Profile } from "../people/Profile";
-import { Schedule } from "./Schedule";
-import { Gantt } from "./Gantt";
 import { Action, Tag } from "../../design/ui";
-import { Board } from "./Board";
+import { OrderButton } from "./ListSort";
 import { IssueTable } from "./IssueTable";
 import type { Item } from "../../generated/bindings";
 import { kinds, priorities } from "../../app/items";
 import type { Workspace } from "../../app/workspace";
 import styles from "./IssuePanel.module.css";
+
+const Board = lazy(() => import("./Board"), { export: "Board" });
+const Schedule = lazy(() => import("./Schedule"), { export: "Schedule" });
+const Gantt = lazy(() => import("./Gantt"), { export: "Gantt" });
+
 export function IssuePanel(props: {
   workspace: Pick<
     Workspace,
@@ -60,7 +64,7 @@ export function IssuePanel(props: {
           優先度 {priorities[i.priority]}
         </small>
       )}
-      {i.assignments?.map((a) => (
+      {i.effort?.map((a) => (
         <small>
           <Profile id={a.user} /> {props.workspace.showDetails() && a.actual_hours + "h"}
         </small>
@@ -106,11 +110,11 @@ export function IssuePanel(props: {
       {status(i, true)}
       <div class={styles.summary}>
         <Action class={styles.title} onClick={() => edit(i)}>
-          {i.title}
+          {i.title} {i.archive_reason}
         </Action>
-        {!!i.assignments?.length && (
+        {!!i.effort?.length && (
           <span class={styles.people}>
-            {i.assignments.map((a, idx) => (
+            {i.effort.map((a, idx) => (
               <>
                 {idx > 0 && "・"}
                 <Profile id={a.user} />
@@ -162,6 +166,13 @@ export function IssuePanel(props: {
     if (mode() === "list")
       return (
         <>
+          <OrderButton
+            sort={props.workspace.sort()}
+            sortBy={(column) => {
+              setOrdering(false);
+              return props.workspace.sortBy(column);
+            }}
+          />
           {canOrder() && (
             <Action
               aria-pressed={ordering() ? "true" : "false"}
@@ -176,7 +187,8 @@ export function IssuePanel(props: {
             <IssueTable
               showDetails={props.workspace.showDetails()}
               sort={props.workspace.sort()}
-              order={ordering() && canOrder() ? order : undefined}
+              order={canOrder() ? order : undefined}
+              showOrderButtons={ordering()}
               sortBy={(column) => {
                 setOrdering(false);
                 return props.workspace.sortBy(column);
@@ -189,7 +201,7 @@ export function IssuePanel(props: {
               showAssignments={
                 props.workspace.config().workspace !== "personal" ||
                 props.workspace.config().users?.some((user) => user !== "自分") ||
-                issues().some((i) => i.assignments?.some((row) => row.user !== "自分"))
+                issues().some((i) => i.effort?.some((row) => row.user !== "自分"))
               }
               rowClass={styles.row}
             />
@@ -209,10 +221,12 @@ export function IssuePanel(props: {
           .map((i) => (
             <Action class={styles.archived} onClick={() => edit(i)}>
               <small>{kinds[i.kind]}</small>
-              <span>{i.title}</span>
+              <span>
+                {i.title} {i.archive_reason}
+              </span>
             </Action>
           ))}
-      {board()}
+      <AsyncContent>{board()}</AsyncContent>
     </>
   );
 }

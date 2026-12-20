@@ -58,7 +58,7 @@ test("再開までは次の予定に載せ、期限が先なら休止中でも�
   assert.deepEqual(priorities([paused], "2026-12-19").working, [paused]);
 });
 
-test("再開前でも期限が来たものを含め、期限順の後に進行中の作業を並べる", () => {
+test("今日の予定は再開前でも期限が来たものを含め、期限順に並べてから進行中の作業を続ける", () => {
   const paused = issue(1, { status: "in_progress", due: date, resume_date: "2026-12-20" });
   const first = issue(2, { status: "in_progress", due: date });
   const last = issue(3, { status: "in_progress" });

@@ -135,9 +135,13 @@ go -C backend test ./...
 
 Codex での[音声入力](usage.md#音声入力)では録音ごとに Mac 上の [bin/voice.py](../bin/voice.py) で一時セッションが作成され、[Codex App Server](https://developers.openai.com/codex/app-server) に音声が送信されます。音声を扱うコンテナではログの保存が無効です。認証ファイルは Docker に渡されません。
 
-入力欄の `POST /api/voice` は文字起こしだけを返します。画面上部の `POST /api/voice?mode=command` では、[操作の選び方](../front/src/features/voice/skill/SKILL.md)、[関数名と引数](../front/src/features/voice/skill/functions.json)、当日の日付が Codex に渡されます。関数の定義は出力形式の指定と、Mac 側・ブラウザ側の検証で共用します。
+入力欄の `POST /api/voice` は文字起こしだけを返します。画面右下のマイクで使う `POST /api/voice?mode=command` では、[操作の選び方](../front/src/features/voice/skill/SKILL.md)、[関数名と引数](../front/src/features/voice/skill/functions.json)、当日の日付が Codex に渡されます。関数の定義は出力形式の指定と、Mac 側・ブラウザ側の検証で共用します。
 
-Codex からは文字起こしと最大 1 件の操作候補が返されます。[ブラウザ側の処理](../front/src/features/voice/commands.ts)で対象が特定され、表示と検索はすぐに実行されます。更新系の API は利用者が対象と変更内容を確認し、「実行する」を押したときだけ呼び出されます。既存の項目を編集するときは、確認画面を開いた時点の版番号を使います。
+Codex からは文字起こしと、棋譜の命令を実行順に並べた JSON 配列 `program` が返されます。ブラウザでは[命令の検証](../front/src/features/voice/call.ts)と[対象の特定](../front/src/features/voice/commands.ts)を全件分済ませてから、変更前後の値と実行コードが表示されます。定義にない命令、入れ子の命令列、ループは指定できません。引数の文字列が JavaScript として実行されることもありません。
+
+`create_item` と `update_item` の `parent` には、先に並べた作成命令の番号を `$1` のように指定できます。[親子関係の検証](../front/src/features/voice/hierarchy.ts)では、既存項目の移動がある場合に一覧の未読込分を含む概要が取得され、各操作の時点で循環がないか確認されます。新規作成だけなら、足りない親の情報のみ取得されます。既存項目と紐づく場合、許可後の最初の保存前に構成が再確認され、表示した内容と異なる場合は処理が中止されます。
+
+単独の表示と検索はすぐに実行されます。変更は「許可して実行」を押すと順に保存されます。既存項目には確認時の ID、新しく作成する親には保存結果の ID が使われます。項目の更新や Todo の変更では、確認時の版番号を使います。同じ項目を続けて更新するときは、直前の保存で返された版番号を使います。各 API で個別に保存されるため、途中で失敗した場合に保存済みの変更は取り消されません。自動で再試行されることもありません。
 
 ブラウザから任意の RPC は指定できません。どちらのセッションでも、利用者の MCP 設定やプロジェクトは読み込まれず、ツール実行要求は拒否されます。macOS のサンドボックスで子プロセスの起動と一時領域外への書き込みが制限されます。サンドボックスを起動できない場合は Codex での音声入力が中止されます。
 

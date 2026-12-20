@@ -1,4 +1,5 @@
 import type { createOrderActions } from "../../app/order";
+import { UpdatedAt, UpdatedHeader } from "./ListSort";
 import { Action } from "../../design/ui";
 import { recurrenceLabel } from "../calendar/rule";
 import { priorities } from "../../app/items";
@@ -21,6 +22,7 @@ export function IssueTable(props: {
   status: Cell;
   addChild?: Cell;
   order?: ReturnType<typeof createOrderActions>;
+  showOrderButtons: boolean;
   showDetails: boolean;
   showAssignments: boolean;
   rowClass: string;
@@ -58,6 +60,7 @@ export function IssueTable(props: {
                 </th>
               );
             })}
+            <UpdatedHeader sort={props.sort} sortBy={props.sortBy} />
             {props.addChild && <th scope="col" aria-label="サブイシューを追加"></th>}
           </tr>
         </thead>
@@ -79,7 +82,7 @@ export function IssueTable(props: {
                     {item.id}
                   </td>
                   <th scope="row">
-                    {props.order?.buttons(item)}
+                    {props.showOrderButtons && props.order?.buttons(item)}
                     <Action
                       class={styles.title}
                       style={{ "margin-inline-start": `calc(${Math.min(depth, 6)} * var(--s4))` }}
@@ -91,6 +94,7 @@ export function IssueTable(props: {
                     <div
                       style={{ "margin-inline-start": `calc(${Math.min(depth, 6)} * var(--s4))` }}
                     >
+                      {item.archive_reason && <small>{item.archive_reason}</small>}
                       <PlannedDates item={item} />
                       {item.resume_date && (
                         <small>
@@ -112,11 +116,11 @@ export function IssueTable(props: {
                     {item.priority ? priorities[item.priority] : "—"}
                   </td>
                   <td class={styles.people} hidden={!props.showAssignments}>
-                    {item.assignments?.length
-                      ? item.assignments.map((row) => (
+                    {item.effort?.length
+                      ? item.effort.map((row) => (
                           <div>
                             <Profile id={row.user} /> 
-                            {(item.assignments?.length ?? 0) > 1 && (
+                            {(item.effort?.length ?? 0) > 1 && (
                               <span class={styles.number}>{row.actual_hours}h</span>
                             )}
                           </div>
@@ -124,7 +128,7 @@ export function IssueTable(props: {
                       : "—"}
                   </td>
                   <td class={styles.number} hidden={hidden("hours")}>
-                    {item.assignments?.length ? totalHours(item.assignments) + "h" : "—"}
+                    {item.effort?.length ? totalHours(item.effort) + "h" : "—"}
                   </td>
                   <td class={styles.number}>
                     {item.due ? <time datetime={item.due}>{item.due}</time> : "—"}
@@ -132,6 +136,7 @@ export function IssueTable(props: {
                       <small class={styles.recurrence}>{recurrenceLabel(item.recurrence)}</small>
                     )}
                   </td>
+                  <UpdatedAt item={item} />
                   {props.addChild && <td>{props.addChild(item)}</td>}
                 </tr>
               );

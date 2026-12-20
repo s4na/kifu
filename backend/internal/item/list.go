@@ -49,7 +49,9 @@ func (s Service) list(q listQuery) ([]Item, error) {
 }
 
 const summaryColumns = `priority,recurrence,resume_date,release_date,assignments,planned_start,planned_end,todos,coalesce(board_order,0),id,version,kind,title,parent_id,status,due,mode,query,coalesce(archived_at,''),
- coalesce(created_at,''),coalesce(completed_at,''),
+ archive_reason, (SELECT json_group_array(json_object('user',user,'actual_hours',minutes/60.0))
+ FROM (SELECT user,sum(minutes) minutes FROM work_logs WHERE issue_id=items.id GROUP BY user)),
+ coalesce(updated_at,''),coalesce(created_at,''),coalesce(completed_at,''),
  coalesce((SELECT group_concat(tag,' ') FROM issue_tags WHERE issue_id=items.id),'')`
 
 func readItems(rows *sql.Rows, q listQuery) ([]Item, error) {
@@ -57,8 +59,8 @@ func readItems(rows *sql.Rows, q listQuery) ([]Item, error) {
 	out := []Item{}
 	for rows.Next() {
 		var i Item
-		var links, assignments, tags, todos string
-		if err := rows.Scan(&i.Body, &links, &i.Priority, &i.Recurrence, &i.ResumeDate, &i.ReleaseDate, &assignments, &i.PlannedStart, &i.PlannedEnd, &todos, &i.BoardOrder, &i.ID, &i.Version, &i.Kind, &i.Title, &i.Parent, &i.Status, &i.Due, &i.Mode, &i.Query, &i.Archived, &i.CreatedAt, &i.CompletedAt, &tags); err != nil {
+		var logged, links, assignments, tags, todos string
+		if err := rows.Scan(&i.Body, &links, &i.Priority, &i.Recurrence, &i.ResumeDate, &i.ReleaseDate, &assignments, &i.PlannedStart, &i.PlannedEnd, &todos, &i.BoardOrder, &i.ID, &i.Version, &i.Kind, &i.Title, &i.Parent, &i.Status, &i.Due, &i.Mode, &i.Query, &i.Archived, &i.ArchiveReason, &logged, &i.UpdatedAt, &i.CreatedAt, &i.CompletedAt, &tags); err != nil {
 			return nil, err
 		}
 		if !q.MatchesTitle(i.Title) {
@@ -76,6 +78,18 @@ func readItems(rows *sql.Rows, q listQuery) ([]Item, error) {
 			return nil, err
 		}
 		i.Tags = strings.Fields(tags)
+		if err := json.Unmarshal([]byte(logged), &i.Effort); err != nil {
+			return nil, err
+		}
+		seen := map[string]bool{}
+		for _, r := range i.Effort {
+			seen[r.User] = true
+		}
+		for _, r := range i.Assignments {
+			if !seen[r.User] {
+				i.Effort = append(i.Effort, r)
+			}
+		}
 		out = append(out, i)
 	}
 	return out, rows.Err()

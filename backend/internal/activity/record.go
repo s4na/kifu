@@ -17,7 +17,7 @@ func Record(tx sqlite.Tx, a Activity) error {
 			return err
 		}
 	}
-	_, err := tx.Exec(`INSERT INTO activity(actor_id,created_at,source,action,item_id,kind,title,related_id,fields,from_status,to_status)
- VALUES(?,?,?,?,?,?,?,?,?,?,?)`, tx.Actor, time.Now().UTC().Format(time.RFC3339Nano), tx.Source, a.Action, a.ItemID, a.Kind, a.Title, a.RelatedID, strings.Join(a.Fields, ","), a.FromStatus, a.ToStatus)
+	_, err := tx.Exec(`INSERT INTO activity(actor_id,created_at,source,action,item_id,kind,title,related_id,fields,from_status,to_status,reason)
+ VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`, tx.Actor, time.Now().UTC().Format(time.RFC3339Nano), tx.Source, a.Action, a.ItemID, a.Kind, a.Title, a.RelatedID, strings.Join(a.Fields, ","), a.FromStatus, a.ToStatus, a.Reason)
 	return err
 }

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"slices"
 
 	"github.com/s4na/kifu/internal/account"
@@ -50,6 +51,16 @@ type Services struct {
 	Items         item.Service
 	Comments      comment.Service
 	Reviews       review.Service
+}
+
+// DataVersion samples one connection in one statement. SQLite's data_version
+// only tracks other connections, and both counters restart on reconnect.
+func (s Services) DataVersion(ctx context.Context) string {
+	var version string
+	if s.db.DB != nil {
+		_ = s.db.QueryRowContext(ctx, "SELECT kifu_connection() || ':' || data_version || ':' || total_changes() FROM pragma_data_version").Scan(&version)
+	}
+	return version
 }
 
 func New(db sqlite.DB) Services {

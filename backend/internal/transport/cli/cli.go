@@ -53,6 +53,50 @@ func Run(s app.Services, args []string) (any, error) {
 	args = args[2:]
 	fs := flag.NewFlagSet("kifu "+kind+" "+action, flag.ContinueOnError)
 	switch kind {
+	case "work":
+		user := s.Config.Me
+		if user == "" && len(s.Items.Users) == 1 {
+			user = s.Items.Users[0]
+		}
+		switch action {
+		case "list":
+			month := fs.String("month", time.Now().Format("2006-01"), "対象月")
+			fs.StringVar(&user, "user", user, "メンバー")
+			if err := parse(fs, args); err != nil {
+				return nil, err
+			}
+			return s.Items.Work(item.WorkQuery{Month: *month, User: user})
+		case "create", "edit", "delete":
+			var w item.WorkLog
+			if action != "create" {
+				id, err := targetID(args)
+				if err != nil {
+					return nil, err
+				}
+				args = args[1:]
+				if action == "delete" {
+					if len(args) != 0 {
+						return nil, errUsage
+					}
+					return s.Items.DeleteWork(item.WorkTarget{ID: id})
+				}
+				w, err = s.Items.GetWork(id)
+				if err != nil {
+					return nil, err
+				}
+				user = w.User
+			}
+			fs.StringVar(&w.User, "user", user, "メンバー")
+			fs.StringVar(&w.Start, "start", w.Start, "開始日時")
+			fs.StringVar(&w.End, "end", w.End, "終了日時")
+			fs.StringVar(&w.Note, "note", w.Note, "メモ")
+			fs.Int64Var(&w.IssueID, "issue", w.IssueID, "イシュー ID（0 で解除）")
+			if err := parse(fs, args); err != nil {
+				return nil, err
+			}
+			return s.Items.SaveWork(w)
+		}
+		return nil, errUsage
 	case "calendar":
 		if action == "list" && len(args) == 0 {
 			return s.Calendars.ListCalendars(calendar.CalendarQuery{})
@@ -110,6 +154,12 @@ func Run(s app.Services, args []string) (any, error) {
 		return nil, err
 	}
 	switch action {
+	case "archive":
+		reason := fs.String("reason", "", "アーカイブ理由")
+		if err := parse(fs, args); err != nil {
+			return nil, err
+		}
+		return s.Items.Archive(item.Archive{ID: id, Archived: true, Reason: *reason})
 	case "edit":
 		return save(s.Items, i, fs, args)
 	case "comment":
@@ -145,8 +195,8 @@ func Run(s app.Services, args []string) (any, error) {
 	switch action {
 	case "show":
 		return i, nil
-	case "archive", "restore":
-		return s.Items.Archive(item.Archive{ID: id, Archived: action == "archive"})
+	case "restore":
+		return s.Items.Archive(item.Archive{ID: id, Archived: false})
 	case "comments":
 		if kind != "view" {
 			return s.Comments.List(comment.CommentTarget{ItemID: id})

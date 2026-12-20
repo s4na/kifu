@@ -37,6 +37,9 @@
 .table tbody tr {
   cursor: pointer;
 }
+.table tbody tr[draggable="true"] {
+  cursor: grab;
+}
 .table .number,
 .table .id {
   font-size: var(--numeric);

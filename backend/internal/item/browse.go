@@ -84,7 +84,7 @@ func (s Service) Browse(ctx context.Context, b Browse) (Page, error) {
 			return Page{}, err
 		}
 		ids = tree
-		if b.Sort == "" {
+		if b.Sort == "" || b.Sort == "order" {
 			args = append([]any{b.Scope}, args...)
 		}
 		args = append(args, b.Offset+b.Limit+1)
@@ -141,7 +141,7 @@ func (s Service) Browse(ctx context.Context, b Browse) (Page, error) {
 // may rescan the entire status index for each parent.
 func treeIDs(where string, b Browse) (string, error) {
 	key := map[string]string{
-		"": positionSQL, "id": "id", "title": "kifu_sort(title)",
+		"": positionSQL, "order": positionSQL, "updated_at": "rtrim(updated_at,'Z')", "id": "id", "title": "kifu_sort(title)",
 		"priority":    "CASE priority WHEN 'urgent' THEN 1 WHEN 'high' THEN 2 WHEN 'normal' THEN 3 WHEN 'low' THEN 4 END",
 		"status":      "CASE status WHEN 'backlog' THEN 1 WHEN 'todo' THEN 2 WHEN 'in_progress' THEN 3 WHEN 'waiting' THEN 4 WHEN 'done' THEN 5 END",
 		"due":         "nullif(due,'')",

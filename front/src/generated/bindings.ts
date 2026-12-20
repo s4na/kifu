@@ -2340,6 +2340,204 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/work": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["WorkQuery"];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["WorkReport"];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Unsupported Media Type */
+        415: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/work/delete": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["WorkTarget"];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["WorkTarget"];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Unsupported Media Type */
+        415: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/work/save": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["WorkLog"];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["WorkLog"];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Unsupported Media Type */
+        415: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2355,6 +2553,7 @@ export interface components {
       activities:
         | null
         | {
+            reason?: string;
             actor_id?: string;
             can_undo?: boolean;
             id: number;
@@ -2381,6 +2580,7 @@ export interface components {
       reason?: string;
     };
     Archive: {
+      reason?: string;
       id: number;
       archived: boolean;
     };
@@ -2530,10 +2730,22 @@ export interface components {
       mode?: components["schemas"]["Mode"];
       /** @description Space separated title terms, status:todo, tag:design, assignee:ID, memberof:ID, priority:high, under:ID, due:YYYY-MM-DD, archived:true for views */
       query?: string;
+      /** @description Read-only last item change in UTC */
+      updated_at?: string;
       /** @description Read-only issue creation timestamp in UTC */
       created_at?: string;
       /** @description Read-only issue completion timestamp in UTC */
       completed_at?: string;
+      archive_reason?: string;
+      /** @description Read-only hours per contributor, using logs when available. */
+      effort?:
+        | null
+        | {
+            /** @description Stable directory ID or legacy name from get_config.users */
+            user: string;
+            /** @description Nonnegative actual hours worked for this user */
+            actual_hours: number;
+          }[];
       archived_at?: string;
     };
     ItemOption: {
@@ -2573,10 +2785,22 @@ export interface components {
       mode?: components["schemas"]["Mode"];
       /** @description Space separated title terms, status:todo, tag:design, assignee:ID, memberof:ID, priority:high, under:ID, due:YYYY-MM-DD, archived:true for views */
       query?: string;
+      /** @description Read-only last item change in UTC */
+      updated_at?: string;
       /** @description Read-only issue creation timestamp in UTC */
       created_at?: string;
       /** @description Read-only issue completion timestamp in UTC */
       completed_at?: string;
+      archive_reason?: string;
+      /** @description Read-only hours per contributor, using logs when available. */
+      effort?:
+        | null
+        | {
+            /** @description Stable directory ID or legacy name from get_config.users */
+            user: string;
+            /** @description Nonnegative actual hours worked for this user */
+            actual_hours: number;
+          }[];
       archived_at?: string;
     };
     ItemUpdate: {
@@ -2894,6 +3118,44 @@ export interface components {
       access?: string;
       unlinked?: boolean;
     };
+    WorkLog: {
+      id?: number;
+      user: string;
+      start: string;
+      end: string;
+      issue_id?: number;
+      note?: string;
+    };
+    WorkQuery: {
+      month: string;
+      user: string;
+    };
+    WorkReport: {
+      logs:
+        | null
+        | {
+            id?: number;
+            user: string;
+            start: string;
+            end: string;
+            issue_id?: number;
+            note?: string;
+          }[];
+      totals:
+        | null
+        | {
+            id: number;
+            title: string;
+            kind: string;
+            archived: boolean;
+            minutes: number;
+            lifetime_hours: number;
+          }[];
+      minutes: number;
+    };
+    WorkTarget: {
+      id: number;
+    };
   };
   responses: never;
   parameters: never;
@@ -2962,5 +3224,9 @@ export type Todo = components["schemas"]["Todo"];
 export type TodoCheck = components["schemas"]["TodoCheck"];
 export type UndoRequest = components["schemas"]["UndoRequest"];
 export type User = components["schemas"]["User"];
+export type WorkLog = components["schemas"]["WorkLog"];
+export type WorkQuery = components["schemas"]["WorkQuery"];
+export type WorkReport = components["schemas"]["WorkReport"];
+export type WorkTarget = components["schemas"]["WorkTarget"];
 export type $defs = Record<string, never>;
 export type operations = Record<string, never>;

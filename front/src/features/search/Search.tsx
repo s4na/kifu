@@ -3,7 +3,7 @@ import { Dialog, Action } from "../../design/ui";
 import type { JSX } from "@solidjs/web";
 import { createSignal, For, onCleanup } from "solid-js";
 import { api, message, unwrap } from "../../api/client";
-import { kinds } from "../../app/items";
+import { itemLabel } from "../../app/items";
 import type { Workspace } from "../../app/workspace";
 import type { SearchResults } from "../../generated/bindings";
 import styles from "./Search.module.css";
@@ -125,7 +125,7 @@ export function Search(props: {
             <Action class={styles.hit} onClick={() => choose(hit)}>
               <span>{hit.title}</span>
               <small>
-                {kinds[hit.kind as keyof typeof kinds]} {hit.item_id}
+                {itemLabel(hit.kind, hit.item_id)}
                 {hit.comment_id ? " · コメント" : hit.review_id ? " · 確認事項" : ""}
                 {hit.archived ? " · アーカイブ" : ""}
               </small>

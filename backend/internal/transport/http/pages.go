@@ -2,6 +2,7 @@ package http
 
 import (
 	"bytes"
+	"compress/gzip"
 	"context"
 	"html/template"
 	"io/fs"
@@ -19,6 +20,7 @@ import (
 
 // A document is selected by Go on every navigation. Solid enhances the delivered page.
 type document struct {
+	DataVersion  string                `json:"dataVersion,omitempty"`
 	ProjectIDs   []int64               `json:"projectIds,omitempty"`
 	Title        string                `json:"title"`
 	Screen       string                `json:"screen"`
@@ -61,6 +63,9 @@ func (p *document) listing(u *url.URL) bool {
 	case u.Path == "/" || u.Path == "/issues":
 		if q.Has("q") && q.Get("q") != "" {
 			sec.Title = "検索結果"
+			if q.Get("q") == "project:none" {
+				sec.Title = "プロジェクト未登録のイシュー"
+			}
 		}
 	case u.Path == "/archive":
 		sec.Title = "アーカイブ"
@@ -130,9 +135,18 @@ func (p *document) resolve(r *http.Request) bool {
 		return true
 	}
 	switch r.URL.Path {
+	case "/initiatives":
+		p.Screen, p.Title = "initiatives", "イニシアチブ一覧"
+	case "/projects":
+		p.Screen, p.Title = "projects", "プロジェクト一覧"
+		if q.Get("initiative") == "none" {
+			p.Title = "イニシアチブ未登録のプロジェクト"
+		}
 	case "/search":
 		p.Screen = "search"
 		p.Title = "全文検索"
+	case "/work":
+		p.Screen, p.Title = "work", "カレンダー"
 	case "/activity":
 		p.Screen = "activity"
 		p.Title = "アクティビティ"
@@ -264,12 +278,13 @@ func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
 			http.NotFound(w, r)
 			return
 		}
+		version := s.DataVersion(r.Context())
 		nav, err := s.Items.Browse(r.Context(), item.Browse{Mode: "navigation"})
 		if err != nil {
 			http.Error(w, "項目を取得できません", 500)
 			return
 		}
-		p := document{Config: s.Config, Items: nav.Items, Issues: []int64{}, Next: map[string]int64{}}
+		p := document{DataVersion: version, Config: s.Config, Items: nav.Items, Issues: []int64{}, Next: map[string]int64{}}
 		if s.Config.Me != "" {
 			p.ScopedViews, err = s.ScopedViews.ListScopedViews(view.ScopedFilter{})
 			if err != nil {
@@ -332,9 +347,17 @@ func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Add("Vary", "Accept-Encoding")
+		if acceptsGzip(r) {
+			w.Header().Set("Content-Encoding", "gzip")
+			z, _ := gzip.NewWriterLevel(w, gzip.BestSpeed)
+			z.Write(buf.Bytes())
+			z.Close()
+			return
+		}
 		w.Write(buf.Bytes())
 	})
-	for _, path := range []string{"/{$}", "/issues", "/issues/{id}", "/projects/{id}", "/projects/{id}/edit", "/initiatives/{id}", "/initiatives/{id}/edit", "/views/{id}", "/views/{id}/edit", "/archive", "/search", "/activity", "/members", "/calendars", "/settings", "/settings/sprints", "/reviews", "/reviews/{id}"} {
+	for _, path := range []string{"/{$}", "/initiatives", "/projects", "/issues", "/issues/{id}", "/projects/{id}", "/projects/{id}/edit", "/initiatives/{id}", "/initiatives/{id}/edit", "/views/{id}", "/views/{id}/edit", "/archive", "/work", "/search", "/activity", "/members", "/calendars", "/settings", "/settings/sprints", "/reviews", "/reviews/{id}"} {
 		mux.HandleFunc("GET "+path, serve)
 	}
 }

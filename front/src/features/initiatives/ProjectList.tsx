@@ -1,6 +1,7 @@
 import { createOrderActions } from "../../app/order";
 import { browserURL } from "../../app/route";
 import { PlannedDates } from "../sprints/PlannedDates";
+import { createDirectorySort, OrderButton, UpdatedAt, UpdatedHeader } from "../issues/ListSort";
 import { Action, Icon } from "../../design/ui";
 import type { Workspace } from "../../app/workspace";
 import styles from "./ProjectList.module.css";
@@ -21,12 +22,14 @@ export function ProjectList(props: {
   >;
 }) {
   const { projects, edit, error } = props.workspace;
+  const sorting = createDirectorySort(projects, (row) => row.project);
   const order = createOrderActions(
     () => projects().map((row) => row.project),
     props.workspace,
     props.workspace.orderScope,
   );
-  const canOrder = () => !props.workspace.config().read_only && projects().length > 1;
+  const canOrder = () =>
+    !sorting.sort() && !props.workspace.config().read_only && projects().length > 1;
   const action = props.workspace.config().read_only ? "詳細" : "編集";
   return (
     <>
@@ -35,6 +38,7 @@ export function ProjectList(props: {
           .active("initiative")
           .find((row) => row.id === props.workspace.initiativeId())}
       />
+      <OrderButton sort={sorting.sort()} sortBy={sorting.sortBy} />
       <p role="alert">{error()}</p>
       {projects().length === 0 ? (
         <p>このイニシアチブにはまだプロジェクトがありません。</p>
@@ -46,12 +50,13 @@ export function ProjectList(props: {
                 <th scope="col">プロジェクト</th>
                 <th scope="col">開始予定日</th>
                 <th scope="col">終了予定日</th>
+                <UpdatedHeader sort={sorting.sort()} sortBy={sorting.sortBy} />
                 <th scope="col">進捗</th>
                 <th scope="col" aria-label={action}></th>
               </tr>
             </thead>
             <tbody>
-              {projects().map(({ project, done, total }) => (
+              {sorting.rows().map(({ project, done, total }) => (
                 <tr {...(canOrder() ? order.drag(project) : {})}>
                   <th scope="row">
                     {canOrder() && order.buttons(project)}
@@ -73,6 +78,7 @@ export function ProjectList(props: {
                       <time datetime={project.planned_end}>{project.planned_end}</time>
                     )}
                   </td>
+                  <UpdatedAt item={project} />
                   <td>
                     {total ? (
                       <div class={styles.progress}>

@@ -1,5 +1,5 @@
 import { Surface } from "./Surface";
-import { createSurface } from "../interactive";
+import { createSurface } from "../interactive/index.ts";
 import { pagesDemo } from "../app/route";
 import ui from "./components.module.css";
 import styles from "./catalog.module.css";

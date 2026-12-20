@@ -4,7 +4,7 @@ import { guardChanges } from "../../app/navigation";
 import { message } from "../../api/client";
 import type { Config } from "../../generated/bindings";
 import { Surface } from "../../design/Surface";
-import { createSurface, type Values } from "../../interactive";
+import { createSurface, type Values } from "../../interactive/index.ts";
 import { RequestForm } from "../reviews/Forms";
 import { readReply, requestBody, type Message } from "./stream";
 import styles from "./Chat.module.css";

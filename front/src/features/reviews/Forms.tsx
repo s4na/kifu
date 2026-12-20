@@ -1,6 +1,6 @@
 import { Action } from "../../design/ui";
 import { Surface } from "../../design/Surface";
-import { createSurface, type SurfaceModel } from "../../interactive";
+import { createSurface, type SurfaceModel } from "../../interactive/index.ts";
 import { Profile } from "../people/Profile";
 import { IssueText } from "../issues/IssueText";
 import { ItemPicker } from "../selection/ItemPicker";

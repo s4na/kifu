@@ -1,5 +1,5 @@
 import { createEffect, getOwner, onCleanup, runWithOwner } from "solid-js";
-import { mount, type MountOptions, type SurfaceModel } from "../interactive";
+import { mount, type MountOptions, type SurfaceModel } from "../interactive/index.ts";
 import { Action } from "./ui";
 import "../interactive/style.css";
 import styles from "./Surface.module.css";

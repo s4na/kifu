@@ -130,17 +130,26 @@
   font-weight: var(--iui-emphasis, bolder);
 }
 .interactive-ui select {
-  cursor: pointer;
+  appearance: none;
+  text-align: center;
+  text-align-last: center;
+  min-width: 44px;
   max-width: 100%;
-  min-height: 36px;
-  border: 1px solid transparent;
+  min-height: 40px;
+  border: 0;
   border-radius: var(--iui-radius, 0.4rem);
-  padding: var(--iui-tight, 0.25rem);
+  padding: 0 var(--iui-tight, 0.25rem);
   background: transparent;
   box-shadow: none;
 }
+.interactive-ui select:enabled {
+  cursor: pointer;
+  text-decoration: underline dotted var(--iui-muted, GrayText) 1px;
+  text-underline-offset: var(--iui-tight, 0.25rem);
+}
 .interactive-ui select:hover:enabled {
-  border-color: var(--iui-control, ButtonBorder);
+  background: var(--iui-canvas, ButtonFace);
+  text-decoration: none;
 }
 .interactive-matrix {
   scroll-padding-inline: min(40%, 12em) var(--iui-small-gap, 0.5rem);
@@ -156,6 +165,9 @@
 .interactive-matrix :is(th, td) {
   min-width: 8em;
   text-align: center;
+}
+.interactive-matrix tbody :is(th, td) {
+  padding-block: var(--iui-tight, 0.25rem);
 }
 .interactive-matrix th:first-child {
   position: sticky;
@@ -190,9 +202,11 @@
   font-weight: var(--iui-normal, normal);
 }
 .interactive-matrix tbody td select {
+  color: var(--iui-accent, Highlight);
   font-weight: var(--iui-emphasis, bolder);
 }
 .interactive-matrix td div {
+  margin-bottom: var(--iui-tight, 0.25rem);
   color: var(--iui-muted, GrayText);
   font-size: var(--iui-small, smaller);
 }
@@ -221,7 +235,6 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-block: var(--iui-tight, 0.25rem);
   border-top: 1px solid var(--iui-line, ButtonBorder);
   min-width: 0;
 }

@@ -7,11 +7,12 @@ import { watchReload } from "../api/reload";
 import { render } from "@solidjs/web";
 import { createSignal } from "solid-js";
 import { Tabs, TabsPanel } from "@ui-sdk/solid/tabs";
-import { Action, Check, Dialog, Tag, ViewTabs } from "./ui";
+import { Action, Check, Dialog, SegmentedControl, Tag, ViewTabs } from "./ui";
 const bar = `${ui.bar} ${styles.bar}`;
 function Catalog() {
   let dialog!: HTMLDialogElement;
   const [tab, setTab] = createSignal("list"),
+    [mode, setMode] = createSignal<"all" | "mine">("all"),
     [checked, setChecked] = createSignal(true);
   const items = [
     { key: "list", title: "すべて" },
@@ -67,6 +68,14 @@ function Catalog() {
         <Check label="確認" checked={checked()} change={setChecked} />
         確認
       </div>
+      <h2>選択欄</h2>
+      <SegmentedControl
+        label="対象"
+        name="scope"
+        options={{ all: "すべて", mine: "自分の担当" }}
+        value={mode()}
+        change={setMode}
+      />
       <h2>対話型 UI</h2>
       <Surface
         model={createSurface([

@@ -291,6 +291,28 @@ main.page {
 .editor .field[hidden] {
   display: none;
 }
+.picker {
+  display: grid;
+  min-width: 0;
+}
+.picker select {
+  grid-area: 1 / 1;
+  appearance: none;
+  padding-inline-end: var(--s8);
+  text-overflow: ellipsis;
+}
+.picker::after {
+  content: "";
+  grid-area: 1 / 1;
+  place-self: center end;
+  width: 6px;
+  height: 6px;
+  margin: 0 var(--s3) var(--s1) 0;
+  border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
 .reference summary {
   font-size: var(--compact);
   cursor: pointer;

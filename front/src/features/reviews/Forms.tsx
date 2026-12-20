@@ -1,4 +1,4 @@
-import { Action, Check } from "../../design/ui";
+import { Action, Check, SegmentedControl } from "../../design/ui";
 import { comparisonBlocks, decisionSummary, lines, withDecision } from "./decision";
 import { Surface } from "../../design/Surface";
 import { createSurface, type SurfaceModel } from "../../interactive/index.ts";
@@ -7,7 +7,6 @@ import { IssueText } from "../issues/IssueText";
 import { ItemPicker } from "../selection/ItemPicker";
 import { createEffect, createMemo, createSignal, Show, untrack } from "solid-js";
 import { api, message, unwrap, ConflictError } from "../../api/client";
-import { options } from "../../app/items";
 import type { Config, NewReview, Review } from "../../generated/bindings";
 import { Voice } from "../voice/Voice";
 import voice from "../voice/Voice.module.css";
@@ -123,16 +122,18 @@ export function RequestForm(props: {
           {props.config.me && !!props.config.directory?.users?.length && (
             <label>
               回答者（任意）
-              <select name="reviewer" value={prev?.reviewer_id ?? ""}>
-                <option value="">指定しない</option>
-                {props.config.directory.users
-                  .filter((user) => !user.unlinked && user.access !== "read")
-                  .map((user) => (
-                    <option value={user.id}>
-                      {user.nickname}（{user.email || user.id}）
-                    </option>
-                  ))}
-              </select>
+              <span class={styles.picker}>
+                <select name="reviewer" value={prev?.reviewer_id ?? ""}>
+                  <option value="">指定しない</option>
+                  {props.config.directory.users
+                    .filter((user) => !user.unlinked && user.access !== "read")
+                    .map((user) => (
+                      <option value={user.id}>
+                        {user.nickname}（{user.email || user.id}）
+                      </option>
+                    ))}
+                </select>
+              </span>
               <small>指定した人だけが回答できます。</small>
             </label>
           )}
@@ -150,26 +151,20 @@ export function RequestForm(props: {
               <Voice label="質問" />
             </div>
           </div>
-          <div class={styles.fields}>
-            <label>
-              資料の形式
-              <select
-                value={format()}
-                onChange={(e) => setFormat(e.currentTarget.value as NonNullable<Review["format"]>)}
-              >
-                {options({ text: "テキスト", ui: "対話型 UI", html: "HTML" })}
-              </select>
-            </label>
-            <label>
-              回答方法
-              <select
-                value={kind()}
-                onChange={(e) => setKind(e.currentTarget.value as keyof typeof methods)}
-              >
-                {options(methods)}
-              </select>
-            </label>
-          </div>
+          <SegmentedControl
+            label="資料の形式"
+            name="format"
+            options={{ text: "テキスト", ui: "対話型 UI", html: "HTML" }}
+            value={format()}
+            change={setFormat}
+          />
+          <SegmentedControl
+            label="回答方法"
+            name="kind"
+            options={methods}
+            value={kind()}
+            change={setKind}
+          />
           <div class={styles.field} hidden={kind() !== "choice"}>
             <label for="review-options">選択肢（1行に1件、2件以上）</label>
             <div class={voice.speechField}>
@@ -233,16 +228,18 @@ export function RequestForm(props: {
             <div class={styles.fields}>
               <label>
                 プラットフォーム（任意）
-                <select
-                  name="platform"
-                  value={platform()}
-                  onChange={(e) => setPlatform(e.currentTarget.value)}
-                >
-                  <option value="">URL から判定</option>
-                  {props.platforms.map((p) => (
-                    <option value={p.id}>{p.name}</option>
-                  ))}
-                </select>
+                <span class={styles.picker}>
+                  <select
+                    name="platform"
+                    value={platform()}
+                    onChange={(e) => setPlatform(e.currentTarget.value)}
+                  >
+                    <option value="">URL から判定</option>
+                    {props.platforms.map((p) => (
+                      <option value={p.id}>{p.name}</option>
+                    ))}
+                  </select>
+                </span>
               </label>
               <label>
                 参照先（任意）

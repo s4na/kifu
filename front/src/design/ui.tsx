@@ -133,6 +133,33 @@ export function Action(
     </button>
   );
 }
+export function SegmentedControl<T extends string>(props: {
+  label: string;
+  name: string;
+  options: Record<T, string>;
+  value: T;
+  change: (value: T) => void;
+}) {
+  return (
+    <div class={styles.segments} role="radiogroup" aria-label={props.label}>
+      <span aria-hidden="true">{props.label}</span>
+      <div>
+        {(Object.keys(props.options) as T[]).map((key) => (
+          <label>
+            <input
+              type="radio"
+              name={props.name}
+              value={key}
+              checked={props.value === key}
+              onChange={() => props.change(key)}
+            />
+            {props.options[key]}
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+}
 export function ViewTabs(props: {
   items: { key: string; mode?: string; title: string }[];
   selected: string;

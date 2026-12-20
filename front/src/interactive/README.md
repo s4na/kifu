@@ -4,7 +4,7 @@ JSON で指定した選択肢や入力欄をブラウザに表示します。描
 
 ## 使い始める
 
-`npm install ./kifu-interactive-0.2.2.tgz` で手元のパッケージを追加します。次は Vite などで CSS を読み込めるアプリの例です。
+`npm install ./kifu-interactive-0.2.3.tgz` で手元のパッケージを追加します。次は Vite などで CSS を読み込めるアプリの例です。
 
 ```js
 import { createSurface, mount } from "@kifu/interactive";

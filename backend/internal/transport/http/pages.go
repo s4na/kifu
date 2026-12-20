@@ -257,6 +257,10 @@ func (p *document) load(ctx context.Context, svc item.Service) ([]item.Item, err
 	return rows, nil
 }
 
+type previewAction struct {
+	Name, Label, Variant string
+}
+
 //go:embed preview.html
 var preview string
 
@@ -270,6 +274,7 @@ func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
 	labels := map[string]string{"backlog": "いつかやる", "todo": "やる", "in_progress": "やってる", "waiting": "まってる", "done": "完了"}
 	tmpl := template.Must(template.New("workspace").Funcs(template.FuncMap{
 		"status": func(key string) string { return labels[key] },
+		"action": func(name, label, variant string) previewAction { return previewAction{name, label, variant} },
 	}).Parse(source))
 	serve := withMember(s, func(s app.Services, w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")

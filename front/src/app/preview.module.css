@@ -38,6 +38,8 @@
 [data-preview] main nav {
   display: flex;
   margin: var(--s3) 0;
+  color: var(--slate);
+  font-weight: var(--weight-emphasis);
   border-bottom: 1px solid var(--line);
 }
 [data-preview] h2 {
@@ -52,11 +54,11 @@
   border-bottom: 1px solid var(--line);
   border-radius: 0;
 }
-[data-preview] a:is(:hover, [aria-current], [data-start="add"]) {
+[data-preview] a:is(:hover, [aria-current]) {
   background: var(--slate-bg);
   color: var(--slate);
 }
-[data-preview][aria-busy] a {
+[data-preview][aria-busy] [data-start] {
   cursor: progress;
 }
 [data-preview] p {
@@ -118,9 +120,4 @@
 }
 [data-preview="dashboard"] section a {
   grid-template-columns: 1fr auto;
-}
-[data-preview] main nav a {
-  color: var(--slate);
-  font-weight: var(--weight-emphasis);
-  padding-left: 0;
 }

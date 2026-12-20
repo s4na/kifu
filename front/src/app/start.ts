@@ -1,10 +1,12 @@
 import "../design/tokens.css";
 import "../design/base.css";
+import { styleActions } from "../design/action";
 import { watchReload } from "../api/reload";
 import type { Page } from "./pages";
 
 const preview = document.querySelector<HTMLElement>("[data-preview]")!;
 const page: Page = JSON.parse(document.getElementById("page")!.textContent!);
+styleActions(preview);
 const events = new AbortController();
 let stopWatching: (() => void) | undefined;
 let loading = false;
@@ -34,12 +36,17 @@ function browse() {
   preview.addEventListener(
     "click",
     (event) => {
-      if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      const link =
-        event.target instanceof Element && event.target.closest<HTMLAnchorElement>("a[data-start]");
-      if (!link) return;
+      if (event.button) return;
+      const target =
+        event.target instanceof Element && event.target.closest<HTMLElement>("[data-start]");
+      if (!target) return;
+      if (
+        target instanceof HTMLAnchorElement &&
+        (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+      )
+        return;
       event.preventDefault();
-      void start(link.dataset.start);
+      void start(target.dataset.start);
     },
     { signal },
   );

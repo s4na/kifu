@@ -1,4 +1,4 @@
-import { currentURL, pagesDemo } from "./route";
+import { currentURL } from "./route";
 import { Profiles } from "../features/people/Profile";
 import { createMemo, createSignal, lazy, onCleanup } from "solid-js";
 import { monitorVoice } from "../features/voice/availability";
@@ -38,7 +38,7 @@ const ProjectList = lazy(() => import("../features/initiatives/ProjectList"), {
 });
 
 const bar = `${ui.bar} ${styles.bar}`;
-function App(props: { page: Page }) {
+function App(props: { page: Page; action?: string }) {
   const page = props.page;
   const inbox = page.screen === "reviews";
   const activity = page.screen === "activity";
@@ -47,7 +47,7 @@ function App(props: { page: Page }) {
     () => new Map(workspace.config().directory?.users.map((u) => [u.id, u])),
   );
   handlePageLinks(() => workspace.setNav(false));
-  const [searchOpen, setSearchOpen] = createSignal(false);
+  const [searchOpen, setSearchOpen] = createSignal(props.action === "search");
   function openSearch() {
     workspace.setNav(false);
     setSearchOpen(true);
@@ -90,20 +90,20 @@ function App(props: { page: Page }) {
           row.kind + ":" + row.id === page.current.scope &&
           (row.kind === "initiative" || row.kind === "project"),
       );
+  const add = () =>
+    initiativeId()
+      ? edit({ kind: "project", parent_id: initiativeId() })
+      : edit({
+          kind: "issue",
+          parent_id: active("project").find((p) => query() === "under:" + p.id)?.id || 0,
+        });
   const AddItem = () =>
     !page.config.read_only && (
       <div class={ui.bar}>
         <Action
           variant="primary"
           aria-label={initiativeId() ? "プロジェクトを追加" : "イシューを追加"}
-          onClick={() =>
-            initiativeId()
-              ? edit({ kind: "project", parent_id: initiativeId() })
-              : edit({
-                  kind: "issue",
-                  parent_id: active("project").find((p) => query() === "under:" + p.id)?.id || 0,
-                })
-          }
+          onClick={add}
         >
           <Icon name="plus" />
           <span>
@@ -113,6 +113,15 @@ function App(props: { page: Page }) {
         </Action>
       </div>
     );
+  const initial = props.action;
+  if (initial === "add" && !page.config.read_only) {
+    start(add);
+  } else if (initial === "more") {
+    start(() => void workspace.paging.more(""));
+  } else if (Number(initial) > 0) {
+    const row = page.items.find((item) => item.id === Number(initial));
+    if (row) start(() => edit(row));
+  }
   return (
     <Profiles value={profiles}>
       <div class={styles.app}>
@@ -233,14 +242,15 @@ function App(props: { page: Page }) {
     </Profiles>
   );
 }
-export function mount() {
-  const page: Page = JSON.parse(document.getElementById("page")!.textContent!);
+export function mount(
+  page: Page = JSON.parse(document.getElementById("page")!.textContent!),
+  action?: string,
+) {
   if (!page.config.read_only) monitorVoice(!!page.config.browser_dictation);
-  return renderPage(page);
+  return renderPage(page, action);
 }
-export function renderPage(page: Page) {
+export function renderPage(page: Page, action?: string) {
   const root = document.getElementById("app")!;
   root.replaceChildren();
-  return render(() => <App page={page} />, root);
+  return render(() => <App page={page} action={action} />, root);
 }
-if (!pagesDemo) mount();

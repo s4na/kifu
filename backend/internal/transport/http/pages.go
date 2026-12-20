@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	_ "embed"
 	"html/template"
 	"io/fs"
 	"net/http"
@@ -233,7 +234,13 @@ func (p *document) load(ctx context.Context, svc item.Service) ([]item.Item, err
 			p.Next[column] = page.Next
 		}
 		p.Items = append(p.Items, page.Items...)
-		if b.Mode != "dashboard" && b.Mode != "progress" {
+		if b.Mode == "dashboard" {
+			for _, i := range page.Items {
+				if i.Status == "in_progress" && i.Archived == "" {
+					rows = append(rows, i)
+				}
+			}
+		} else if b.Mode != "progress" {
 			rows = append(rows, page.Items...)
 			for _, i := range page.Items {
 				p.Issues = append(p.Issues, i.ID)
@@ -250,20 +257,20 @@ func (p *document) load(ctx context.Context, svc item.Service) ([]item.Item, err
 	return rows, nil
 }
 
+//go:embed preview.html
+var preview string
+
 func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
 	layout, err := fs.ReadFile(files, "index.html")
 	if err != nil {
 		return
 	}
 	source := strings.Replace(string(layout), "<title>棋譜</title>", `<title>{{if ne .Path "/"}}{{.Title}} · {{end}}棋譜</title>`, 1)
-	// Let the entry module mount the workspace before the first paint.
-	source = strings.Replace(source, `<script type="module"`, `<script type="module" blocking="render"`, 1)
-	source = strings.Replace(source, `<div id="app"></div>`, `<script type="application/json" id="page">{{.Document}}</script>
- <div id="app"><noscript><main><nav><a href="/issues">イシュー</a> · <a href="/reviews">確認事項</a> · <a href="/search">全文検索</a></nav>
- <h1>{{.Title}}</h1>
- {{if .Editor}}<p>{{.Editor.Body}}</p>{{else if eq .Screen "list"}}<ul>{{range .Rows}}<li><a href="/{{.Kind}}s/{{.ID}}">{{.Title}}</a></li>{{end}}</ul>{{end}}
- </main></noscript></div>`, 1)
-	tmpl := template.Must(template.New("workspace").Parse(source))
+	source = strings.Replace(source, `<div id="app"></div>`, preview, 1)
+	labels := map[string]string{"backlog": "いつかやる", "todo": "やる", "in_progress": "やってる", "waiting": "まってる", "done": "完了"}
+	tmpl := template.Must(template.New("workspace").Funcs(template.FuncMap{
+		"status": func(key string) string { return labels[key] },
+	}).Parse(source))
 	serve := withMember(s, func(s app.Services, w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		if r.URL.Path == "/settings/sprints" {

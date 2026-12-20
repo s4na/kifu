@@ -1,0 +1,49 @@
+<script type="application/json" id="page">{{.Document}}</script>
+<div id="app">
+  <div data-preview="{{.Screen}}">
+    <aside>
+      {{define "navigation"}}<nav>
+        <a href="/search" data-start="search">全文検索</a>
+        <a href="/" {{if eq .Screen "dashboard"}}aria-current="page"{{end}}>今日</a>
+        <a href="/initiatives">イニシアチブ</a>
+        <a href="/projects">プロジェクト</a>
+        <a href="/issues" {{if eq .Path "/issues"}}aria-current="page"{{end}}>イシュー</a>
+        <a href="/reviews">確認事項</a>
+        <a href="/archive">アーカイブ</a>
+        <a href="/work">カレンダー</a>
+        <a href="/activity">アクティビティ</a>
+        <a href="/settings">設定</a>
+      </nav>{{end}}
+      <details>
+        <summary aria-label="メニュー">☰</summary>
+        {{template "navigation" .}}
+      </details>
+      <a href="/">棋譜</a>
+      {{template "navigation" .}}
+    </aside>
+    <main>
+      <header>
+        <h1>{{.Title}}</h1>
+        {{if and (not .Document.Config.ReadOnly) (or (eq .Screen "dashboard") (and (eq .Screen "list") (not .Document.Current.Initiative)))}}
+          <a href="/issues/new" data-start="add">＋ イシューを追加</a>
+        {{end}}
+      </header>
+      {{if .Editor}}<p>{{.Editor.Body}}</p>
+      {{else if or (eq .Screen "dashboard") (eq .Screen "list")}}
+        <nav>
+          <a href="#workspace" data-start="workspace">{{if eq .Screen "dashboard"}}表示密度・全体スケジュール・すべての予定{{else}}表示の切り替え・絞り込み・並べ替え{{end}}</a>
+        </nav>
+        <section>
+          {{if eq .Screen "dashboard"}}<h2>進行中のイシュー</h2>{{end}}
+          {{range .Rows}}
+            <a href="/{{.Kind}}s/{{.ID}}" data-start="{{.ID}}">
+              <span>{{.Title}}</span><small>{{status .Status}}</small><small>{{.Due}}</small>
+            </a>
+          {{else}}<p>該当する項目はありません。</p>{{end}}
+        </section>
+        {{if .Document.Next}}<a href="#workspace" data-start="more">さらに読み込む</a>{{end}}
+      {{end}}
+      <p role="alert" hidden>読み込めませんでした。<a href="">再読み込み</a></p>
+    </main>
+  </div>
+</div>

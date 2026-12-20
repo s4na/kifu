@@ -1,0 +1,126 @@
+[data-preview] {
+  display: grid;
+  grid-template-columns: 228px minmax(0, 1fr);
+  min-height: 100dvh;
+}
+[data-preview] aside {
+  background: var(--canvas);
+  border-right: 1px solid var(--line);
+  padding: var(--s6) var(--s4);
+}
+[data-preview] a {
+  display: block;
+  padding: var(--s2) var(--s3);
+  text-decoration: none;
+  color: inherit;
+  border-radius: var(--radius);
+}
+[data-preview] aside > a {
+  font-size: var(--brand);
+  font-weight: var(--weight-emphasis);
+  margin-bottom: var(--s4);
+}
+[data-preview] main {
+  padding: var(--s5) clamp(18px, 2.4vw, 42px);
+  overflow-wrap: anywhere;
+}
+[data-preview] header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s2);
+}
+[data-preview] h1 {
+  font-size: var(--heading);
+  font-weight: var(--weight-emphasis);
+}
+[data-preview] main nav {
+  display: flex;
+  margin: var(--s3) 0;
+  border-bottom: 1px solid var(--line);
+}
+[data-preview] h2 {
+  font-size: var(--body);
+  margin: var(--s4) 0;
+}
+[data-preview] section a {
+  display: grid;
+  grid-template-columns: 1fr auto 11ch;
+  gap: var(--s3);
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+[data-preview] a:is(:hover, [aria-current], [data-start="add"]) {
+  background: var(--slate-bg);
+  color: var(--slate);
+}
+[data-preview][aria-busy] a {
+  cursor: progress;
+}
+[data-preview] p {
+  white-space: pre-wrap;
+}
+[data-preview] aside details {
+  display: none;
+}
+[data-preview] summary {
+  cursor: pointer;
+  padding: var(--s2);
+  color: var(--slate);
+}
+@media (max-width: 720px) {
+  [data-preview] {
+    display: block;
+  }
+  [data-preview] aside,
+  [data-preview] main {
+    padding: var(--s4);
+  }
+  [data-preview] aside {
+    display: flex;
+    align-items: center;
+    padding-block: var(--s1);
+    position: relative;
+  }
+  [data-preview] aside > nav {
+    display: none;
+  }
+  [data-preview] aside details {
+    display: block;
+  }
+  [data-preview] aside summary {
+    list-style: none;
+    font-size: var(--section);
+  }
+  [data-preview] aside nav {
+    position: absolute;
+    background: var(--paper);
+    box-shadow: var(--floating);
+    padding: var(--s2);
+    top: 100%;
+    left: 0;
+    width: min(228px, 100%);
+    max-height: 80dvh;
+    overflow: auto;
+  }
+  [data-preview] aside > a {
+    margin: 0;
+  }
+  [data-preview="list"] section a {
+    grid-template-columns: 1fr auto;
+    gap: var(--s1);
+  }
+  [data-preview="list"] section span {
+    grid-column: 1 / -1;
+  }
+}
+[data-preview="dashboard"] section a {
+  grid-template-columns: 1fr auto;
+}
+[data-preview] main nav a {
+  color: var(--slate);
+  font-weight: var(--weight-emphasis);
+  padding-left: 0;
+}

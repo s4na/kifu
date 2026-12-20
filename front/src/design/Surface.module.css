@@ -11,4 +11,10 @@
   --iui-title: var(--subtitle);
   --iui-number: var(--section);
   --iui-emphasis: var(--weight-emphasis);
+  --iui-small: var(--compact);
+  --iui-muted: var(--muted);
+  --iui-danger: var(--danger);
+  --iui-success: var(--open-text);
+  --iui-added: var(--open-bg);
+  --iui-removed: var(--closed-bg);
 }

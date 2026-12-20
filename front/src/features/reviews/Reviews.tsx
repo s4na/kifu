@@ -180,7 +180,8 @@ export function Reviews(props: {
     }
     const explaining = !row.answered_at && !!row.messages?.length;
     if (explaining) {
-      const draft = new FormData();
+      const draft = drafts.get(row.id) ?? new FormData();
+      draft.delete("reason");
       draft.set("answer", row.messages!.at(-1)!.label);
       drafts.set(row.id, draft);
     } else drafts.delete(row.id);

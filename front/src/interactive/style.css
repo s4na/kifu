@@ -94,3 +94,68 @@
   background: var(--iui-canvas, ButtonFace);
   font-weight: var(--iui-emphasis, bolder);
 }
+.interactive-ui .interactive-matrix caption {
+  text-align: left;
+  color: var(--iui-muted, GrayText);
+  font-size: var(--iui-small, smaller);
+  margin-bottom: var(--iui-small-gap, 0.5rem);
+}
+.interactive-ui select {
+  font: inherit;
+  max-width: 100%;
+  min-height: 2.3em;
+  border: 1px solid var(--iui-control, ButtonBorder);
+  border-radius: var(--iui-radius, 0.4rem);
+  padding-inline: var(--iui-small-gap, 0.5rem);
+}
+.interactive-ui .interactive-matrix select {
+  display: block;
+  margin-block: var(--iui-small-gap, 0.5rem);
+  font-weight: var(--iui-emphasis, bolder);
+}
+.interactive-ui .interactive-matrix :is(th, td) {
+  min-width: 8em;
+}
+.interactive-ui .interactive-matrix :is(tfoot td, tfoot th, th.interactive-selected) {
+  background: var(--iui-tint, ButtonFace);
+  color: var(--iui-accent, Highlight);
+  font-weight: var(--iui-emphasis, bolder);
+}
+.interactive-ui .interactive-checklist legend {
+  font-weight: var(--iui-emphasis, bolder);
+}
+.interactive-ui .interactive-checklist label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-block: var(--iui-small-gap, 0.5rem);
+  border-bottom: 1px solid var(--iui-line, ButtonBorder);
+}
+.interactive-ui .interactive-checklist select {
+  flex: none;
+}
+.interactive-ui .interactive-failed {
+  color: var(--iui-danger, MarkText);
+  font-weight: var(--iui-emphasis, bolder);
+}
+.interactive-ui .interactive-diff {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: var(--iui-small-gap, 0.5rem) 0 0;
+  background: var(--iui-canvas, ButtonFace);
+  font-size: var(--iui-small, smaller);
+  max-height: 20em;
+  overflow: auto;
+}
+.interactive-ui .interactive-diff span {
+  display: block;
+  padding-inline: var(--iui-small-gap, 0.5rem);
+}
+.interactive-ui .interactive-added {
+  background: var(--iui-added, Highlight);
+  color: var(--iui-success, HighlightText);
+}
+.interactive-ui .interactive-removed {
+  background: var(--iui-removed, ButtonFace);
+  color: var(--iui-danger, ButtonText);
+}

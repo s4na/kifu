@@ -23,7 +23,7 @@ func validateMaterial(body string) error {
 			return errors.New("対話型の資料は1行1部品のJSONで64件まで指定してください")
 		}
 		switch b.Type {
-		case "heading", "text", "choice", "input", "slider", "metric", "table":
+		case "heading", "text", "choice", "input", "slider", "metric", "table", "matrix", "checklist", "diff":
 		default:
 			return errors.New("対話型の資料に使えない部品があります")
 		}

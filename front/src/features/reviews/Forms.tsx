@@ -1,4 +1,5 @@
-import { Action } from "../../design/ui";
+import { Action, Check } from "../../design/ui";
+import { comparisonBlocks, decisionSummary, lines, withDecision } from "./decision";
 import { Surface } from "../../design/Surface";
 import { createSurface, type SurfaceModel } from "../../interactive/index.ts";
 import { Profile } from "../people/Profile";
@@ -42,10 +43,19 @@ export function RequestForm(props: {
   const fixed = prev?.issue_id || props.issueId;
   const [body, setBody] = createSignal(initial?.body ?? "");
   const [editSource, setEditSource] = createSignal(!props.material);
+  const [simple, setSimple] = createSignal(true);
+  const [question, setQuestion] = createSignal("");
+  const [candidates, setCandidates] = createSignal("");
+  const [axes, setAxes] = createSignal("実装のしやすさ\n影響の小ささ\n切り戻しのしやすさ");
+  const [checks, setChecks] = createSignal("");
+  const canBuild = () => !initial && format() === "ui" && kind() === "choice" && !body().trim();
+  const building = () => canBuild() && simple();
   const preview = createMemo(() => {
-    if (format() !== "ui" || !body().trim()) return;
+    if (format() !== "ui") return;
     try {
-      return createSurface(body());
+      if (building())
+        return createSurface(comparisonBlocks(question(), lines(candidates()), axes(), checks()));
+      if (body().trim()) return createSurface(body());
     } catch {
       return;
     }
@@ -68,16 +78,15 @@ export function RequestForm(props: {
       body: String(data.get("body")),
       kind: kind(),
       format: format(),
-      options:
-        kind() === "choice"
-          ? String(data.get("options"))
-              .split("\n")
-              .filter((s) => s.trim())
-          : undefined,
+      options: kind() === "choice" ? lines(String(data.get("options"))) : undefined,
     };
     setSaving(true);
     try {
-      if (request.format === "ui") createSurface(request.body ?? "");
+      if (building()) {
+        request.body = createSurface(
+          comparisonBlocks(request.question, request.options!, axes(), checks()),
+        ).serialize();
+      } else if (request.format === "ui") createSurface(request.body ?? "");
       props.saved(await api.POST("/api/review", { body: request }).then(unwrap));
     } catch (e) {
       setError(message(e));
@@ -133,6 +142,7 @@ export function RequestForm(props: {
             required
             name="question"
             defaultValue={initial?.question ?? ""}
+            onInput={(e) => setQuestion(e.currentTarget.value)}
           />
           <Voice label="質問" />
         </div>
@@ -184,9 +194,67 @@ export function RequestForm(props: {
           </select>
         </label>
       </div>
+      <div hidden={kind() !== "choice"}>
+        <label for="review-options">選択肢（1行に1件、2件以上）</label>
+        <div class={voice.speechField}>
+          <textarea
+            id="review-options"
+            name="options"
+            disabled={kind() !== "choice"}
+            required
+            rows={3}
+            defaultValue={initial?.options?.join("\n") ?? ""}
+            onInput={(e) => setCandidates(e.currentTarget.value)}
+          />
+          <Voice label="選択肢" />
+        </div>
+      </div>
       <div class={styles.field}>
         {format() === "ui" && (
           <>
+            {!initial && kind() !== "choice" && !body().trim() && (
+              <Action
+                onClick={() => {
+                  setKind("choice");
+                  setSimple(true);
+                  props.changed();
+                }}
+              >
+                選択式の比較表を作る
+              </Action>
+            )}
+            {canBuild() && (
+              <Action
+                onClick={() => {
+                  setSimple(!simple());
+                  setEditSource(true);
+                }}
+              >
+                {building() ? "JSONを直接入力" : "選択肢から比較表を作る"}
+              </Action>
+            )}
+            {building() && (
+              <>
+                <label>
+                  評価軸（1行に1件）
+                  <textarea
+                    rows={3}
+                    value={axes()}
+                    onInput={(e) => setAxes(e.currentTarget.value)}
+                  />
+                </label>
+                <label>
+                  確認項目（任意・1行に1件）
+                  <textarea
+                    rows={2}
+                    placeholder="例　旧バージョンでも読み込める"
+                    value={checks()}
+                    onInput={(e) => setChecks(e.currentTarget.value)}
+                  />
+                </label>
+                <small>回答者が重みと評価を設定できます。</small>
+              </>
+            )}
             <strong>確認用のプレビュー</strong>
             <Show when={preview()} keyed>
               {(model) => <Surface model={model} />}
@@ -194,15 +262,17 @@ export function RequestForm(props: {
             <small>
               画面の定義だけが共有されます。チャットやプレビューでの選択や入力は含まれません。
             </small>
-            <Action
-              aria-expanded={editSource() ? "true" : "false"}
-              onClick={() => setEditSource((v) => !v)}
-            >
-              {editSource() ? "定義を隠す" : "画面の定義を編集"}
-            </Action>
+            {!building() && (!!body() || !editSource()) && (
+              <Action
+                aria-expanded={editSource() ? "true" : "false"}
+                onClick={() => setEditSource((v) => !v)}
+              >
+                {editSource() ? "定義を隠す" : "画面の定義を編集"}
+              </Action>
+            )}
           </>
         )}
-        <div hidden={format() === "ui" && !editSource()}>
+        <div hidden={format() === "ui" && (!editSource() || building())}>
           <label for="review-body">確認してほしい内容</label>
           <div class={voice.speechField}>
             <textarea
@@ -219,7 +289,7 @@ export function RequestForm(props: {
             <small>
               1行に1部品のJSONを入力します。例　{'{"type":"text","text":"公開日の比較"}'}
               <br />
-              最初の選択欄を回答に使うには、下の選択肢を同じ順にしてください。
+              最初の選択欄を回答に使うには、選択肢を同じ順にしてください。
             </small>
           )}
         </div>
@@ -228,20 +298,6 @@ export function RequestForm(props: {
             表示専用です。スクリプト、画像、外部リンク、フォームは使えません。
           </small>
         )}
-      </div>
-      <div hidden={kind() !== "choice"}>
-        <label for="review-options">選択肢（1行に1件、2件以上）</label>
-        <div class={voice.speechField}>
-          <textarea
-            id="review-options"
-            name="options"
-            disabled={kind() !== "choice"}
-            required
-            rows={3}
-            defaultValue={initial?.options?.join("\n") ?? ""}
-          />
-          <Voice label="選択肢" />
-        </div>
       </div>
       {prev && <p>前回の資料と回答は履歴に残ります。</p>}
       <p role="alert">{error()}</p>
@@ -299,11 +355,33 @@ export function Decision(props: {
     props.readOnly ||
     (r.reviewer_id && r.reviewer_id !== props.me)
   );
+  const hasDecision = blocks.some((b) => b.type === "matrix" || b.type === "checklist");
+  // Executable choices forward the reason to the originating agent. Never add material to it.
+  const canRecord = hasDecision && !locked && !r.choices;
+  if (hasDecision && model && draft && !locked) {
+    for (const id of model.values.keys()) {
+      const value = draft.get("ui." + id);
+      if (typeof value === "string") model.setValue(id, value);
+    }
+  }
+  const [include, setInclude] = createSignal(canRecord && !!draft?.has("decision"));
+  const [summary, setSummary] = createSignal(
+    canRecord && model ? decisionSummary(blocks, model.values) : "",
+  );
+  function saveDraft(data: FormData, attach = include()) {
+    if (hasDecision && model) {
+      const values = model.values;
+      for (const [id, value] of values) data.set("ui." + id, value);
+      if (canRecord && attach) data.set("decision", decisionSummary(blocks, values));
+      else data.delete("decision");
+    }
+    props.drafts.set(r.id, data);
+  }
   function select(value: string) {
     setSelected(value);
     const data = props.drafts.get(r.id) ?? new FormData();
     data.set("answer", value);
-    props.drafts.set(r.id, data);
+    saveDraft(data);
   }
   if (model && bound) {
     const ui = model;
@@ -322,11 +400,16 @@ export function Decision(props: {
   ) : (
     model && (
       <>
+        {hasDecision && r.answered_at && (
+          <small>比較表と確認項目は依頼時の状態です。記録した判断材料は回答に表示されます。</small>
+        )}
         <Surface
           model={model}
           disabled={locked || props.sending}
-          changed={(id, value) => {
+          changed={(id, value, inputs) => {
             if (id === bound) select(value);
+            else if (hasDecision) saveDraft(props.drafts.get(r.id) ?? new FormData());
+            if (canRecord) setSummary(decisionSummary(blocks, inputs));
           }}
         />
         {blocks.some((b) => "id" in b && b.id !== bound) && (
@@ -393,7 +476,7 @@ export function Decision(props: {
               intent: intent || undefined,
               created_at: r.choices ? r.created_at : undefined,
               answer: String(data.get("answer")),
-              reason: String(data.get("reason")),
+              reason: withDecision(String(data.get("reason")), include() ? summary() : ""),
             },
           })
           .then(unwrap),
@@ -408,10 +491,7 @@ export function Decision(props: {
   return (
     <>
       {material}
-      <form
-        onSubmit={answer}
-        onInput={(e) => props.drafts.set(r.id, new FormData(e.currentTarget))}
-      >
+      <form onSubmit={answer} onInput={(e) => saveDraft(new FormData(e.currentTarget))}>
         {bound && !r.choices ? (
           <>
             <input type="hidden" name="answer" value={selected()} />
@@ -480,6 +560,23 @@ export function Decision(props: {
             <Voice label="理由" />
           </div>
         </div>
+        {canRecord && (
+          <>
+            <div class={styles.record}>
+              <Check
+                label="比較結果・確認状況を理由に含める"
+                checked={include()}
+                pending={props.sending}
+                change={(checked) => {
+                  setInclude(checked);
+                  saveDraft(props.drafts.get(r.id) ?? new FormData(), checked);
+                }}
+              />
+              比較結果・確認状況を理由に含める
+            </div>
+            {include() && <div class={styles.result}>{summary()}</div>}
+          </>
+        )}
         {r.choices && (
           <small>「詳しく聞く」では作業を開始しません。回答は元のスレッドで受け取ります。</small>
         )}

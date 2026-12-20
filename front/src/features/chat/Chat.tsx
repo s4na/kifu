@@ -6,6 +6,7 @@ import type { Config } from "../../generated/bindings";
 import { Surface } from "../../design/Surface";
 import { createSurface, type Values } from "../../interactive/index.ts";
 import { RequestForm } from "../reviews/Forms";
+import { decisionSummary } from "../reviews/decision";
 import { readReply, requestBody, type Message } from "./stream";
 import styles from "./Chat.module.css";
 
@@ -18,9 +19,13 @@ function createTurn(question: string) {
     model,
     values,
     setValues,
-    hasNote: () => {
+    hasEdits: () => {
       const edits = values();
-      return model.blocks.some((b) => b.type === "input" && !!edits.get(b.id)?.trim());
+      return model.blocks.some(
+        (b) =>
+          (b.type === "input" && !!edits.get(b.id)?.trim()) ||
+          ((b.type === "matrix" || b.type === "checklist") && edits.size > 0),
+      );
     },
     status,
     setStatus,
@@ -37,7 +42,7 @@ export function Chat(props: { config: Config; changed: () => void }) {
   let current: AbortController | undefined;
   let input!: HTMLTextAreaElement;
   let dialog!: HTMLDialogElement;
-  const editing = () => busy() || turns().some((turn) => turn.hasNote());
+  const editing = () => busy() || turns().some((turn) => turn.hasEdits());
   guardChanges(() => editing() || !!input.value.trim() || !!review());
   onCleanup(() => current?.abort());
 
@@ -81,6 +86,8 @@ export function Chat(props: { config: Config; changed: () => void }) {
       const value = values.get(field.id);
       if (value) lines.push(field.label + "：" + value);
     }
+    const summary = decisionSummary(turn.model.blocks, values);
+    if (summary) lines.push(summary);
     if (!lines.length) return;
     input.value = [input.value.trim(), ...lines].filter(Boolean).join("\n") + "\n";
     input.focus();
@@ -113,6 +120,8 @@ export function Chat(props: { config: Config; changed: () => void }) {
               <p>回答の途中から、選択肢やスライダーを操作できます。</p>
               {[
                 "リリース方法を2案で比較して、選べるようにして",
+                "機能フラグでの段階公開と一括公開を、実装負荷・影響範囲・切り戻しやすさで比較したい",
+                "DB移行を進めるか判断したい。互換性、復元テスト、中止条件を確認リストにして",
                 "人数を変えて、1人6時間で作業できる合計時間を試算したい",
               ].map((example) => (
                 <Action

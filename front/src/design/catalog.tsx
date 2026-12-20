@@ -71,7 +71,32 @@ function Catalog() {
       <Surface
         model={createSurface([
           { type: "choice", id: "plan", label: "公開方法", options: ["一括", "段階的"] },
-          { type: "text", text: "段階ごとに反応を確認します。", when: ["plan", "段階的"] },
+          {
+            type: "matrix",
+            source: "plan",
+            rows: [
+              {
+                id: "impact",
+                label: "影響の小ささ",
+                weight: 3,
+                cells: [
+                  { score: 1, reason: "全員が対象" },
+                  { score: 5, reason: "対象を限定できる" },
+                ],
+              },
+            ],
+          },
+          {
+            type: "diff",
+            label: "公開設定",
+            text: "- rollout: 100\n+ rollout: 10",
+            when: ["plan", "段階的"],
+          },
+          {
+            type: "checklist",
+            label: "公開条件",
+            items: [{ id: "undo", label: "切り戻しを検証した" }],
+          },
           { type: "slider", id: "size", label: "人数", min: 1, max: 10, value: 2 },
           { type: "metric", source: "size", label: "合計工数", factor: 6, unit: "時間" },
         ])}

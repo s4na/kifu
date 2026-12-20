@@ -1,5 +1,6 @@
 import { api, ConflictError, save, unwrap, update, loadItem } from "../../api/client";
 import { kinds, modes, statuses } from "../../app/items";
+import { withDecision } from "../reviews/decision";
 import type { Workspace } from "../../app/workspace";
 import type { Item, Review, SaveItem, ItemUpdate, ItemVersion } from "../../generated/bindings";
 import { describe, type TreeItem } from "./hierarchy";
@@ -57,6 +58,8 @@ function answer(row: Review, args: Call["args"], title: string, screen?: ReviewS
   if ((choice && choice !== body.answer) || (reason && body.reason && reason !== body.reason))
     throw new Error("入力中の回答や理由と異なります。回答欄で内容を確認してください。");
   if (reason) body.reason = reason;
+  const decision = draft?.get("decision");
+  if (typeof decision === "string") body.reason = withDecision(body.reason ?? "", decision);
   return change(
     "回答を記録",
     [

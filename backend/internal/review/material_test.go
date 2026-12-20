@@ -27,6 +27,9 @@ func TestInteractiveReview(t *testing.T) {
 		}
 	}
 	input.Body = `{"type":"choice","label":"方法","id":"plan","options":["一括","段階的"]}
+{"type":"matrix","source":"plan","rows":[{"id":"risk","label":"影響範囲","weight":3,"cells":[{"score":1,"reason":"全員"},{"score":4,"reason":"一部"}]}]}
+{"type":"checklist","label":"公開条件","items":[{"id":"undo","label":"切り戻しを確認"}]}
+{"type":"diff","label":"設定","text":"-percent=100\n+percent=10","when":["plan","段階的"]}
 {"type":"text","text":"対象を順に増やします","when":["plan","段階的"]}`
 	r, err := s.Create(input)
 	if err != nil {
@@ -35,7 +38,8 @@ func TestInteractiveReview(t *testing.T) {
 	if _, err := s.Answer(AnswerReview{ID: r.ID, Answer: "未提示"}); err == nil {
 		t.Fatal("unknown answer accepted")
 	}
-	if _, err := s.Answer(AnswerReview{ID: r.ID, Answer: "段階的"}); err != nil {
+	const reason = "影響を限定できるため\n切り戻しを確認：OK"
+	if _, err := s.Answer(AnswerReview{ID: r.ID, Answer: "段階的", Reason: reason}); err != nil {
 		t.Fatal(err)
 	}
 	history, err := s.List(ReviewFilter{ID: r.ID, State: "answered"})
@@ -43,7 +47,7 @@ func TestInteractiveReview(t *testing.T) {
 		t.Fatal(history, err)
 	}
 	got := history.Reviews[0]
-	if got.Body != input.Body || got.Format != "ui" || got.Answer != "段階的" {
+	if got.Body != input.Body || got.Format != "ui" || got.Answer != "段階的" || got.Reason != reason {
 		t.Fatal(got)
 	}
 }

@@ -1,23 +1,20 @@
-import { parse, type Block, type Field } from "./blocks.ts";
+import { parse, type Block, type Control } from "./blocks.ts";
+import { controls } from "./comparison.ts";
 
 export type Values = ReadonlyMap<string, string>;
 export type SurfaceModel = ReturnType<typeof createSurface>;
 
 const maxBytes = 64 * 1024;
 
-function freeze(block: Block) {
-  if ("when" in block && block.when) Object.freeze(block.when);
-  if (block.type === "choice") Object.freeze(block.options);
-  if (block.type === "table") {
-    block.rows.forEach((row) => Object.freeze(row));
-    Object.freeze(block.rows);
-  }
-  return Object.freeze(block);
+// Only called after parsing the bounded, acyclic JSON shape.
+function freeze<T extends object>(value: T): T {
+  for (const child of Object.values(value)) if (child && typeof child === "object") freeze(child);
+  return Object.freeze(value);
 }
 
 // A stream owns its definition. User edits live separately and never enter serialize().
 export function createSurface(source?: string | readonly Block[]) {
-  let fields = new Map<string, Field>();
+  let fields = new Map<string, Control>();
   const values = new Map<string, string>();
   const listeners = new Set<() => void>();
   const encoder = new TextEncoder();
@@ -56,24 +53,24 @@ export function createSurface(source?: string | readonly Block[]) {
       let block: Block;
       try {
         block = freeze(parse(line, staged));
+        for (const field of controls(block)) {
+          if (staged.has(field.id)) throw new Error();
+          staged.set(field.id, field);
+        }
       } catch {
         throw new Error(`画面の${count}件目の部品を読み取れませんでした。`);
       }
       // JSON.stringify can expand numbers such as 1e6. Every definition must be reloadable.
       serializedBytes += encoder.encode(JSON.stringify(block)).length + (count > 1 ? 1 : 0);
       if (serializedBytes > maxBytes) throw new Error("画面のデータが大きすぎます。");
-      if ("id" in block) staged.set(block.id, block);
       added.push(block);
     }
     if (done && !blocks.length && !added.length) throw new Error("表示する部品がありません。");
     closed = done;
     if (!added.length) return;
     fields = staged;
-    for (const block of added) {
-      if ("id" in block) {
-        values.set(block.id, block.type === "slider" ? String(block.value) : "");
-      }
-    }
+    for (const field of fields.values())
+      if (!values.has(field.id)) values.set(field.id, "value" in field ? String(field.value) : "");
     blocks = Object.freeze([...blocks, ...added]);
     notify();
   }
@@ -88,6 +85,8 @@ export function createSurface(source?: string | readonly Block[]) {
       const n = Number(value);
       if (!Number.isSafeInteger(n) || String(n) !== text || n < field.min || n > field.max)
         throw new RangeError("スライダーの範囲内の整数を指定してください。");
+    } else if (field.type === "select") {
+      if (!field.options.includes(text)) throw new RangeError("指定された選択肢がありません。");
     } else if (
       typeof value !== "string" ||
       (field.type === "choice"

@@ -1,4 +1,5 @@
 import type { Block } from "./blocks.ts";
+import { checks, ratings, scoreMatrix, weights } from "./comparison.ts";
 import type { SurfaceModel, Values } from "./model.ts";
 
 export type MountOptions = {
@@ -29,8 +30,111 @@ export function mount(host: HTMLElement, model: SurfaceModel, options: MountOpti
     options.onChange?.(id, value, model.values);
   }
 
+  function select(id: string, label: string, choices: string[], empty = "未評価") {
+    const input = el("select");
+    input.setAttribute("aria-label", label);
+    for (const value of choices) {
+      const option = el("option", value || empty);
+      option.value = value;
+      input.append(option);
+    }
+    input.addEventListener("change", () => edit(id, input.value), events);
+    updates.push((values) => {
+      input.disabled = disabled;
+      input.value = values.get(id)!;
+    });
+    return input;
+  }
+
   function render(block: Block) {
     switch (block.type) {
+      case "matrix": {
+        const source = model.blocks.find((b) => "id" in b && b.id === block.source);
+        if (source?.type !== "choice") throw new Error("比較する選択肢がありません。");
+        const wrap = el("div");
+        wrap.className = "interactive-table interactive-matrix";
+        const table = el("table");
+        table.createCaption().textContent =
+          "評価は1〜5点で、高いほど好ましい案です。重み0の行は合計から除きます。";
+        const header = table.createTHead().insertRow();
+        for (const text of ["評価軸と重み", ...source.options]) {
+          const th = el("th", text);
+          th.scope = "col";
+          header.append(th);
+        }
+        const body = table.createTBody();
+        for (const row of block.rows) {
+          const tr = body.insertRow();
+          const axis = el("th", row.label);
+          axis.scope = "row";
+          axis.append(select(row.id, row.label + "の重み", weights));
+          tr.append(axis);
+          row.cells.forEach((cell, i) => {
+            const rating = select(
+              row.id + "." + i,
+              source.options[i] + "・" + row.label + "の評価",
+              ratings,
+            );
+            tr.insertCell().append(rating, el("div", cell.reason));
+          });
+        }
+        const total = table.createTFoot().insertRow();
+        total.append(el("th", "参考点"));
+        const outputs = source.options.map(() => {
+          const output = el("output");
+          total.insertCell().append(output);
+          return output;
+        });
+        updates.push((values) => {
+          const { points, max } = scoreMatrix(block, values);
+          outputs.forEach((output, i) => {
+            output.textContent = !max
+              ? "重みなし"
+              : points[i] === null
+                ? "未評価あり"
+                : points[i] + " / " + max;
+            header.cells[i + 1].classList.toggle(
+              "interactive-selected",
+              values.get(block.source) === source.options[i],
+            );
+          });
+        });
+        wrap.append(table);
+        return wrap;
+      }
+      case "checklist": {
+        const group = el("fieldset");
+        group.className = "interactive-checklist";
+        const status = el("output");
+        group.append(el("legend", block.label), status);
+        for (const item of block.items) {
+          const label = el("label", item.label);
+          label.append(select(item.id, item.label, checks, "未確認"));
+          group.append(label);
+        }
+        updates.push((values) => {
+          const states = block.items.map((item) => values.get(item.id));
+          const failed = states.filter((v) => v === "NG").length;
+          const missing = states.filter((v) => !v).length;
+          status.textContent =
+            "OK " + (states.length - failed - missing) + "　NG " + failed + "　未確認 " + missing;
+          status.classList.toggle("interactive-failed", failed > 0);
+        });
+        return group;
+      }
+      case "diff": {
+        const wrap = el("div");
+        const pre = el("pre");
+        pre.className = "interactive-diff";
+        for (const line of block.text.split("\n")) {
+          const span = el("span", line + "\n");
+          if (line.startsWith("+")) span.className = "interactive-added";
+          if (line.startsWith("-")) span.className = "interactive-removed";
+          pre.append(span);
+        }
+        wrap.append(el("strong", block.label), pre);
+        return wrap;
+      }
       case "heading":
         return el("strong", block.text);
       case "text":

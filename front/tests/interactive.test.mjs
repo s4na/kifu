@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { createSurface } from "../src/interactive/index.ts";
+import { createSurface, scoreMatrix } from "../src/interactive/index.ts";
+import { comparisonBlocks, decisionSummary, lines } from "../src/features/reviews/decision.ts";
 import { readReply, requestBody } from "../src/features/chat/stream.ts";
 
 const option = { type: "choice", id: "method", label: "公開方法", options: ["一括", "段階的"] };
@@ -43,7 +44,18 @@ test("プロンプトの例は確認資料でも同じ部品として読める",
     .join("\n");
   assert.deepEqual(
     createSurface(sample).blocks.map((b) => b.type),
-    ["heading", "choice", "text", "table", "slider", "metric", "input"],
+    [
+      "heading",
+      "choice",
+      "matrix",
+      "text",
+      "diff",
+      "checklist",
+      "table",
+      "slider",
+      "metric",
+      "input",
+    ],
   );
 });
 
@@ -168,4 +180,84 @@ test("指数表記が保存時に展開されても、64 KiB 以内で復元で�
   const exact = createSurface(slider + table(size - 4));
   assert.equal(Buffer.byteLength(exact.serialize()), 65536);
   assert.deepEqual(createSurface(exact.serialize()).blocks, exact.blocks);
+});
+
+test("評価を変えても案は自動選択されず、評価が欠けた案だけ合計を保留する", () => {
+  const blocks = comparisonBlocks(
+    "方式",
+    lines(" 一括 \n\n段階的"),
+    "影響の小ささ\n手軽さ",
+    "復旧テスト",
+  );
+  const [choice, matrix, checks] = blocks;
+  const ui = createSurface();
+  ui.write(line(choice) + line(matrix));
+  const scores = () => scoreMatrix(matrix, ui.values);
+  assert.deepEqual(scores(), { points: [null, null], max: 10 });
+  ui.setValue("axis0", 3);
+  ui.setValue("axis0.0", 1);
+  ui.setValue("axis0.1", 5);
+  ui.setValue("axis1.0", 5);
+  assert.deepEqual(scores(), { points: [8, null], max: 20 });
+  ui.setValue("axis1.1", 2);
+  assert.deepEqual(scores(), { points: [8, 17], max: 20 });
+  assert.equal(ui.values.get("plan"), "");
+  ui.setValue("plan", "段階的");
+  ui.setValue("axis0", 0);
+  assert.deepEqual(scores(), { points: [5, 2], max: 5 });
+  ui.setValue("axis0.0", "");
+  ui.finish(line(checks));
+  assert.deepEqual(scores(), { points: [5, 2], max: 5 });
+  assert.equal(ui.values.get("plan"), "段階的");
+  ui.setValue("axis1", 0);
+  assert.deepEqual(scores(), { points: [null, null], max: 0 });
+  assert.throws(() => ui.setValue("axis0.1", 0));
+  assert.throws(() => ui.setValue("axis1", 6));
+  assert.throws(() => ui.setValue("check0", "承認"));
+  assert.throws(() => {
+    ui.blocks[1].rows[0].cells[0].score = 1;
+  });
+});
+
+test("判断材料は評価と確認状況だけを記録し、共有画面には依頼時の初期値だけを残す", () => {
+  const ui = createSurface([
+    ...comparisonBlocks("方式", ["一括", "段階的"], "保守性", "復旧テスト\n監視"),
+    { type: "input", id: "secret", label: "個人メモ" },
+    { type: "diff", label: "設定変更", text: "- old\n+ example", when: ["plan", "段階的"] },
+  ]);
+  const original = ui.serialize();
+  ui.setValue("axis0.1", 4);
+  ui.setValue("check0", "NG");
+  ui.setValue("secret", "下書き");
+  const summary = decisionSummary(ui.blocks, ui.values);
+  assert.match(summary, /段階的　4\/5/);
+  assert.match(summary, /NG　復旧テスト/);
+  assert.match(summary, /未確認　監視/);
+  assert.doesNotMatch(summary, /個人メモ|下書き|example/);
+  assert.equal(ui.serialize(), original);
+  assert.equal(createSurface(original).values.get("check0"), "");
+});
+
+test("比較表と確認項目のID重複、候補のずれ、不正な評価、初期チェックや実行指定を拒否する", () => {
+  const [plan, matrix, checks] = comparisonBlocks("方式", ["一括", "段階的"], "保守性", "復旧確認");
+  const row = matrix.rows[0];
+  const cell = { score: 2, reason: "段階ごとに確認" };
+  const withRow = (props) => ({ ...matrix, rows: [{ ...row, ...props }] });
+  for (const block of [
+    { ...matrix, source: "missing" },
+    { ...matrix, rows: [] },
+    withRow({ id: plan.id }),
+    withRow({ weight: -1 }),
+    withRow({ cells: [cell] }),
+    withRow({ cells: [cell, { ...cell, score: 6 }] }),
+    withRow({ cells: [cell, { ...cell, reason: "" }] }),
+    withRow({ cells: [cell, { ...cell, run: "deploy" }] }),
+    { ...checks, items: [checks.items[0], checks.items[0]] },
+    { ...checks, items: [{ ...checks.items[0], checked: true }] },
+    { type: "diff", text: "- old", label: "設定", when: ["plan", "不明"] },
+    { type: "diff", text: "+ new", label: "設定", onClick: "run" },
+  ])
+    assert.throws(() => createSurface([plan, block]));
+  assert.throws(() => createSurface([plan, matrix, { ...option, id: "axis0" }]));
+  assert.throws(() => comparisonBlocks("方式", ["同じ", "同じ"], "速度", ""));
 });

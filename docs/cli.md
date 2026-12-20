@@ -173,7 +173,7 @@ kifu --mode test review list --issue 4 --state all
 
 `review create` に `--reviewer google:123` のように名簿のユーザー ID を指定すると、本人に通知が届きます。回答者を指定した質問には、名簿 ID と対応するアカウントで本人が Web にログインして回答します。CLI からは回答できません。
 
-`--body` は省略できます。既定はテキストで、HTML を渡すには `--format html` を指定します。`answer` の後には **確認事項の ID** を指定します。理由は任意です。
+資料はテキスト（既定）か `--format html` なら省略できます。`--format ui` では `--body` に[対話型 UI](development.md#対話型-ui) の JSON を渡します。`answer` の後には **確認事項の ID** を指定します。理由は任意です。
 
 | `--kind` | `--answer` に指定する値 |
 | --- | --- |

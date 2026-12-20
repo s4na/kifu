@@ -13,14 +13,29 @@ import (
 
 // Only the local launcher owns the Codex process. Serialize the single
 // request/response pipe, including draining a cancelled request's reply.
-func voiceHandler(in io.Reader, out io.Writer) http.HandlerFunc {
+func codexHandler(in io.Reader, out io.Writer) http.HandlerFunc {
 	var busy sync.Mutex
 	var cached string
 	var expires time.Time
 	reader := bufio.NewReader(in)
 	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Origin") != "http://"+r.Host {
+			http.Error(w, "棋譜の画面から利用してください。", http.StatusForbidden)
+			return
+		}
+		if !busy.TryLock() {
+			http.Error(w, "別の音声入力かチャットを処理しています。しばらく待ってからもう一度お試しください。", 429)
+			return
+		}
+		defer busy.Unlock()
+		w.Header().Set("Cache-Control", "no-store")
+		if r.URL.Path == "/api/chat" {
+			chat(w, r, reader, out)
+			return
+		}
+
 		status := r.URL.Path == "/api/voice/status"
-		if (!status && r.Header.Get("Content-Type") != "audio/pcm") || r.Header.Get("Origin") != "http://"+r.Host {
+		if !status && r.Header.Get("Content-Type") != "audio/pcm" {
 			http.Error(w, "音声入力は棋譜の画面から利用してください。", 403)
 			return
 		}
@@ -33,12 +48,6 @@ func voiceHandler(in io.Reader, out io.Writer) http.HandlerFunc {
 			http.Error(w, "音声入力のモードが不正です。", http.StatusBadRequest)
 			return
 		}
-		if !busy.TryLock() {
-			http.Error(w, "別の音声を処理しています。しばらく待ってからもう一度お試しください。", 429)
-			return
-		}
-		defer busy.Unlock()
-		w.Header().Set("Cache-Control", "no-store")
 		payload := "status"
 		if status {
 			if r.URL.RawQuery != "" || r.ContentLength != 0 {

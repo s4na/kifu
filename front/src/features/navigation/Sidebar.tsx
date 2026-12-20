@@ -261,6 +261,12 @@ export function Sidebar(props: {
             自分の担当
           </a>
         )}
+        {!pagesDemo && !config().browser_dictation && !config().read_only && (
+          <a href="/chat" aria-current={currentURL().pathname === "/chat" ? "page" : undefined}>
+            <Icon name="chat" />
+            チャット
+          </a>
+        )}
         <a
           href={browserURL("/reviews")}
           aria-current={currentURL().pathname.startsWith("/reviews") ? "page" : undefined}

@@ -41,16 +41,17 @@ func routes(s app.Services, files fs.FS, mode, port, dataDir string) http.Handle
 			return struct{}{}, s.ResetDemo()
 		}))
 	}
-	var voice http.HandlerFunc
+	var codex http.HandlerFunc
 	if os.Getenv("KIFU_VOICE") == "stdio" {
-		voice = voiceHandler(os.Stdin, os.Stdout)
+		codex = codexHandler(os.Stdin, os.Stdout)
 	} else {
-		voice = func(w http.ResponseWriter, r *http.Request) {
-			http.Error(w, "音声入力には Mac の Command Line Tools が必要です。", 503)
+		codex = func(w http.ResponseWriter, r *http.Request) {
+			http.Error(w, "音声入力とチャットには Mac の Command Line Tools が必要です。", 503)
 		}
 	}
-	mux.HandleFunc("POST /api/voice", voice)
-	mux.HandleFunc("POST /api/voice/status", voice)
+	mux.HandleFunc("POST /api/chat", codex)
+	mux.HandleFunc("POST /api/voice", codex)
+	mux.HandleFunc("POST /api/voice/status", codex)
 	if s.Collaboration.Enabled {
 		b := &broker{sessions: map[string]*participant{}}
 		mux.Handle("POST /api/collaboration", b.signal(s))
@@ -90,7 +91,7 @@ func routes(s app.Services, files fs.FS, mode, port, dataDir string) http.Handle
 			}
 			user.ID = id
 			r = withUser(r, user)
-			if host != "" && (r.URL.Path == "/api/voice" || r.URL.Path == "/api/voice/status" || r.URL.Path == "/api/demo/reset") {
+			if host != "" && (r.URL.Path == "/api/chat" || r.URL.Path == "/api/voice" || r.URL.Path == "/api/voice/status" || r.URL.Path == "/api/demo/reset") {
 				http.NotFound(w, r)
 				return
 			}

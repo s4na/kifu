@@ -1,0 +1,86 @@
+.chat {
+  display: flex;
+  flex-direction: column;
+  max-width: 860px;
+  width: 100%;
+  min-height: 100dvh;
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+.chat > header,
+.composer > div,
+.tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+.thread {
+  flex: 1;
+}
+.thread article {
+  padding-block: var(--s5);
+}
+.welcome {
+  padding: 12vh 0 var(--s6);
+}
+.welcome p,
+.tools {
+  color: var(--muted);
+}
+.welcome button {
+  margin: var(--s1) var(--s2) var(--s1) 0;
+  border: 1px solid var(--line);
+  text-align: left;
+}
+.question {
+  width: fit-content;
+  max-width: 90%;
+  white-space: pre-wrap;
+  margin: 0 0 var(--s5) auto;
+  background: var(--slate-bg);
+  border-radius: var(--panel);
+  padding: var(--s3) var(--s4);
+}
+.tools {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  font-size: var(--compact);
+}
+.tools span:empty {
+  display: none;
+}
+.composer {
+  background: var(--paper);
+  position: sticky;
+  bottom: 0;
+  padding-block: var(--s3);
+}
+.composer > div {
+  border: 1px solid var(--control);
+  box-shadow: var(--shadow);
+  border-radius: var(--panel);
+  padding: var(--s2);
+}
+.composer textarea {
+  border: 0;
+  box-shadow: none;
+  max-height: 30dvh;
+}
+.composer button {
+  flex: none;
+}
+.composer small {
+  display: block;
+  font-family: inherit;
+  margin-top: var(--s2);
+}
+dialog.review {
+  padding: 0;
+  width: min(600px, 96vw);
+}
+@media (max-width: 720px) {
+  .chat {
+    min-height: calc(100dvh - 68px);
+  }
+}

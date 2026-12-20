@@ -230,7 +230,7 @@ func runReview(s review.Service, action string, fs *flag.FlagSet, args []string)
 		fs.StringVar(&r.Path, "path", "", "参照先の相対パスまたは HTTPS URL")
 		fs.StringVar(&r.Question, "question", "", "質問")
 		fs.StringVar(&r.Body, "body", "", "判断に使う資料")
-		fs.StringVar(&r.Format, "format", "", "text（既定）, html")
+		fs.StringVar(&r.Format, "format", "", "text（既定）, html, ui（1行1部品のJSON）")
 		fs.StringVar(&r.Kind, "kind", "", "approval（既定）, choice, text")
 		fs.Func("choices", "説明・実行指示付き候補の JSON 配列。作成前に kifu skill get review を参照", func(v string) error {
 			return json.Unmarshal([]byte(v), &r.Choices)

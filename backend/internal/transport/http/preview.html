@@ -8,6 +8,7 @@
         <a href="/initiatives">イニシアチブ</a>
         <a href="/projects">プロジェクト</a>
         <a href="/issues" {{if eq .Path "/issues"}}aria-current="page"{{end}}>イシュー</a>
+        {{if and (not .Document.Config.ReadOnly) (not .Document.Config.BrowserDictation)}}<a href="/chat">チャット</a>{{end}}
         <a href="/reviews">確認事項</a>
         <a href="/archive">アーカイブ</a>
         <a href="/work">カレンダー</a>

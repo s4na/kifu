@@ -1,0 +1,49 @@
+package review
+
+import (
+	"github.com/s4na/kifu/internal/item"
+	"github.com/s4na/kifu/internal/persistence/sqlite"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestInteractiveReview(t *testing.T) {
+	db, err := sqlite.Open(filepath.Join(t.TempDir(), "reviews.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	issue, err := (item.Service{DB: db}).Save(item.Item{Kind: "issue", Title: "公開準備"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := Service{DB: db}
+	input := NewReview{IssueID: issue.ID, Question: "公開方法を選んでください", Kind: "choice", Options: []string{"一括", "段階的"}, Format: "ui"}
+	for _, body := range []string{"", "null", "{", `{"type":"html"}`, strings.Repeat("{\"type\":\"text\",\"text\":\"例\"}\n", 65), strings.Repeat("あ", 22000)} {
+		input.Body = body
+		if _, err := s.Create(input); err == nil {
+			t.Fatal("invalid material accepted")
+		}
+	}
+	input.Body = `{"type":"choice","label":"方法","id":"plan","options":["一括","段階的"]}
+{"type":"text","text":"対象を順に増やします","when":["plan","段階的"]}`
+	r, err := s.Create(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Answer(AnswerReview{ID: r.ID, Answer: "未提示"}); err == nil {
+		t.Fatal("unknown answer accepted")
+	}
+	if _, err := s.Answer(AnswerReview{ID: r.ID, Answer: "段階的"}); err != nil {
+		t.Fatal(err)
+	}
+	history, err := s.List(ReviewFilter{ID: r.ID, State: "answered"})
+	if err != nil || len(history.Reviews) != 1 {
+		t.Fatal(history, err)
+	}
+	got := history.Reviews[0]
+	if got.Body != input.Body || got.Format != "ui" || got.Answer != "段階的" {
+		t.Fatal(got)
+	}
+}

@@ -420,6 +420,7 @@ export function Reviews(props: {
                   </small>
                   {previous && <Action onClick={() => related(previous)}>前回の回答を見る</Action>}
                   {r.body &&
+                    r.format !== "ui" &&
                     (r.format === "html" ? (
                       <iframe
                         sandbox=""

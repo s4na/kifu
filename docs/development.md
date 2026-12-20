@@ -9,6 +9,7 @@
 - [API の型](#api-の型を更新する)
 - [テスト](#変更を確認する)
 - [デザイン](#デザインシステム)
+- [対話型 UI](#対話型-ui)
 - [音声入力](#音声入力の処理)
 - [データベース](#データベースの変更)
 - [依存関係の自動更新](#依存関係の自動更新)
@@ -70,7 +71,7 @@ npm --prefix front run bindings
 npm --prefix front run typecheck
 ```
 
-[Go の生成コマンド](../backend/cmd/openapi/main.go)で OpenAPI 3.1 の仕様が出力され、`openapi-typescript` で型が生成されます。Solid では `openapi-fetch` を通じて、URL と HTTP メソッドに対応する型が使われます。音声入力、再読み込み、デモの初期化、CLI、MCP は生成対象外です。
+[Go の生成コマンド](../backend/cmd/openapi/main.go)で OpenAPI 3.1 の仕様が出力され、`openapi-typescript` で型が生成されます。Solid では `openapi-fetch` を通じて、URL と HTTP メソッドに対応する型が使われます。チャット、音声入力、再読み込み、デモの初期化、CLI、MCP は生成対象外です。
 
 生成用の TypeScript 5 は [front/bindings](../front/bindings/package.json) の npm ワークスペースに分け、画面の型チェックには TypeScript 7 を使います。
 
@@ -128,6 +129,21 @@ go -C backend test ./...
 
 - [配色と寸法](../front/src/design/tokens.css)は白黒を基本とし、進行中・待機・完了の区別や、フォーカスとエラーの表示に色を使います。本文は 14px、補足は 12px、見出しは 21px、余白の基本単位は 4px です。
 - [部品](../front/src/design/ui.tsx)と[共通スタイル](../front/src/design/components.module.css)を画面間で共有します。共通変数と[基本スタイル](../front/src/design/base.css)だけを全体に適用します。アイコンと外観は棋譜で定義し、タブなどの操作には [UI SDK](https://ui-sdk.dev/) を使います。
+
+## 対話型 UI
+
+[チャット](usage.md#チャット)と確認資料の `format: "ui"` では、同じ[部品の定義と描画処理](../front/src/interactive/)を使います。確認資料の `body` は次のように、1 行につき 1 つの JSON オブジェクトを並べた文字列です。上限は 64 部品、合計 64 KiB です。
+
+```jsonl
+{"type":"choice","id":"plan","label":"公開方法","options":["一括","段階的"]}
+{"type":"text","text":"小さな範囲から始めます。","when":["plan","段階的"]}
+{"type":"slider","id":"people","label":"人数","min":1,"max":10,"value":3}
+{"type":"metric","label":"合計工数","source":"people","factor":6,"unit":"時間"}
+```
+
+この例では、確認事項の `kind` が `choice` で、`options` が `["一括","段階的"]` なら、資料で選んだ値が回答の下書きに反映されます。確定には既存の回答操作が必要です。試算用の値は保存されません。見出し、表、入力欄などの指定方法は[モデルへの指示と例](../front/src/features/chat/protocol.txt)を参照してください。
+
+`POST /api/chat` では、音声入力と同じ Mac 上のプロセスで Codex の一時セッションが作成されます。応答は改行区切りの JSON で、各 `delta` に生成中の文字列が入り、最後に `done` または `error` が届きます。ブラウザでは部品の 1 行分が揃うたびに検証され、前の部品を残して末尾に追加されます。入力値は回答ごとに部品の ID で管理されます。生成されたコードや HTML は実行されません。
 
 ## 音声入力の処理
 

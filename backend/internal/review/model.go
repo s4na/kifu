@@ -29,7 +29,7 @@ type NewReview struct {
 	IssueID    int64    `json:"issue_id" yaml:"issue_id"`
 	Question   string   `json:"question"`
 	Body       string   `json:"body,omitempty" jsonschema:"Supporting material for the human reviewer."`
-	Format     string   `json:"format,omitempty" jsonschema:"text (default) or static html"`
+	Format     string   `json:"format,omitempty" jsonschema:"text (default), static html or ui (newline-delimited JSON blocks; e.g. {\"type\":\"text\",\"text\":\"比較\"})"`
 	Kind       string   `json:"kind,omitempty" jsonschema:"approval (default), choice or text"`
 	Options    []string `json:"options,omitempty" jsonschema:"Distinct choices for kind=choice only."`
 	PreviousID int64    `json:"previous_id,omitempty" yaml:"previous_id" jsonschema:"Answered review on this issue to follow up. One successor per review."`

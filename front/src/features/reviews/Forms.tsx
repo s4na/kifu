@@ -1,8 +1,10 @@
 import { Action } from "../../design/ui";
+import { Surface } from "../../interactive/Surface";
+import { readBlocks, type Block } from "../../interactive/blocks";
 import { Profile } from "../people/Profile";
 import { IssueText } from "../issues/IssueText";
 import { ItemPicker } from "../selection/ItemPicker";
-import { createSignal, untrack } from "solid-js";
+import { createMemo, createSignal, Show, untrack } from "solid-js";
 import { api, message, unwrap, ConflictError } from "../../api/client";
 import { options } from "../../app/items";
 import type { Config, NewReview, Review } from "../../generated/bindings";
@@ -22,18 +24,32 @@ export function RequestForm(props: {
   title: (id: number) => string;
   issueId: number;
   previous?: Review;
+  material?: { body: string; question: string; options?: string[] };
   cancel: () => void;
   changed: () => void;
   saved: (row: Review) => void;
 }) {
   const prev = untrack(() => props.previous);
+  const initial = prev ?? props.material;
   const previousSource = props.platforms.find((p) => p.id === prev?.platform);
   const [platform, setPlatform] = createSignal(previousSource?.id ?? "");
-  const [kind, setKind] = createSignal(prev?.kind ?? "approval");
-  const [format, setFormat] = createSignal(prev?.format ?? "text");
+  const [kind, setKind] = createSignal(
+    prev?.kind ?? (props.material?.options ? "choice" : "approval"),
+  );
+  const [format, setFormat] = createSignal(prev?.format ?? (props.material ? "ui" : "text"));
   const [error, setError] = createSignal("");
   const [saving, setSaving] = createSignal(false);
   const fixed = prev?.issue_id || props.issueId;
+  const [body, setBody] = createSignal(initial?.body ?? "");
+  const [editSource, setEditSource] = createSignal(!props.material);
+  const preview = createMemo(() => {
+    if (format() !== "ui" || !body().trim()) return;
+    try {
+      return readBlocks(body());
+    } catch {
+      return;
+    }
+  });
   async function create(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
     event.preventDefault();
     if (saving()) return;
@@ -61,6 +77,7 @@ export function RequestForm(props: {
     };
     setSaving(true);
     try {
+      if (request.format === "ui") readBlocks(request.body ?? "");
       props.saved(await api.POST("/api/review", { body: request }).then(unwrap));
     } catch (e) {
       setError(message(e));
@@ -69,7 +86,12 @@ export function RequestForm(props: {
     }
   }
   return (
-    <form class={styles.create} onSubmit={create} onInput={props.changed}>
+    <form
+      class={styles.create}
+      aria-busy={saving() ? "true" : "false"}
+      onSubmit={create}
+      onInput={props.changed}
+    >
       <h2>{prev ? "再確認を依頼" : "確認事項を追加"}</h2>
       {fixed ? (
         <label>
@@ -110,7 +132,7 @@ export function RequestForm(props: {
             type="text"
             required
             name="question"
-            defaultValue={prev?.question ?? ""}
+            defaultValue={initial?.question ?? ""}
           />
           <Voice label="質問" />
         </div>
@@ -149,7 +171,7 @@ export function RequestForm(props: {
             value={format()}
             onChange={(e) => setFormat(e.currentTarget.value as NonNullable<Review["format"]>)}
           >
-            {options({ text: "テキスト", html: "HTML" })}
+            {options({ text: "テキスト", ui: "対話型 UI", html: "HTML" })}
           </select>
         </label>
         <label>
@@ -163,16 +185,43 @@ export function RequestForm(props: {
         </label>
       </div>
       <div class={styles.field}>
-        <label for="review-body">確認してほしい内容</label>
-        <div class={voice.speechField}>
-          <textarea
-            id="review-body"
-            name="body"
-            rows={5}
-            defaultValue={prev?.body ?? ""}
-            aria-describedby={format() === "html" ? "review-html-help" : undefined}
-          />
-          <Voice label="確認してほしい内容" />
+        {format() === "ui" && (
+          <>
+            <strong>確認用のプレビュー</strong>
+            <Show when={preview()} keyed>
+              {(blocks) => <Surface blocks={blocks} />}
+            </Show>
+            <small>
+              画面の定義だけが共有されます。チャットやプレビューでの選択や入力は含まれません。
+            </small>
+            <Action
+              aria-expanded={editSource() ? "true" : "false"}
+              onClick={() => setEditSource((v) => !v)}
+            >
+              {editSource() ? "定義を隠す" : "画面の定義を編集"}
+            </Action>
+          </>
+        )}
+        <div hidden={format() === "ui" && !editSource()}>
+          <label for="review-body">確認してほしい内容</label>
+          <div class={voice.speechField}>
+            <textarea
+              id="review-body"
+              name="body"
+              rows={5}
+              defaultValue={initial?.body ?? ""}
+              onInput={(e) => setBody(e.currentTarget.value)}
+              aria-describedby={format() === "html" ? "review-html-help" : undefined}
+            />
+            <Voice label="確認してほしい内容" />
+          </div>
+          {format() === "ui" && (
+            <small>
+              1行に1部品のJSONを入力します。例　{'{"type":"text","text":"公開日の比較"}'}
+              <br />
+              最初の選択欄を回答に使うには、下の選択肢を同じ順にしてください。
+            </small>
+          )}
         </div>
         {format() === "html" && (
           <small id="review-html-help">
@@ -189,7 +238,7 @@ export function RequestForm(props: {
             disabled={kind() !== "choice"}
             required
             rows={3}
-            defaultValue={prev?.options?.join("\n") ?? ""}
+            defaultValue={initial?.options?.join("\n") ?? ""}
           />
           <Voice label="選択肢" />
         </div>
@@ -227,10 +276,62 @@ export function Decision(props: {
   const [selected, setSelected] = createSignal(String(draft?.get("answer") ?? ""));
   const choice = () => r.choices?.find((c) => c.label === selected());
   const values = r.kind === "approval" ? ["approve", "return"] : r.options;
-  if (r.answered_at && r.messages?.length) return null;
+  let blocks: Block[] = [];
+  let invalid = false;
+  if (r.format === "ui") {
+    try {
+      blocks = readBlocks(r.body ?? "");
+    } catch {
+      invalid = true;
+    }
+  }
+  const first = blocks.find((b) => b.type === "choice");
+  const bound =
+    first &&
+    r.kind === "choice" &&
+    first.options.length === r.options?.length &&
+    first.options.every((v, i) => r.options?.[i] === v)
+      ? first.id
+      : undefined;
+  const locked = !!(
+    r.answered_at ||
+    props.readOnly ||
+    (r.reviewer_id && r.reviewer_id !== props.me)
+  );
+  function select(value: string) {
+    setSelected(value);
+    const data = props.drafts.get(r.id) ?? new FormData();
+    data.set("answer", value);
+    props.drafts.set(r.id, data);
+  }
+  const material = invalid ? (
+    <>
+      <p role="alert">対話型の資料を表示できないため、元の内容をテキストで表示しています。</p>
+      <p class={styles.copy}>{r.body}</p>
+    </>
+  ) : (
+    blocks.length > 0 && (
+      <>
+        <Surface
+          blocks={blocks}
+          disabled={locked || props.sending}
+          answer={bound ? { id: bound, value: r.answer ?? selected(), choose: select } : undefined}
+        />
+        {blocks.some((b) => "id" in b && b.id !== bound) && (
+          <small>
+            {r.answered_at
+              ? "試算用の欄には初期値を表示しています。"
+              : "試算用の値は保存されません。必要な内容は回答や理由に記入してください。"}
+          </small>
+        )}
+      </>
+    )
+  );
+  if (r.answered_at && r.messages?.length) return material;
   if (r.answered_at)
     return (
       <>
+        {material}
         <section class={styles.result}>
           <strong>
             <IssueText text={answerName(r, r.answer!)} titles={props.titles} />
@@ -249,12 +350,20 @@ export function Decision(props: {
       </>
     );
   if (props.readOnly)
-    return r.options && <p class={styles.options}>選択肢　{r.options.join(" ／ ")}</p>;
+    return (
+      <>
+        {material}
+        {r.options && <p class={styles.options}>選択肢　{r.options.join(" ／ ")}</p>}
+      </>
+    );
   if (r.reviewer_id && r.reviewer_id !== props.me)
     return (
-      <p class={styles.result}>
-        <Profile id={r.reviewer_id} /> さんの回答を待っています。
-      </p>
+      <>
+        {material}
+        <p class={styles.result}>
+          <Profile id={r.reviewer_id} /> さんの回答を待っています。
+        </p>
+      </>
     );
   async function answer(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
     event.preventDefault();
@@ -285,100 +394,115 @@ export function Decision(props: {
     }
   }
   return (
-    <form onSubmit={answer} onInput={(e) => props.drafts.set(r.id, new FormData(e.currentTarget))}>
-      {values ? (
-        <fieldset class={styles.choices} data-actionable={!!r.choices}>
-          <legend>回答を選んでください</legend>
-          {values.map((v, i) => (
-            <label>
-              <input
-                type="radio"
+    <>
+      {material}
+      <form
+        onSubmit={answer}
+        onInput={(e) => props.drafts.set(r.id, new FormData(e.currentTarget))}
+      >
+        {bound && !r.choices ? (
+          <>
+            <input type="hidden" name="answer" value={selected()} />
+            <b>回答　{selected() || "未選択"}</b>
+          </>
+        ) : values ? (
+          <fieldset class={styles.choices} data-actionable={!!r.choices}>
+            <legend>回答を選んでください</legend>
+            {values.map((v, i) => (
+              <label>
+                <input
+                  type="radio"
+                  name="answer"
+                  value={v}
+                  checked={selected() === v}
+                  onChange={() => setSelected(v)}
+                  required
+                />
+                {r.choices ? (
+                  <span>
+                    <strong>{v}</strong>
+                    {r.choices[i].recommended && <em>おすすめ</em>}
+                    <small>{r.choices[i].description}</small>
+                  </span>
+                ) : (
+                  answerName(r, v)
+                )}
+              </label>
+            ))}
+          </fieldset>
+        ) : (
+          <div class={styles.field}>
+            <label for="review-answer">回答</label>
+            <div class={voice.speechField}>
+              <textarea
+                id="review-answer"
                 name="answer"
-                value={v}
-                defaultChecked={draft?.get("answer") === v}
-                onChange={() => setSelected(v)}
+                defaultValue={String(draft?.get("answer") ?? "")}
+                rows={3}
                 required
               />
-              {r.choices ? (
-                <span>
-                  <strong>{v}</strong>
-                  {r.choices[i].recommended && <em>おすすめ</em>}
-                  <small>{r.choices[i].description}</small>
-                </span>
-              ) : (
-                answerName(r, v)
-              )}
-            </label>
-          ))}
-        </fieldset>
-      ) : (
+              <Voice label="回答" />
+            </div>
+          </div>
+        )}
         <div class={styles.field}>
-          <label for="review-answer">回答</label>
+          {choice() && (
+            <section class={styles.result}>
+              <b>進めるときに渡す指示</b>
+              <p>{choice()?.instruction}</p>
+            </section>
+          )}
+          <label for="review-reason">{r.choices ? "補足・追加指示（任意）" : "理由（任意）"}</label>
           <div class={voice.speechField}>
             <textarea
-              id="review-answer"
-              name="answer"
-              defaultValue={String(draft?.get("answer") ?? "")}
-              rows={3}
-              required
+              id="review-reason"
+              name="reason"
+              defaultValue={String(draft?.get("reason") ?? "")}
+              rows={2}
+              placeholder={
+                r.choices
+                  ? "説明を聞きたい点や、実行時の条件を書けます"
+                  : "判断の理由や修正してほしい点を残せます"
+              }
             />
-            <Voice label="回答" />
+            <Voice label="理由" />
           </div>
         </div>
-      )}
-      <div class={styles.field}>
-        {choice() && (
-          <section class={styles.result}>
-            <b>進めるときに渡す指示</b>
-            <p>{choice()?.instruction}</p>
-          </section>
+        {r.choices && (
+          <small>「詳しく聞く」では作業を開始しません。回答は元のスレッドで受け取ります。</small>
         )}
-        <label for="review-reason">{r.choices ? "補足・追加指示（任意）" : "理由（任意）"}</label>
-        <div class={voice.speechField}>
-          <textarea
-            id="review-reason"
-            name="reason"
-            defaultValue={String(draft?.get("reason") ?? "")}
-            rows={2}
-            placeholder={
-              r.choices
-                ? "説明を聞きたい点や、実行時の条件を書けます"
-                : "判断の理由や修正してほしい点を残せます"
-            }
-          />
-          <Voice label="理由" />
-        </div>
-      </div>
-      {r.choices && (
-        <small>「詳しく聞く」では作業を開始しません。回答は元のスレッドで受け取ります。</small>
-      )}
-      <p role="alert">{error()}</p>
-      <footer>
-        {props.later && (
-          <Action type="button" disabled={props.sending} onClick={() => props.later?.()}>
-            あとで確認
-          </Action>
-        )}
-        {r.choices ? (
-          <>
-            <Action type="submit" value="explain" disabled={props.sending || !choice()}>
-              詳しく聞く
+        <p role="alert">{error()}</p>
+        <footer>
+          {props.later && (
+            <Action type="button" disabled={props.sending} onClick={() => props.later?.()}>
+              あとで確認
             </Action>
+          )}
+          {r.choices ? (
+            <>
+              <Action type="submit" value="explain" disabled={props.sending || !choice()}>
+                詳しく聞く
+              </Action>
+              <Action
+                type="submit"
+                value="execute"
+                variant="primary"
+                disabled={props.sending || !choice()}
+              >
+                選んだ内容で進める
+              </Action>
+            </>
+          ) : (
             <Action
-              type="submit"
-              value="execute"
               variant="primary"
-              disabled={props.sending || !choice()}
+              type="submit"
+              disabled={props.sending || (!!bound && !selected())}
             >
-              選んだ内容で進める
+              回答を記録
             </Action>
-          </>
-        ) : (
-          <Action variant="primary" type="submit" disabled={props.sending}>
-            回答を記録
-          </Action>
-        )}
-      </footer>
-    </form>
+          )}
+        </footer>
+      </form>
+    </>
   );
 }

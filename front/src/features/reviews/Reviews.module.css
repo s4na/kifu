@@ -42,7 +42,7 @@ main.page {
 }
 .head,
 .queue nav,
-:is(.dialog, .page) footer {
+:is(.dialog, .page, .create) footer {
   display: flex;
   align-items: center;
   gap: var(--s2);
@@ -216,7 +216,7 @@ main.page {
   width: 16px;
   height: 16px;
 }
-:is(.dialog, .page) footer {
+:is(.dialog, .page, .create) footer {
   justify-content: flex-end;
   margin-top: var(--s4);
 }

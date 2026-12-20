@@ -23,7 +23,7 @@ func TestVoicePipe(t *testing.T) {
 		req.Header.Set("Content-Type", tc.kind)
 		req.Header.Set("Origin", tc.origin)
 		w := httptest.NewRecorder()
-		voiceHandler(strings.NewReader("{\"text\":\"ok\"}\n"), &out)(w, req)
+		codexHandler(strings.NewReader("{\"text\":\"ok\"}\n"), &out)(w, req)
 		if w.Code != tc.code || (tc.code != 200 && out.Len() != 0) || (tc.code == 200 && (out.String() != "YWI=\n" || w.Body.String() != "{\"text\":\"ok\"}\n")) {
 			t.Fatal(w.Code, out.Len())
 		}
@@ -45,7 +45,7 @@ func TestVoiceCommandMode(t *testing.T) {
 		req.Header.Set("Content-Type", "audio/pcm")
 		req.Header.Set("Origin", "http://localhost")
 		w := httptest.NewRecorder()
-		voiceHandler(strings.NewReader("{\"text\":\"ok\",\"call\":null}\n"), &out)(w, req)
+		codexHandler(strings.NewReader("{\"text\":\"ok\",\"call\":null}\n"), &out)(w, req)
 		if w.Code != tc.code || out.String() != tc.line {
 			t.Errorf("%s: status %d, command %q", tc.query, w.Code, out.String())
 		}
@@ -54,7 +54,7 @@ func TestVoiceCommandMode(t *testing.T) {
 
 func TestStatusChecksOnceWithoutRecording(t *testing.T) {
 	var out bytes.Buffer
-	handler := voiceHandler(strings.NewReader("{\"ready\":true}\n"), &out)
+	handler := codexHandler(strings.NewReader("{\"ready\":true}\n"), &out)
 	for _, origin := range []string{"http://localhost", "http://other", "http://localhost"} {
 		req := httptest.NewRequest("POST", "http://localhost/api/voice/status", nil)
 		req.Header.Set("Origin", origin)
@@ -75,7 +75,7 @@ func TestStatusChecksOnceWithoutRecording(t *testing.T) {
 
 func TestManualVoiceCheckBypassesAndInvalidatesCachedStatus(t *testing.T) {
 	var out bytes.Buffer
-	handler := voiceHandler(strings.NewReader("{\"ready\":true}\n{\"ready\":false}\n{\"ready\":false}\n"), &out)
+	handler := codexHandler(strings.NewReader("{\"ready\":true}\n{\"ready\":false}\n{\"ready\":false}\n"), &out)
 	for i, want := range []string{"true", "false", "false"} {
 		req := httptest.NewRequest("POST", "http://localhost/api/voice/status", nil)
 		req.Header.Set("Origin", "http://localhost")

@@ -60,6 +60,13 @@ func TestPasswordAndExternalIdentities(t *testing.T) {
 		t.Fatal(err)
 	}
 	check(external, secret, 200)
+	chat := httptest.NewRequest("POST", external+"/api/chat", nil)
+	chat.SetBasicAuth("editor", secret)
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, chat)
+	if w.Code != http.StatusNotFound {
+		t.Fatalf("cloud exposed local chat: %d", w.Code)
+	}
 	check(external, rand.Text(), 401)
 	another, err := s.Accounts.SetPassword("second", rand.Text())
 	if err != nil {

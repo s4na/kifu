@@ -78,8 +78,14 @@ func prepare(in NewReview, now time.Time, ps Platforms) (Review, error) {
 	if in.IssueID <= 0 || in.PreviousID < 0 || in.Question == "" {
 		return Review{}, errors.New("対象のイシューと質問を指定してください")
 	}
-	if in.Format != "text" && in.Format != "html" {
-		return Review{}, errors.New("資料の形式は text または html を指定してください")
+	switch in.Format {
+	case "text", "html":
+	case "ui":
+		if err := validateMaterial(in.Body); err != nil {
+			return Review{}, err
+		}
+	default:
+		return Review{}, errors.New("資料の形式は text、html、ui のいずれかを指定してください")
 	}
 	switch in.Kind {
 	case "approval", "text":

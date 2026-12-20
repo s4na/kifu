@@ -33,25 +33,24 @@
   scroll-margin-bottom: 10rem;
 }
 .welcome {
-  padding: 10vh 0 var(--s6);
-  max-width: 600px;
-  margin-inline: auto;
+  padding-block: var(--s6);
 }
-.welcome p,
-.tools {
+.welcome p {
+  margin: 0 0 var(--s1);
+  font-size: var(--compact);
   color: var(--muted);
 }
 .welcome button {
-  margin-block: var(--s1);
-  border: 1px solid var(--line);
+  display: block;
+  min-height: 40px;
+  margin-left: calc(-1 * var(--s2));
+  padding-inline: var(--s2);
   text-align: left;
-  width: 100%;
-  justify-content: start;
-  padding: var(--s3) var(--s4);
-  gap: var(--s3);
-}
-.welcome svg {
   color: var(--slate);
+}
+.welcome button:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 .question {
   width: fit-content;
@@ -66,35 +65,11 @@
   flex-wrap: wrap;
   justify-content: flex-start;
   font-size: var(--compact);
-  padding-top: var(--s3);
-  border-top: 1px solid var(--line);
+  color: var(--muted);
 }
 .tools button {
-  border: 1px solid var(--control);
-  color: var(--secondary);
-  padding: var(--s2) var(--s3);
-}
-.tools .share {
   color: var(--slate);
-  background: var(--slate-bg);
-  border-color: transparent;
-  font-weight: var(--weight-emphasis);
-}
-.tools .share:hover {
-  border-color: var(--slate);
-}
-.tools span[data-generating] {
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
-  color: var(--slate);
-}
-.tools span[data-generating]::before {
-  content: "";
-  background: currentColor;
-  width: 0.6em;
-  height: 0.6em;
-  border-radius: 50%;
+  padding: var(--s2);
 }
 .tools span:empty {
   display: none;
@@ -147,9 +122,6 @@ dialog.review > form {
 @media (max-width: 720px) {
   .chat {
     min-height: calc(100dvh - 68px);
-  }
-  .welcome {
-    padding-top: var(--s6);
   }
   .composer small {
     line-height: 1.6;

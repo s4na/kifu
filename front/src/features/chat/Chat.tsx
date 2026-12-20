@@ -117,27 +117,19 @@ export function Chat(props: { config: Config; changed: () => void }) {
           each={turns()}
           fallback={
             <div class={styles.welcome}>
-              <h2>何を一緒に考えますか？</h2>
-              <p>回答の途中から、案を選んだり条件を変えたりできます。</p>
+              <p>入力例</p>
               {[
+                ["公開方法を比較する", "一括公開と段階公開を、作業量と影響範囲で比較したい"],
                 [
-                  "kanban",
-                  "公開方法を比較する",
-                  "一括公開と段階公開を、作業量と影響範囲で比較したい",
-                ],
-                [
-                  "review",
                   "DB移行前の準備を確認する",
                   "DB移行前に、互換性と復元手順をチェックリストで確認したい",
                 ],
                 [
-                  "schedule",
                   "人数ごとの作業時間を試算する",
                   "人数を変えて、1人6時間で作業できる合計時間を試算したい",
                 ],
-              ].map(([icon, label, example]) => (
+              ].map(([label, example]) => (
                 <Action
-                  icon={icon}
                   onClick={() => {
                     input.value = example;
                     input.focus();
@@ -163,12 +155,7 @@ export function Chat(props: { config: Config; changed: () => void }) {
                   changed={(_id, _value, values) => turn.setValues(values)}
                 />
                 <div class={styles.tools}>
-                  <span
-                    role="status"
-                    data-generating={turn.status() === "生成中…" ? "" : undefined}
-                  >
-                    {turn.status()}
-                  </span>
+                  <span role="status">{turn.status()}</span>
                   {!!turn.values().size && (
                     <Action icon="plus" onClick={() => readSelection(turn)}>
                       選択・入力をメッセージに追加
@@ -176,7 +163,6 @@ export function Chat(props: { config: Config; changed: () => void }) {
                   )}
                   {!turn.status() && (
                     <Action
-                      class={styles.share}
                       icon="review"
                       onClick={() => {
                         setReview(turn);

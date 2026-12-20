@@ -4,7 +4,7 @@ JSON で指定した選択肢や入力欄をブラウザに表示します。描
 
 ## 使い始める
 
-`npm install ./kifu-interactive-0.2.1.tgz` で手元のパッケージを追加します。次は Vite などで CSS を読み込めるアプリの例です。
+`npm install ./kifu-interactive-0.2.2.tgz` で手元のパッケージを追加します。次は Vite などで CSS を読み込めるアプリの例です。
 
 ```js
 import { createSurface, mount } from "@kifu/interactive";
@@ -46,7 +46,7 @@ ui.finish('"text":"プロジェクターを利用できます。"}');
 
 ## 複数の案を比較する
 
-`choice` の後に `matrix` を追加すると、候補の順に評価と根拠が表示されます。利用者は重み（0〜5）と評価（1〜5）を変更できます。点数で候補が自動選択されることはありません。
+`choice` の直後にその候補を比較する `matrix` を置くと、列見出しで案を選べます。生成中に追加された選択欄は、操作中に位置が変わらないよう表の外に残ります。利用者は重み（0〜5）と評価（1〜5）を変更できます。点数で候補が自動選択されることはありません。
 
 ```js
 import { createSurface, scoreMatrix } from "@kifu/interactive";

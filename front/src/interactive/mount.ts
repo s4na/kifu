@@ -52,7 +52,7 @@ export function mount(host: HTMLElement, model: SurfaceModel, options: MountOpti
     return input;
   }
 
-  function render(block: Block) {
+  function render(block: Block, columnButtons?: HTMLButtonElement[]): HTMLElement {
     switch (block.type) {
       case "matrix": {
         const source = model.blocks.find((b) => "id" in b && b.id === block.source);
@@ -63,17 +63,18 @@ export function mount(host: HTMLElement, model: SurfaceModel, options: MountOpti
         wrap.addEventListener(
           "focusin",
           () => {
-            const score = wrap.querySelector("td select:focus-visible");
-            if (score && wrap.scrollWidth > wrap.clientWidth)
-              score.scrollIntoView({ block: "nearest", inline: "nearest" });
+            const control = wrap.querySelector(":is(td select, th button):focus-visible");
+            if (control && wrap.scrollWidth > wrap.clientWidth)
+              control.scrollIntoView({ block: "nearest", inline: "nearest" });
           },
           events,
         );
         const table = el("table");
         table.createCaption().textContent = "5点が最高評価です。重み0の項目は除きます。";
         const header = table.createTHead().insertRow();
-        for (const text of ["評価軸と重み", ...source.options]) {
-          const th = el("th", text);
+        for (const value of ["評価軸と重み", ...(columnButtons ?? source.options)]) {
+          const th = el("th");
+          th.append(value);
           th.scope = "col";
           header.append(th);
         }
@@ -101,28 +102,22 @@ export function mount(host: HTMLElement, model: SurfaceModel, options: MountOpti
         total.append(title);
         const outputs = source.options.map(() => {
           const output = el("output");
-          const bar = el("progress");
-          bar.setAttribute("aria-hidden", "true");
-          total.insertCell().append(output, bar);
-          return { output, bar };
+          total.insertCell().append(output);
+          return output;
         });
         updates.push((values) => {
           const { points, max } = scoreMatrix(block, values);
-          outputs.forEach(({ output, bar }, i) => {
+          outputs.forEach((output, i) => {
             const score = points[i];
             if (score === null) {
               const note = max ? "未評価あり" : "重みなし";
               if (output.textContent !== note) output.textContent = note;
-            } else if (bar.hidden || bar.max !== max || bar.value !== score) {
+            } else if (output.textContent !== score + " / " + max) {
               output.replaceChildren(el("b", String(score)), " / " + max);
-              bar.max = max;
-              bar.value = score;
             }
-            bar.hidden = score === null;
             const selected = values.get(block.source) === source.options[i];
-            for (const row of table.rows) {
-              row.cells[i + 1].classList.toggle("interactive-selected", selected);
-            }
+            header.cells[i + 1].classList.toggle("interactive-selected", selected);
+            total.cells[i + 1].classList.toggle("interactive-selected", selected);
           });
         });
         wrap.append(table);
@@ -177,11 +172,9 @@ export function mount(host: HTMLElement, model: SurfaceModel, options: MountOpti
       case "choice": {
         const group = el("fieldset");
         group.className = "interactive-choice";
-        const buttons = el("div");
         if (options.question === block.label) group.setAttribute("aria-label", block.label);
         else group.append(el("legend", block.label));
-        group.append(buttons);
-        for (const value of block.options) {
+        const buttons = block.options.map((value) => {
           const button = options.button?.() ?? el("button");
           button.type = "button";
           button.textContent = value;
@@ -190,7 +183,17 @@ export function mount(host: HTMLElement, model: SurfaceModel, options: MountOpti
             button.disabled = disabled;
             button.setAttribute("aria-pressed", String(values.get(block.id) === value));
           });
-          buttons.append(button);
+          return button;
+        });
+        // Reuse the headers for a complete comparison. Never move a choice during streaming.
+        const next = initial[count];
+        if (next?.type === "matrix" && next.source === block.id) {
+          count++;
+          group.append(render(next, buttons));
+        } else {
+          const row = el("div");
+          row.append(...buttons);
+          group.append(row);
         }
         return group;
       }
@@ -291,6 +294,7 @@ export function mount(host: HTMLElement, model: SurfaceModel, options: MountOpti
     for (const apply of updates) apply(values);
   }
 
+  const initial = model.blocks;
   update();
   host.append(root);
   const unsubscribe = model.subscribe(update);

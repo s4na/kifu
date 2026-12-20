@@ -121,20 +121,11 @@ main.page {
   display: block;
   text-align: left;
   width: 100%;
-  padding: 13px 14px;
-  border: 1px solid var(--line);
-  background: var(--paper);
-  margin-bottom: var(--s2);
-  box-shadow: var(--shadow);
-}
-.entry[aria-current],
-.entry:hover {
-  border-color: var(--slate);
+  padding: var(--s2) var(--s3);
+  margin-bottom: var(--s1);
 }
 .entry[aria-current] {
-  background: var(--slate-bg);
-  color: var(--slate);
-  box-shadow: none;
+  background: var(--hover);
 }
 .entry[aria-current] > span:first-child {
   font-weight: var(--weight-emphasis);
@@ -158,10 +149,6 @@ main.page {
   gap: var(--s2);
 }
 .detail h3 span {
-  color: var(--warning);
-  background: var(--canvas);
-  padding: 3px 9px;
-  border-radius: 18px;
   font-size: var(--small);
 }
 .detail h2 {
@@ -183,8 +170,7 @@ main.page {
   gap: var(--s3);
 }
 .answer strong {
-  color: var(--slate);
-  font-size: var(--medium);
+  font-weight: var(--weight-emphasis);
 }
 .response .record {
   cursor: pointer;
@@ -196,9 +182,8 @@ main.page {
 }
 .summary {
   white-space: pre-wrap;
-  padding: var(--s3) var(--s4);
-  border-radius: var(--radius);
-  background: var(--canvas);
+  padding-left: var(--s3);
+  border-left: 2px solid var(--control);
   color: var(--secondary);
   font-size: var(--compact);
   line-height: 1.8;
@@ -326,12 +311,11 @@ main.page {
   flex-wrap: wrap;
 }
 .preview > header strong {
-  font-size: var(--medium);
-  color: var(--slate);
+  font-weight: var(--weight-emphasis);
 }
 .preview > header button {
   font-size: var(--compact);
-  border: 1px solid var(--line);
+  color: var(--muted);
 }
 .preview > p {
   color: var(--muted);

@@ -1,11 +1,19 @@
 .chat {
   display: flex;
   flex-direction: column;
-  max-width: 860px;
+  max-width: 820px;
   width: 100%;
   min-height: 100dvh;
   margin-inline: auto;
   overflow-wrap: anywhere;
+}
+.chat > header {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: var(--s3);
+}
+.chat > header button {
+  font-size: var(--compact);
+  color: var(--slate);
 }
 .chat > header,
 .composer > div,
@@ -19,19 +27,31 @@
   flex: 1;
 }
 .thread article {
-  padding-block: var(--s5);
+  padding-block: var(--s6);
+}
+.thread :is(button, select, input) {
+  scroll-margin-bottom: 10rem;
 }
 .welcome {
-  padding: 12vh 0 var(--s6);
+  padding: 10vh 0 var(--s6);
+  max-width: 600px;
+  margin-inline: auto;
 }
 .welcome p,
 .tools {
   color: var(--muted);
 }
 .welcome button {
-  margin: var(--s1) var(--s2) var(--s1) 0;
+  margin-block: var(--s1);
   border: 1px solid var(--line);
   text-align: left;
+  width: 100%;
+  justify-content: start;
+  padding: var(--s3) var(--s4);
+  gap: var(--s3);
+}
+.welcome svg {
+  color: var(--slate);
 }
 .question {
   width: fit-content;
@@ -46,6 +66,35 @@
   flex-wrap: wrap;
   justify-content: flex-start;
   font-size: var(--compact);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line);
+}
+.tools button {
+  border: 1px solid var(--control);
+  color: var(--secondary);
+  padding: var(--s2) var(--s3);
+}
+.tools .share {
+  color: var(--slate);
+  background: var(--slate-bg);
+  border-color: transparent;
+  font-weight: var(--weight-emphasis);
+}
+.tools .share:hover {
+  border-color: var(--slate);
+}
+.tools span[data-generating] {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  color: var(--slate);
+}
+.tools span[data-generating]::before {
+  content: "";
+  background: currentColor;
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
 }
 .tools span:empty {
   display: none;
@@ -60,12 +109,22 @@
   border: 1px solid var(--control);
   box-shadow: var(--shadow);
   border-radius: var(--panel);
-  padding: var(--s2);
+  padding: var(--s3);
+  align-items: flex-end;
+}
+.composer > div:focus-within {
+  border-color: var(--slate);
+  box-shadow: 0 0 0 2px var(--slate-bg);
 }
 .composer textarea {
   border: 0;
   box-shadow: none;
   max-height: 30dvh;
+  padding: var(--s1);
+  resize: none;
+}
+.composer textarea:focus-visible {
+  outline-offset: var(--s1);
 }
 .composer button {
   flex: none;
@@ -79,8 +138,20 @@ dialog.review {
   padding: 0;
   width: min(600px, 96vw);
 }
+dialog.review:has(> form[data-format="ui"]) {
+  width: min(1060px, 96vw);
+}
+dialog.review > form {
+  max-height: 90dvh;
+}
 @media (max-width: 720px) {
   .chat {
     min-height: calc(100dvh - 68px);
+  }
+  .welcome {
+    padding-top: var(--s6);
+  }
+  .composer small {
+    line-height: 1.6;
   }
 }

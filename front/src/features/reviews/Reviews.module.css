@@ -1,14 +1,16 @@
 dialog.dialog {
+  container-type: inline-size;
   width: min(1060px, 96vw);
   padding: 0;
   max-height: 94dvh;
   overflow-wrap: anywhere;
 }
 main.page {
+  container-type: inline-size;
   height: 100dvh;
   display: flex;
   flex-direction: column;
-  padding-block: var(--s6) 0;
+  padding-bottom: 0;
   overflow-wrap: anywhere;
 }
 .page .head {
@@ -30,7 +32,8 @@ main.page {
 }
 @media (max-width: 720px) {
   main.page {
-    height: calc(100dvh - 68px);
+    min-height: 0;
+    flex: 1;
     padding: 0;
   }
   .page .head {
@@ -126,16 +129,18 @@ main.page {
 }
 .entry[aria-current],
 .entry:hover {
-  background: var(--paper);
-  border-color: var(--ink);
+  border-color: var(--slate);
 }
 .entry[aria-current] {
-  box-shadow: inset 0 0 0 0.5px var(--ink);
+  background: var(--slate-bg);
+  color: var(--slate);
+  box-shadow: none;
 }
 .entry[aria-current] > span:first-child {
   font-weight: var(--weight-emphasis);
 }
 .entry small {
+  font-family: inherit;
   display: block;
   margin-top: 6px;
   line-height: 1.6;
@@ -161,6 +166,42 @@ main.page {
 }
 .detail h2 {
   margin: var(--s3) 0 5px;
+}
+.detail > small,
+.create small {
+  font-family: inherit;
+  line-height: 1.6;
+}
+.response {
+  border-top: 1px solid var(--line);
+  padding-top: var(--s4);
+  margin-top: var(--s4);
+}
+.answer {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s3);
+}
+.answer strong {
+  color: var(--slate);
+  font-size: var(--medium);
+}
+.response .record {
+  cursor: pointer;
+  margin-block: var(--s3);
+  width: fit-content;
+}
+.response .record button {
+  margin: 0;
+}
+.summary {
+  white-space: pre-wrap;
+  padding: var(--s3) var(--s4);
+  border-radius: var(--radius);
+  background: var(--canvas);
+  color: var(--secondary);
+  font-size: var(--compact);
+  line-height: 1.8;
 }
 .detail iframe,
 .copy {
@@ -237,15 +278,88 @@ main.page {
   margin-top: var(--s2);
 }
 .create {
+  container-type: inline-size;
   max-width: 600px;
+  width: 100%;
   max-height: 78dvh;
   margin: auto;
   padding: var(--s5) var(--s6);
 }
+.create:has(.preview) {
+  max-width: 1060px;
+}
+.workspace {
+  margin-block: var(--s5);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s6);
+}
+.editor {
+  display: grid;
+  gap: var(--s4);
+  align-content: start;
+}
+.editor > label,
+.editor .field {
+  margin: 0;
+}
+.editor .field[hidden] {
+  display: none;
+}
+.reference summary {
+  font-size: var(--compact);
+  cursor: pointer;
+  color: var(--muted);
+}
+.reference[open] summary {
+  margin-bottom: var(--s2);
+}
+.preview {
+  border-top: 1px solid var(--line);
+  padding-top: var(--s4);
+}
+.preview > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  flex-wrap: wrap;
+}
+.preview > header strong {
+  font-size: var(--medium);
+  color: var(--slate);
+}
+.preview > header button {
+  font-size: var(--compact);
+  border: 1px solid var(--line);
+}
+.preview > p {
+  color: var(--muted);
+}
+.create > footer {
+  border-top: 1px solid var(--line);
+  padding-top: var(--s4);
+}
+@container (min-width: 760px) {
+  .workspace:has(.preview) {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+    gap: var(--s8);
+  }
+  .preview {
+    border-top: 0;
+    padding: 0 0 0 var(--s8);
+    border-left: 1px solid var(--line);
+  }
+}
 .fields {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--s3);
+}
+@container (max-width: 340px) {
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .field {
   display: grid;
@@ -280,6 +394,8 @@ main.page {
     font-size: var(--compact);
     padding-inline: 7px;
   }
+}
+@container (max-width: 660px) {
   .inbox {
     display: block;
   }
@@ -351,8 +467,17 @@ dialog.dialog:modal {
   cursor: pointer;
 }
 
-.page :is(.queue, .detail, .create) {
-  padding-bottom: 76px;
+.head button[data-floating] {
+  position: relative;
+  inset: auto;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  z-index: auto;
+  border: 0;
+  box-shadow: none;
+  border-radius: var(--radius);
+  color: var(--slate);
 }
 
 @media (max-width: 720px) and (prefers-reduced-motion: no-preference) {

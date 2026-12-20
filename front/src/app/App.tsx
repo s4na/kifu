@@ -153,7 +153,7 @@ function App(props: { page: Page; action?: string }) {
             ))}
           {activity && <Activity readOnly={page.config.read_only} changed={reload} />}
           {inbox && (
-            <main class={reviews.page}>
+            <main class={reviews.page} data-mode="reviews">
               <Reviews
                 workspace={workspace}
                 config={workspace.config()}

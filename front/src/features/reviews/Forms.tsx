@@ -97,206 +97,217 @@ export function RequestForm(props: {
   return (
     <form
       class={styles.create}
+      data-format={format()}
       aria-busy={saving() ? "true" : "false"}
       onSubmit={create}
       onInput={props.changed}
     >
       <h2>{prev ? "再確認を依頼" : "確認事項を追加"}</h2>
-      {fixed ? (
-        <label>
-          イシュー
-          <input value={props.title(fixed)} readonly />
-        </label>
-      ) : (
-        <ItemPicker
-          field="issue"
-          scope="review"
-          label="イシュー"
-          placeholder="イシュー名・ID で検索"
-          required
-          changed={() => setError("")}
-        />
-      )}
-      {props.config.me && !!props.config.directory?.users?.length && (
-        <label>
-          回答者（任意）
-          <select name="reviewer" value={prev?.reviewer_id ?? ""}>
-            <option value="">指定しない</option>
-            {props.config.directory.users
-              .filter((user) => !user.unlinked && user.access !== "read")
-              .map((user) => (
-                <option value={user.id}>
-                  {user.nickname}（{user.email || user.id}）
-                </option>
-              ))}
-          </select>
-          <small>指定した人だけが回答できます。</small>
-        </label>
-      )}
-      <div class={styles.field}>
-        <label for="review-question">質問</label>
-        <div class={voice.speechField}>
-          <input
-            id="review-question"
-            type="text"
-            required
-            name="question"
-            defaultValue={initial?.question ?? ""}
-            onInput={(e) => setQuestion(e.currentTarget.value)}
-          />
-          <Voice label="質問" />
-        </div>
-      </div>
-      <div class={styles.fields}>
-        <label>
-          プラットフォーム（任意）
-          <select
-            name="platform"
-            value={platform()}
-            onChange={(e) => setPlatform(e.currentTarget.value)}
-          >
-            <option value="">URL から判定</option>
-            {props.platforms.map((p) => (
-              <option value={p.id}>{p.name}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          参照先（任意）
-          <input
-            name="path"
-            type="text"
-            defaultValue={previousSource ? prev?.path : ""}
-            placeholder={
-              props.platforms.find((p) => p.id === platform())?.hint ||
-              (platform() ? "相対パスまたは URL" : "参照先の URL")
-            }
-          />
-        </label>
-      </div>
-      <div class={styles.fields}>
-        <label>
-          資料の形式
-          <select
-            value={format()}
-            onChange={(e) => setFormat(e.currentTarget.value as NonNullable<Review["format"]>)}
-          >
-            {options({ text: "テキスト", ui: "対話型 UI", html: "HTML" })}
-          </select>
-        </label>
-        <label>
-          回答方法
-          <select
-            value={kind()}
-            onChange={(e) => setKind(e.currentTarget.value as keyof typeof methods)}
-          >
-            {options(methods)}
-          </select>
-        </label>
-      </div>
-      <div hidden={kind() !== "choice"}>
-        <label for="review-options">選択肢（1行に1件、2件以上）</label>
-        <div class={voice.speechField}>
-          <textarea
-            id="review-options"
-            name="options"
-            disabled={kind() !== "choice"}
-            required
-            rows={3}
-            defaultValue={initial?.options?.join("\n") ?? ""}
-            onInput={(e) => setCandidates(e.currentTarget.value)}
-          />
-          <Voice label="選択肢" />
-        </div>
-      </div>
-      <div class={styles.field}>
-        {format() === "ui" && (
-          <>
-            {!initial && kind() !== "choice" && !body().trim() && (
-              <Action
-                onClick={() => {
-                  setKind("choice");
-                  setSimple(true);
-                  props.changed();
-                }}
-              >
-                選択式の比較表を作る
-              </Action>
-            )}
-            {canBuild() && (
-              <Action
-                onClick={() => {
-                  setSimple(!simple());
-                  setEditSource(true);
-                }}
-              >
-                {building() ? "JSONを直接入力" : "選択肢から比較表を作る"}
-              </Action>
-            )}
-            {building() && (
-              <>
-                <label>
-                  評価軸（1行に1件）
-                  <textarea
-                    rows={3}
-                    value={axes()}
-                    onInput={(e) => setAxes(e.currentTarget.value)}
-                  />
-                </label>
-                <label>
-                  確認項目（任意・1行に1件）
-                  <textarea
-                    rows={2}
-                    placeholder="例　旧バージョンでも読み込める"
-                    value={checks()}
-                    onInput={(e) => setChecks(e.currentTarget.value)}
-                  />
-                </label>
-                <small>回答者が重みと評価を設定できます。</small>
-              </>
-            )}
-            <strong>確認用のプレビュー</strong>
-            <Show when={preview()} keyed>
-              {(model) => <Surface model={model} />}
-            </Show>
-            <small>
-              画面の定義だけが共有されます。チャットやプレビューでの選択や入力は含まれません。
-            </small>
-            {!building() && (!!body() || !editSource()) && (
-              <Action
-                aria-expanded={editSource() ? "true" : "false"}
-                onClick={() => setEditSource((v) => !v)}
-              >
-                {editSource() ? "定義を隠す" : "画面の定義を編集"}
-              </Action>
-            )}
-          </>
-        )}
-        <div hidden={format() === "ui" && (!editSource() || building())}>
-          <label for="review-body">確認してほしい内容</label>
-          <div class={voice.speechField}>
-            <textarea
-              id="review-body"
-              name="body"
-              rows={5}
-              defaultValue={initial?.body ?? ""}
-              onInput={(e) => setBody(e.currentTarget.value)}
-              aria-describedby={format() === "html" ? "review-html-help" : undefined}
+      <div class={styles.workspace}>
+        <div class={styles.editor}>
+          {fixed ? (
+            <label>
+              イシュー
+              <input value={props.title(fixed)} readonly />
+            </label>
+          ) : (
+            <ItemPicker
+              field="issue"
+              scope="review"
+              label="イシュー"
+              placeholder="イシュー名・ID で検索"
+              required
+              changed={() => setError("")}
             />
-            <Voice label="確認してほしい内容" />
+          )}
+          {props.config.me && !!props.config.directory?.users?.length && (
+            <label>
+              回答者（任意）
+              <select name="reviewer" value={prev?.reviewer_id ?? ""}>
+                <option value="">指定しない</option>
+                {props.config.directory.users
+                  .filter((user) => !user.unlinked && user.access !== "read")
+                  .map((user) => (
+                    <option value={user.id}>
+                      {user.nickname}（{user.email || user.id}）
+                    </option>
+                  ))}
+              </select>
+              <small>指定した人だけが回答できます。</small>
+            </label>
+          )}
+          <div class={styles.field}>
+            <label for="review-question">質問</label>
+            <div class={voice.speechField}>
+              <input
+                id="review-question"
+                type="text"
+                required
+                name="question"
+                defaultValue={initial?.question ?? ""}
+                onInput={(e) => setQuestion(e.currentTarget.value)}
+              />
+              <Voice label="質問" />
+            </div>
           </div>
-          {format() === "ui" && (
-            <small>
-              1行に1部品のJSONを入力します。例　{'{"type":"text","text":"公開日の比較"}'}
-              <br />
-              最初の選択欄を回答に使うには、選択肢を同じ順にしてください。
+          <div class={styles.fields}>
+            <label>
+              資料の形式
+              <select
+                value={format()}
+                onChange={(e) => setFormat(e.currentTarget.value as NonNullable<Review["format"]>)}
+              >
+                {options({ text: "テキスト", ui: "対話型 UI", html: "HTML" })}
+              </select>
+            </label>
+            <label>
+              回答方法
+              <select
+                value={kind()}
+                onChange={(e) => setKind(e.currentTarget.value as keyof typeof methods)}
+              >
+                {options(methods)}
+              </select>
+            </label>
+          </div>
+          <div class={styles.field} hidden={kind() !== "choice"}>
+            <label for="review-options">選択肢（1行に1件、2件以上）</label>
+            <div class={voice.speechField}>
+              <textarea
+                id="review-options"
+                name="options"
+                disabled={kind() !== "choice"}
+                required
+                rows={2}
+                defaultValue={initial?.options?.join("\n") ?? ""}
+                onInput={(e) => setCandidates(e.currentTarget.value)}
+              />
+              <Voice label="選択肢" />
+            </div>
+          </div>
+          {building() && (
+            <>
+              <label>
+                評価軸（1行に1件）
+                <textarea rows={3} value={axes()} onInput={(e) => setAxes(e.currentTarget.value)} />
+              </label>
+              <label>
+                確認項目（任意・1行に1件）
+                <textarea
+                  rows={2}
+                  placeholder="例　旧バージョンでも読み込める"
+                  value={checks()}
+                  onInput={(e) => setChecks(e.currentTarget.value)}
+                />
+              </label>
+            </>
+          )}
+          <div class={styles.field} hidden={format() === "ui" && (!editSource() || building())}>
+            <label for="review-body">確認してほしい内容</label>
+            <div class={voice.speechField}>
+              <textarea
+                id="review-body"
+                name="body"
+                rows={5}
+                defaultValue={initial?.body ?? ""}
+                onInput={(e) => setBody(e.currentTarget.value)}
+                aria-describedby={format() === "html" ? "review-html-help" : undefined}
+              />
+              <Voice label="確認してほしい内容" />
+            </div>
+            {format() === "ui" && (
+              <small>
+                1行に1部品のJSONを入力します。例　{'{"type":"text","text":"公開日の比較"}'}
+                <br />
+                最初の選択欄を回答に使うには、選択肢を同じ順にしてください。
+              </small>
+            )}
+          </div>
+          {format() === "html" && (
+            <small id="review-html-help">
+              表示専用です。スクリプト、画像、外部リンク、フォームは使えません。
             </small>
           )}
+          <details class={styles.reference} open={!!prev?.path}>
+            <summary>参照先を指定</summary>
+            <div class={styles.fields}>
+              <label>
+                プラットフォーム（任意）
+                <select
+                  name="platform"
+                  value={platform()}
+                  onChange={(e) => setPlatform(e.currentTarget.value)}
+                >
+                  <option value="">URL から判定</option>
+                  {props.platforms.map((p) => (
+                    <option value={p.id}>{p.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                参照先（任意）
+                <input
+                  name="path"
+                  type="text"
+                  defaultValue={previousSource ? prev?.path : ""}
+                  placeholder={
+                    props.platforms.find((p) => p.id === platform())?.hint ||
+                    (platform() ? "相対パスまたは URL" : "参照先の URL")
+                  }
+                />
+              </label>
+            </div>
+          </details>
         </div>
-        {format() === "html" && (
-          <small id="review-html-help">
-            表示専用です。スクリプト、画像、外部リンク、フォームは使えません。
-          </small>
+        {format() === "ui" && (
+          <section class={styles.preview}>
+            <header>
+              <strong>プレビュー</strong>
+              {!initial && kind() !== "choice" && !body().trim() && (
+                <Action
+                  onClick={() => {
+                    setKind("choice");
+                    setSimple(true);
+                    props.changed();
+                  }}
+                >
+                  選択式の比較表を作る
+                </Action>
+              )}
+              {canBuild() && (
+                <Action
+                  onClick={() => {
+                    setSimple(!simple());
+                    setEditSource(true);
+                  }}
+                >
+                  {building() ? "JSONを直接入力" : "選択肢から比較表を作る"}
+                </Action>
+              )}
+              {!building() && (!!body() || !editSource()) && (
+                <Action
+                  aria-expanded={editSource() ? "true" : "false"}
+                  onClick={() => setEditSource((v) => !v)}
+                >
+                  {editSource() ? "定義を隠す" : "画面の定義を編集"}
+                </Action>
+              )}
+            </header>
+            <Show
+              when={preview()}
+              keyed
+              fallback={
+                <p>
+                  {building()
+                    ? "選択肢を2件以上、評価軸を1件以上入力すると、比較表が表示されます。"
+                    : "画面の定義を入力すると、ここで操作を試せます。"}
+                </p>
+              }
+            >
+              {(model) => <Surface model={model} />}
+            </Show>
+            {preview() && <small>ここでの選択や入力は共有されません。</small>}
+          </section>
         )}
       </div>
       {prev && <p>前回の資料と回答は履歴に残ります。</p>}
@@ -405,6 +416,7 @@ export function Decision(props: {
         )}
         <Surface
           model={model}
+          question={r.question}
           disabled={locked || props.sending}
           changed={(id, value, inputs) => {
             if (id === bound) select(value);
@@ -416,7 +428,7 @@ export function Decision(props: {
           <small>
             {r.answered_at
               ? "試算用の欄には初期値を表示しています。"
-              : "試算用の値は保存されません。必要な内容は回答や理由に記入してください。"}
+              : "試算やメモは保存されません。"}
           </small>
         )}
       </>
@@ -491,11 +503,18 @@ export function Decision(props: {
   return (
     <>
       {material}
-      <form onSubmit={answer} onInput={(e) => saveDraft(new FormData(e.currentTarget))}>
+      <form
+        class={model ? styles.response : undefined}
+        onSubmit={answer}
+        onInput={(e) => saveDraft(new FormData(e.currentTarget))}
+      >
         {bound && !r.choices ? (
           <>
             <input type="hidden" name="answer" value={selected()} />
-            <b>回答　{selected() || "未選択"}</b>
+            <div class={styles.answer}>
+              <span>回答</span>
+              <strong>{selected() || "未選択"}</strong>
+            </div>
           </>
         ) : values ? (
           <fieldset class={styles.choices} data-actionable={!!r.choices}>
@@ -562,7 +581,7 @@ export function Decision(props: {
         </div>
         {canRecord && (
           <>
-            <div class={styles.record}>
+            <label class={styles.record}>
               <Check
                 label="比較結果・確認状況を理由に含める"
                 checked={include()}
@@ -573,8 +592,8 @@ export function Decision(props: {
                 }}
               />
               比較結果・確認状況を理由に含める
-            </div>
-            {include() && <div class={styles.result}>{summary()}</div>}
+            </label>
+            {include() && <div class={styles.summary}>{summary()}</div>}
           </>
         )}
         {r.choices && (

@@ -98,6 +98,7 @@ export function Chat(props: { config: Config; changed: () => void }) {
         <h2>チャット</h2>
         {!!turns().length && (
           <Action
+            icon="plus"
             disabled={busy()}
             onClick={() => {
               history.length = 0;
@@ -117,20 +118,32 @@ export function Chat(props: { config: Config; changed: () => void }) {
           fallback={
             <div class={styles.welcome}>
               <h2>何を一緒に考えますか？</h2>
-              <p>回答の途中から、選択肢やスライダーを操作できます。</p>
+              <p>回答の途中から、案を選んだり条件を変えたりできます。</p>
               {[
-                "リリース方法を2案で比較して、選べるようにして",
-                "機能フラグでの段階公開と一括公開を、実装負荷・影響範囲・切り戻しやすさで比較したい",
-                "DB移行を進めるか判断したい。互換性、復元テスト、中止条件を確認リストにして",
-                "人数を変えて、1人6時間で作業できる合計時間を試算したい",
-              ].map((example) => (
+                [
+                  "kanban",
+                  "公開方法を比較する",
+                  "一括公開と段階公開を、作業量と影響範囲で比較したい",
+                ],
+                [
+                  "review",
+                  "DB移行前の準備を確認する",
+                  "DB移行前に、互換性と復元手順をチェックリストで確認したい",
+                ],
+                [
+                  "schedule",
+                  "人数ごとの作業時間を試算する",
+                  "人数を変えて、1人6時間で作業できる合計時間を試算したい",
+                ],
+              ].map(([icon, label, example]) => (
                 <Action
+                  icon={icon}
                   onClick={() => {
                     input.value = example;
                     input.focus();
                   }}
                 >
-                  {example}
+                  {label}
                 </Action>
               ))}
             </div>
@@ -150,14 +163,20 @@ export function Chat(props: { config: Config; changed: () => void }) {
                   changed={(_id, _value, values) => turn.setValues(values)}
                 />
                 <div class={styles.tools}>
-                  <span role="status">{turn.status()}</span>
+                  <span
+                    role="status"
+                    data-generating={turn.status() === "生成中…" ? "" : undefined}
+                  >
+                    {turn.status()}
+                  </span>
                   {!!turn.values().size && (
-                    <Action onClick={() => readSelection(turn)}>
+                    <Action icon="plus" onClick={() => readSelection(turn)}>
                       選択・入力をメッセージに追加
                     </Action>
                   )}
                   {!turn.status() && (
                     <Action
+                      class={styles.share}
                       icon="review"
                       onClick={() => {
                         setReview(turn);
@@ -199,10 +218,7 @@ export function Chat(props: { config: Config; changed: () => void }) {
             </Action>
           )}
         </div>
-        <small>
-          送信すると、入力内容とこの会話の直近の履歴が Codex
-          に送られます。ページを離れると会話は消えます。
-        </small>
+        <small>入力と直近の会話が Codex に送られます。ページを離れると会話は消えます。</small>
       </form>
       <Dialog
         bind={(el) => {

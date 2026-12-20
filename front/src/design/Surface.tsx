@@ -6,6 +6,7 @@ import styles from "./Surface.module.css";
 
 export function Surface(props: {
   model: SurfaceModel;
+  question?: string;
   changed?: MountOptions["onChange"];
   disabled?: boolean;
 }) {
@@ -14,6 +15,7 @@ export function Surface(props: {
   function attach(host: HTMLDivElement) {
     view = mount(host, props.model, {
       locale: "ja-JP",
+      question: props.question,
       disabled: props.disabled,
       button: () => runWithOwner(owner, () => <Action />) as HTMLButtonElement,
       onChange: (id, value, values) => props.changed?.(id, value, values),

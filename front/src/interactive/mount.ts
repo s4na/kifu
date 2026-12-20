@@ -4,6 +4,8 @@ import type { SurfaceModel, Values } from "./model.ts";
 
 export type MountOptions = {
   locale?: string;
+  /** The host already displays this question above the controls. */
+  question?: string;
   disabled?: boolean;
   button?: () => HTMLButtonElement;
   onChange?: (id: string, value: string, values: Values) => void;
@@ -34,14 +36,18 @@ export function mount(host: HTMLElement, model: SurfaceModel, options: MountOpti
     const input = el("select");
     input.setAttribute("aria-label", label);
     for (const value of choices) {
-      const option = el("option", value || empty);
+      const text =
+        choices === weights ? "× " + value : choices === ratings && value ? value + "点" : value;
+      const option = el("option", text || empty);
       option.value = value;
       input.append(option);
     }
     input.addEventListener("change", () => edit(id, input.value), events);
     updates.push((values) => {
       input.disabled = disabled;
-      input.value = values.get(id)!;
+      const value = values.get(id)!;
+      if (input.value !== value) input.value = value;
+      if (input.dataset.value !== value) input.dataset.value = value;
     });
     return input;
   }
@@ -53,9 +59,18 @@ export function mount(host: HTMLElement, model: SurfaceModel, options: MountOpti
         if (source?.type !== "choice") throw new Error("比較する選択肢がありません。");
         const wrap = el("div");
         wrap.className = "interactive-table interactive-matrix";
+        // Native Tab navigation can leave a partially visible score behind the sticky column.
+        wrap.addEventListener(
+          "focusin",
+          () => {
+            const score = wrap.querySelector("td select:focus-visible");
+            if (score && wrap.scrollWidth > wrap.clientWidth)
+              score.scrollIntoView({ block: "nearest", inline: "nearest" });
+          },
+          events,
+        );
         const table = el("table");
-        table.createCaption().textContent =
-          "評価は1〜5点で、高いほど好ましい案です。重み0の行は合計から除きます。";
+        table.createCaption().textContent = "5点が最高評価です。重み0の項目は除きます。";
         const header = table.createTHead().insertRow();
         for (const text of ["評価軸と重み", ...source.options]) {
           const th = el("th", text);
@@ -75,28 +90,39 @@ export function mount(host: HTMLElement, model: SurfaceModel, options: MountOpti
               source.options[i] + "・" + row.label + "の評価",
               ratings,
             );
-            tr.insertCell().append(rating, el("div", cell.reason));
+            const td = tr.insertCell();
+            td.append(rating);
+            if (cell.reason) td.append(el("div", cell.reason));
           });
         }
         const total = table.createTFoot().insertRow();
-        total.append(el("th", "参考点"));
+        const title = el("th", "参考点");
+        title.scope = "row";
+        total.append(title);
         const outputs = source.options.map(() => {
           const output = el("output");
-          total.insertCell().append(output);
-          return output;
+          const bar = el("progress");
+          bar.setAttribute("aria-hidden", "true");
+          total.insertCell().append(output, bar);
+          return { output, bar };
         });
         updates.push((values) => {
           const { points, max } = scoreMatrix(block, values);
-          outputs.forEach((output, i) => {
-            output.textContent = !max
-              ? "重みなし"
-              : points[i] === null
-                ? "未評価あり"
-                : points[i] + " / " + max;
-            header.cells[i + 1].classList.toggle(
-              "interactive-selected",
-              values.get(block.source) === source.options[i],
-            );
+          outputs.forEach(({ output, bar }, i) => {
+            const score = points[i];
+            if (score === null) {
+              const note = max ? "未評価あり" : "重みなし";
+              if (output.textContent !== note) output.textContent = note;
+            } else if (bar.hidden || bar.max !== max || bar.value !== score) {
+              output.replaceChildren(el("b", String(score)), " / " + max);
+              bar.max = max;
+              bar.value = score;
+            }
+            bar.hidden = score === null;
+            const selected = values.get(block.source) === source.options[i];
+            for (const row of table.rows) {
+              row.cells[i + 1].classList.toggle("interactive-selected", selected);
+            }
           });
         });
         wrap.append(table);
@@ -106,7 +132,9 @@ export function mount(host: HTMLElement, model: SurfaceModel, options: MountOpti
         const group = el("fieldset");
         group.className = "interactive-checklist";
         const status = el("output");
-        group.append(el("legend", block.label), status);
+        const legend = el("legend");
+        legend.append(el("span", block.label), status);
+        group.append(legend);
         for (const item of block.items) {
           const label = el("label", item.label);
           label.append(select(item.id, item.label, checks, "未確認"));
@@ -116,8 +144,15 @@ export function mount(host: HTMLElement, model: SurfaceModel, options: MountOpti
           const states = block.items.map((item) => values.get(item.id));
           const failed = states.filter((v) => v === "NG").length;
           const missing = states.filter((v) => !v).length;
-          status.textContent =
-            "OK " + (states.length - failed - missing) + "　NG " + failed + "　未確認 " + missing;
+          const passed = states.length - failed - missing;
+          const text = [
+            passed && "OK " + passed,
+            failed && "NG " + failed,
+            missing && "未確認 " + missing,
+          ]
+            .filter(Boolean)
+            .join("　");
+          if (status.textContent !== text) status.textContent = text;
           status.classList.toggle("interactive-failed", failed > 0);
         });
         return group;
@@ -141,8 +176,11 @@ export function mount(host: HTMLElement, model: SurfaceModel, options: MountOpti
         return el("p", block.text);
       case "choice": {
         const group = el("fieldset");
+        group.className = "interactive-choice";
         const buttons = el("div");
-        group.append(el("legend", block.label), buttons);
+        if (options.question === block.label) group.setAttribute("aria-label", block.label);
+        else group.append(el("legend", block.label));
+        group.append(buttons);
         for (const value of block.options) {
           const button = options.button?.() ?? el("button");
           button.type = "button";

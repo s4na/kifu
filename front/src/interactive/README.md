@@ -4,7 +4,7 @@ JSON で指定した選択肢や入力欄をブラウザに表示します。描
 
 ## 使い始める
 
-`npm install ./kifu-interactive-0.2.0.tgz` で手元のパッケージを追加します。次は Vite などで CSS を読み込めるアプリの例です。
+`npm install ./kifu-interactive-0.2.1.tgz` で手元のパッケージを追加します。次は Vite などで CSS を読み込めるアプリの例です。
 
 ```js
 import { createSurface, mount } from "@kifu/interactive";
@@ -41,6 +41,7 @@ ui.finish('"text":"プロジェクターを利用できます。"}');
 - `ui.values` から入力値のコピーを取得できます。値はすべて文字列です。`onChange` は画面操作で呼ばれます。プログラムからの変更も受け取る場合は `ui.subscribe(fn)` を使い、戻り値の関数で購読を解除します。
 - `ui.serialize()` には定義と初期値だけが含まれます。`createSurface(定義文字列)` で同じ画面を開けます。入力を復元する場合は、別に保存した値を `ui.setValue(id, value)` で指定します。
 - `view.setDisabled(true)` で操作を止め、`view.destroy()` で表示と購読を解除します。ボタンを差し替える場合は `mount` の `button` に、新しい HTMLButtonElement を返す関数を指定します。
+- 質問がすでに画面にある場合は `mount` の `question` に同じ文を渡します。一致する選択欄では質問を読み上げ用のラベルだけに使います。
 - [部品の一覧と生成例](protocol.txt)はモデルに渡せます。上限は 64 部品、合計 64 KiB です。HTML やスクリプトは実行されません。通信、保存、権限確認は呼び出し側で実装します。
 
 ## 複数の案を比較する

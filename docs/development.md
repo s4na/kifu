@@ -153,7 +153,7 @@ go -C backend test ./...
 
 Codex での[音声入力](usage.md#音声入力)では録音ごとに Mac 上の [bin/voice.py](../bin/voice.py) で一時セッションが作成され、[Codex App Server](https://developers.openai.com/codex/app-server) に音声が送信されます。音声を扱うコンテナではログの保存が無効です。認証ファイルは Docker に渡されません。
 
-入力欄の `POST /api/voice` は文字起こしだけを返します。画面右下のマイクで使う `POST /api/voice?mode=command` では、[操作の選び方](../front/src/features/voice/skill/SKILL.md)、[関数名と引数](../front/src/features/voice/skill/functions.json)、当日の日付が Codex に渡されます。関数の定義は出力形式の指定と、Mac 側・ブラウザ側の検証で共用します。
+入力欄の `POST /api/voice` は文字起こしだけを返します。音声操作用のマイクで使う `POST /api/voice?mode=command` では、[操作の選び方](../front/src/features/voice/skill/SKILL.md)、[関数名と引数](../front/src/features/voice/skill/functions.json)、当日の日付が Codex に渡されます。関数の定義は出力形式の指定と、Mac 側・ブラウザ側の検証で共用します。
 
 Codex からは文字起こしと、棋譜の命令を実行順に並べた JSON 配列 `program` が返されます。ブラウザでは[命令の検証](../front/src/features/voice/call.ts)と[対象の特定](../front/src/features/voice/commands.ts)を全件分済ませてから、変更前後の値と実行コードが表示されます。定義にない命令、入れ子の命令列、ループは指定できません。引数の文字列が JavaScript として実行されることもありません。
 

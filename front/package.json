@@ -7,6 +7,7 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
+    "pack:interactive": "mkdir -p dist && cd src/interactive && npm pack --pack-destination ../../dist",
     "build:demo": "sh demo/build.sh",
     "test": "node --test tests/*.test.mjs",
     "lint": "oxlint src lint demo/vite.config.js demo/main.js demo/worker.js demo/check.mjs tests vite.config.js && node lint/css.mjs",

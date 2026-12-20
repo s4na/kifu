@@ -22,6 +22,7 @@ const paths: Record<string, string> = {
   initiative: "M5 21V4c5-4 9 4 15 0v10c-6 4-10-4-15 0",
   issue: "M21 12a9 9 0 1 1-9-9m-4 9 4 4 9-12",
   bell: "M18 8a6 6 0 0 0-12 0c0 5-2 7-3 9h18c-1-2-3-4-3-9M10 21h4",
+  chat: "M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2ZM8 9h8M8 13h5",
   review: "M3 13l3-9h12l3 9v7H3zM3 13h5l2 3h4l2-3h5",
   close: "M6 6l12 12M18 6 6 18",
   link: "M10 13a5 5 0 0 0 7 .4l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.4l-3 3a5 5 0 0 0 7 7l2-2",
@@ -130,6 +131,33 @@ export function Action(
       {props.icon && <Icon name={props.icon} />}
       {props.children}
     </button>
+  );
+}
+export function SegmentedControl<T extends string>(props: {
+  label: string;
+  name: string;
+  options: Record<T, string>;
+  value: T;
+  change: (value: T) => void;
+}) {
+  return (
+    <div class={styles.segments} role="radiogroup" aria-label={props.label}>
+      <span aria-hidden="true">{props.label}</span>
+      <div>
+        {(Object.keys(props.options) as T[]).map((key) => (
+          <label>
+            <input
+              type="radio"
+              name={props.name}
+              value={key}
+              checked={props.value === key}
+              onChange={() => props.change(key)}
+            />
+            {props.options[key]}
+          </label>
+        ))}
+      </div>
+    </div>
   );
 }
 export function ViewTabs(props: {

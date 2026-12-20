@@ -129,7 +129,7 @@
 }
 ```
 
-資料の `body` は任意です。`format` は `text`（既定）か `html`、回答形式の `kind` は `approval`（既定、承認・差し戻し）、`choice`（選択式）、`text`（自由記述）から選びます。選択式のときだけ `options` に異なる選択肢を 2 件以上渡します。
+`format` は `text`（既定）、`html`、`ui` から選びます。`ui` のときは `body` に[対話型 UI](development.md#対話型-ui) の JSON を 1 行に 1 部品ずつ入れます。ほかの形式では `body` を省略できます。回答形式の `kind` は `approval`（既定、承認・差し戻し）、`choice`（選択式）、`text`（自由記述）から選びます。選択式のときだけ `options` に異なる選択肢を 2 件以上渡します。
 
 - `list_activity` に `{"source":"mcp"}` を渡すと MCP からの変更が新しい順に 50 件まで返ります。続きは `next` の値を `before` に渡します。
 - `list_reviews` の `query` では [Web と同じ条件](usage.md#確認事項と回答履歴)で検索できます。検索時は状態を指定しなければ未確認と回答済みの両方が対象です。

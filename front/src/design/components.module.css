@@ -27,6 +27,69 @@
   overflow-wrap: anywhere;
   border-radius: 5px;
 }
+.segments {
+  display: flex;
+  container-type: inline-size;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s4);
+}
+.segments > span {
+  min-width: 5em;
+}
+.segments > div {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(max-content, 1fr);
+  flex: 1 22em;
+  min-width: 0;
+  background: var(--canvas);
+  border-radius: var(--radius);
+  padding: 3px;
+}
+.segments label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: center;
+  min-height: 36px;
+  margin: 0;
+  padding-inline: var(--s1);
+  color: var(--muted);
+  font-size: var(--compact);
+  border-radius: 5px;
+}
+.segments input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.segments label:hover {
+  color: var(--ink);
+}
+.segments label:has(:checked) {
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: var(--weight-emphasis);
+  box-shadow: var(--shadow);
+  outline: 1px solid var(--line);
+  outline-offset: -1px;
+}
+.segments label:has(:focus-visible) {
+  outline: 2px solid var(--focus);
+}
+@container (max-width: 16em) {
+  .segments > div {
+    grid-auto-columns: 1fr;
+    grid-auto-flow: row;
+  }
+}
 .viewTabs {
   display: flex;
   gap: var(--s5);

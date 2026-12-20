@@ -154,6 +154,9 @@ func TestPageRoutes(t *testing.T) {
 	if !strings.Contains(home, `"screen":"dashboard"`) {
 		t.Fatal("dashboard missing")
 	}
+	if !strings.Contains(home, `href="/chat"`) {
+		t.Fatal("chat missing from the initial navigation")
+	}
 	for _, path := range []string{"/issues", "/?mode=kanban", "/?q=status:todo"} {
 		if !strings.Contains(get(path, 200), `"screen":"list"`) {
 			t.Fatal(path)
@@ -186,7 +189,7 @@ func TestPageRoutes(t *testing.T) {
 	if !json.Valid([]byte(data)) || strings.Count(data, `"body":`) != 1 || strings.Contains(page, "<script>alert") || !strings.Contains(page, "&lt;body&gt;") {
 		t.Fatal("unsafe document or missing detail")
 	}
-	for path, screen := range map[string]string{"/reviews": "reviews", "/reviews/history": "reviews", "/activity": "activity", "/settings": "settings", "/calendars": "calendars"} {
+	for path, screen := range map[string]string{"/chat": "chat", "/reviews": "reviews", "/reviews/history": "reviews", "/activity": "activity", "/settings": "settings", "/calendars": "calendars"} {
 		doc := get(path+"?from=%2Fissues%3Fmode%3Dkanban", 200)
 		if !strings.Contains(doc, `"screen":"`+screen+`"`) || !strings.Contains(doc, `"issues":[]`) || strings.Contains(doc, `"mode":"kanban"`) {
 			t.Errorf("%s should not load the previous board", path)

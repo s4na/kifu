@@ -2862,7 +2862,7 @@ export interface components {
       /** @description Supporting material for the human reviewer. */
       body?: string;
       /** @enum {string} */
-      format?: "text" | "html";
+      format?: "text" | "html" | "ui";
       /** @enum {string} */
       kind?: "approval" | "choice" | "text";
       options?: string[];
@@ -2964,7 +2964,7 @@ export interface components {
       /** @description Supporting material for the human reviewer. */
       body?: string;
       /** @enum {string} */
-      format?: "text" | "html";
+      format?: "text" | "html" | "ui";
       /** @enum {string} */
       kind?: "approval" | "choice" | "text";
       options?: string[];

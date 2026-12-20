@@ -223,6 +223,29 @@ test("多数の命令も一度だけ順に処理し、競合後は後続を実�
   );
 });
 
+test("判断材料の添付を選んだときだけ音声回答の確認と送信に同じ内容を使う", async (t) => {
+  const post = t.mock.method(api, "POST", async () => ({ data: {} }));
+  const draft = new FormData();
+  draft.set("reason", "復旧が容易");
+  draft.set("ui.note", "手元のメモ");
+  const screen = {
+    rows: [{ id: 9, issue_id: 8, question: "公開しますか？", kind: "approval" }],
+    title: () => "公開日",
+    drafts: new Map([[9, draft]]),
+    saved: t.mock.fn(),
+  };
+  const plan = () =>
+    reviewCommand({ name: "answer_review", args: { target: "@1", answer: "approve" } }, screen);
+  assert.ok(plan().details.includes("理由　復旧が容易"));
+  draft.set("decision", "OK　切り戻しを検証した");
+  const answer = plan();
+  const reason = "復旧が容易\n\nOK　切り戻しを検証した";
+  assert.ok(answer.details.includes("理由　" + reason));
+  assert.equal(post.mock.callCount(), 0);
+  await answer.apply();
+  assert.equal(post.mock.calls[0].arguments[1].body.reason, reason);
+});
+
 test("確認事項の画面でも回答と別のイシューの変更をまとめて確認する", async (t) => {
   const post = t.mock.method(api, "POST", async () => ({ data: { id: 7, version: 3 } }));
   const screen = {

@@ -1,0 +1,298 @@
+.interactive-ui {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--iui-gap, 1rem);
+  overflow-wrap: anywhere;
+  margin-block: var(--iui-gap, 1rem);
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+}
+.interactive-ui :is(p, label, fieldset) {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.interactive-ui :is(input, select, button) {
+  min-width: 0;
+  box-sizing: border-box;
+  font: inherit;
+}
+.interactive-ui label {
+  display: grid;
+  gap: var(--iui-small-gap, 0.5rem);
+}
+.interactive-ui > strong {
+  font-size: var(--iui-title, larger);
+  font-weight: var(--iui-emphasis, bolder);
+}
+.interactive-ui fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.interactive-ui legend {
+  padding: 0;
+  margin-bottom: var(--iui-small-gap, 0.5rem);
+}
+.interactive-choice > div:not(.interactive-matrix) {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--iui-gap, 1rem);
+}
+.interactive-choice button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--iui-small-gap, 0.5rem);
+  min-height: 40px;
+  max-width: 100%;
+  padding: var(--iui-tight, 0.25rem) var(--iui-small-gap, 0.5rem);
+  border: 0;
+  text-align: left;
+  background: transparent;
+  color: var(--iui-text, CanvasText);
+  cursor: pointer;
+}
+.interactive-choice button::before {
+  content: "";
+  width: 1em;
+  height: 1em;
+  flex: none;
+  box-sizing: border-box;
+  border: 1px solid var(--iui-muted, GrayText);
+  border-radius: 50%;
+}
+.interactive-choice button:hover:enabled {
+  background: var(--iui-canvas, ButtonFace);
+}
+.interactive-choice button[aria-pressed="true"] {
+  color: var(--iui-accent, Highlight);
+  font-weight: var(--iui-emphasis, bolder);
+}
+.interactive-choice button[aria-pressed="true"]::before {
+  border: 0.32em solid currentColor;
+  background: var(--iui-paper, Canvas);
+}
+.interactive-ui input[type="text"] {
+  border: 1px solid var(--iui-control, ButtonBorder);
+  border-radius: var(--iui-radius, 0.4rem);
+  padding: var(--iui-small-gap, 0.5rem) var(--iui-padding, 0.75rem);
+  width: 100%;
+}
+.interactive-ui input[type="range"] {
+  accent-color: var(--iui-accent, Highlight);
+  box-shadow: none;
+  padding: 0;
+  width: 100%;
+  min-height: 26px;
+  margin: 0;
+}
+.interactive-ui label span,
+.interactive-ui .interactive-metric,
+.interactive-ui .interactive-checklist legend {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--iui-small-gap, 0.5rem);
+}
+.interactive-ui .interactive-metric {
+  justify-content: flex-start;
+  column-gap: var(--iui-gap, 1rem);
+}
+.interactive-metric output,
+.interactive-matrix output b {
+  font-weight: var(--iui-emphasis, bolder);
+  font-size: var(--iui-number, larger);
+}
+.interactive-table {
+  overflow: auto;
+  border-bottom: 1px solid var(--iui-line, ButtonBorder);
+}
+.interactive-table table {
+  width: 100%;
+  border-spacing: 0;
+  font: inherit;
+}
+.interactive-table :is(th, td) {
+  box-sizing: border-box;
+  padding: var(--iui-small-gap, 0.5rem) var(--iui-padding, 0.75rem);
+  border-top: 1px solid var(--iui-line, ButtonBorder);
+  min-width: 6em;
+  text-align: left;
+  vertical-align: middle;
+}
+.interactive-table thead th {
+  background: var(--iui-canvas, ButtonFace);
+  border: 0;
+  font-size: var(--iui-small, smaller);
+  color: var(--iui-muted, GrayText);
+}
+.interactive-table th {
+  font-weight: var(--iui-emphasis, bolder);
+}
+.interactive-ui select {
+  appearance: none;
+  text-align: center;
+  text-align-last: center;
+  min-width: 44px;
+  max-width: 100%;
+  min-height: 40px;
+  border: 0;
+  border-radius: var(--iui-radius, 0.4rem);
+  padding: 0 var(--iui-tight, 0.25rem);
+  background: transparent;
+  box-shadow: none;
+}
+.interactive-ui select:enabled {
+  cursor: pointer;
+  text-decoration: underline dotted var(--iui-muted, GrayText) 1px;
+  text-underline-offset: var(--iui-tight, 0.25rem);
+}
+.interactive-ui select:hover:enabled {
+  background: var(--iui-canvas, ButtonFace);
+  text-decoration: none;
+}
+.interactive-matrix {
+  scroll-padding-inline: min(40%, 12em) var(--iui-small-gap, 0.5rem);
+}
+.interactive-matrix caption {
+  text-align: left;
+  caption-side: bottom;
+  padding: var(--iui-small-gap, 0.5rem) var(--iui-padding, 0.75rem);
+  border-top: 1px solid var(--iui-line, ButtonBorder);
+  color: var(--iui-muted, GrayText);
+  font-size: var(--iui-small, smaller);
+}
+.interactive-matrix :is(th, td) {
+  min-width: 8em;
+  text-align: center;
+}
+.interactive-matrix tbody :is(th, td) {
+  padding-block: var(--iui-tight, 0.25rem);
+}
+.interactive-matrix th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--iui-paper, Canvas);
+  text-align: left;
+  width: min(33%, 12em);
+}
+.interactive-matrix thead th:first-child {
+  background: var(--iui-canvas, ButtonFace);
+}
+.interactive-matrix th:has(button) {
+  padding: 0;
+}
+.interactive-matrix th button {
+  width: 100%;
+  justify-content: center;
+  padding-inline: var(--iui-tight, 0.25rem);
+  font-size: inherit;
+}
+.interactive-matrix th button:focus-visible {
+  outline-offset: -3px;
+}
+.interactive-matrix thead .interactive-selected {
+  background: var(--iui-tint, ButtonFace);
+  color: var(--iui-accent, Highlight);
+}
+.interactive-matrix tbody th select {
+  margin-inline-start: var(--iui-tight, 0.25rem);
+  color: var(--iui-muted, GrayText);
+  font-size: var(--iui-small, smaller);
+  font-weight: var(--iui-normal, normal);
+}
+.interactive-matrix tbody td select {
+  color: var(--iui-accent, Highlight);
+  font-weight: var(--iui-emphasis, bolder);
+}
+.interactive-matrix td div {
+  margin-bottom: var(--iui-tight, 0.25rem);
+  color: var(--iui-muted, GrayText);
+  font-size: var(--iui-small, smaller);
+}
+.interactive-matrix output,
+.interactive-ui select[data-value=""] {
+  color: var(--iui-muted, GrayText);
+  font-weight: var(--iui-normal, normal);
+  font-size: var(--iui-small, smaller);
+}
+.interactive-matrix output b {
+  color: var(--iui-text, CanvasText);
+}
+.interactive-matrix .interactive-selected output b {
+  color: var(--iui-accent, Highlight);
+}
+.interactive-checklist legend {
+  width: 100%;
+  font-weight: var(--iui-emphasis, bolder);
+}
+.interactive-checklist output {
+  color: var(--iui-muted, GrayText);
+  font-size: var(--iui-small, smaller);
+  font-weight: var(--iui-normal, normal);
+}
+.interactive-ui .interactive-checklist label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--iui-line, ButtonBorder);
+  min-width: 0;
+}
+.interactive-checklist select {
+  flex: none;
+  font-weight: var(--iui-emphasis, bolder);
+  font-size: var(--iui-small, smaller);
+}
+.interactive-checklist .interactive-failed {
+  color: var(--iui-danger, MarkText);
+}
+.interactive-diff {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: var(--iui-small-gap, 0.5rem) 0 0;
+  background: var(--iui-canvas, ButtonFace);
+  font-size: var(--iui-small, smaller);
+  max-height: 20em;
+  overflow: auto;
+}
+.interactive-diff span {
+  display: block;
+  padding: var(--iui-tight, 0.25rem) var(--iui-padding, 0.75rem);
+}
+.interactive-diff .interactive-added {
+  background: var(--iui-added, Highlight);
+  color: var(--iui-success, HighlightText);
+}
+.interactive-diff .interactive-removed {
+  background: var(--iui-removed, ButtonFace);
+  color: var(--iui-danger, ButtonText);
+}
+.interactive-checklist select[data-value="OK"] {
+  color: var(--iui-success, CanvasText);
+}
+.interactive-checklist select[data-value="NG"] {
+  color: var(--iui-danger, CanvasText);
+}
+@container (max-width: 420px) {
+  .interactive-ui .interactive-metric {
+    column-gap: var(--iui-small-gap, 0.5rem);
+    font-size: var(--iui-small, smaller);
+  }
+  .interactive-table :is(td, th) {
+    min-width: 6.4em;
+    font-size: var(--iui-small, smaller);
+    padding-inline: var(--iui-tight, 0.25rem);
+  }
+  .interactive-matrix tbody th select {
+    display: block;
+    margin-inline-start: 0;
+  }
+}
+@container (max-width: 240px) {
+  .interactive-matrix th:first-child {
+    position: static;
+  }
+  .interactive-matrix {
+    scroll-padding-inline: var(--iui-small-gap, 0.5rem);
+  }
+}

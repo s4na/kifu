@@ -4,7 +4,7 @@ export function watchReload(changed?: (version: string) => void) {
   const editing = () =>
     Boolean(
       document.querySelector(
-        "dialog:modal, [data-sharing], [data-detail-editor]:focus-within, [data-detail-editor][data-edited], dialog[open]:focus-within, [data-view-options] input, [data-dragging]",
+        "dialog:modal, [data-sharing], [data-detail-editor]:focus-within, [data-edited], [data-mode=chat] textarea:valid, dialog[open]:focus-within, [data-view-options] input, [data-dragging]",
       ),
     );
   function notifyEdit() {

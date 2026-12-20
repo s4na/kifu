@@ -20,6 +20,11 @@
   .app {
     display: block;
   }
+  .app:has(> main[data-mode="reviews"]) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+  }
   :where(.app) aside,
   :where(.app) main {
     padding: var(--s4);

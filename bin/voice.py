@@ -1,4 +1,4 @@
-"""Docker can select dictation or commands and send PCM, never an RPC or a path."""
+"""Docker can send audio or a chat transcript, never an RPC or a path."""
 import asyncio
 import base64
 from datetime import date
@@ -14,8 +14,19 @@ import wave
 
 MAX_PCM = 24000 * 2 * 60
 COMMAND = b"command:"
-SKILL = Path(__file__).resolve().parents[1] / "front/src/features/voice/skill"
-# Pin the skill to this launcher process, just like the bundled front end.
+CHAT = b"chat:"
+FEATURE_DIR = Path(__file__).resolve().parents[1] / "front/src/features"
+SKILL = FEATURE_DIR / "voice/skill"
+# Pin the instructions to this launcher process, just like the bundled front end.
+try:
+    CHAT_GUIDE = (
+        "あなたは棋譜のチャットです。入力の messages は古い順の会話履歴です。"
+        "最後の user の依頼に答えてください。棋譜のデータや外部サービスにはアクセスできません。"
+        "未提供の事実を作らず、更新や実行をしたと述べないでください。\n"
+        + (FEATURE_DIR.parent / "interactive/protocol.txt").read_text(encoding="utf-8")
+    )
+except OSError:
+    CHAT_GUIDE = ""
 try:
     GUIDE = (SKILL / "SKILL.md").read_text(encoding="utf-8")
     DEFINITIONS = (SKILL / "functions.json").read_text(encoding="utf-8")
@@ -39,6 +50,25 @@ def decode_recording(line):
     command = line.startswith(COMMAND)
     payload = line[len(COMMAND):] if command else line
     return base64.b64decode(payload.strip(), validate=True), command
+
+
+def decode_chat(line):
+    raw = base64.b64decode(line[len(CHAT):].strip(), validate=True)
+    if len(raw) > 256 * 1024:
+        raise ValueError()
+    data = json.loads(raw.decode("utf-8"))
+    if not isinstance(data, dict) or data.keys() != {"messages"}:
+        raise ValueError()
+    messages = data["messages"]
+    if not isinstance(messages, list) or len(messages) > 21 or len(messages) % 2 == 0:
+        raise ValueError()
+    for i, msg in enumerate(messages):
+        if (not isinstance(msg, dict) or msg.keys() != {"role", "text"}
+                or msg["role"] != ("assistant" if i % 2 else "user")
+                or not isinstance(msg["text"], str) or not msg["text"].strip()):
+            raise ValueError()
+    # Even a forged history is just one user input, never API-level roles.
+    return json.dumps(data, ensure_ascii=False)
 
 
 def audio_url(pcm):
@@ -93,7 +123,48 @@ def validate_call(call, functions):
             raise ValueError()
 
 
-async def dictate(server, pcm, command=False):
+async def stream_answer(receive, send):
+    # Only the active answer item may stream. Reasoning and commentary are private.
+    item_id = None
+    parts = []
+    size = 0
+    complete = False
+    while True:
+        event = await receive()
+        method = event.get("method")
+        params = event.get("params", {})
+        item = params.get("item", {})
+        answer = item.get("type") == "agentMessage" and item.get("phase") in (None, "final_answer")
+        if method == "turn/completed":
+            if params["turn"]["status"] != "completed" or not complete:
+                raise Unavailable("チャットの回答が完了しませんでした。")
+            return {"done": True}
+        if complete:
+            continue
+        if method == "item/started" and answer:
+            item_id = item["id"]
+            continue
+        if method == "item/agentMessage/delta" and item_id and params["itemId"] == item_id:
+            delta = params["delta"]
+            parts.append(delta)
+        elif method == "item/completed" and answer:
+            # Some versions send all or part of the answer only at completion.
+            prefix = "".join(parts)
+            if (item_id and item.get("id") != item_id) or not item["text"].startswith(prefix):
+                raise Unavailable("生成中の回答と確定した回答が一致しませんでした。")
+            delta = item["text"][len(prefix):]
+            complete = bool(item["text"].strip())
+            item_id = None
+        else:
+            continue
+        size += len(delta.encode("utf-8"))
+        if size > 64 * 1024:
+            raise Unavailable("回答が長すぎます。内容を絞ってください。")
+        if delta:
+            await send({"delta": delta})
+
+
+async def codex_turn(server, payload, command=False, *, stream=None):
     async def receive():
         line = await server.stdout.readline()
         if not line:
@@ -115,7 +186,8 @@ async def dictate(server, pcm, command=False):
             msg["id"] = number
         server.stdin.write(json.dumps(msg).encode() + b"\n")
         await server.stdin.drain()
-        if number:
+        # Read turn notifications immediately, even if they precede the reply.
+        if number and method != "turn/start":
             while True:
                 reply = await receive()
                 if reply.get("id") == number:
@@ -128,17 +200,24 @@ async def dictate(server, pcm, command=False):
     if account.get("type") != "chatgpt":
         raise Unavailable("ChatGPT アカウントで Codex にログインしてください。")
     models = (await rpc(3, "model/list"))["data"]
-    model = next((m["model"] for m in models if "audio" in (m.get("inputModalities") or [])), None)
+    modality = "text" if stream else "audio"
+    model = next((m["model"] for m in models if modality in (m.get("inputModalities") or ["text"])), None)
     if not model:
+        if stream:
+            raise Unavailable("Codex でチャットに対応したモデルが見つかりませんでした。")
         raise Unavailable("Codex で音声入力に対応したモデルが見つかりませんでした。")
-    if pcm is None:
+    if payload is None:
         status = {"ready": True, "command": bool(FUNCTIONS)}
         if os.getenv("KIFU_ENABLE_HOOKS") == "1" and os.getenv("KIFU_HOOK_DIR"):
             status["hooks"] = True
         return status
     instructions = INSTRUCTIONS
     turn = {}
-    if command:
+    if stream:
+        if not CHAT_GUIDE:
+            raise Unavailable("チャットの定義を読み込めません。棋譜を再インストールしてください。")
+        instructions = f"{CHAT_GUIDE}\n今日は {date.today()} です。"
+    elif command:
         if not FUNCTIONS:
             raise Unavailable("音声操作の定義を読み込めません。棋譜を再インストールしてください。")
         instructions = f"{GUIDE}\n\n今日は {date.today()} です。\n\nfunctions.json\n{DEFINITIONS}"
@@ -148,8 +227,10 @@ async def dictate(server, pcm, command=False):
                        baseInstructions=instructions,
                        config={"web_search": "disabled",
                                **{"features." + key: False for key in FEATURES}})
-    await rpc(5, "turn/start", threadId=thread["thread"]["id"], environments=[],
-              input=[dict(type="audio", url=audio_url(pcm))], **turn)
+    content = dict(type="text", text=payload) if stream else dict(type="audio", url=audio_url(payload))
+    await rpc(5, "turn/start", threadId=thread["thread"]["id"], environments=[], input=[content], **turn)
+    if stream:
+        return await stream_answer(receive, stream)
     text = ""
     while True:
         event = await receive()
@@ -169,7 +250,7 @@ async def dictate(server, pcm, command=False):
                 raise Unavailable("音声操作を判別できませんでした。もう一度話してください。") from None
 
 
-async def transcribe(pcm, command):
+async def run_codex(payload, command=False, *, stream=None):
     bundled = "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
     cli = next((p for p in (bundled, "/Applications/Codex.app/Contents/Resources/codex",
                             shutil.which("codex")) if p and os.access(p, os.X_OK)), None)
@@ -195,7 +276,7 @@ async def transcribe(pcm, command):
             stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.DEVNULL, limit=8 << 20)
         try:
-            return await dictate(server, pcm, command)
+            return await codex_turn(server, payload, command, stream=stream)
         finally:
             if server.returncode is None:
                 server.kill()
@@ -210,21 +291,32 @@ async def bridge(args):
     for sig in (signal.SIGTERM, signal.SIGHUP):
         loop.add_signal_handler(sig, asyncio.current_task().cancel)
 
+    async def send(message):
+        docker.stdin.write(json.dumps(message).encode() + b"\n")
+        await docker.stdin.drain()
+
     async def respond(line):
+        chat = line.startswith(CHAT)
         try:
             if line == b"status\n":
-                result = await asyncio.wait_for(transcribe(None, False), 8)
+                result = await asyncio.wait_for(run_codex(None), 8)
+            elif chat:
+                result = await asyncio.wait_for(run_codex(decode_chat(line), stream=send), 55)
             else:
                 pcm, command = decode_recording(line)
-                result = await asyncio.wait_for(transcribe(pcm, command), 55)
+                result = await asyncio.wait_for(run_codex(pcm, command), 55)
         except asyncio.CancelledError:
             result = {"error": "キャンセルしました。"}
         except Unavailable as e:
             result = {"error": str(e)}
         except Exception:
-            result = {"error": "Codex で文字起こしができませんでした。ログイン状態とネットワーク接続を確認してください。"}
-        docker.stdin.write(json.dumps(result).encode() + b"\n")
-        await docker.stdin.drain()
+            operation = "チャット" if chat else "文字起こし"
+            result = {"error": f"Codex で{operation}ができませんでした。ログイン状態とネットワーク接続を確認してください。"}
+        try:
+            await send(result)
+        except asyncio.CancelledError:
+            # The terminal line was already queued; don't cancel the next request.
+            pass
 
     task = None
     try:

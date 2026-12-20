@@ -1,3 +1,5 @@
+import { Surface } from "./Surface";
+import { createSurface } from "../interactive/index.ts";
 import { pagesDemo } from "../app/route";
 import ui from "./components.module.css";
 import styles from "./catalog.module.css";
@@ -5,11 +7,12 @@ import { watchReload } from "../api/reload";
 import { render } from "@solidjs/web";
 import { createSignal } from "solid-js";
 import { Tabs, TabsPanel } from "@ui-sdk/solid/tabs";
-import { Action, Check, Dialog, Tag, ViewTabs } from "./ui";
+import { Action, Check, Dialog, SegmentedControl, Tag, ViewTabs } from "./ui";
 const bar = `${ui.bar} ${styles.bar}`;
 function Catalog() {
   let dialog!: HTMLDialogElement;
   const [tab, setTab] = createSignal("list"),
+    [mode, setMode] = createSignal<"all" | "mine">("all"),
     [checked, setChecked] = createSignal(true);
   const items = [
     { key: "list", title: "すべて" },
@@ -65,6 +68,48 @@ function Catalog() {
         <Check label="確認" checked={checked()} change={setChecked} />
         確認
       </div>
+      <h2>選択欄</h2>
+      <SegmentedControl
+        label="対象"
+        name="scope"
+        options={{ all: "すべて", mine: "自分の担当" }}
+        value={mode()}
+        change={setMode}
+      />
+      <h2>対話型 UI</h2>
+      <Surface
+        model={createSurface([
+          { type: "choice", id: "plan", label: "公開方法", options: ["一括", "段階的"] },
+          {
+            type: "matrix",
+            source: "plan",
+            rows: [
+              {
+                id: "impact",
+                label: "影響の小ささ",
+                weight: 3,
+                cells: [
+                  { score: 1, reason: "全員が対象" },
+                  { score: 5, reason: "対象を限定できる" },
+                ],
+              },
+            ],
+          },
+          {
+            type: "diff",
+            label: "公開設定",
+            text: "- rollout: 100\n+ rollout: 10",
+            when: ["plan", "段階的"],
+          },
+          {
+            type: "checklist",
+            label: "公開条件",
+            items: [{ id: "undo", label: "切り戻しを検証した" }],
+          },
+          { type: "slider", id: "size", label: "人数", min: 1, max: 10, value: 2 },
+          { type: "metric", source: "size", label: "合計工数", factor: 6, unit: "時間" },
+        ])}
+      />
       <h2>ダイアログ</h2>
       <Action onClick={() => dialog.showModal()}>ダイアログを開く</Action>
       <Dialog

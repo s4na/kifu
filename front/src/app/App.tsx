@@ -1,4 +1,4 @@
-import { currentURL } from "./route";
+import { currentURL, pagesDemo } from "./route";
 import { Profiles } from "../features/people/Profile";
 import { createMemo, createSignal, lazy, onCleanup } from "solid-js";
 import { monitorVoice } from "../features/voice/availability";
@@ -23,6 +23,7 @@ import { Dashboard } from "../features/dashboard/Dashboard";
 import { ViewBar } from "../features/views/ViewBar";
 import { IssuePanel } from "../features/issues/IssuePanel";
 
+const Chat = lazy(() => import("../features/chat/Chat"), { export: "Chat" });
 const Activity = lazy(() => import("../features/activity/Activity"), { export: "Activity" });
 const Work = lazy(() => import("../features/work/Work"), { export: "Work" });
 const People = lazy(() => import("../features/people/People"), { export: "People" });
@@ -144,9 +145,15 @@ function App(props: { page: Page; action?: string }) {
             />
           )}
           {page.screen === "work" && <Work config={page.config} />}
+          {page.screen === "chat" &&
+            (page.config.browser_dictation || page.config.read_only || pagesDemo ? (
+              <main>チャットは Mac 版の編集可能な画面で使えます。</main>
+            ) : (
+              <Chat config={page.config} changed={workspace.refreshReviews} />
+            ))}
           {activity && <Activity readOnly={page.config.read_only} changed={reload} />}
           {inbox && (
-            <main class={reviews.page}>
+            <main class={reviews.page} data-mode="reviews">
               <Reviews
                 workspace={workspace}
                 config={workspace.config()}
@@ -246,7 +253,8 @@ export function mount(
   page: Page = JSON.parse(document.getElementById("page")!.textContent!),
   action?: string,
 ) {
-  if (!page.config.read_only) monitorVoice(!!page.config.browser_dictation);
+  if (!page.config.read_only && page.screen !== "chat")
+    monitorVoice(!!page.config.browser_dictation);
   return renderPage(page, action);
 }
 export function renderPage(page: Page, action?: string) {

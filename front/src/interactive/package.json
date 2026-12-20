@@ -1,0 +1,23 @@
+{
+  "name": "@kifu/interactive",
+  "version": "0.2.3",
+  "private": true,
+  "license": "MIT",
+  "files": [
+    "dist",
+    "style.css",
+    "protocol.txt"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./style.css": "./style.css",
+    "./protocol.txt": "./protocol.txt"
+  },
+  "scripts": {
+    "prepack": "tsc -p tsconfig.json && cp ../../../LICENSE dist/LICENSE"
+  }
+}

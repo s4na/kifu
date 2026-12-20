@@ -66,6 +66,7 @@ function browse() {
 }
 
 if (
+  page.pending &&
   location.hash !== "#workspace" &&
   (page.screen === "dashboard" ||
     (page.screen === "list" &&

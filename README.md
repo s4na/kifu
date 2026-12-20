@@ -2,7 +2,11 @@
 
 [![CI](https://github.com/s4na/kifu/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/s4na/kifu/actions/workflows/ci.yml)
 
-棋譜は Mac 向けのタスク管理アプリです。ブラウザで登録したタスクを、ターミナルや AI アシスタントからも検索・更新できます。
+**目標から日々の作業までを管理するタスク管理アプリです。**
+
+目標をプロジェクトに、プロジェクトをイシューに、イシューを小さな Todo に分けて管理できます。
+
+個人でもチームでも、ブラウザ・ターミナル・AI アシスタントから利用できます。
 
 - **[デモを試す（インストール不要）](https://s4na.github.io/kifu/)**
 - [Mac で始める](#クイックスタート)

@@ -1,3 +1,4 @@
+import { actionClass } from "./action";
 import { omit } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { TabsList, TabsTab } from "@ui-sdk/solid/tabs";
@@ -121,7 +122,7 @@ export function Action(
   return (
     <button
       type={props.type ?? "button"}
-      class={props.class || (props.variant === "primary" ? styles.primary : styles.quiet)}
+      class={props.class || actionClass(props.variant)}
       aria-label={props.label}
       title={props.label}
       {...attrs}

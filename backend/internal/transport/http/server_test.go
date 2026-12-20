@@ -148,8 +148,8 @@ func TestPageRoutes(t *testing.T) {
 		return w.Body.String()
 	}
 	home := get("/", 200)
-	if !strings.Contains(home, "<noscript><main>") || !strings.Contains(home, "</main></noscript>") {
-		t.Fatal("fallback markup would flash before the app loads")
+	if strings.Contains(home, "<noscript>") || !strings.Contains(home, `<h1>今日</h1>`) {
+		t.Fatal("missing visible dashboard")
 	}
 	if !strings.Contains(home, `"screen":"dashboard"`) {
 		t.Fatal("dashboard missing")
@@ -159,19 +159,25 @@ func TestPageRoutes(t *testing.T) {
 			t.Fatal(path)
 		}
 	}
-	if !strings.Contains(home, `"pending":[]`) || !strings.Contains(home, `type="module" blocking="render"`) {
-		t.Fatal("workspace should paint with pending counts on the first frame")
+	if !strings.Contains(home, `"pending":[]`) || strings.Contains(home, `blocking="render"`) {
+		t.Fatal("initial HTML should include pending counts without blocking paint")
 	}
 	if !strings.Contains(home, `"items":[]`) {
 		t.Fatal("empty list missing")
 	}
-	_, err = services.Items.Save(item.Item{Kind: "issue", Title: "</script><script>alert(1)</script>", Body: "<body>"})
+	_, err = services.Items.Save(item.Item{Kind: "issue", Title: "</script><script>alert(1)</script>", Body: "<body>", Status: "in_progress"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, path := range []string{"/", "/issues", "/archive", "/search", "/issues/new"} {
 		if strings.Contains(get(path, 200), `"body":`) {
 			t.Errorf("%s includes the issue body", path)
+		}
+	}
+	for _, path := range []string{"/", "/issues"} {
+		html := get(path, 200)
+		if !strings.Contains(html, `href="/issues/1"`) || !strings.Contains(html, "&lt;script&gt;alert(1)") || strings.Contains(html, "<script>alert") {
+			t.Errorf("%s: missing or unsafe preview link", path)
 		}
 	}
 	page := get("/issues/1", 200)

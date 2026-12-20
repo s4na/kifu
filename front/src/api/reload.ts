@@ -13,13 +13,16 @@ export function watchReload(changed?: (version: string) => void) {
     }
   }
   document.addEventListener("focusin", notifyEdit);
+  let stopped = false;
   async function poll() {
+    if (stopped) return;
     try {
       const response = await fetch(changed ? "/api/reload?data" : "/api/reload", {
         method: editing() && location.protocol === "http:" ? "POST" : "GET",
         cache: "no-store",
         signal: AbortSignal.timeout(3000),
       });
+      if (stopped) return;
       if (response.status === 204 || response.status === 404) {
         document.removeEventListener("focusin", notifyEdit);
         return;
@@ -39,4 +42,8 @@ export function watchReload(changed?: (version: string) => void) {
     window.setTimeout(poll, 1000);
   }
   void poll();
+  return () => {
+    stopped = true;
+    document.removeEventListener("focusin", notifyEdit);
+  };
 }

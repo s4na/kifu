@@ -25,6 +25,33 @@
 .home header button {
   flex: none;
 }
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+.toolbar .levels {
+  margin-top: 0;
+}
+.home[data-density="compact"] .layout {
+  gap: var(--s4);
+  margin-top: var(--s2);
+}
+.home[data-density="compact"] .group h3 {
+  font-size: var(--numeric);
+  padding-bottom: var(--s1);
+}
+.home[data-density="compact"] .row {
+  padding-block: var(--s1);
+  min-height: 36px;
+}
+@media (pointer: coarse) {
+  .home[data-density="compact"] .row {
+    min-height: 44px;
+  }
+}
 .layout {
   margin-top: var(--s4);
   display: grid;

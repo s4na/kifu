@@ -91,6 +91,7 @@ export function Search(props: {
   }
   return (
     <Dialog
+      closeInHeader
       bind={(el) => {
         dialog = el;
       }}

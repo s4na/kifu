@@ -55,7 +55,7 @@ func main() {
 			responses["400"] = failure(http.StatusBadRequest)
 			responses["415"] = failure(http.StatusUnsupportedMediaType)
 			if model := types[route.Input.Name()]; route.Input == reflect.TypeFor[review.AnswerReview]() ||
-				route.Input == reflect.TypeFor[item.Reorder]() || (model != nil && model.Properties["version"] != nil) {
+				route.Input == reflect.TypeFor[item.TodoExtraction]() || route.Input == reflect.TypeFor[item.Reorder]() || (model != nil && model.Properties["version"] != nil) {
 				responses["409"] = failure(http.StatusConflict)
 			}
 		}
@@ -144,6 +144,10 @@ func (types schemas) model(t reflect.Type) *schema {
 		if t == reflect.TypeFor[item.Overview]() {
 			fields["issues"] = &schema{Type: "array", Items: &schema{Type: "integer"}}
 		}
+	case reflect.TypeFor[item.TodoExtraction]():
+		types.model(reflect.TypeFor[item.Item]())
+		fields["parent"] = ref("SaveItem")
+		fields["indexes"] = &schema{Type: "array", Items: &schema{Type: "integer"}}
 	case reflect.TypeFor[item.ItemUpdate]():
 		fields["status"], fields["mode"] = ref("Status"), ref("Mode")
 		fields["tags"] = &schema{Type: "array", Items: &schema{Type: "string"}}

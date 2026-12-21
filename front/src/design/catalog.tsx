@@ -119,7 +119,6 @@ function Catalog() {
         aria-label="使用例"
       >
         <p>外側をクリックするか、Esc キーを押すと閉じます。</p>
-        <Action onClick={() => dialog.close()}>閉じる</Action>
       </Dialog>
       <h2>ビュー</h2>
       <Tabs value={tab()} onValueChange={setTab}>

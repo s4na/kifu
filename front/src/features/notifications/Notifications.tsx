@@ -154,6 +154,7 @@ export function Notifications(props: {
         {unread() > 0 && <span>{unread() > 99 ? "99+" : unread()}</span>}
       </Action>
       <Dialog
+        closeInHeader
         aria-label="通知"
         bind={(el) => {
           dialog = el;

@@ -1,5 +1,5 @@
 import createClient from "openapi-fetch";
-import type { Item, ItemUpdate, paths, SaveItem } from "../generated/bindings";
+import type { Item, ItemUpdate, paths, SaveItem, TodoExtraction } from "../generated/bindings";
 
 export const api = createClient<paths>();
 export class ConflictError extends Error {}
@@ -23,7 +23,8 @@ export function update(body: ItemUpdate) {
 }
 
 // Only full editor drafts and new items use the replacement API.
-export function save(item: SaveItem & Partial<Item>) {
+export type Extraction = Omit<TodoExtraction, "parent">;
+export function save(item: SaveItem & Partial<Item>, extraction?: Extraction) {
   const {
     board_order: _order,
     updated_at: _updated,
@@ -34,6 +35,8 @@ export function save(item: SaveItem & Partial<Item>) {
     effort: _effort,
     ...body
   } = item;
+  if (extraction)
+    return api.POST("/api/todos/extract", { body: { ...extraction, parent: body } }).then(unwrap);
   return api.POST("/api/save", { body }).then(unwrap);
 }
 

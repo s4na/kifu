@@ -4,7 +4,15 @@ import { navigate } from "./navigation";
 import { browse, createListing } from "./listing";
 import { projectProgress } from "../features/initiatives/progress";
 import { createMemo, createSignal, onCleanup } from "solid-js";
-import { api, message, ConflictError, loadItem, save, unwrap } from "../api/client";
+import {
+  type Extraction,
+  api,
+  message,
+  ConflictError,
+  loadItem,
+  save,
+  unwrap,
+} from "../api/client";
 import type {
   Item,
   Reorder,
@@ -328,11 +336,13 @@ export function createWorkspace(page: Page) {
     }
     setError(message(e));
   }
-  async function mutate(...[path, data]: ["save", SaveItem] | ["archive", Archive]) {
+  async function mutate(
+    ...[path, data, extraction]: ["save", SaveItem, Extraction?] | ["archive", Archive]
+  ) {
     try {
       const saved =
         path === "save"
-          ? await save(data)
+          ? await save(data, extraction)
           : await api.POST("/api/archive", { body: data }).then(unwrap);
       if ("kind" in saved && saved.kind === "view") {
         if (page.screen === "editor") return saved;

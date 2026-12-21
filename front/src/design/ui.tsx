@@ -73,6 +73,7 @@ export function Dialog(props: {
   "aria-label": string;
   "data-voice"?: string;
   class?: string;
+  closeInHeader?: boolean;
   onDismiss?: () => void;
   onClose?: () => void;
   children: JSX.Element;
@@ -108,6 +109,15 @@ export function Dialog(props: {
       }}
     >
       {props.children}
+      {!props.closeInHeader && (
+        <Action
+          class={styles.dialogClose}
+          label="閉じる"
+          onClick={(e) => dismiss(e.currentTarget.closest("dialog")!)}
+        >
+          <Icon name="close" size={20} />
+        </Action>
+      )}
     </dialog>
   );
 }

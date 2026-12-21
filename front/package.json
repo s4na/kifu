@@ -36,7 +36,7 @@
     "d3-color": "3.1.1",
     "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
-    "postcss": "8.5.34",
+    "postcss": "8.5.35",
     "sql.js": "1.17.0",
     "typescript": "^7.0.2"
   },

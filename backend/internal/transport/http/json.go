@@ -109,6 +109,7 @@ func JSONRoutes() []JSONRoute {
 		post("/api/reorder", items, item.Service.Reorder),
 		post("/api/move", items, item.Service.Move),
 		post("/api/check", items, item.Service.CheckTodo),
+		post("/api/todos/extract", items, item.Service.ExtractTodos),
 	}
 }
 

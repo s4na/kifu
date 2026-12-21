@@ -1,4 +1,4 @@
-import { loadItem, save as createItem, message } from "../../api/client";
+import { type Extraction, loadItem, save as createItem, message } from "../../api/client";
 import { browserURL } from "../../app/route";
 import { Recurrence } from "../calendar/Recurrence";
 import { parseRule, units } from "../calendar/rule";
@@ -32,6 +32,15 @@ import type { Todo, Comment, Mode } from "../../generated/bindings";
 import styles from "./Editor.module.css";
 import type { Draft, Workspace } from "../../app/workspace";
 const bar = `${ui.bar} ${styles.bar}`;
+function revealInvalid(el: HTMLDetailsElement) {
+  el.addEventListener(
+    "invalid",
+    () => {
+      el.open = true;
+    },
+    true,
+  );
+}
 function timestamp(value?: string) {
   return value ? <time datetime={value}>{new Date(value).toLocaleString("ja-JP")}</time> : "不明";
 }
@@ -83,7 +92,7 @@ type EditorProps = {
   transfer?: Transfer;
   detail?: boolean;
   dismiss?: () => void;
-  bindChanges: (check: () => boolean, clear: () => void) => void;
+  bindChanges: (check: () => boolean, clear: () => void, saving: () => boolean) => void;
 };
 export function Editor(props: EditorProps) {
   const [item, setItem] = createSignal(props.item);
@@ -132,7 +141,9 @@ function EditorFields(
   let relatedURLs = () => i.related_urls ?? [];
   let todoEditor: HTMLFieldSetElement;
   const i = props.item;
+  const creatingIssue = i.kind === "issue" && !i.id && !props.detail;
   const readOnly = props.workspace.config().read_only;
+  const canCapture = !readOnly && i.kind === "issue" && !creatingIssue;
   let autoTitle = i.kind === "view" && !i.id && !i.scopedView && !i.title && !props.transfer;
   const [title, setTitle] = createSignal(
     autoTitle ? nextViewTitle(i.mode || "list", props.workspace.viewTitles()) : (i.title ?? ""),
@@ -247,8 +258,7 @@ function EditorFields(
     }
   }
   let stopSharing = () => {};
-  async function save(e: SubmitEvent & { currentTarget: HTMLFormElement }) {
-    e.preventDefault();
+  async function save(extraction?: Extraction) {
     if (busy()) return;
     if (
       comment &&
@@ -271,11 +281,15 @@ function EditorFields(
         location.replace(browserURL("/views/s" + saved.id));
         return;
       }
-      const saved = await mutate("save", {
-        ...data,
-        title: data.title!,
-        todos: data.todos?.filter((t) => t.title.trim()),
-      });
+      const saved = await mutate(
+        "save",
+        {
+          ...data,
+          title: data.title!,
+          todos: data.todos?.filter((t) => t.title.trim()),
+        },
+        extraction,
+      );
       if (saved) {
         dirty = false;
         comment = "";
@@ -302,6 +316,18 @@ function EditorFields(
       comment = "";
       if (props.detail) leave();
     }
+  }
+  let extract: HTMLDialogElement;
+  const [choices, setChoices] = createSignal<Todo[]>([]);
+  const [selected, setSelected] = createSignal<number[]>([]);
+  const [childTitle, setChildTitle] = createSignal("");
+  function openExtraction() {
+    if (!formEl.reportValidity()) return;
+    const rows = todos().filter((todo) => todo.title.trim());
+    setChoices(rows);
+    setSelected(rows.length === 1 ? [0] : []);
+    setChildTitle(rows.length === 1 ? rows[0].title : "");
+    extract.showModal();
   }
   let capture: HTMLDialogElement;
   const [adding, setAdding] = createSignal(false);
@@ -374,7 +400,7 @@ function EditorFields(
         {kinds[i.kind]}
         {i.scopedView ? "を編集" : i.id ? " " + i.id : "を追加"}
       </h2>
-      {!readOnly && i.kind === "issue" && (
+      {canCapture && (
         <Action
           type="button"
           title="別のイシューを追加"
@@ -396,8 +422,8 @@ function EditorFields(
           aria-label={copied() ? "コピーしました" : "リンクをコピー"}
           title="リンクをコピー"
         >
-          {props.detail && <Icon name={copied() ? "check" : "link"} />}
-          <span>{copied() ? "コピーしました" : "リンクをコピー"}</span>
+          <Icon name={copied() ? "check" : "link"} />
+          {props.detail && <span>{copied() ? "コピーしました" : "リンクをコピー"}</span>}
         </Action>
       )}
       {!readOnly && scope() === "shared" && (current || !i.id) && (
@@ -424,8 +450,8 @@ function EditorFields(
           aria-label={props.workspace.pending(i.id) ? "確認事項（未確認あり）" : "確認事項"}
           title="確認事項"
         >
-          {props.detail && <Icon name="review" />}
-          <span>確認事項</span>
+          <Icon name="review" />
+          {props.detail && <span>確認事項</span>}
           {props.workspace.pending(i.id) > 0 && <StatusDot label="未確認あり" />}
         </Action>
       )}
@@ -495,11 +521,6 @@ function EditorFields(
               {timestamps()}
             </details>
           )}
-          {!props.detail && (
-            <Action type="button" onClick={props.dismiss}>
-              閉じる
-            </Action>
-          )}
         </article>
         {comments()}
       </>
@@ -510,7 +531,7 @@ function EditorFields(
     () =>
       dirty || !!comment || !!reply || busy() || !!formEl?.querySelector("#parent-search:focus"),
   );
-  props.bindChanges(() => dirty || comment.length > 0, local.clear);
+  props.bindChanges(() => dirty || comment.length > 0, local.clear, busy);
   return (
     <>
       {props.detail && heading()}
@@ -520,7 +541,10 @@ function EditorFields(
           formEl = el;
         }}
         inert={busy()}
-        onSubmit={save}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
         onInput={(event) => {
           if (event.target.id === "body" || event.target.id === "item-title")
             local.save(event.currentTarget);
@@ -560,6 +584,14 @@ function EditorFields(
             <input
               aria-label="タイトル"
               placeholder="タイトル"
+              ref={(el) => {
+                if (creatingIssue)
+                  requestAnimationFrame(() => {
+                    const dialog = el.closest("dialog");
+                    if (dialog?.matches(":modal") && !dialog.querySelector("dialog:modal"))
+                      el.focus({ preventScroll: true });
+                  });
+              }}
               id="item-title"
               type="text"
               name="title"
@@ -616,97 +648,106 @@ function EditorFields(
               />
               {local.status() && <small>{local.status()}</small>}
             </div>
-            <fieldset
-              ref={(el) => {
-                todoEditor = el;
-              }}
-              class={styles.todoEditor}
-            >
-              <legend>
-                Todo{" "}
-                {!!todos().length && (
-                  <small>
-                    {completed()}/{todos().length}
-                  </small>
-                )}
-                {(completed() > 0 || hideDone()) && (
-                  <Action
-                    type="button"
-                    aria-pressed={hideDone() ? "true" : "false"}
-                    onClick={() => setHideDone(!hideDone())}
-                  >
-                    {hideDone() ? "完了済みを表示" : "完了済みを隠す"}
-                  </Action>
-                )}
-              </legend>
-              <For each={todos()}>
-                {(todo, n) => (
-                  <div class={styles.todoRow} hidden={hideDone() && todo.done} {...todoDrag(todo)}>
-                    {todos().length > 1 && (
-                      <span class={styles.grip} draggable="true" title="ドラッグして並べ替え">
-                        ⠿
-                      </span>
-                    )}
-                    <Check
-                      label={"Todo " + (n() + 1) + " を完了"}
-                      checked={todo.done}
-                      change={(done) => {
-                        dirty = true;
-                        setTodos((items) => items.map((t) => (t === todo ? { ...t, done } : t)));
-                      }}
-                    />
-                    <input
-                      type="text"
-                      aria-label={"Todo " + (n() + 1)}
-                      value={todo.title}
-                      placeholder="やることを入力"
-                      onInput={(e) => (todo.title = e.currentTarget.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" && !e.isComposing) {
-                          e.preventDefault();
-                          addTodo();
-                        }
-                      }}
-                    />
-                    <Voice label={"Todo " + (n() + 1)} />
-                    <Action
-                      type="button"
-                      aria-label={"Todo " + (n() + 1) + " を削除"}
-                      onClick={() => {
-                        dirty = true;
-                        setTodos((items) => items.filter((t) => t !== todo));
-                      }}
-                    >
-                      ×
-                    </Action>
-                  </div>
-                )}
-              </For>
-              <Action type="button" onClick={addTodo}>
-                ＋ Todoを追加
-              </Action>
-            </fieldset>
-            <small>実績工数は直接入力できます。作業ログがある人はログを優先して集計します。</small>
-            <Assignments
-              rows={assignments()}
-              users={props.workspace.config().users ?? []}
-              change={(rows) => {
-                dirty = true;
-                setAssignments(rows);
-              }}
-            />
             <details
               class={styles.settings}
-              ref={(el) =>
-                el.addEventListener(
-                  "invalid",
-                  () => {
-                    el.open = true;
-                  },
-                  true,
-                )
-              }
+              open={!creatingIssue || !!i.todos?.length || !!i.assignments?.length}
+              ref={revealInvalid}
             >
+              <summary>Todo・担当者・実績工数</summary>
+              <div class={styles.fields}>
+                <fieldset
+                  ref={(el) => {
+                    todoEditor = el;
+                  }}
+                  class={styles.todoEditor}
+                >
+                  <legend>
+                    Todo{" "}
+                    {!!todos().length && (
+                      <small>
+                        {completed()}/{todos().length}
+                      </small>
+                    )}
+                    {(completed() > 0 || hideDone()) && (
+                      <Action
+                        type="button"
+                        aria-pressed={hideDone() ? "true" : "false"}
+                        onClick={() => setHideDone(!hideDone())}
+                      >
+                        {hideDone() ? "完了済みを表示" : "完了済みを隠す"}
+                      </Action>
+                    )}
+                  </legend>
+                  <For each={todos()}>
+                    {(todo, n) => (
+                      <div
+                        class={styles.todoRow}
+                        hidden={hideDone() && todo.done}
+                        {...todoDrag(todo)}
+                      >
+                        {todos().length > 1 && (
+                          <span class={styles.grip} draggable="true" title="ドラッグして並べ替え">
+                            ⠿
+                          </span>
+                        )}
+                        <Check
+                          label={"Todo " + (n() + 1) + " を完了"}
+                          checked={todo.done}
+                          change={(done) => {
+                            dirty = true;
+                            setTodos((items) =>
+                              items.map((t) => (t === todo ? { ...t, done } : t)),
+                            );
+                          }}
+                        />
+                        <input
+                          type="text"
+                          aria-label={"Todo " + (n() + 1)}
+                          value={todo.title}
+                          placeholder="やることを入力"
+                          onInput={(e) => (todo.title = e.currentTarget.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" && !e.isComposing) {
+                              e.preventDefault();
+                              addTodo();
+                            }
+                          }}
+                        />
+                        <Voice label={"Todo " + (n() + 1)} />
+                        <Action
+                          type="button"
+                          aria-label={"Todo " + (n() + 1) + " を削除"}
+                          onClick={() => {
+                            dirty = true;
+                            setTodos((items) => items.filter((t) => t !== todo));
+                          }}
+                        >
+                          ×
+                        </Action>
+                      </div>
+                    )}
+                  </For>
+                  <Action type="button" onClick={addTodo}>
+                    ＋ Todoを追加
+                  </Action>
+                  {!i.archived_at && todos().length > 0 && (
+                    <Action onClick={openExtraction}>子イシューに切り出す</Action>
+                  )}
+                </fieldset>
+                <small>
+                  実績工数は直接入力できます。作業ログがある人はログを優先して集計します。
+                </small>
+                <Assignments
+                  rows={assignments()}
+                  users={props.workspace.config().users ?? []}
+                  change={(rows) => {
+                    dirty = true;
+                    setAssignments(rows);
+                  }}
+                />
+              </div>
+            </details>
+            <details class={styles.settings} ref={revealInvalid}>
               <summary>
                 詳細設定<span>{parent() || "親・作業期間・タグ・関連URLなど"}</span>
               </summary>
@@ -848,14 +889,73 @@ function EditorFields(
                   キャンセル
                 </Action>
                 <Action type="submit" variant="primary">
-                  保存
+                  {creatingIssue ? "追加" : "保存"}
                 </Action>
               </>
             )}
           </div>
         </footer>
       </form>
-      {i.kind === "issue" && (
+      {i.kind === "issue" && !i.archived_at && (
+        <Dialog
+          aria-label="子イシューに切り出す"
+          bind={(el) => {
+            extract = el;
+          }}
+        >
+          <form
+            class={styles.extract}
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!childTitle().trim() || !selected().length) return;
+              extract.close();
+              void save({ title: childTitle().trim(), indexes: selected() });
+            }}
+          >
+            <h2>子イシューに切り出す</h2>
+            <label>
+              子イシューのタイトル
+              <input
+                required
+                value={childTitle()}
+                onInput={(e) => setChildTitle(e.currentTarget.value)}
+              />
+            </label>
+            <p>選んだTodoを移し、編集中の内容も保存します。</p>
+            {!choices().length && <p role="alert">先にTodoを入力してください。</p>}
+            <div class={styles.choices}>
+              <For each={choices()}>
+                {(todo, n) => (
+                  <label>
+                    <Check
+                      label={todo.title}
+                      checked={selected().includes(n())}
+                      change={(checked) =>
+                        setSelected((rows) =>
+                          checked ? [...rows, n()] : rows.filter((index) => index !== n()),
+                        )
+                      }
+                    />
+                    <span>{todo.title}</span>
+                    {todo.done && <small>完了</small>}
+                  </label>
+                )}
+              </For>
+            </div>
+            <div class={bar}>
+              <Action onClick={() => extract.close()}>キャンセル</Action>
+              <Action
+                type="submit"
+                variant="primary"
+                disabled={!childTitle().trim() || !selected().length}
+              >
+                保存して切り出す
+              </Action>
+            </div>
+          </form>
+        </Dialog>
+      )}
+      {canCapture && (
         <Dialog
           bind={(el) => {
             capture = el;

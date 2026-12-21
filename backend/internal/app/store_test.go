@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/s4na/kifu/internal/issue"
 	"github.com/s4na/kifu/internal/item"
 	"github.com/s4na/kifu/internal/persistence/sqlite"
 )
@@ -225,5 +226,44 @@ func TestDataVersion(t *testing.T) {
 	a.SetMaxIdleConns(0)
 	if version() == version() {
 		t.Fatal("reused version across connections")
+	}
+}
+
+func TestExtractTodos(t *testing.T) {
+	a, err := openTest(filepath.Join(t.TempDir(), "kifu.sqlite3"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.Close()
+	todos := []issue.Todo{{Title: "同名", Done: true}, {Title: "同名"}, {Title: "確認"}}
+	parent, err := a.Items.Save(item.Item{Kind: "issue", Title: "親", Todos: todos})
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := item.TodoExtraction{Parent: parent, Indexes: []int{2, 0}}
+	// The child fails validation after the parent update. Both changes must roll back.
+	if _, err := a.Items.ExtractTodos(req); err == nil {
+		t.Fatal("empty title accepted")
+	}
+	original, err := a.Items.Get("issue", parent.ID)
+	if err != nil || original.Version != parent.Version || !slices.Equal(original.Todos, todos) {
+		t.Fatal(original, err)
+	}
+	req.Title = "子"
+	saved, err := a.Items.ExtractTodos(req)
+	if err != nil || !slices.Equal(saved.Todos, todos[1:2]) {
+		t.Fatal(saved, err)
+	}
+	if _, err := a.Items.ExtractTodos(req); !errors.Is(err, item.ErrConflict) {
+		t.Fatal("stale extraction", err)
+	}
+	rows, err := a.Items.List(item.Filter{Kind: "issue"})
+	if err != nil || len(rows) != 2 {
+		t.Fatal(rows, err)
+	}
+	for _, row := range rows {
+		if row.ID != parent.ID && (row.Parent != parent.ID || row.Title != "子" || !slices.Equal(row.Todos, []issue.Todo{todos[0], todos[2]})) {
+			t.Fatal(row)
+		}
 	}
 }

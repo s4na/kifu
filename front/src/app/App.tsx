@@ -225,6 +225,7 @@ function App(props: { page: Page; action?: string }) {
           </>
         )}
         <Dialog
+          closeInHeader
           bind={workspace.bindReviews}
           class={reviews.dialog}
           onClose={workspace.reviewsClosed}

@@ -12,10 +12,55 @@ import (
 )
 
 func (s Service) Save(i Item) (Item, error) {
+	return s.save(i, nil)
+}
+
+type TodoExtraction struct {
+	Parent  Item   `json:"parent"`
+	Title   string `json:"title"`
+	Indexes []int  `json:"indexes"`
+}
+
+func (s Service) ExtractTodos(req TodoExtraction) (Item, error) {
+	parent := req.Parent
+	if parent.Kind != "issue" || len(req.Indexes) == 0 {
+		return Item{}, ErrInvalid
+	}
+	selected := make([]bool, len(parent.Todos))
+	for _, index := range req.Indexes {
+		if index < 0 || index >= len(selected) || selected[index] {
+			return Item{}, ErrInvalid
+		}
+		selected[index] = true
+	}
+	child := Item{Kind: "issue", Title: req.Title, Status: "todo"}
+	parent.Todos = nil
+	for n, todo := range req.Parent.Todos {
+		if selected[n] {
+			child.Todos = append(child.Todos, todo)
+		} else {
+			parent.Todos = append(parent.Todos, todo)
+		}
+	}
+	return s.save(parent, &child)
+}
+
+func (s Service) save(i Item, child *Item) (Item, error) {
 	var saved Item
 	err := s.DB.Write(func(tx sqlite.Tx) error {
 		var err error
-		saved, err = s.saveAt(tx, i, time.Now())
+		at := time.Now()
+		saved, err = s.saveAt(tx, i, at)
+		if err != nil {
+			return err
+		}
+		if child != nil {
+			if saved.Archived != "" {
+				return ErrInvalid
+			}
+			child.Parent = saved.ID
+			_, err = s.saveAt(tx, *child, at)
+		}
 		if err != nil {
 			return err
 		}

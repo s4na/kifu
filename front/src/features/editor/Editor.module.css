@@ -30,12 +30,19 @@
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
+dialog.editor {
+  padding: var(--s4);
+  max-height: 94dvh;
+  scroll-padding-block: var(--s3) 76px;
+}
 dialog:where(.editor):has(.todoEditor) {
   width: min(660px, 95vw);
 }
 :where(.editor) form > .actions {
   position: sticky;
-  bottom: -28px;
+  bottom: calc(-1 * var(--s4));
+  z-index: 1;
+  border-top: 1px solid var(--line);
   padding: var(--s3) 0;
   background: var(--paper);
 }
@@ -49,7 +56,7 @@ dialog:where(.editor):has(.todoEditor) {
 }
 :where(.editor) form:has(.todoEditor) {
   display: grid;
-  gap: 14px;
+  gap: var(--s3);
 }
 :where(.editor) form:has(.todoEditor) > * {
   min-width: 0;
@@ -85,16 +92,41 @@ dialog:where(.editor):has(.todoEditor) {
 .heading {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--s2);
+  padding-right: 40px;
+  min-height: 36px;
+  gap: var(--s1);
   flex-wrap: wrap;
 }
-.heading button:not([data-floating]) {
-  background: var(--canvas);
-  border: 1px solid var(--line);
+.heading h2 {
+  margin-right: auto;
+  font-size: var(--title);
 }
-.heading button:not([data-floating]):hover {
-  background: var(--hover);
+dialog.editor .heading > button {
+  position: relative;
+  inset: auto;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  z-index: auto;
+  border: 0;
+  box-shadow: none;
+  border-radius: var(--radius);
+  color: var(--secondary);
+}
+dialog.editor .bar {
+  flex-wrap: wrap;
+}
+dialog.editor input[name="due"] {
+  width: 100%;
+  min-height: 36px;
+}
+dialog.editor input[name="title"] {
+  font-size: var(--medium);
+}
+@media (max-width: 649px) {
+  .heading h2 {
+    font-size: var(--subtitle);
+  }
 }
 .draft {
   display: flex;
@@ -167,8 +199,8 @@ main.detail {
   color: var(--muted);
 }
 .settings {
-  border-block: 1px solid var(--line);
-  padding-block: var(--s3);
+  border-top: 1px solid var(--line);
+  padding-top: var(--s3);
 }
 .settings summary {
   cursor: pointer;
@@ -248,15 +280,42 @@ main.detail {
 dialog:has(> section) > .viewer {
   padding: var(--s6);
 }
-.viewer > button {
-  justify-self: end;
-  background: var(--canvas);
-}
 .viewer a {
   color: var(--focus);
 }
 .info {
   display: flex;
   gap: var(--s1) var(--s4);
+  flex-wrap: wrap;
+}
+
+.extract h2 {
+  font-size: var(--subtitle);
+}
+.extract p {
+  font-size: var(--compact);
+}
+.choices {
+  max-height: 40dvh;
+  overflow: auto;
+  margin-bottom: var(--s4);
+}
+.choices label {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s2) var(--s1);
+  margin: 0;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.choices label:hover {
+  background: var(--canvas);
+}
+.choices small {
+  flex: none;
+  margin-left: auto;
+}
+.extract .bar {
   flex-wrap: wrap;
 }

@@ -11,7 +11,9 @@ export function EditorDialog(props: { workspace: Workspace }) {
   const { draft, editorClosed, bindEditor } = props.workspace;
   let discard: () => void = () => {};
   let hasChanges = () => false;
+  let saving = () => false;
   async function dismissEditor() {
+    if (saving()) return;
     if (hasChanges() && !(await confirmLeave("破棄して閉じる"))) return;
     discard();
     props.workspace.closeEditor();
@@ -25,14 +27,16 @@ export function EditorDialog(props: { workspace: Workspace }) {
       onClose={() => {
         discard = () => {};
         hasChanges = () => false;
+        saving = () => false;
         editorClosed();
       }}
     >
       {draft() && (
-        <AsyncContent close={dismissEditor}>
+        <AsyncContent>
           <Editor
             dismiss={dismissEditor}
-            bindChanges={(check, clear) => {
+            bindChanges={(check, clear, busy) => {
+              saving = busy;
               discard = clear;
               hasChanges = check;
             }}

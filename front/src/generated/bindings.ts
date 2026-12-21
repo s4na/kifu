@@ -2199,6 +2199,81 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/todos/extract": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          "application/json": components["schemas"]["TodoExtraction"];
+        };
+      };
+      responses: {
+        /** @description OK */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "application/json": components["schemas"]["Item"];
+          };
+        };
+        /** @description Bad Request */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Forbidden */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Conflict */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+        /** @description Unsupported Media Type */
+        415: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            "text/plain": string;
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/undo": {
     parameters: {
       query?: never;
@@ -3107,6 +3182,11 @@ export interface components {
       title: string;
       done: boolean;
     };
+    TodoExtraction: {
+      parent: components["schemas"]["SaveItem"];
+      title: string;
+      indexes: number[];
+    };
     UndoRequest: {
       id: number;
     };
@@ -3222,6 +3302,7 @@ export type SprintSettings = components["schemas"]["SprintSettings"];
 export type Status = components["schemas"]["Status"];
 export type Todo = components["schemas"]["Todo"];
 export type TodoCheck = components["schemas"]["TodoCheck"];
+export type TodoExtraction = components["schemas"]["TodoExtraction"];
 export type UndoRequest = components["schemas"]["UndoRequest"];
 export type User = components["schemas"]["User"];
 export type WorkLog = components["schemas"]["WorkLog"];

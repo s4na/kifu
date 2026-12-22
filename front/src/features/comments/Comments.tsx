@@ -1,5 +1,5 @@
 import { iconText } from "../../design/icons";
-import { iconPalette } from "../../design/iconPalette";
+import { iconPalette, IconPicker } from "../../design/iconPalette";
 import { IssueText } from "../issues/IssueText";
 import { Profile } from "../people/Profile";
 import { mentionTargets, mentionParts, mentionQuery, readDraft, withRecipients } from "./mentions";
@@ -251,6 +251,7 @@ export function Comments(props: {
               placeholder={reply() ? "返信を入力" : "コメントを入力"}
               onKeyDown={keydown}
             />
+            <IconPicker label="コメント" />
             <Voice label="コメント" />
           </div>
           {query() && !results().length && (

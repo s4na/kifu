@@ -1,4 +1,4 @@
-import { iconPalette } from "../../design/iconPalette";
+import { iconPalette, IconPicker } from "../../design/iconPalette";
 import { type Extraction, loadItem, save as createItem, message } from "../../api/client";
 import { browserURL } from "../../app/route";
 import { Recurrence } from "../calendar/Recurrence";
@@ -603,6 +603,7 @@ function EditorFields(
                 autoTitle = false;
               }}
             />
+            <IconPicker label="タイトル" />
             <Voice label="タイトル" />
           </div>
         </div>

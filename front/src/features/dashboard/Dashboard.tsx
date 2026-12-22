@@ -193,10 +193,10 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
               >
                 <span class={styles.copy}>
                   <span>
-                    {mode() === "dashboard" && (
-                      <span class={styles.path}>{issuePath(item, summaries())}</span>
-                    )}
                     {item.title}
+                    {mode() === "dashboard" && (
+                      <small class={styles.path}>{issuePath(item, summaries())}</small>
+                    )}
                   </span>
                 </span>
                 {!group.hideStatus && (

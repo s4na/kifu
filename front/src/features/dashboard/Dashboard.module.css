@@ -95,11 +95,8 @@
 .copy > span {
   font-size: var(--numeric);
 }
-.path {
-  color: var(--muted);
-}
-.path:not(:empty)::after {
-  content: " › ";
+.path:not(:empty)::before {
+  content: " · ";
 }
 .copy small,
 .stats,

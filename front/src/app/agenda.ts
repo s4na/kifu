@@ -1,5 +1,5 @@
 import { dailyLists, priorities, todayPlan } from "../features/dashboard/priorities";
-import { summarize } from "../features/dashboard/strategy";
+import { issuePath, summarize } from "../features/dashboard/strategy";
 import { today } from "../features/sprints/calendar";
 import type { Page } from "./pages";
 import type { Item } from "../generated/bindings";
@@ -49,6 +49,12 @@ export function agenda(
       if (!reviews) link.dataset.start = String(item.id);
       const label = document.createElement("span");
       label.textContent = item.title;
+      const path = issuePath(item, summaries);
+      if (path) {
+        const context = document.createElement("small");
+        context.textContent = " · " + path;
+        label.append(context);
+      }
       const detail = document.createElement("small");
       detail.textContent = reviews ? "未確認 " + pending(item.id) + "件" : (item.due ?? "");
       link.append(label, detail);

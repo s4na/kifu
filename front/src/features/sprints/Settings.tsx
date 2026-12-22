@@ -1,6 +1,5 @@
 import { Action } from "../../design/ui";
 import { browserURL } from "../../app/route";
-import { guardChanges } from "../../app/navigation";
 import { createSignal } from "solid-js";
 import { api, message, unwrap } from "../../api/client";
 import type { SprintSettings } from "../../generated/bindings";
@@ -17,7 +16,6 @@ export function Settings(props: { readOnly: boolean; directory: boolean }) {
   const [busy, setBusy] = createSignal(false);
   const dirty = () =>
     settings()?.weeks !== original()?.weeks || settings()?.start_day !== original()?.start_day;
-  guardChanges(dirty);
   function reset(value: SprintSettings) {
     setOriginal(value);
     setSettings(value);

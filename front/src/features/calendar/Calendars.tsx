@@ -2,7 +2,6 @@ import { Check, Action } from "../../design/ui";
 import { createSignal, For } from "solid-js";
 import { api, message, unwrap } from "../../api/client";
 import type { Calendar } from "../../generated/bindings";
-import { guardChanges } from "../../app/navigation";
 import styles from "./Calendar.module.css";
 import { toggleDay, weekdays } from "./rule";
 import { MonthCard } from "./MonthCard";
@@ -10,7 +9,6 @@ import { localDate } from "./month";
 
 export function Calendars(props: { readOnly: boolean }) {
   const [notice, setNotice] = createSignal("");
-  let dirty = false;
 
   const [rows, setRows] = createSignal<Calendar[]>([]);
   const [selected, setSelected] = createSignal(0);
@@ -18,16 +16,13 @@ export function Calendars(props: { readOnly: boolean }) {
   const [error, setError] = createSignal("");
   const [busy, setBusy] = createSignal(false);
   const [draft, setDraft] = createSignal<Calendar>();
-  guardChanges(() => dirty);
   const current = () => draft() ?? rows().find((c) => c.id === selected());
   function edit(c?: Calendar) {
     setError("");
-    dirty = false;
     setNotice("");
     setDraft(c);
   }
   function patch(changes: Partial<Calendar>) {
-    dirty = true;
     setDraft((c) => ({ ...c!, ...changes }));
   }
   async function load(save?: Calendar) {
@@ -41,7 +36,6 @@ export function Calendars(props: { readOnly: boolean }) {
           save.id ? list.map((c) => (c.id === saved.id ? saved : c)) : [...list, saved],
         );
         setSelected(saved.id);
-        dirty = false;
         setDraft(undefined);
         setNotice("保存しました。");
       } else {

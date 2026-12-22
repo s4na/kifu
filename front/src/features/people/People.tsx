@@ -4,7 +4,6 @@ import { createMemo, createSignal, For } from "solid-js";
 import { api, message, unwrap } from "../../api/client";
 import type { Workspace } from "../../app/workspace";
 import type { Group } from "../../generated/bindings";
-import { guardChanges } from "../../app/navigation";
 import { Profile } from "./Profile";
 import styles from "./People.module.css";
 
@@ -23,13 +22,6 @@ export function People(props: { workspace: Pick<Workspace, "config" | "refreshCo
   const [name, setName] = createSignal("");
   const [members, setMembers] = createSignal<string[]>([]);
   const [tab, setTab] = createSignal<"メンバー" | "チーム" | "グループ">("メンバー");
-  const dirty = () =>
-    editing()
-      ? name() !== editing()!.name ||
-        members().length !== editing()!.members.length ||
-        members().some((id) => !editing()!.members.includes(id))
-      : nickname() !== (self()?.nickname ?? "");
-  guardChanges(dirty);
   const filtered = createMemo(() => {
     const word = query().trim().toLowerCase();
     return directory().users.filter((u) =>
@@ -124,8 +116,7 @@ export function People(props: { workspace: Pick<Workspace, "config" | "refreshCo
             <Action
               aria-current={tab() === t ? "page" : undefined}
               onClick={() => {
-                if (tab() !== t && (!dirty() || confirm("未保存の変更を破棄して切り替えますか？")))
-                  change(t);
+                if (tab() !== t) change(t);
               }}
             >
               {t}

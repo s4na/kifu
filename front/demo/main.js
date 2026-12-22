@@ -1,5 +1,5 @@
 import "../src/design/tokens.css";
-import { setPageVisitor, hasChanges, confirmLeave } from "../src/app/navigation";
+import { setPageVisitor } from "../src/app/navigation";
 import { currentURL, browserURL } from "../src/app/route";
 
 const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
@@ -78,13 +78,8 @@ async function mount() {
       // traversal while the previous page is still on screen.
       const position = history.state.index;
       const form = document.querySelector("dialog[open] form");
-      // Keep a newly opened editor. Ask about unsaved edits only after
-      // loading, so no editable interval follows the confirmation.
-      const cancel = traversal
-        ? (hasChanges() || form) && !confirm("保存していない変更を破棄して移動しますか？")
-        : (form && form !== initialForm) || (hasChanges() && !(await confirmLeave()));
-      if (token !== revision) return;
-      if (cancel) {
+      // A newer editor interaction supersedes a pending link click.
+      if (!traversal && form && form !== initialForm) {
         if (position !== renderedIndex) history.go(renderedIndex - position);
         return;
       }

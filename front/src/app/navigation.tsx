@@ -6,7 +6,7 @@ import ui from "../design/components.module.css";
 import styles from "./App.module.css";
 
 export function confirmLeave(
-  action = "移動する",
+  action: string,
   description = "このまま続けると、変更は保存されず、未投稿のコメントも失われます。",
 ) {
   const host = document.createElement("div");
@@ -44,13 +44,10 @@ export function confirmLeave(
   });
 }
 
-let intercept: ((go: () => void) => void) | undefined;
 let visit: ((href: string, replace: boolean) => void) | undefined;
 export function setPageVisitor(visitor: NonNullable<typeof visit>) {
   visit = visitor;
 }
-let dirtyPage: (() => boolean) | undefined;
-export const hasChanges = () => dirtyPage?.() ?? false;
 
 let pendingURL = "";
 let requestedAt = -Infinity;
@@ -58,18 +55,13 @@ let requestedAt = -Infinity;
 export function navigate(url: string | URL, replace = false) {
   const href = new URL(browserURL(url), location.href).href;
   if (href === location.href) return;
-  // Pages checks for edits after its asynchronous load, just before rendering.
   if (visit) return visit(href, replace);
-  const go = () => {
-    const now = performance.now();
-    if (href === pendingURL && now - requestedAt < 1000) return;
-    pendingURL = href;
-    requestedAt = now;
-    if (replace) location.replace(href);
-    else location.assign(href);
-  };
-  if (intercept) intercept(go);
-  else go();
+  const now = performance.now();
+  if (href === pendingURL && now - requestedAt < 1000) return;
+  pendingURL = href;
+  requestedAt = now;
+  if (replace) location.replace(href);
+  else location.assign(href);
 }
 
 // Run after component handlers so links that open overlays keep their own behavior.
@@ -94,33 +86,4 @@ export function handlePageLinks(closeMenu: () => void) {
   }
   window.addEventListener("click", link);
   onCleanup(() => window.removeEventListener("click", link));
-}
-
-export function guardChanges(changed: () => boolean) {
-  let leaving = false;
-  let asking = false;
-  const dirty = () => !leaving && changed();
-  dirtyPage = dirty;
-  intercept = async (go) => {
-    if (!dirty()) return go();
-    if (asking) return;
-    asking = true;
-    const accepted = await confirmLeave();
-    asking = false;
-    if (!accepted) return;
-    leaving = true;
-    go();
-  };
-  function unload(e: BeforeUnloadEvent) {
-    if (dirty()) {
-      e.preventDefault();
-      e.returnValue = true;
-    }
-  }
-  window.addEventListener("beforeunload", unload);
-  onCleanup(() => {
-    intercept = undefined;
-    dirtyPage = undefined;
-    window.removeEventListener("beforeunload", unload);
-  });
 }

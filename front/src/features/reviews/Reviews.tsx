@@ -1,5 +1,4 @@
 import { browserURL, currentURL } from "../../app/route";
-import { guardChanges } from "../../app/navigation";
 import { Profile } from "../people/Profile";
 import { issueLink, IssueText } from "../issues/IssueText";
 import { createSignal, createMemo, For } from "solid-js";
@@ -94,7 +93,6 @@ export function Reviews(props: {
   }
   const drafts = new Map<number, FormData>();
   let requestDirty = false;
-  if (!props.close) guardChanges(() => drafts.size > 0 || (!!request() && requestDirty));
   const [query, setQuery] = createSignal(
     currentURL().pathname.startsWith("/reviews")
       ? (new URLSearchParams(currentURL().search).get("q") ?? "")

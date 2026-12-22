@@ -1,6 +1,5 @@
 import { createSignal, For, onCleanup, Show } from "solid-js";
 import { Action, Dialog } from "../../design/ui";
-import { guardChanges } from "../../app/navigation";
 import { message } from "../../api/client";
 import type { Config } from "../../generated/bindings";
 import { Surface } from "../../design/Surface";
@@ -43,7 +42,6 @@ export function Chat(props: { config: Config; changed: () => void }) {
   let input!: HTMLTextAreaElement;
   let dialog!: HTMLDialogElement;
   const editing = () => busy() || turns().some((turn) => turn.hasEdits());
-  guardChanges(() => editing() || !!input.value.trim() || !!review());
   onCleanup(() => current?.abort());
 
   async function send(e: SubmitEvent) {

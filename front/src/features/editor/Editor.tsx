@@ -3,7 +3,7 @@ import { type Extraction, loadItem, save as createItem, message } from "../../ap
 import { browserURL } from "../../app/route";
 import { Recurrence } from "../calendar/Recurrence";
 import { parseRule, units } from "../calendar/rule";
-import { guardChanges, confirmLeave } from "../../app/navigation";
+import { confirmLeave } from "../../app/navigation";
 import { IssueContext, ItemDetails } from "./ItemDetails";
 import { RelatedLinks } from "./RelatedLinks";
 import { Assignments } from "./Assignments";
@@ -62,7 +62,6 @@ export function Detail(props: { workspace: Workspace; item: Draft }) {
 
 function DetailEditor(props: { workspace: Workspace; item: Draft; transfer?: Transfer }) {
   let hasChanges = () => false;
-  guardChanges(() => hasChanges());
   return (
     <main class={styles.detail}>
       <div
@@ -93,7 +92,7 @@ type EditorProps = {
   transfer?: Transfer;
   detail?: boolean;
   dismiss?: () => void;
-  bindChanges: (check: () => boolean, clear: () => void, saving: () => boolean) => void;
+  bindChanges: (check: () => boolean, saving: () => boolean) => void;
 };
 export function Editor(props: EditorProps) {
   const [item, setItem] = createSignal(props.item);
@@ -532,7 +531,7 @@ function EditorFields(
     () =>
       dirty || !!comment || !!reply || busy() || !!formEl?.querySelector("#parent-search:focus"),
   );
-  props.bindChanges(() => dirty || comment.length > 0, local.clear, busy);
+  props.bindChanges(() => dirty || comment.length > 0, busy);
   return (
     <>
       {props.detail && heading()}
@@ -884,7 +883,7 @@ function EditorFields(
             {!props.detail && (
               <>
                 <Action type="button" onClick={props.dismiss}>
-                  キャンセル
+                  閉じる
                 </Action>
                 <Action type="submit" variant="primary">
                   {creatingIssue ? "追加" : "保存"}

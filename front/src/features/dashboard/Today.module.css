@@ -24,7 +24,7 @@
 .title {
   color: var(--ink);
   font-size: var(--numeric);
-  font-weight: var(--weight-emphasis);
+  font-weight: var(--weight-normal);
 }
 .path {
   color: var(--secondary);

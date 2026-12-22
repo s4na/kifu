@@ -13,7 +13,7 @@ export function todayColumns(items: Item[], reviews?: boolean, hideStatus = revi
 
 export function todoProgress(item: Item) {
   return item.todos?.length
-    ? "TODO " + item.todos.filter((t) => t.done).length + "/" + item.todos.length
+    ? item.todos.filter((t) => t.done).length + "/" + item.todos.length
     : "";
 }
 

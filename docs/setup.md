@@ -55,7 +55,7 @@
 
 ## ステータス別のフック
 
-イシューが「やってる」に変わったら Notion のチケットを更新し、「完了」に変わったら GitHub の Issue を閉じる、といった処理を Mac 上の CLI で実行できます。**Web サーバー、CLI、MCP ともに既定では無効です。**
+イシューが「作業中」に変わったら Notion のチケットを更新し、「完了」に変わったら GitHub の Issue を閉じる、といった処理を Mac 上の CLI で実行できます。**Web サーバー、CLI、MCP ともに既定では無効です。**
 
 `~/kifu.yaml` の使いたいモードにだけ `hooks` を追加し、`enabled: true` を指定します。[関連URLで連携先を選ぶ](#関連urlで連携先を選ぶ)場合は組み込みアダプターも使えます。次の例では個人用の「完了」で 2 つのコマンドが上から順に実行されます。使わないステータスは省略できます。
 
@@ -68,9 +68,9 @@ personal:
         - command: ~/.kifu/scripts/update-notion.sh
       todo:        # やる
         - command: ~/.kifu/scripts/update-notion.sh
-      in_progress: # やってる
+      in_progress: # 作業中
         - command: ~/.kifu/scripts/update-notion.sh
-      waiting:     # まってる
+      waiting:     # 待ち
         - command: ~/.kifu/scripts/update-notion.sh
       done:        # 完了
         - command: ~/.kifu/scripts/update-notion.sh

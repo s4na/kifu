@@ -1,8 +1,8 @@
 export const statuses = {
   backlog: "いつかやる",
   todo: "やる",
-  in_progress: "やってる",
-  waiting: "まってる",
+  in_progress: "作業中",
+  waiting: "待ち",
   done: "完了",
 };
 export { modes } from "../features/views/names";

@@ -303,7 +303,9 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
           )}
           {lists().waiting.length > 0 && (
             <details>
-              <summary>まってる（{lists().waiting.length}件）</summary>
+              <summary>
+                {statuses.waiting}（{lists().waiting.length}件）
+              </summary>
               <Group title="予定のないイシュー" rows={lists().waiting} empty="" />
             </details>
           )}

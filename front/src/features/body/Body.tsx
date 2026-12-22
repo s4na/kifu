@@ -1,4 +1,4 @@
-import { iconPalette } from "../../design/iconPalette";
+import { iconPalette, IconPicker } from "../../design/iconPalette";
 import { Action } from "../../design/ui";
 import type { Revision } from "../collaboration/session";
 import { createSignal, onCleanup } from "solid-js";
@@ -154,6 +154,7 @@ export function Body(props: {
             defaultValue={props.initial}
             placeholder="Markdown で入力、または画像を貼り付け"
           />
+          <IconPicker label="本文" />
           <Voice label="本文" />
         </div>
       </div>

@@ -1,6 +1,6 @@
 import catalog from "../../../backend/internal/icons/catalog.json" with { type: "json" };
 
-const names = new Set(catalog.map(([name]) => name));
+export const names = new Set(catalog.map(([name]) => name));
 
 export function searchIcons(term: string) {
   const q = term.toLowerCase();
@@ -11,7 +11,7 @@ export function searchIcons(term: string) {
     else if (name.includes(q)) groups[2].push(name);
     else if (tags.includes(q)) groups[3].push(name);
   }
-  return groups.flat().slice(0, 24);
+  return groups.flat();
 }
 
 // A closing colon, a URL, a mention or a time should not take over the Enter key.

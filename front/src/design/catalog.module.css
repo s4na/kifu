@@ -33,3 +33,7 @@
   padding: var(--s4);
   background: var(--canvas);
 }
+.picker {
+  display: flex;
+  position: relative;
+}

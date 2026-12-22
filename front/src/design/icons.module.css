@@ -10,55 +10,144 @@
   stroke-linejoin: round;
   flex: none;
 }
+.trigger {
+  position: absolute;
+  right: 38px;
+  top: 3px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  font-size: var(--subtitle);
+  color: var(--muted);
+}
+textarea ~ .trigger {
+  top: auto;
+  bottom: 4px;
+  right: 52px;
+}
+div:has(> .trigger) > input {
+  padding-right: 72px;
+}
+div:has(> .trigger) > textarea {
+  padding-right: 88px;
+}
 .palette {
   position: fixed;
   inset: auto;
   margin: 0;
-  padding: var(--s1);
-  width: min(320px, calc(100vw - 16px));
-  max-height: min(300px, 40dvh);
-  overflow-y: auto;
+  padding: 0;
+  width: min(368px, calc(100vw - 16px));
+  height: 350px;
+  overflow: auto;
   overscroll-behavior: contain;
   border: 1px solid var(--line);
   border-radius: var(--panel);
   background: var(--paper);
   color: var(--ink);
   box-shadow: var(--floating);
-  font-size: var(--compact);
+  font:
+    var(--compact)/1.5 -apple-system,
+    BlinkMacSystemFont,
+    "Hiragino Sans",
+    sans-serif;
   text-align: left;
 }
-.palette > small {
-  display: block;
-  padding: var(--s1) var(--s2);
-  color: var(--muted);
-  font-size: var(--small);
+.palette:popover-open {
+  display: flex;
+  flex-direction: column;
 }
-.palette [role="option"] {
+.categories {
+  display: flex;
+  align-items: stretch;
+  padding: 0 var(--s2);
+  border-bottom: 1px solid var(--line);
+}
+.categories > button {
+  flex: 1;
+  color: var(--muted);
+  padding: var(--s2) 0;
+  border-radius: 0;
+  font-size: var(--medium);
+  height: 42px;
+}
+.categories > button[aria-pressed="true"] {
+  box-shadow: inset 0 -3px var(--ink);
+  color: var(--ink);
+}
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: var(--s3) var(--s3) var(--s2);
+}
+.search > svg {
+  position: absolute;
+  left: var(--s3);
+  color: var(--muted);
+  pointer-events: none;
+  font-size: var(--body);
+}
+.search > input {
+  width: 100%;
+  padding-left: 36px;
+  font-size: var(--body);
+}
+.heading {
+  font-weight: var(--weight-emphasis);
+  margin: 0 var(--s4) var(--s1);
+}
+.grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-auto-rows: 42px;
+  align-content: start;
+  flex: 1;
+  min-height: 44px;
+  margin: 0 var(--s3) var(--s2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.grid [role="option"] {
+  display: grid;
+  place-items: center;
+  font-size: var(--title);
+  cursor: pointer;
+  border-radius: var(--radius);
+}
+.grid [aria-selected="true"] {
+  background: var(--slate-bg);
+  color: var(--slate);
+  box-shadow: inset 0 0 0 1px var(--slate);
+}
+.preview {
   display: flex;
   align-items: center;
   gap: var(--s3);
-  padding: var(--s2) var(--s3);
-  border-radius: var(--radius);
-  cursor: pointer;
+  padding: var(--s2) var(--s4);
+  min-height: 50px;
+  border-top: 1px solid var(--line);
+  background: var(--canvas);
   overflow-wrap: anywhere;
 }
-.palette .icon {
-  font-size: var(--medium);
+.preview > svg {
+  font-size: var(--brand);
 }
-.palette [aria-selected="true"] {
-  background: var(--slate-bg);
-  box-shadow: inset 3px 0 var(--slate);
-  color: var(--slate);
-}
-.palette [aria-selected="true"]::after {
-  content: "↵";
-  margin-left: auto;
-}
-@media (pointer: coarse) {
-  .palette [aria-selected="true"]::after {
-    content: none;
+@media (pointer: coarse), (max-width: 360px) {
+  .grid {
+    grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+    grid-auto-rows: 44px;
   }
-  .palette [role="option"] {
-    min-height: 44px;
+  .search > input {
+    font-size: var(--medium);
   }
+}
+.palette[data-compact] .preview {
+  display: none;
+}
+.palette[data-compact] .search {
+  margin-block: var(--s1);
+}
+.palette[data-compact] .heading {
+  font-size: var(--small);
 }

@@ -30,3 +30,12 @@ test("複数のアイコンを表示し、未登録名、URL、コードは残�
     ["bug", "と", "rocket", rest],
   );
 });
+
+test("各カテゴリの見出しと選択肢に対応するアイコンがある", async () => {
+  const { groups } = await import("../src/design/iconGroups.ts");
+  for (const group of groups) {
+    const names = group.names.split(" ").filter(Boolean);
+    assert.equal(new Set(names).size, names.length);
+    for (const name of [group.icon, ...names]) assert.ok(nodes[name], name);
+  }
+});

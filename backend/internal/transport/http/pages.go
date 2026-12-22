@@ -293,6 +293,10 @@ func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
 			http.NotFound(w, r)
 			return
 		}
+		if err := s.RefreshDemoDates(); err != nil {
+			http.Error(w, "デモの日付を更新できません", http.StatusInternalServerError)
+			return
+		}
 		version := s.DataVersion(r.Context())
 		nav, err := s.Items.Browse(r.Context(), item.Browse{Mode: "navigation"})
 		if err != nil {

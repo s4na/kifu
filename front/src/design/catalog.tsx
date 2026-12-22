@@ -130,7 +130,7 @@ function Catalog() {
       </Dialog>
       <h2>ビュー</h2>
       <Tabs value={tab()} onValueChange={setTab}>
-        <ViewTabs items={items} selected={tab()} mode={tab()} />
+        <ViewTabs group="design" items={items} selected={tab()} mode={tab()} />
         {items.map((i) => (
           <TabsPanel value={i.key}>{i.title}</TabsPanel>
         ))}

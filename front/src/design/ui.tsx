@@ -1,6 +1,7 @@
 import { iconText } from "./icons";
 import { actionClass } from "./action";
-import { omit } from "solid-js";
+import { createTabOrder } from "./tabOrder";
+import { For, createMemo, omit } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { TabsList, TabsTab } from "@ui-sdk/solid/tabs";
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/solid/checkbox";
@@ -172,18 +173,41 @@ export function SegmentedControl<T extends string>(props: {
   );
 }
 export function ViewTabs(props: {
+  group: string;
+  user?: string;
   items: { key: string; mode?: string; title: string }[];
   selected: string;
   mode: string;
 }) {
+  const items = createMemo(() => new Map(props.items.map((v) => [v.key, v])));
+  const order = createTabOrder("kifu.tabs." + props.group + "." + (props.user ?? ""), () => [
+    ...items().keys(),
+  ]);
   return (
-    <TabsList class={styles.viewTabs} aria-label="ビュー">
-      {props.items.map((v) => (
-        <TabsTab value={v.key}>
-          <Icon name={v.key === props.selected ? props.mode : (v.mode ?? "list")} />
-          {iconText(v.title)}
-        </TabsTab>
-      ))}
+    <TabsList
+      class={styles.viewTabs}
+      aria-label="ビュー"
+      onDragOver={order.over}
+      onDragLeave={order.leave}
+      onDrop={order.drop}
+    >
+      <For each={order.ordered()}>
+        {(key) => (
+          <TabsTab
+            value={key}
+            draggable="true"
+            data-tab-key={key}
+            onDragStart={order.start}
+            onDragEnd={order.clear}
+            onKeyDown={order.keyboard}
+            aria-keyshortcuts="Alt+Shift+ArrowLeft Alt+Shift+ArrowRight"
+            title="ドラッグまたは Alt + Shift + ← → で並べ替え"
+          >
+            <Icon name={key === props.selected ? props.mode : (items().get(key)?.mode ?? "list")} />
+            {iconText(items().get(key)?.title ?? "")}
+          </TabsTab>
+        )}
+      </For>
     </TabsList>
   );
 }

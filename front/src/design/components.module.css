@@ -246,3 +246,24 @@ dialog:has(> .dialogClose) > h2,
 dialog:has(> .dialogClose) > form > h2 {
   padding-right: var(--s8);
 }
+.viewTabs button[draggable="true"] {
+  cursor: grab;
+  user-select: none;
+}
+.viewTabs [data-dragging] {
+  opacity: 0.5;
+  cursor: grabbing;
+}
+.viewTabs [data-drop]::before {
+  content: "";
+  position: absolute;
+  inset-block: var(--s2);
+  width: 2px;
+  background: var(--focus);
+}
+.viewTabs [data-drop="before"]::before {
+  left: 0;
+}
+.viewTabs [data-drop="after"]::before {
+  right: 0;
+}

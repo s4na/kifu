@@ -41,6 +41,8 @@ export function ViewBar(props: {
   return (
     <div class={styles.viewBar}>
       <ViewTabs
+        group="views"
+        user={props.workspace.config().me}
         selected={tab()}
         mode={mode()}
         items={[baseTab(), ...views().map((v) => ({ ...v, key: String(v.id) }))]}

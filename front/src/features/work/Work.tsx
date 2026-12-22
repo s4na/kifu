@@ -203,7 +203,13 @@ export function Work(props: { config: Config }) {
           >
             今日
           </Action>
-          <ViewTabs items={views} selected={view()} mode={view()} />
+          <ViewTabs
+            group="calendar"
+            user={props.config.me}
+            items={views}
+            selected={view()}
+            mode={view()}
+          />
         </div>
         <div class={styles.layout} data-view={view()}>
           <TabsPanel value="schedule">

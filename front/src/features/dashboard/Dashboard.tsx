@@ -399,7 +399,13 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
       <p role="alert">{ws.error()}</p>
       <Tabs value={mode()} onValueChange={selectMode}>
         <div class={styles.toolbar}>
-          <ViewTabs items={modes} selected={mode()} mode={mode()} />
+          <ViewTabs
+            group="today"
+            user={ws.config().me}
+            items={modes}
+            selected={mode()}
+            mode={mode()}
+          />
           {mode() === "dashboard" && (
             <div class={styles.levels} role="group" aria-label="表示密度">
               {densities.map((key) => (

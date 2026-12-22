@@ -1,5 +1,7 @@
 import { priorities as priorityLabels } from "../../app/items";
 import type { Item } from "../../generated/bindings";
+import { weekdays } from "../calendar/rule";
+import { offset } from "../issues/timeline";
 
 export function todayColumns(items: Item[], reviews?: boolean, hideStatus = reviews) {
   return [
@@ -20,6 +22,14 @@ export function shortDate(day: string, date: string) {
   if (day === date) return "今日";
   return (day.slice(0, 4) === date.slice(0, 4) ? day.slice(5) : day).replaceAll("-", "/");
 }
+
+function releaseDate(day: string, date: string) {
+  if (day === date) return "今日";
+  if (offset(date, day) === 1) return "明日";
+  const weekday = weekdays[new Date(day).getUTCDay()];
+  return day.slice(5).replace("-", "/") + "(" + weekday + ")";
+}
+
 export function timing(item: Item, date: string, period?: string) {
   const labels: { text: string; late?: boolean }[] = [];
   if (item.priority) labels.push({ text: "優先度 " + priorityLabels[item.priority] });
@@ -32,7 +42,7 @@ export function timing(item: Item, date: string, period?: string) {
   }
   if (item.release_date)
     labels.push({
-      text: "リリース " + shortDate(item.release_date, date),
+      text: "リリース " + releaseDate(item.release_date, date),
       late: item.release_date < date,
     });
   if (!labels.length) {

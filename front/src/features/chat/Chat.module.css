@@ -27,7 +27,14 @@
   flex: 1;
 }
 .thread article {
-  padding-block: var(--s6);
+  padding-block: var(--s3);
+}
+.thread article + article {
+  border-top: 1px solid var(--line);
+}
+.thread details {
+  font-size: var(--medium);
+  line-height: 1.75;
 }
 .thread :is(button, select, input) {
   scroll-margin-bottom: 10rem;
@@ -53,13 +60,37 @@
   text-underline-offset: 0.2em;
 }
 .question {
-  width: fit-content;
-  max-width: 90%;
+  display: flex;
+  align-items: baseline;
+  gap: var(--s3);
+  padding-block: var(--s2);
+  cursor: pointer;
+  color: var(--slate);
+  font-weight: var(--weight-emphasis);
+  scroll-margin-bottom: 11rem;
+}
+.question::-webkit-details-marker {
+  display: none;
+}
+.question span {
+  flex: 1;
+  min-width: 0;
   white-space: pre-wrap;
-  margin: 0 0 var(--s5) auto;
-  background: var(--slate-bg);
-  border-radius: var(--panel);
-  padding: var(--s3) var(--s4);
+}
+.question::after {
+  content: "";
+  width: 0.45em;
+  height: 0.45em;
+  margin-right: var(--s1);
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+}
+details[open] > .question::after {
+  transform: translateY(-0.15em) rotate(45deg);
+}
+.question:hover {
+  color: var(--ink);
 }
 .tools {
   flex-wrap: wrap;
@@ -69,7 +100,8 @@
 }
 .tools button {
   color: var(--slate);
-  padding: var(--s2);
+  padding: var(--s1) var(--s2);
+  margin-left: calc(-1 * var(--s2));
 }
 .tools span:empty {
   display: none;

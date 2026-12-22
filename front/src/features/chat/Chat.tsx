@@ -144,35 +144,37 @@ export function Chat(props: { config: Config; changed: () => void }) {
           {(turn) => {
             return (
               <article>
-                <p
-                  class={styles.question}
-                  id={turns().at(-1) === turn ? "latest-question" : undefined}
-                >
-                  {turn.question}
-                </p>
-                <Surface
-                  model={turn.model}
-                  changed={(_id, _value, values) => turn.setValues(values)}
-                />
-                <div class={styles.tools}>
-                  <span role="status">{turn.status()}</span>
-                  {!!turn.values().size && (
-                    <Action icon="plus" onClick={() => readSelection(turn)}>
-                      選択・入力をメッセージに追加
-                    </Action>
-                  )}
-                  {!turn.status() && (
-                    <Action
-                      icon="review"
-                      onClick={() => {
-                        setReview(turn);
-                        dialog.showModal();
-                      }}
-                    >
-                      確認事項に使う
-                    </Action>
-                  )}
-                </div>
+                <details open>
+                  <summary
+                    class={styles.question}
+                    id={turns().at(-1) === turn ? "latest-question" : undefined}
+                  >
+                    <span>{turn.question}</span>
+                  </summary>
+                  <Surface
+                    model={turn.model}
+                    changed={(_id, _value, values) => turn.setValues(values)}
+                  />
+                  <div class={styles.tools}>
+                    <span role="status">{turn.status()}</span>
+                    {!!turn.values().size && (
+                      <Action icon="plus" onClick={() => readSelection(turn)}>
+                        選択・入力をメッセージに追加
+                      </Action>
+                    )}
+                    {!turn.status() && (
+                      <Action
+                        icon="review"
+                        onClick={() => {
+                          setReview(turn);
+                          dialog.showModal();
+                        }}
+                      >
+                        確認事項に使う
+                      </Action>
+                    )}
+                  </div>
+                </details>
               </article>
             );
           }}

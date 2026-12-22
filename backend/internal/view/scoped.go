@@ -54,6 +54,7 @@ func (s ScopedService) ListScopedViews(ScopedFilter) ([]ScopedView, error) {
 		if err := rows.Scan(&v.ID, &v.Version, &v.TeamID, &v.Title, &v.Mode, &v.Query); err != nil {
 			return nil, err
 		}
+		v.Query = CleanQuery(v.Query)
 		views = append(views, v)
 	}
 	return views, rows.Err()

@@ -14,7 +14,6 @@ type Service struct {
 }
 
 type Item struct {
-	Priority      string             `json:"priority,omitempty" jsonschema:"Optional issue priority: urgent, high, normal, low or empty"`
 	Recurrence    string             `json:"recurrence,omitempty" jsonschema:"Optional issue recurrence: daily, weekdays, business, weekly, monthly, yearly or empty. Requires due. Examples: monthly;business=-1 or yearly;month=4;day=1;adjust=next. Preview with preview_recurrence."`
 	ResumeDate    string             `json:"resume_date,omitempty" yaml:"resume_date" jsonschema:"Optional planned date to resume an issue YYYY-MM-DD or empty. Does not change status."`
 	ReleaseDate   string             `json:"release_date,omitempty" yaml:"release_date" jsonschema:"Issue release date YYYY-MM-DD or empty"`
@@ -34,7 +33,7 @@ type Item struct {
 	Status        string             `json:"status,omitempty" jsonschema:"backlog, todo, in_progress, waiting or done"`
 	Due           string             `json:"due,omitempty" jsonschema:"YYYY-MM-DD or empty"`
 	Mode          string             `json:"mode,omitempty" jsonschema:"list, kanban, schedule or gantt for views"`
-	Query         string             `json:"query,omitempty" jsonschema:"Space separated title terms, status:todo, tag:design, assignee:ID, memberof:ID, priority:high, under:ID, due:YYYY-MM-DD, archived:true for views"`
+	Query         string             `json:"query,omitempty" jsonschema:"Space separated title terms, status:todo, tag:design, assignee:ID, memberof:ID, under:ID, due:YYYY-MM-DD, archived:true for views"`
 	UpdatedAt     string             `json:"updated_at,omitempty" yaml:"-" jsonschema:"Read-only last item change in UTC"`
 	CreatedAt     string             `json:"created_at,omitempty" jsonschema:"Read-only issue creation timestamp in UTC"`
 	CompletedAt   string             `yaml:"completed_at" json:"completed_at,omitempty" jsonschema:"Read-only issue completion timestamp in UTC"`

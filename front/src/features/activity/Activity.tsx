@@ -27,7 +27,6 @@ const fields: Record<string, string> = {
   title: "タイトル",
   body: "本文",
   due: "期限",
-  priority: "優先度",
   recurrence: "繰り返し",
   status: "ステータス",
   parent_id: "親",
@@ -44,7 +43,9 @@ const fields: Record<string, string> = {
 };
 const sources: Record<string, string> = { web: "Web", cli: "CLI", mcp: "MCP" };
 function describe(row: EventRow) {
-  const labels = (row.fields ?? []).filter((k) => k !== "status").map((k) => fields[k] ?? k);
+  const labels = (row.fields ?? [])
+    .filter((k) => k !== "status" && k !== "priority")
+    .map((k) => fields[k] ?? k);
   if (row.from_status && row.to_status)
     labels.unshift(
       statuses[row.from_status as keyof typeof statuses] +

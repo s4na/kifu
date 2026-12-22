@@ -112,6 +112,7 @@ func (p *document) listing(u *url.URL) bool {
 			sec.Mode = q.Get("mode")
 		}
 	}
+	sec.Query = view.CleanQuery(sec.Query)
 	p.Current = sec
 	if p.ViewID == 0 && p.ScopedViewID == 0 {
 		p.Base = sec

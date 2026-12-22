@@ -31,7 +31,7 @@ func (s Service) repeatIssue(tx sqlite.Tx, id int64) error {
 	}
 	next, err := s.persist(tx, Item{
 		Kind: "issue", Status: "todo", Title: i.Title, Parent: i.Parent, CreatedAt: i.CompletedAt,
-		Priority: i.Priority, Recurrence: i.Recurrence, Due: date.Due,
+		Recurrence: i.Recurrence, Due: date.Due,
 		Assignments: i.Assignments, Body: i.Body, Tags: i.Tags, RelatedURLs: i.RelatedURLs, Todos: i.Todos,
 	}, true)
 	if err != nil {

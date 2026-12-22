@@ -11,7 +11,6 @@ type ItemUpdate struct {
 	Parent     *int64   `json:"parent_id,omitempty"`
 	Status     *string  `json:"status,omitempty"`
 	Due        *string  `json:"due,omitempty"`
-	Priority   *string  `json:"priority,omitempty"`
 	Recurrence *string  `json:"recurrence,omitempty"`
 	Body       *string  `json:"body,omitempty"`
 	Tags       []string `json:"tags,omitempty"`
@@ -45,9 +44,6 @@ func (s Service) Update(u ItemUpdate) (ItemVersion, error) {
 	}
 	if u.Due != nil {
 		i.Due = *u.Due
-	}
-	if u.Priority != nil {
-		i.Priority = *u.Priority
 	}
 	if u.Recurrence != nil {
 		i.Recurrence = *u.Recurrence

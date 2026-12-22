@@ -1,4 +1,3 @@
-import { priorities as priorityLabels } from "../../app/items";
 import type { Item } from "../../generated/bindings";
 import { weekdays } from "../calendar/rule";
 import { offset } from "../issues/timeline";
@@ -32,7 +31,6 @@ function releaseDate(day: string, date: string) {
 
 export function timing(item: Item, date: string, period?: string) {
   const labels: { text: string; late?: boolean }[] = [];
-  if (item.priority) labels.push({ text: "優先度 " + priorityLabels[item.priority] });
   if (item.resume_date) labels.push({ text: "再開予定 " + shortDate(item.resume_date, date) });
   if (!item.resume_date && item.planned_start && item.planned_start > date)
     labels.push({ text: "開始 " + shortDate(item.planned_start, date) });

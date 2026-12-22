@@ -4,10 +4,6 @@
   align-items: center;
   border-bottom: 1px solid var(--line);
 }
-.priority[data-priority="urgent"] {
-  color: var(--danger);
-  font-weight: var(--weight-emphasis);
-}
 .summary {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 30%;

@@ -27,7 +27,7 @@ import { useDrafts } from "./drafts";
 import { Body } from "../body/Body";
 import { createAttachments } from "../body/attachments";
 import { createMemo, createSignal, For, onCleanup, Show } from "solid-js";
-import { options, kinds, modes, priorities } from "../../app/items";
+import { options, kinds, modes } from "../../app/items";
 import { createRowDrag } from "../../app/order";
 import type { Todo, Comment, Mode } from "../../generated/bindings";
 import styles from "./Editor.module.css";
@@ -757,12 +757,6 @@ function EditorFields(
               </summary>
               <div class={styles.fields}>
                 {hierarchy()}
-                <label>
-                  優先度
-                  <select name="priority" value={i.priority ?? ""}>
-                    {options(priorities)}
-                  </select>
-                </label>
                 <label>
                   タグ（空白・カンマ区切り）
                   <Input

@@ -2754,7 +2754,7 @@ export interface components {
     Filter: {
       kind?: components["schemas"]["Kind"];
       id?: number;
-      /** @description Space separated title terms, status:todo, tag:design, assignee:ID, memberof:ID, priority:high, under:ID, due:YYYY-MM-DD, archived:true or archived:all. Default active. */
+      /** @description Space separated title terms, status:todo, tag:design, assignee:ID, memberof:ID, under:ID, due:YYYY-MM-DD, archived:true or archived:all. Default active. */
       query?: string;
     };
     Group: {
@@ -2772,8 +2772,6 @@ export interface components {
       year: number;
     };
     Item: {
-      /** @description Optional issue priority: urgent, high, normal, low or empty */
-      priority?: string;
       /** @description Optional issue recurrence: daily, weekdays, business, weekly, monthly, yearly or empty. Requires due. Examples: monthly;business=-1 or yearly;month=4;day=1;adjust=next. Preview with preview_recurrence. */
       recurrence?: string;
       /** @description Optional planned date to resume an issue YYYY-MM-DD or empty. Does not change status. */
@@ -2803,7 +2801,7 @@ export interface components {
       /** @description YYYY-MM-DD or empty */
       due?: string;
       mode?: components["schemas"]["Mode"];
-      /** @description Space separated title terms, status:todo, tag:design, assignee:ID, memberof:ID, priority:high, under:ID, due:YYYY-MM-DD, archived:true for views */
+      /** @description Space separated title terms, status:todo, tag:design, assignee:ID, memberof:ID, under:ID, due:YYYY-MM-DD, archived:true for views */
       query?: string;
       /** @description Read-only last item change in UTC */
       updated_at?: string;
@@ -2830,8 +2828,6 @@ export interface components {
       title: string;
     };
     ItemSummary: {
-      /** @description Optional issue priority: urgent, high, normal, low or empty */
-      priority?: string;
       /** @description Optional issue recurrence: daily, weekdays, business, weekly, monthly, yearly or empty. Requires due. Examples: monthly;business=-1 or yearly;month=4;day=1;adjust=next. Preview with preview_recurrence. */
       recurrence?: string;
       /** @description Optional planned date to resume an issue YYYY-MM-DD or empty. Does not change status. */
@@ -2858,7 +2854,7 @@ export interface components {
       /** @description YYYY-MM-DD or empty */
       due?: string;
       mode?: components["schemas"]["Mode"];
-      /** @description Space separated title terms, status:todo, tag:design, assignee:ID, memberof:ID, priority:high, under:ID, due:YYYY-MM-DD, archived:true for views */
+      /** @description Space separated title terms, status:todo, tag:design, assignee:ID, memberof:ID, under:ID, due:YYYY-MM-DD, archived:true for views */
       query?: string;
       /** @description Read-only last item change in UTC */
       updated_at?: string;
@@ -2885,7 +2881,6 @@ export interface components {
       parent_id?: null | number;
       status?: components["schemas"]["Status"];
       due?: null | string;
-      priority?: null | string;
       recurrence?: null | string;
       body?: null | string;
       tags?: string[];
@@ -3066,8 +3061,6 @@ export interface components {
     };
     SaveItem:
       | {
-          /** @description Optional issue priority: urgent, high, normal, low or empty */
-          priority?: string;
           /** @description Optional issue recurrence: daily, weekdays, business, weekly, monthly, yearly or empty. Requires due. Examples: monthly;business=-1 or yearly;month=4;day=1;adjust=next. Preview with preview_recurrence. */
           recurrence?: string;
           /** @description Optional planned date to resume an issue YYYY-MM-DD or empty. Does not change status. */
@@ -3094,12 +3087,10 @@ export interface components {
           /** @description YYYY-MM-DD or empty */
           due?: string;
           mode?: components["schemas"]["Mode"];
-          /** @description Space separated title terms, status:todo, tag:design, assignee:ID, memberof:ID, priority:high, under:ID, due:YYYY-MM-DD, archived:true for views */
+          /** @description Space separated title terms, status:todo, tag:design, assignee:ID, memberof:ID, under:ID, due:YYYY-MM-DD, archived:true for views */
           query?: string;
         }
       | {
-          /** @description Optional issue priority: urgent, high, normal, low or empty */
-          priority?: string;
           /** @description Optional issue recurrence: daily, weekdays, business, weekly, monthly, yearly or empty. Requires due. Examples: monthly;business=-1 or yearly;month=4;day=1;adjust=next. Preview with preview_recurrence. */
           recurrence?: string;
           /** @description Optional planned date to resume an issue YYYY-MM-DD or empty. Does not change status. */
@@ -3127,7 +3118,7 @@ export interface components {
           /** @description YYYY-MM-DD or empty */
           due?: string;
           mode?: components["schemas"]["Mode"];
-          /** @description Space separated title terms, status:todo, tag:design, assignee:ID, memberof:ID, priority:high, under:ID, due:YYYY-MM-DD, archived:true for views */
+          /** @description Space separated title terms, status:todo, tag:design, assignee:ID, memberof:ID, under:ID, due:YYYY-MM-DD, archived:true for views */
           query?: string;
         };
     ScopedFilter: Record<string, never>;

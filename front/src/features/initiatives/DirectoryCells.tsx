@@ -5,7 +5,7 @@ import { StatusPicker } from "../issues/StatusPicker";
 import { PlannedDates } from "../sprints/PlannedDates";
 import styles from "./ProjectList.module.css";
 
-export function DirectoryCells(props: { item: Item; workspace: Workspace }) {
+export function DirectoryCells(props: { hidePlan?: boolean; item: Item; workspace: Workspace }) {
   const ws = props.workspace;
   return (
     <>
@@ -24,9 +24,11 @@ export function DirectoryCells(props: { item: Item; workspace: Workspace }) {
           }}
         />
       </td>
-      <td class={styles.plan}>
-        {props.item.planned_start ? <PlannedDates compact item={props.item} /> : "—"}
-      </td>
+      {!props.hidePlan && (
+        <td class={styles.plan}>
+          {props.item.planned_start ? <PlannedDates compact item={props.item} /> : "—"}
+        </td>
+      )}
     </>
   );
 }

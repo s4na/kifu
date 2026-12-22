@@ -1,3 +1,4 @@
+import type { Personal } from "../features/views/personal";
 import { createSignal } from "solid-js";
 import { api, message, unwrap } from "../api/client";
 import type { Browse, ItemSummary } from "../generated/bindings";
@@ -7,7 +8,7 @@ import type { Page } from "./pages";
 
 export const browse = (body: Browse) => api.POST("/api/browse", { body }).then(unwrap);
 
-export function createListing(page: Page, report: (message: string) => void) {
+export function createListing(page: Page, report: (message: string) => void, personal?: Personal) {
   const overview = page.current.initiativeId;
   const { mode, query } =
     page.screen === "dashboard"
@@ -19,6 +20,7 @@ export function createListing(page: Page, report: (message: string) => void) {
   const [projectIds, setProjectIds] = createSignal(page.projectIds ?? []);
   const [issues, setIssues] = createSignal(page.items.filter((i) => i.kind === "issue"));
   const [next, setNext] = createSignal<Record<string, number>>(page.next ?? {});
+  const initial = page.screen === "list" && mode === "list" ? personal?.value().sort : undefined;
   const [sort, setSort] = createSignal<Sort>();
   const [loading, setLoading] = createSignal(new Set<string>());
   const [failed, setFailed] = createSignal(new Set<string>());
@@ -107,12 +109,18 @@ export function createListing(page: Page, report: (message: string) => void) {
         setLoading((old) => new Set([...old].filter((value) => value !== column)));
     }
   }
+  if (initial) void refresh(true, initial);
   return {
     refreshing,
     issues,
     projectIds,
     sort,
-    sortBy: (column: Column) => refresh(true, nextSort(sort(), column)),
+    sortBy: async (column: Column) => {
+      const order = nextSort(sort(), column);
+      const ok = await refresh(true, order);
+      if (ok) personal?.update({ sort: order });
+      return ok;
+    },
     refresh,
     paging: {
       next: (column: string) => next()[column],

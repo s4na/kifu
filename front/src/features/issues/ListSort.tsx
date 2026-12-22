@@ -50,10 +50,17 @@ export function UpdatedAt(props: { item: Item }) {
 }
 
 // Directory rows arrive in saved order, before the visible range is selected.
-export function createDirectorySort<T>(source: () => T[], item: (row: T) => Item) {
-  const [sort, setSort] = createSignal<Sort>();
+export function createDirectorySort<T>(
+  source: () => T[],
+  item: (row: T) => Item,
+  initial?: Sort,
+  save?: (sort?: Sort) => void,
+) {
+  const [sort, setSort] = createSignal<Sort | undefined>(initial);
   function sortBy(column: Column) {
-    setSort(nextSort(sort(), column));
+    const next = nextSort(sort(), column);
+    setSort(next);
+    save?.(next);
   }
   function rows() {
     const current = sort();

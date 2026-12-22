@@ -1,3 +1,5 @@
+import { personalViews } from "../features/views/personal";
+import { PersonalTabs } from "../features/views/PersonalTabs";
 import { createMemo, createSignal, Show } from "solid-js";
 import { Tabs, TabsPanel } from "@ui-sdk/solid/tabs";
 import { modes, statuses } from "../app/items";
@@ -89,6 +91,12 @@ function value(item: Item, column: Sort["column"]) {
 }
 
 function Views() {
+  const example = personalViews({
+    screen: "projects",
+    config,
+    items: [],
+    current: { title: "", scope: "", mode: "list", query: "" },
+  })!;
   const rows = samples();
   const [settings] = createSignal(config),
     [error] = createSignal(""),
@@ -112,7 +120,17 @@ function Views() {
   });
   return (
     <>
-      <h2 id="views">イシューのビュー</h2>
+      <h2 id="views">プロジェクトのビュー</h2>
+      <Tabs
+        value={example.value().key}
+        onValueChange={(key) => {
+          if (key && key !== example.value().key) example.choose(key);
+        }}
+      >
+        <PersonalTabs model={example} />
+        <TabsPanel value={example.value().key}>{example.value().title}</TabsPanel>
+      </Tabs>
+      <h2>イシューのビュー</h2>
       <p>
         タブをドラッグして並べ替えたり、タイトルを押して詳細を確認したりできます。架空のデータを使っているので、実際のイシューには影響しません。
       </p>

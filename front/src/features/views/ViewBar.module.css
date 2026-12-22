@@ -49,3 +49,21 @@ label.details {
 .release {
   word-break: keep-all;
 }
+.viewBar > .manage {
+  margin-left: auto;
+  font-size: var(--compact);
+}
+.settings {
+  display: grid;
+  gap: var(--s2);
+}
+.settings > button {
+  justify-content: start;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  align-items: center;
+  margin-bottom: var(--s3);
+}

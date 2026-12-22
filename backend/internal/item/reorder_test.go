@@ -62,6 +62,7 @@ func TestIndependentOrders(t *testing.T) {
 	expectOrder(t, fresh, item.Browse{Mode: "list", Scope: "project:2", Query: "under:2 status:todo", Limit: 2}, 6, 4)
 	expectOrder(t, fresh, item.Browse{Mode: "list", Scope: "view:7", Query: "under:2"}, 5, 6, 4, 8, 9)
 	expectOrder(t, fresh, item.Browse{Mode: "list"}, 4, 9, 8, 5, 6)
+	expectOrder(t, fresh, item.Browse{Mode: "list", Query: "status:open"}, 4, 9, 8, 6)
 	expectOrder(t, fresh, item.Browse{Mode: "list", Sort: "id"}, 4, 8, 9, 5, 6)
 	for _, bad := range []item.Reorder{
 		{Scope: "initiative:1", ID: 4, Target: 3},

@@ -24,7 +24,9 @@ export function DirectoryBoard(props: { workspace: Workspace; rows: Item[] }) {
             <Icon name={row.kind === "initiative" ? "project" : "issue"} />
             {row.kind === "initiative" ? "プロジェクト" : "イシュー"}
           </a>
-          {row.planned_end && <small>終了予定 {row.planned_end}</small>}
+          {ws.personal?.value().details !== false && row.planned_end && (
+            <small>終了予定 {row.planned_end}</small>
+          )}
         </div>
       )}
     />

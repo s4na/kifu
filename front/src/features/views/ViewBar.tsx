@@ -137,7 +137,7 @@ export function ViewBar(props: {
                       checked={props.workspace.showDetails()}
                       change={props.workspace.changeDetails}
                     />
-                    {mode() === "list" ? "ID・タグの列を表示" : "タグ・実績工数を表示"}
+                    {mode() === "list" ? "ID・タグ・実績工数を表示" : "タグ・実績工数を表示"}
                   </label>
                 )}
                 {!props.workspace.config().read_only && (currentView() || currentScopedView()) && (

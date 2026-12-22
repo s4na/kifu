@@ -24,12 +24,14 @@ export function IssueTable(props: {
   order?: ReturnType<typeof createOrderActions>;
   showOrderButtons: boolean;
   showDetails: boolean;
-  showAssignments: boolean;
   rowClass: string;
 }) {
   const hidden = (column: Column) => {
-    if (column === "assignments") return !props.showAssignments;
-    return !props.showDetails && column !== props.sort?.column && ["id", "tags"].includes(column);
+    return (
+      !props.showDetails &&
+      column !== props.sort?.column &&
+      ["id", "tags", "hours"].includes(column)
+    );
   };
   // The server returns parents before children, even across page boundaries.
   const depths = createMemo(() => {
@@ -67,6 +69,7 @@ export function IssueTable(props: {
               return (
                 <tr
                   class={props.rowClass}
+                  data-status={item.status}
                   {...props.order?.drag(item)}
                   onClick={(event) => {
                     if (event.target.closest('button, select, [role="listbox"]')) return;
@@ -74,7 +77,7 @@ export function IssueTable(props: {
                     props.edit(item);
                   }}
                 >
-                  <td hidden={hidden("id")} class={styles.id}>
+                  <td hidden={hidden("id")} class={styles.id} data-label="ID">
                     {item.id}
                   </td>
                   <th scope="row">
@@ -91,7 +94,7 @@ export function IssueTable(props: {
                       style={{ "margin-inline-start": `calc(${Math.min(depth, 6)} * var(--s4))` }}
                     >
                       {item.archive_reason && <small>{item.archive_reason}</small>}
-                      <PlannedDates item={item} />
+                      <PlannedDates compact item={item} />
                       {item.resume_date && (
                         <small>
                           再開予定 <time datetime={item.resume_date}>{item.resume_date}</time>
@@ -100,37 +103,38 @@ export function IssueTable(props: {
                     </div>
                   </th>
                   <td class={styles.status}>{props.status(item)}</td>
-                  <td class={styles.number}>
+                  <td
+                    class={styles.number}
+                    data-label="進捗"
+                    data-empty={!item.todos?.length || undefined}
+                  >
                     {item.todos?.length
                       ? item.todos.filter((t) => t.done).length + " / " + item.todos.length
                       : "—"}
                   </td>
-                  <td hidden={hidden("tags")}>
+                  <td hidden={hidden("tags")} data-empty={!item.tags?.length || undefined}>
                     <div class={styles.tags}>{item.tags?.length ? props.tags(item) : "—"}</div>
                   </td>
-                  <td class={styles.people} hidden={!props.showAssignments}>
-                    {item.effort?.length
-                      ? item.effort.map((row) => (
+                  <td class={styles.people} data-label="担当">
+                    {item.assignments?.length
+                      ? item.assignments.map((row) => (
                           <div>
-                            <Profile id={row.user} /> 
-                            {(item.effort?.length ?? 0) > 1 && (
-                              <span class={styles.number}>{row.actual_hours}h</span>
-                            )}
+                            <Profile id={row.user} />
                           </div>
                         ))
                       : "—"}
                   </td>
-                  <td class={styles.number} hidden={hidden("hours")}>
+                  <td class={styles.number} data-label="実績" hidden={hidden("hours")}>
                     {item.effort?.length ? totalHours(item.effort) + "h" : "—"}
                   </td>
-                  <td class={styles.number}>
+                  <td class={styles.number} data-label="期限" data-empty={!item.due || undefined}>
                     {item.due ? <time datetime={item.due}>{item.due}</time> : "—"}
                     {item.recurrence && (
                       <small class={styles.recurrence}>{recurrenceLabel(item.recurrence)}</small>
                     )}
                   </td>
                   <UpdatedAt item={item} />
-                  {props.addChild && <td>{props.addChild(item)}</td>}
+                  {props.addChild && <td class={styles.add}>{props.addChild(item)}</td>}
                 </tr>
               );
             }}

@@ -60,9 +60,11 @@ export function IssuePanel(props: {
   const metadata = (i: Item, className: string) => (
     <div class={className}>
       {props.workspace.showDetails() && tags(i)}
-      {i.effort?.map((a) => (
+      {i.assignments?.map((a) => (
         <small>
-          <Profile id={a.user} /> {props.workspace.showDetails() && a.actual_hours + "h"}
+          <Profile id={a.user} />{" "}
+          {props.workspace.showDetails() &&
+            (i.effort?.find((r) => r.user === a.user)?.actual_hours ?? 0) + "h"}
         </small>
       ))}
       {i.resume_date && (
@@ -194,11 +196,6 @@ export function IssuePanel(props: {
               tags={tags}
               status={status}
               addChild={readOnly ? undefined : addChild}
-              showAssignments={
-                props.workspace.config().workspace !== "personal" ||
-                props.workspace.config().users?.some((user) => user !== "自分") ||
-                issues().some((i) => i.effort?.some((row) => row.user !== "自分"))
-              }
               rowClass={styles.row}
             />
           )}

@@ -49,25 +49,29 @@ export function Checklist(props: {
       );
   }
   return (
-    <div>
-      <div class={styles.progress}>
-        <div
+    <details>
+      <summary class={styles.progress}>
+        進捗
+        <span
           class={styles.track}
           role="progressbar"
           aria-label="TODOの進捗"
           aria-valuemax={todos.length}
           aria-valuenow={completed()}
         >
-          <div class={styles.fill} style={{ transform: `scaleX(${completed() / todos.length})` }} />
-        </div>
+          <span
+            class={styles.fill}
+            style={{ transform: `scaleX(${completed() / todos.length})` }}
+          />
+        </span>
         <span
           ref={(el) => {
             count = el;
           }}
         >
-          {completed()}/{todos.length}
+          {completed()} / {todos.length}
         </span>
-      </div>
+      </summary>
       <For each={todos}>
         {(todo, n) => {
           let row: HTMLLabelElement;
@@ -89,6 +93,6 @@ export function Checklist(props: {
           );
         }}
       </For>
-    </div>
+    </details>
   );
 }

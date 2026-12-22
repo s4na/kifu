@@ -1,4 +1,5 @@
 .scroll {
+  container-type: inline-size;
   overflow-x: auto;
   border-radius: var(--radius);
 }
@@ -101,12 +102,9 @@
 }
 .table td.people {
   white-space: normal;
-  min-width: 125px;
+  min-width: 90px;
+  max-width: 14em;
   overflow-wrap: anywhere;
-}
-
-.people div > span + span {
-  margin-inline-start: var(--s1);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -125,5 +123,93 @@
 @keyframes descending {
   from {
     translate: 0 -4px;
+  }
+}
+.table tbody th > div:not(:empty) {
+  color: var(--muted);
+}
+.table tbody th time {
+  white-space: nowrap;
+}
+.table tbody th > div > div {
+  font-size: var(--compact);
+  margin: 0;
+}
+.table td[data-label="更新"] {
+  font-size: var(--compact);
+  color: var(--muted);
+}
+.table tbody tr[data-status="done"] .title {
+  color: var(--muted);
+}
+@container (max-width: 830px) {
+  .table,
+  .table thead,
+  .table tbody {
+    display: block;
+    min-width: 0;
+  }
+  .table tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s1) var(--s3);
+    border-bottom: 1px solid var(--line);
+    padding: var(--s2) var(--s1);
+    position: relative;
+  }
+  .table thead tr {
+    gap: 0;
+    background: var(--canvas);
+    padding-block: var(--s1);
+  }
+  .table thead button {
+    padding: var(--s2) var(--s1);
+    gap: var(--s1);
+  }
+  .table thead th:not([aria-sort]) button span {
+    display: none;
+  }
+  .table tr :is(th, td) {
+    border: 0;
+    padding: 0;
+    font-size: var(--compact);
+  }
+  .table tbody th {
+    width: 100%;
+    min-width: 0;
+    padding-right: var(--s8);
+    order: -1;
+  }
+  .table td.status {
+    min-height: 36px;
+    display: flex;
+    align-items: center;
+  }
+  .table td.people {
+    display: flex;
+    flex-wrap: wrap;
+    min-width: 0;
+    gap: var(--s1);
+    max-width: 100%;
+  }
+  .table td.people div {
+    min-width: 0;
+  }
+  .table td[data-label]::before {
+    content: attr(data-label) " ";
+    color: var(--muted);
+    font-size: var(--small);
+  }
+  .table td:nth-child(5) {
+    width: auto;
+  }
+  .table tr td[data-empty] {
+    display: none;
+  }
+  .table tr .add {
+    position: absolute;
+    top: var(--s2);
+    right: 0;
   }
 }

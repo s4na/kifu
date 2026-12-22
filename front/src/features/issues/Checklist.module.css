@@ -1,4 +1,5 @@
 .progress {
+  cursor: pointer;
   display: flex;
   align-items: center;
   gap: 9px;
@@ -16,6 +17,7 @@
   background: var(--hover);
 }
 .fill {
+  display: block;
   height: 100%;
   background: var(--tag-text);
   transform-origin: left;
@@ -40,7 +42,7 @@
   color: var(--muted);
   text-decoration: line-through;
 }
-.progress span {
+.progress > span:last-child {
   position: relative;
 }
 @media (prefers-reduced-motion: no-preference) {

@@ -7,12 +7,14 @@ import { Surface } from "../../design/Surface";
 import { createSurface, type Values } from "../../interactive/index.ts";
 import { RequestForm } from "../reviews/Forms";
 import { decisionSummary } from "../reviews/decision";
-import { readReply, requestBody, type Message } from "./stream";
+import { readReply, requestBody } from "./stream";
+import { ThreadHistory } from "./ThreadHistory";
+import { newThread, threadStore, type Thread } from "./threads";
 import styles from "./Chat.module.css";
 
-function createTurn(question: string) {
-  const model = createSurface();
-  const [status, setStatus] = createSignal("生成中…");
+function createTurn(question: string, reply?: string) {
+  const model = createSurface(reply);
+  const [status, setStatus] = createSignal(reply === undefined ? "生成中…" : "");
   const [values, setValues] = createSignal<Values>(new Map());
   return {
     question,
@@ -38,17 +40,49 @@ export function Chat(props: { config: Config; changed: () => void }) {
   const [busy, setBusy] = createSignal(false);
   const [notice, setNotice] = createSignal("");
   const [review, setReview] = createSignal<Turn>();
-  const history: Message[] = [];
+  const store = threadStore(props.config);
+  const [active, setActive] = createSignal<string>();
+  const [saveError, setSaveError] = createSignal("");
+  const drafts = new Map<string, string>();
+  let thread: Thread | undefined;
   let current: AbortController | undefined;
   let input!: HTMLTextAreaElement;
   let dialog!: HTMLDialogElement;
   const editing = () => busy() || turns().some((turn) => turn.hasEdits());
   onCleanup(() => current?.abort());
 
+  function switchTo(next?: Thread) {
+    const restored: Turn[] = [];
+    if (next) {
+      for (let i = 0; i < next.messages.length; i += 2) {
+        restored.push(createTurn(next.messages[i].text, next.messages[i + 1].text));
+      }
+    }
+    current?.abort();
+    current = undefined;
+    setBusy(false);
+    if (input.value) drafts.set(active() ?? "", input.value);
+    else drafts.delete(active() ?? "");
+    thread = next;
+    setActive(next?.id);
+    setTurns(restored);
+    setNotice("");
+    setSaveError("");
+    input.value = drafts.get(next?.id ?? "") ?? "";
+    requestAnimationFrame(() => {
+      input.focus({ preventScroll: true });
+      if (next) document.getElementById("latest-question")?.scrollIntoView({ block: "start" });
+      else input.scrollIntoView({ block: "nearest" });
+    });
+  }
+
   async function send(e: SubmitEvent) {
     e.preventDefault();
     const question = input.value.trim();
     if (!question || current) return;
+    const conversation = (thread ??= newThread());
+    setActive(conversation.id);
+    if (!conversation.messages.length) drafts.delete("");
     const controller = new AbortController();
     current = controller;
     setBusy(true);
@@ -63,18 +97,34 @@ export function Chat(props: { config: Config; changed: () => void }) {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: requestBody(history, question),
+        body: requestBody(conversation.messages, question),
         signal: controller.signal,
       });
       const reply = await readReply(response, turn.model);
-      history.push({ role: "user", text: question }, { role: "assistant", text: reply });
+      if (current !== controller || controller.signal.aborted) return;
+      conversation.messages.push(
+        { role: "user", text: question },
+        { role: "assistant", text: reply },
+      );
       turn.setStatus("");
+      try {
+        await store.save(conversation);
+        if (current === controller) setSaveError("");
+      } catch {
+        if (current === controller)
+          setSaveError(
+            "この会話を保存できませんでした。必要な内容はページを離れる前にコピーしてください。",
+          );
+      }
     } catch (err) {
+      if (current !== controller) return;
       turn.setStatus(controller.signal.aborted ? "生成を停止しました。" : message(err));
       if (!input.value) input.value = question;
     } finally {
-      current = undefined;
-      setBusy(false);
+      if (current === controller) {
+        current = undefined;
+        setBusy(false);
+      }
     }
   }
   function readSelection(turn: Turn) {
@@ -95,21 +145,23 @@ export function Chat(props: { config: Config; changed: () => void }) {
     <main class={styles.chat} data-mode="chat" data-edited={editing() ? "" : undefined}>
       <header>
         <h2>チャット</h2>
-        {!!turns().length && (
-          <Action
-            icon="plus"
-            disabled={busy()}
-            onClick={() => {
-              history.length = 0;
-              setTurns([]);
-              setNotice("");
-              input.value = "";
-              input.focus();
+        <div class={styles.actions}>
+          <ThreadHistory
+            active={active()}
+            list={store.list}
+            open={async (id) => {
+              if (id !== active() || saveError()) switchTo(await store.load(id));
             }}
-          >
-            新しいチャット
+            remove={async (row) => {
+              await store.remove(row);
+              if (row.id === active()) switchTo();
+              drafts.delete(row.id);
+            }}
+          />
+          <Action icon="plus" onClick={() => switchTo()}>
+            新規スレッド
           </Action>
-        )}
+        </div>
       </header>
       <div class={styles.thread}>
         <For each={turns()}>
@@ -146,6 +198,7 @@ export function Chat(props: { config: Config; changed: () => void }) {
       </div>
       <form onSubmit={send} class={styles.composer}>
         <span role="status">{notice()}</span>
+        {saveError() && <p role="alert">{saveError()}</p>}
         <div>
           <textarea
             ref={(el) => {
@@ -170,7 +223,9 @@ export function Chat(props: { config: Config; changed: () => void }) {
             </Action>
           )}
         </div>
-        <small>入力と直近の会話が Codex に送られます。ページを離れると会話は消えます。</small>
+        <small>
+          入力とこのスレッドの直近の会話を Codex に送信します。履歴はこのブラウザに保存されます。
+        </small>
       </form>
       <Dialog
         bind={(el) => {

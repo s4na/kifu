@@ -9,12 +9,24 @@ import { watchReload } from "../api/reload";
 import { render } from "@solidjs/web";
 import { createSignal } from "solid-js";
 import { CatalogViews } from "./catalogViews";
+import { ThreadHistory } from "../features/chat/ThreadHistory";
 import { ChatTurn } from "../features/chat/ChatTurn";
 import chat from "../features/chat/Chat.module.css";
 import { Action, Check, Dialog, SegmentedControl, Icon, iconNames, StatusDot } from "./ui";
 const bar = `${ui.bar} ${styles.bar}`;
 function Catalog() {
   let dialog!: HTMLDialogElement;
+  const examples = [
+    "公開方法を比較して、必要な工数を見積もってください。",
+    "段階的に公開する場合の確認点と工数を教えてください。",
+  ].map((title, index) => ({
+    id: String(index),
+    title,
+    count: 1,
+    updated: Date.now() - index * 86400000,
+  }));
+  const [threads, setThreads] = createSignal(examples);
+  const [question, setQuestion] = createSignal(examples[0]);
   const [mode, setMode] = createSignal<"all" | "mine">("all"),
     [checked, setChecked] = createSignal(true);
   return (
@@ -150,8 +162,18 @@ function Catalog() {
         </Dialog>
         <CatalogViews />
         <h2 id="chat">チャットと対話型 UI</h2>
+        <ThreadHistory
+          active={question().id}
+          list={async () => threads()}
+          open={async (id) => {
+            setQuestion(examples.find((row) => row.id === id)!);
+          }}
+          remove={async (row) => {
+            setThreads((prev) => prev.filter((t) => t.id !== row.id));
+          }}
+        />
         <div class={chat.thread}>
-          <ChatTurn question="公開方法を比較して、必要な工数を見積もってください。">
+          <ChatTurn question={question().title}>
             <Surface
               model={createSurface([
                 { type: "choice", id: "plan", label: "公開方法", options: ["一括", "段階的"] },

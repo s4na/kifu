@@ -8,6 +8,11 @@
   overflow-wrap: anywhere;
 }
 .chat > header {
+  flex-wrap: wrap;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--paper);
   border-bottom: 1px solid var(--line);
   padding-bottom: var(--s3);
 }
@@ -48,6 +53,7 @@
   color: var(--slate);
   font-weight: var(--weight-emphasis);
   scroll-margin-bottom: 11rem;
+  scroll-margin-top: 6rem;
 }
 .question::-webkit-details-marker {
   display: none;
@@ -137,5 +143,69 @@ dialog.review > form {
   }
   .composer small {
     line-height: 1.6;
+  }
+}
+.actions {
+  display: flex;
+  gap: var(--s1);
+  align-items: center;
+}
+.actions button {
+  padding-inline: var(--s2);
+}
+.history input {
+  width: 100%;
+  margin-block: var(--s4);
+}
+.results {
+  max-height: 55dvh;
+  overflow: auto;
+}
+.result {
+  display: flex;
+  gap: var(--s2);
+  align-items: center;
+  font-size: var(--compact);
+  padding-block: var(--s1);
+}
+.result + .result {
+  border-top: 1px solid var(--line);
+}
+.result > button:last-child {
+  color: var(--muted);
+  flex: none;
+}
+.open {
+  flex: 1;
+  display: grid;
+  justify-content: stretch;
+  text-align: left;
+  gap: var(--s1);
+  font-size: var(--body);
+  padding: var(--s2);
+}
+.open > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.open small {
+  font-family: inherit;
+}
+.confirm {
+  display: grid;
+}
+.delete {
+  color: var(--danger);
+}
+@media (max-width: 480px) {
+  .history {
+    padding: var(--s4);
+  }
+  .result {
+    gap: var(--s1);
+  }
+  .actions button {
+    padding-inline: var(--s1);
   }
 }

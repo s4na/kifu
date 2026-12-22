@@ -217,7 +217,7 @@ a.row:hover {
     display: none;
   }
   .home [role="tab"] {
-    flex: 1;
+    flex: 1 0 auto;
     gap: var(--s1);
   }
   .levels {

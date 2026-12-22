@@ -2,7 +2,7 @@
 .entry {
   display: grid;
   grid-template-columns: minmax(0, 4fr) minmax(0, 3fr) 150px 20%;
-  align-items: center;
+  align-items: start;
   gap: var(--s1) var(--s3);
   padding: var(--s2);
   text-align: left;
@@ -34,22 +34,17 @@
 }
 .status {
   display: grid;
-  grid-template-columns: 5em 1fr;
+  grid-template-columns: 5em minmax(0, 1fr);
   gap: var(--s2);
 }
 .timing {
   grid-column: 4;
-}
-.timing span {
-  display: inline-block;
-}
-.timing span + span::before {
-  content: "·";
-  color: var(--muted);
-  margin-inline: var(--s1);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s2);
 }
 .timing [data-late] {
-  color: var(--danger);
+  color: var(--overdue);
 }
 [data-density="standard"] .entry {
   padding-block: var(--s4);
@@ -58,7 +53,6 @@
   .columns,
   .entry {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    align-items: start;
   }
   .columns span:nth-child(n + 3) {
     display: none;
@@ -72,15 +66,16 @@
   .path {
     padding-top: var(--s1);
   }
-  .meta,
-  .status {
+  .meta {
     display: flex;
     flex-wrap: wrap;
     gap: var(--s1) var(--s3);
-  }
-  .meta {
     grid-column: 1 / -1;
     font-size: var(--small);
+  }
+  .status,
+  .timing:has(span) {
+    display: contents;
   }
   .status span:empty,
   .timing:empty {

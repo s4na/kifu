@@ -151,7 +151,7 @@
 }
 .stats [data-late="true"],
 .date[data-late="true"] {
-  color: var(--danger);
+  color: var(--overdue);
 }
 .more {
   margin-top: var(--s2);

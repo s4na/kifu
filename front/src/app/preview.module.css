@@ -141,6 +141,7 @@
     font-size: var(--section);
   }
   [data-preview] aside nav {
+    z-index: 1;
     position: absolute;
     background: var(--paper);
     box-shadow: var(--floating);

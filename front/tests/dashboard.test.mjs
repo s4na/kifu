@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { progressRows } from "../src/features/dashboard/progressRows.ts";
 import { dailyLists, priorities, todayPlan } from "../src/features/dashboard/priorities.ts";
 import {
   issuePath,
@@ -177,5 +178,48 @@ test("予定と確認依頼を候補や待ちから除き、候補は一覧順�
   assert.deepEqual(
     lists.completed.map((i) => i.id),
     [10, 9],
+  );
+});
+
+test("進捗実績はサブイシューを現在の所属先で日別に一度だけ数え、最近動いた順に並べる", () => {
+  const summaries = summarize(
+    [
+      { id: 1, kind: "initiative" },
+      { id: 2, kind: "project", parent_id: 1 },
+      { id: 3, kind: "project", parent_id: 1 },
+      issue(4, { parent_id: 3 }),
+      issue(5, {
+        parent_id: 4,
+        status: "done",
+        completed_at: date + "T00:15:00",
+        archived_at: date,
+      }),
+      issue(6, { parent_id: 2 }),
+      { id: 7, kind: "project" },
+    ],
+    date,
+  );
+  const days = [date, "2026-12-15"];
+  const changes = [
+    { item_id: 5, created_at: date + "T00:15:00", action: "move", to_status: "done" },
+    { item_id: 5, created_at: date + "T00:10:00", action: "check" },
+    { item_id: 6, created_at: "2026-12-15T23:45:00", action: "check" },
+    { item_id: 6, created_at: date + "T12:00:00", action: "edit" },
+    { item_id: 4, created_at: "2026-12-14T23:45:00", action: "check" },
+  ];
+  const projects = progressRows(summaries, "project", days, changes);
+  assert.deepEqual(
+    projects.map((row) => row.summary.item.id),
+    [3, 2, 7],
+  );
+  assert.equal(projects[0].cells.get(date).size, 1);
+  assert.equal(projects[2].cells.size, 0);
+  const [goal] = progressRows(summaries, "initiative", days, changes);
+  assert.deepEqual(
+    [...goal.cells].map(([day, items]) => [day, ...[...items].map((i) => i.id)]),
+    [
+      [date, 5],
+      ["2026-12-15", 6],
+    ],
   );
 });

@@ -11,6 +11,7 @@ import { totalHours } from "../issues/effort";
 import { Profile } from "../people/Profile";
 import { Action, Icon, ViewTabs } from "../../design/ui";
 import { today } from "../sprints/calendar";
+import { Progress } from "./Progress";
 import { dailyLists, deadline, priorities, todayPlan } from "./priorities";
 import { issuePath, levels, sections, summarize, todayContext, type Level } from "./strategy";
 import { shortDate, timing, todayColumns, todoProgress } from "./labels";
@@ -30,6 +31,7 @@ const densities = ["compact", "standard"] as const;
 const modes = [
   { key: "dashboard", title: "今日やること" },
   { key: "schedule", title: "全体スケジュール" },
+  { key: "activity", title: "進捗実績", mode: "activity" },
 ];
 function preference<T extends string>(key: string, values: readonly T[], fallback: T) {
   let initial = fallback;
@@ -435,6 +437,9 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
           </div>
 
           {mode() === "schedule" && (level() === "issue" ? <Planning /> : <Strategy />)}
+        </TabsPanel>
+        <TabsPanel value="activity">
+          {mode() === "activity" && <Progress date={date()} summaries={summaries()} />}
         </TabsPanel>
       </Tabs>
       <a href={browserURL("/issues")}>

@@ -60,7 +60,7 @@ export function summarize(items: Item[], today: string) {
   return summaries;
 }
 
-type Summary = {
+export type Summary = {
   item: Item;
   display: Item;
   total: number;
@@ -99,7 +99,7 @@ export function sections(rows: Summary[], today: string) {
   ].filter((group) => group.rows.length);
 }
 
-function ancestors(issue: Item, summaries: Map<number, Summary>) {
+export function ancestors(issue: Item, summaries: Map<number, Summary>) {
   const parents: Item[] = [];
   let parent = summaries.get(issue.parent_id ?? 0)?.item;
   const seen = new Set([issue.id]);

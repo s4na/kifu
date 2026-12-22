@@ -213,6 +213,9 @@ a.row:hover {
     max-width: 100%;
     gap: var(--s2);
   }
+  .home [role="tab"] svg {
+    display: none;
+  }
   .home [role="tab"] {
     flex: 1;
     gap: var(--s1);

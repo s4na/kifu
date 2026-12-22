@@ -5,7 +5,7 @@ import type { Paging } from "../../app/listing";
 import type { JSX } from "@solidjs/web";
 import type { Item, Status } from "../../generated/bindings";
 import type { Draft } from "../../app/workspace";
-import { Action } from "../../design/ui";
+import { Action, Icon } from "../../design/ui";
 import { statuses } from "../../app/items";
 import styles from "./Board.module.css";
 import { Checklist } from "./Checklist";
@@ -91,6 +91,12 @@ export function Board(props: {
                 }}
                 onDragEnd={clear}
               >
+                {i.kind === "issue" && (
+                  <small class={styles.project} title={i.project_title || "プロジェクト未設定"}>
+                    <Icon name="project" size={14} />
+                    <span>{i.project_title ? iconText(i.project_title) : "プロジェクト未設定"}</span>
+                  </small>
+                )}
                 <div class={styles.heading}>
                   <Action class={styles.title} onClick={() => props.edit(i)}>
                     {iconText(i.title)}

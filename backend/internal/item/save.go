@@ -105,6 +105,7 @@ func (s Service) saveAt(tx sqlite.Tx, i Item, at time.Time) (Item, error) {
 		}
 		p = next
 	}
+	i.ProjectTitle = ""
 	i.BoardOrder = 0
 	i.CreatedAt, i.CompletedAt, i.Archived = "", "", ""
 	if i.Kind == "issue" {

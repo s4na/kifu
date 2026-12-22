@@ -2787,6 +2787,8 @@ export interface components {
       /** @description Issue Markdown with local images and Mermaid code blocks */
       body?: string;
       todos?: components["schemas"]["Todo"][];
+      /** @description Read-only project name for kanban issues, including nested issues. */
+      project_title?: string;
       /** @description Read-only kanban position */
       board_order?: number;
       id: number;
@@ -2840,6 +2842,8 @@ export interface components {
       /** @description Last planned day inclusive YYYY-MM-DD */
       planned_end?: string;
       todos?: components["schemas"]["Todo"][];
+      /** @description Read-only project name for kanban issues, including nested issues. */
+      project_title?: string;
       /** @description Read-only kanban position */
       board_order?: number;
       id: number;

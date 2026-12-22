@@ -62,7 +62,12 @@ func readItems(rows *sql.Rows, q listQuery) ([]Item, error) {
 	for rows.Next() {
 		var i Item
 		var logged, links, assignments, tags, todos string
-		if err := rows.Scan(&i.Body, &links, &i.Recurrence, &i.ResumeDate, &i.ReleaseDate, &assignments, &i.PlannedStart, &i.PlannedEnd, &todos, &i.BoardOrder, &i.ID, &i.Version, &i.Kind, &i.Title, &i.Parent, &i.Status, &i.Due, &i.Mode, &i.Query, &i.Archived, &i.ArchiveReason, &logged, &i.UpdatedAt, &i.CreatedAt, &i.CompletedAt, &tags); err != nil {
+		// Summary queries use the two detail slots for the project name and an empty URL list.
+		text := &i.Body
+		if q.Summary {
+			text = &i.ProjectTitle
+		}
+		if err := rows.Scan(text, &links, &i.Recurrence, &i.ResumeDate, &i.ReleaseDate, &assignments, &i.PlannedStart, &i.PlannedEnd, &todos, &i.BoardOrder, &i.ID, &i.Version, &i.Kind, &i.Title, &i.Parent, &i.Status, &i.Due, &i.Mode, &i.Query, &i.Archived, &i.ArchiveReason, &logged, &i.UpdatedAt, &i.CreatedAt, &i.CompletedAt, &tags); err != nil {
 			return nil, err
 		}
 		i.Query = view.CleanQuery(i.Query)

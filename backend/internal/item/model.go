@@ -23,6 +23,7 @@ type Item struct {
 	PlannedEnd    string             `yaml:"planned_end" json:"planned_end,omitempty" jsonschema:"Last planned day inclusive YYYY-MM-DD"`
 	Body          string             `json:"body,omitempty" jsonschema:"Issue Markdown with local images and Mermaid code blocks"`
 	Todos         []issue.Todo       `json:"todos,omitempty" jsonschema:"Ordered issue checklist, independent of status and subissues"`
+	ProjectTitle  string             `json:"project_title,omitempty" yaml:"-" jsonschema:"Read-only project name for kanban issues, including nested issues."`
 	BoardOrder    int                `json:"board_order,omitempty" jsonschema:"Read-only kanban position"`
 	ID            int64              `json:"id,omitempty"`
 	Version       int64              `json:"version,omitempty" jsonschema:"Required for updates. Pass the version read with this item. Omit for creates."`

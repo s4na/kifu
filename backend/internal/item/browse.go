@@ -99,7 +99,15 @@ func (s Service) Browse(ctx context.Context, b Browse) (Page, error) {
 		ids += " LIMIT ? OFFSET ?"
 		args = append(args, b.Limit+1, b.Offset)
 	}
-	const columns = "'',''," + summaryColumns
+	columns := "'',''," + summaryColumns
+	// Resolve only the visible rows. Ancestors can be outside the current column or search.
+	if b.Mode == "kanban" {
+		columns = `coalesce((WITH RECURSIVE ancestors(id) AS (
+ SELECT items.parent_id
+ UNION
+ SELECT p.parent_id FROM items p JOIN ancestors a ON p.id=a.id WHERE p.kind='issue'
+ ) SELECT title FROM ancestors a JOIN items p ON p.id=a.id WHERE p.kind='project'),''),'',` + summaryColumns
+	}
 	query := "WITH page(page_id) AS (" + ids + ") SELECT " + columns + " FROM page CROSS JOIN items ON items.id=page.page_id"
 	if b.Mode == "navigation" {
 		query = "SELECT " + columns + " FROM items" + where + " ORDER BY " + positionSQL

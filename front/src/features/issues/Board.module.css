@@ -27,6 +27,21 @@
 .kanban article[draggable="true"] {
   cursor: grab;
 }
+.project {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  margin-bottom: var(--s2);
+  font-family: inherit;
+}
+.project > svg {
+  flex: none;
+}
+.project span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .heading {
   display: flex;
   align-items: flex-start;

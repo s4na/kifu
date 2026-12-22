@@ -4,7 +4,7 @@ import { AsyncContent } from "../../app/AsyncContent";
 import { createMemo, createSignal, lazy, onCleanup, For } from "solid-js";
 import type { Workspace } from "../../app/workspace";
 import type { Item } from "../../generated/bindings";
-import { kinds, statuses, priorities as priorityLabels } from "../../app/items";
+import { kinds, statuses } from "../../app/items";
 import { Tabs, TabsPanel } from "@ui-sdk/solid/tabs";
 import { totalHours } from "../issues/effort";
 import { Profile } from "../people/Profile";
@@ -12,6 +12,8 @@ import { Action, Icon, ViewTabs } from "../../design/ui";
 import { today } from "../sprints/calendar";
 import { dailyLists, deadline, priorities, todayPlan } from "./priorities";
 import { issuePath, levels, sections, summarize, todayContext, type Level } from "./strategy";
+import { shortDate, timing, todayColumns, todoProgress } from "./labels";
+import list from "./Today.module.css";
 import styles from "./Dashboard.module.css";
 
 const Pace = lazy(() => import("./Pace"), { export: "Pace" });
@@ -23,29 +25,6 @@ const dayLabel = new Intl.DateTimeFormat("ja-JP", {
   weekday: "short",
   timeZone: "UTC",
 });
-function shortDate(day: string, date: string) {
-  if (day === date) return "今日";
-  return (day.slice(0, 4) === date.slice(0, 4) ? day.slice(5) : day).replaceAll("-", "/");
-}
-function timing(item: Item, date: string) {
-  const labels = [];
-  if (item.priority) labels.push("優先度 " + priorityLabels[item.priority]);
-  if (item.resume_date) labels.push("再開予定 " + shortDate(item.resume_date, date));
-  if (!item.resume_date && item.planned_start && item.planned_start > date)
-    labels.push("開始 " + shortDate(item.planned_start, date));
-  if (item.due)
-    labels.push(
-      item.due < date
-        ? "期限切れ " + shortDate(item.due, date)
-        : "期限 " + shortDate(item.due, date),
-    );
-  if (item.release_date) labels.push("リリース " + shortDate(item.release_date, date));
-  return (
-    labels.join(" · ") ||
-    (item.planned_start === date ? "今日から" : item.planned_end === date ? "今日まで" : "")
-  );
-}
-
 const densities = ["compact", "standard"] as const;
 const modes = [
   { key: "dashboard", title: "今日やること" },
@@ -113,8 +92,7 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
       (item.planned_end === item.planned_start ? "" : " 〜 " + shortDate(item.planned_end, date()))
     );
   }
-  const describe = (item: Item) =>
-    [derived(item) && period(item), timing(item, date())].filter(Boolean).join(" · ");
+  const describe = (item: Item) => timing(item, date(), derived(item) ? period(item) : undefined);
   const edit = (item: Item) => ws.edit(original(item));
   const [showPace, setShowPace] = createSignal(false);
   const issues = createMemo(() => todayPlan(groups()));
@@ -177,6 +155,13 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
           {group.title}
           {(group.today || group.review || group.count) && <small>{group.rows.length}件</small>}
         </h3>
+        {mode() === "dashboard" && group.rows[0]?.kind === "issue" && (
+          <div class={list.columns}>
+            {todayColumns(group.rows, group.review, group.hideStatus).map((label) => (
+              <span>{label}</span>
+            ))}
+          </div>
+        )}
         <For
           each={expanded() ? group.rows : group.rows.slice(0, limit())}
           fallback={<p>{group.empty}</p>}
@@ -188,35 +173,52 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
               <Action
                 data-reveal={index() === limit() ? "" : undefined}
                 type="button"
-                class={styles.row}
+                class={mode() === "dashboard" ? list.entry : styles.row}
                 onClick={() => (group.review ? ws.openReviews(item.id) : edit(item))}
               >
-                <span class={styles.copy}>
-                  <span>
-                    {item.title}
-                    {mode() === "dashboard" && (
-                      <small class={styles.path}>{issuePath(item, summaries())}</small>
-                    )}
-                  </span>
-                </span>
-                {!group.hideStatus && (
-                  <small class={styles.context}>
-                    {mode() === "schedule" && <span>{names().get(item.parent_id ?? 0)}</span>}
-                    <span>{item.status && statuses[item.status]}</span>
-                    <span>
-                      {!!item.todos?.length &&
-                        "TODO " + item.todos.filter((t) => t.done).length + "/" + item.todos.length}
+                {mode() === "dashboard" ? (
+                  <>
+                    <span class={list.title}>{item.title}</span>
+                    <span class={list.path}>{issuePath(item, summaries()) || "—"}</span>
+                    <span class={list.meta}>
+                      {!group.hideStatus && (
+                        <span class={list.status}>
+                          <span>{item.status && statuses[item.status]}</span>
+                          <span>{todoProgress(item)}</span>
+                        </span>
+                      )}
+                      {group.review ? (
+                        <span class={list.timing}>未確認 {ws.pending(item.id)}件</span>
+                      ) : (
+                        item.status !== "done" && (
+                          <span class={list.timing}>
+                            {describe(item).map((label) => (
+                              <span data-late={label.late || undefined}>{label.text}</span>
+                            ))}
+                          </span>
+                        )
+                      )}
                     </span>
-                  </small>
-                )}
-                {group.review && <small>未確認 {ws.pending(item.id)}件</small>}
-                {!group.review && item.status !== "done" && (
-                  <span
-                    class={styles.date}
-                    data-late={(deadline(item) ?? "9999-12-31") < date() ? "true" : undefined}
-                  >
-                    {describe(item)}
-                  </span>
+                  </>
+                ) : (
+                  <>
+                    <span class={styles.copy}>
+                      <span>{item.title}</span>
+                    </span>
+                    <small class={styles.context}>
+                      <span>{names().get(item.parent_id ?? 0)}</span>
+                      <span>{item.status && statuses[item.status]}</span>
+                      <span>{todoProgress(item)}</span>
+                    </small>
+                    <span
+                      class={styles.date}
+                      data-late={(deadline(item) ?? "9999-12-31") < date() ? "true" : undefined}
+                    >
+                      {describe(item)
+                        .map((label) => label.text)
+                        .join(" · ")}
+                    </span>
+                  </>
                 )}
               </Action>
             )

@@ -8,7 +8,7 @@
   border-right: 1px solid var(--line);
   padding: var(--s6) var(--s4);
 }
-[data-preview] a {
+:where([data-preview]) a {
   display: block;
   padding: var(--s2) var(--s3);
   text-decoration: none;
@@ -78,6 +78,7 @@
   min-width: 8em;
   white-space: normal;
   font-size: var(--body);
+  font-weight: var(--weight-emphasis);
 }
 [data-preview] td:nth-child(2) {
   width: 20%;
@@ -90,9 +91,9 @@
   position: absolute;
   inset: 0;
 }
-[data-preview="dashboard"] section a {
+[data-preview="dashboard"] section a:not([class]) {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 1fr auto auto;
   gap: var(--s3);
   align-items: center;
   border-bottom: 1px solid var(--line);

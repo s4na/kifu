@@ -1,9 +1,9 @@
 import { Check } from "../../design/ui";
 import { browserURL } from "../../app/route";
 import { recurrenceLabel } from "../calendar/rule";
-import { createSignal } from "solid-js";
+import { createEffect, createSignal, Show } from "solid-js";
 import type { Item, ItemOption } from "../../generated/bindings";
-import { lookup } from "../../api/client";
+import { loadItem, lookup } from "../../api/client";
 import { statuses, priorities, modes } from "../../app/items";
 import type { Workspace } from "../../app/workspace";
 import type { Attachments } from "../body/attachments";
@@ -25,13 +25,59 @@ function Parent(props: { id: number; initial?: ItemOption }) {
   }
   return (
     <div>
-      親　
+      {parent()?.kind === "project" ? "プロジェクト" : "親"}　
       {parent() && !parent()?.archived_at ? (
         <a href={browserURL("/" + parent()!.kind + "s/" + props.id)}>{parent()!.title}</a>
       ) : (
         (parent()?.title ?? "ID " + props.id)
       )}
     </div>
+  );
+}
+
+export function IssueContext(props: {
+  parentId?: number;
+  items: Item[];
+  parentShownSeparately?: boolean;
+}) {
+  const [context, setContext] = createSignal<{ project?: Item; initiative?: Item }>({});
+  createEffect(
+    () => ({ id: props.parentId, items: props.items }),
+    ({ id, items }) => {
+      const controller = new AbortController();
+      const known = new Map(items.map((item) => [item.id, item]));
+      const seen = new Set<number>();
+      async function resolve() {
+        setContext({});
+        let project: Item | undefined;
+        while (id && !seen.has(id)) {
+          seen.add(id);
+          const row: Item = known.get(id) ?? (await loadItem(id, controller.signal));
+          if (controller.signal.aborted) return;
+          if (row.kind === "project") {
+            if (!props.parentShownSeparately || row.id !== props.parentId) project = row;
+            setContext({ project });
+          }
+          if (row.kind === "initiative") {
+            setContext({ project, initiative: row });
+            break;
+          }
+          id = row.parent_id;
+        }
+      }
+      void resolve().catch(() => {
+        // 親の取得に失敗しても、取得済みの所属は残す。
+      });
+      return () => controller.abort();
+    },
+  );
+  return (
+    <Show when={context().project || context().initiative}>
+      <div class={styles.info}>
+        {context().project && <span>プロジェクト　{context().project?.title}</span>}
+        {context().initiative && <span>イニシアチブ　{context().initiative?.title}</span>}
+      </div>
+    </Show>
   );
 }
 
@@ -50,6 +96,9 @@ export function ItemDetails(props: {
           id={i.parent_id}
           initial={props.workspace.all().find((row) => row.id === i.parent_id)}
         />
+      )}
+      {i.kind === "issue" && (
+        <IssueContext parentId={i.parent_id} items={props.workspace.all()} parentShownSeparately />
       )}
       <PlannedDates item={i} />
       {i.kind === "view" && (

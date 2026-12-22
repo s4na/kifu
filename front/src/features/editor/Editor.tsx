@@ -3,7 +3,7 @@ import { browserURL } from "../../app/route";
 import { Recurrence } from "../calendar/Recurrence";
 import { parseRule, units } from "../calendar/rule";
 import { guardChanges, confirmLeave } from "../../app/navigation";
-import { ItemDetails } from "./ItemDetails";
+import { IssueContext, ItemDetails } from "./ItemDetails";
 import { RelatedLinks } from "./RelatedLinks";
 import { Assignments } from "./Assignments";
 import { StatusPicker } from "../issues/StatusPicker";
@@ -353,6 +353,7 @@ function EditorFields(
       setAdding(false);
     }
   }
+  const [parentId, setParentId] = createSignal(i.parent_id);
   const [parent, setParent] = createSignal(
     all().find((row) => row.id === i.parent_id)?.title ?? (i.parent_id ? "親 #" + i.parent_id : ""),
   );
@@ -373,6 +374,7 @@ function EditorFields(
           initialId={i.parent_id}
           initial={i.parent_id ? all().find((row) => row.id === i.parent_id) : undefined}
           changed={(row) => {
+            setParentId(row?.id);
             setParent(row?.title ?? "");
             dirty = true;
           }}
@@ -607,6 +609,7 @@ function EditorFields(
         {i.kind !== "issue" && hierarchy()}
         {i.kind === "issue" && (
           <>
+            <IssueContext parentId={parentId()} items={all()} />
             <div class={styles.field} data-status-field="">
               <label>ステータス</label>
               <StatusPicker

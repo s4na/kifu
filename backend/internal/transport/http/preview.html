@@ -40,11 +40,34 @@
         </nav>
         <section>
           {{if eq .Screen "dashboard"}}<h2>進行中のイシュー</h2>{{end}}
-          {{range .Rows}}
-            <a href="/{{.Kind}}s/{{.ID}}" data-start="{{.ID}}">
-              <span>{{.Title}}</span><small>{{status .Status}}</small><small>{{.Due}}</small>
-            </a>
-          {{else}}<p>該当する項目はありません。</p>{{end}}
+          {{if not .Rows}}
+            <p>該当する項目はありません。</p>
+          {{else if eq .Screen "list"}}
+            <table aria-label="イシュー">
+              <thead>
+                <tr>
+                  <th scope="col">タイトル</th>
+                  <th scope="col">ステータス</th>
+                  <th scope="col">期限</th>
+                </tr>
+              </thead>
+              <tbody>
+                {{range .Rows}}
+                <tr>
+                  <th scope="row"><a href="/{{.Kind}}s/{{.ID}}" data-start="{{.ID}}">{{.Title}}</a></th>
+                  <td>{{status .Status}}</td>
+                  <td>{{if .Due}}<time datetime="{{.Due}}">{{.Due}}</time>{{else}}—{{end}}</td>
+                </tr>
+                {{end}}
+              </tbody>
+            </table>
+          {{else}}
+            {{range .Rows}}
+              <a href="/{{.Kind}}s/{{.ID}}" data-start="{{.ID}}">
+                <span>{{.Title}}</span><small>{{status .Status}}</small><small>{{.Due}}</small>
+              </a>
+            {{end}}
+          {{end}}
         </section>
         {{if .Document.Next}}{{template "Action" (action "more" "さらに読み込む" "")}}{{end}}
       {{end}}

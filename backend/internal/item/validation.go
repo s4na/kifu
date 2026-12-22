@@ -37,11 +37,6 @@ func Normalize(i Item) (Item, error) {
 		if i.Status == "" {
 			i.Status = "backlog"
 		}
-		switch i.Priority {
-		case "", "urgent", "high", "normal", "low":
-		default:
-			return Item{}, errors.New("優先度を確認してください")
-		}
 		if i.Recurrence != "" {
 			if i.Due == "" {
 				return Item{}, errors.New("繰り返すイシューには期限を指定してください")
@@ -57,6 +52,7 @@ func Normalize(i Item) (Item, error) {
 			return Item{}, ErrInvalid
 		}
 	case "view":
+		i.Query = view.CleanQuery(i.Query)
 		if !view.ValidMode(i.Mode) || i.Parent != 0 {
 			return Item{}, ErrInvalid
 		}
@@ -66,7 +62,7 @@ func Normalize(i Item) (Item, error) {
 	if i.Kind != "view" && (i.Mode != "" || i.Query != "") {
 		return Item{}, ErrInvalid
 	}
-	if i.Kind != "issue" && (i.Status != "" || i.Priority != "" || i.Recurrence != "" || i.Due != "" ||
+	if i.Kind != "issue" && (i.Status != "" || i.Recurrence != "" || i.Due != "" ||
 		i.ResumeDate != "" || i.ReleaseDate != "" || len(i.RelatedURLs) > 0 || len(i.Assignments) > 0 ||
 		len(i.Tags) > 0 || len(i.Todos) > 0 || i.Body != "") {
 		return Item{}, ErrInvalid

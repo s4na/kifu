@@ -34,7 +34,7 @@ func TestRecurringIssue(t *testing.T) {
 	parent := save(item.Item{Kind: "project", Title: "月次業務"})
 	first := save(item.Item{
 		Kind: "issue", Title: "月次報告", Parent: parent.ID, Body: "今月分を集計", Status: "todo",
-		Priority: "high", Recurrence: "monthly", Due: "2028-01-31",
+		Recurrence: "monthly", Due: "2028-01-31",
 		PlannedStart: "2028-01-28", PlannedEnd: "2028-01-31", ResumeDate: "2028-01-30", ReleaseDate: "2028-01-31",
 		Assignments: []issue.Assignment{{User: "アオ", ActualHours: 2}}, Todos: []issue.Todo{{Title: "集計", Done: true}},
 		RelatedURLs: []string{"https://example.org/reports"}, Tags: []string{"経理"},
@@ -46,7 +46,7 @@ func TestRecurringIssue(t *testing.T) {
 			t.Fatal(rows, err)
 		}
 		row := rows[0]
-		if row.Due != expectedDue || row.Recurrence != "monthly" || row.Priority != "high" ||
+		if row.Due != expectedDue || row.Recurrence != "monthly" ||
 			row.Parent != parent.ID || row.Body != first.Body || row.Title != first.Title || row.CreatedAt == "" || row.CompletedAt != "" ||
 			row.PlannedStart != "" || row.PlannedEnd != "" || row.ReleaseDate != "" || row.ResumeDate != "" ||
 			!slices.Equal(row.Todos, []issue.Todo{{Title: "集計"}}) || !slices.Equal(row.Assignments, []issue.Assignment{{User: "アオ"}}) ||
@@ -71,7 +71,7 @@ func TestRecurringIssue(t *testing.T) {
 		t.Fatal(err)
 	}
 	reopened, err := db.Items.Get("issue", first.ID)
-	if err != nil || reopened.Status != "todo" || reopened.Recurrence != "monthly" || reopened.Priority != "high" {
+	if err != nil || reopened.Status != "todo" || reopened.Recurrence != "monthly" {
 		t.Fatal(reopened, err)
 	}
 	if _, err := db.Items.Update(item.ItemUpdate{ID: first.ID, Version: reopened.Version, Status: new("done")}); err != nil {
@@ -96,10 +96,8 @@ func TestRecurringIssue(t *testing.T) {
 	}
 }
 
-func TestPriorityAndRecurrenceValidation(t *testing.T) {
+func TestRecurrenceValidation(t *testing.T) {
 	for _, input := range []item.Item{
-		{Kind: "issue", Title: "例", Priority: "highest"},
-		{Kind: "project", Title: "例", Priority: "low"},
 		{Kind: "issue", Title: "例", Recurrence: "weekly"},
 		{Kind: "issue", Title: "例", Recurrence: "sometimes", Due: "2027-01-01"},
 		{Kind: "project", Title: "例", Recurrence: "daily"},

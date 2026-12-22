@@ -1,6 +1,5 @@
 import { createSignal } from "solid-js";
 import type { Config } from "../../generated/bindings";
-import { priorities } from "../../app/items";
 import { ItemPicker } from "./ItemPicker";
 import styles from "./QueryField.module.css";
 
@@ -15,7 +14,6 @@ export function QueryField(props: { initial: string; field: string; config: Conf
 
   const directory = props.config.directory;
   const assignee = /^(assignee|memberof):/;
-  const priority = /^priority:/;
   const people = directory?.users ?? [];
   return (
     <>
@@ -28,8 +26,8 @@ export function QueryField(props: { initial: string; field: string; config: Conf
           placeholder="キーワード、タグ、ステータス"
         />
       </label>
-      <div class={styles.filters}>
-        {(props.config.me || people.length > 0) && (
+      {(props.config.me || people.length > 0) && (
+        <div class={styles.filters}>
           <label>
             担当者・所属
             <select
@@ -51,20 +49,8 @@ export function QueryField(props: { initial: string; field: string; config: Conf
               ))}
             </select>
           </label>
-        )}
-        <label>
-          優先度
-          <select
-            value={terms().find((term) => priority.test(term)) ?? ""}
-            onChange={(e) => replace(priority, e.currentTarget.value)}
-          >
-            <option value="">すべて</option>
-            {Object.entries(priorities).map(([id, name]) => (
-              <option value={"priority:" + id}>{name}</option>
-            ))}
-          </select>
-        </label>
-      </div>
+        </div>
+      )}
       <ItemPicker
         field={props.field}
         scope="all"

@@ -46,7 +46,7 @@ func (s Service) Undo(req UndoRequest) (UndoRequest, error) {
 			}
 		default:
 			i.Title, i.Status, i.Due, i.Mode, i.Query, i.Body = old["title"], old["status"], old["due"], old["mode"], old["query"], old["body"]
-			i.Priority, i.Recurrence = old["priority"], old["recurrence"]
+			i.Recurrence = old["recurrence"]
 			i.ResumeDate = old["resume_date"]
 			i.ReleaseDate = old["release_date"]
 			if raw := old["related_urls"]; raw != "" {

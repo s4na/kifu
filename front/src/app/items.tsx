@@ -5,13 +5,6 @@ export const statuses = {
   waiting: "まってる",
   done: "完了",
 };
-export const priorities: Record<string, string> = {
-  "": "未設定",
-  urgent: "緊急",
-  high: "高",
-  normal: "通常",
-  low: "低",
-};
 export { modes } from "../features/views/names";
 export const kinds = {
   initiative: "目標",

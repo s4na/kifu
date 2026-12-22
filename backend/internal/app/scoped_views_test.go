@@ -44,6 +44,9 @@ func TestScopedViewMembershipAndVersion(t *testing.T) {
 			t.Fatalf("got %v, %v; want %v", rows, err, want)
 		}
 	}
+	if _, err := db.Exec("UPDATE scoped_views SET query='priority:high status:in_progress' WHERE id=?", shared.ID); err != nil {
+		t.Fatal(err)
+	}
 	check(a, private, shared, second)
 	check(b, shared)
 	check(c)
@@ -96,8 +99,8 @@ func TestScopedViewFilters(t *testing.T) {
 	s := member(db, "ext:1", d).Items
 	s.Users = []string{"ext:1", "ext:2"}
 	for _, row := range []item.Item{
-		{Kind: "issue", Title: "電話", Priority: "high", Assignments: []issue.Assignment{{User: "ext:1"}}},
-		{Kind: "issue", Title: "メール", Priority: "low", Assignments: []issue.Assignment{{User: "ext:2"}}},
+		{Kind: "issue", Title: "電話", Assignments: []issue.Assignment{{User: "ext:1"}}},
+		{Kind: "issue", Title: "メール", Assignments: []issue.Assignment{{User: "ext:2"}}},
 		{Kind: "issue", Title: "未割り当て"},
 		{Kind: "project", Title: "計画"},
 	} {
@@ -111,8 +114,8 @@ func TestScopedViewFilters(t *testing.T) {
 		"memberof:sales":            {1, 2},
 		"memberof:temp:launch":      {2},
 		"memberof:unknown":          {},
-		"priority:":                 {3},
-		"priority:low assignee:me":  {},
+		"assignee:me":               {1},
+		"priority:low assignee:me":  {1},
 	} {
 		ids, err := s.IssueIDs(query)
 		if err != nil || !slices.Equal(ids, want) {

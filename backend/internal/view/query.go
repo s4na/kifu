@@ -8,15 +8,30 @@ import (
 type Query struct {
 	Archived                        string
 	Statuses, Tags, DueDates, Words []string
-	Assignees, MemberOf, Priorities []string
+	Assignees, MemberOf             []string
 	Under                           []int64
 	Invalid, WithoutProject         bool
+}
+
+// CleanQuery preserves the remaining terms of views and links saved before v2.
+func CleanQuery(query string) string {
+	if !strings.Contains(query, "priority:") {
+		return query
+	}
+	terms := strings.Fields(query)
+	kept := terms[:0]
+	for _, term := range terms {
+		if !strings.HasPrefix(term, "priority:") {
+			kept = append(kept, term)
+		}
+	}
+	return strings.Join(kept, " ")
 }
 
 // Parse retains repeated conditions. An item must satisfy all of them.
 func Parse(query string) Query {
 	q := Query{Archived: "false"}
-	for word := range strings.FieldsSeq(query) {
+	for word := range strings.FieldsSeq(CleanQuery(query)) {
 		key, value, _ := strings.Cut(word, ":")
 		if word == "project:none" {
 			q.WithoutProject = true
@@ -29,8 +44,6 @@ func Parse(query string) Query {
 			q.Assignees = append(q.Assignees, value)
 		case "memberof":
 			q.MemberOf = append(q.MemberOf, value)
-		case "priority":
-			q.Priorities = append(q.Priorities, value)
 		case "due":
 			q.DueDates = append(q.DueDates, value)
 		case "tag":

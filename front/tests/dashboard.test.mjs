@@ -148,11 +148,11 @@ test("今日のイシューから所属先をたどり、重複を除いて登�
   );
 });
 
-test("予定と確認依頼を候補や待ちから除き、優先度と現地の完了日時で並べる", () => {
+test("予定と確認依頼を候補や待ちから除き、候補は一覧順、完了分は現地の完了日時順に並べる", () => {
   const items = [
+    issue(3, {}),
+    issue(2, {}),
     issue(1, {}),
-    issue(2, { priority: "high" }),
-    issue(3, { priority: "urgent" }),
     issue(4, { status: "waiting" }),
     issue(5, { status: "waiting", resume_date: date }),
     issue(6, { due: "2026-12-20" }),

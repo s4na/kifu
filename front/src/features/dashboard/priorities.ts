@@ -51,8 +51,6 @@ export function todayPlan(groups: ReturnType<typeof priorities>) {
   return [...groups.urgent, ...groups.working];
 }
 
-const rank: Record<string, number> = { urgent: 1, high: 2, normal: 3, low: 4 };
-
 export function dailyLists(
   items: Item[],
   groups: ReturnType<typeof priorities>,
@@ -62,9 +60,7 @@ export function dailyLists(
   const scheduled = new Set(
     [...groups.urgent, ...groups.working, ...groups.upcoming].map((i) => i.id),
   );
-  const candidates = groups.unscheduled
-    .filter((i) => !pending(i.id))
-    .sort((a, b) => (rank[a.priority ?? ""] ?? 5) - (rank[b.priority ?? ""] ?? 5) || a.id - b.id);
+  const candidates = groups.unscheduled.filter((i) => !pending(i.id));
   const waiting = items.filter(
     (i) => i.status === "waiting" && !scheduled.has(i.id) && !pending(i.id),
   );

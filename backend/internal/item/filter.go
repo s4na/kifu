@@ -52,11 +52,8 @@ func (s Service) predicates(q listQuery) (string, []any) {
 	for _, status := range q.Statuses {
 		add("status=?", status)
 	}
-	if len(q.Priorities)+len(q.MemberOf)+len(q.Assignees) != 0 {
+	if len(q.MemberOf)+len(q.Assignees) != 0 {
 		clauses = append(clauses, "kind='issue'")
-	}
-	for _, priority := range q.Priorities {
-		add("priority=?", priority)
 	}
 	for _, user := range q.Assignees {
 		if user == "me" {

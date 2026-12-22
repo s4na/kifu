@@ -96,10 +96,6 @@
   min-width: 138px;
   padding: 0;
 }
-.table td[data-priority="urgent"] {
-  color: var(--danger);
-  font-weight: var(--weight-emphasis);
-}
 .recurrence {
   display: block;
 }

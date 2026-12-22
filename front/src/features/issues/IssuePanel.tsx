@@ -13,7 +13,7 @@ import { Action, Tag } from "../../design/ui";
 import { OrderButton } from "./ListSort";
 import { IssueTable } from "./IssueTable";
 import type { Item } from "../../generated/bindings";
-import { kinds, priorities } from "../../app/items";
+import { kinds } from "../../app/items";
 import type { Workspace } from "../../app/workspace";
 import styles from "./IssuePanel.module.css";
 
@@ -60,11 +60,6 @@ export function IssuePanel(props: {
   const metadata = (i: Item, className: string) => (
     <div class={className}>
       {props.workspace.showDetails() && tags(i)}
-      {i.priority && (props.workspace.showDetails() || i.priority === "urgent") && (
-        <small class={styles.priority} data-priority={i.priority}>
-          優先度 {priorities[i.priority]}
-        </small>
-      )}
       {i.effort?.map((a) => (
         <small>
           <Profile id={a.user} /> {props.workspace.showDetails() && a.actual_hours + "h"}

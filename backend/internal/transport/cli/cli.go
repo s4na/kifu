@@ -307,7 +307,6 @@ func save(s item.Service, i item.Item, fs *flag.FlagSet, args []string) (item.It
 	case "issue":
 		fs.StringVar(&i.Body, "body", i.Body, "本文")
 		fs.StringVar(&i.Status, "status", i.Status, strings.Join(issue.Statuses(), ", "))
-		fs.StringVar(&i.Priority, "priority", i.Priority, "優先度（urgent, high, normal, low、空文字で解除）")
 		fs.StringVar(&i.Recurrence, "recurrence", i.Recurrence, "繰り返し（daily, weekdays, business, weekly, monthly, yearly。例 monthly;day=25;adjust=previous、空文字で解除。期限が必要です）")
 		fs.StringVar(&i.ResumeDate, "resume-date", i.ResumeDate, "再開予定日（YYYY-MM-DD、空文字で解除）")
 		fs.StringVar(&i.ReleaseDate, "release-date", i.ReleaseDate, "リリース日（YYYY-MM-DD、空文字で解除）")

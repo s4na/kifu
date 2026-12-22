@@ -3,7 +3,6 @@ import type { createOrderActions } from "../../app/order";
 import { UpdatedAt, UpdatedHeader } from "./ListSort";
 import { Action } from "../../design/ui";
 import { recurrenceLabel } from "../calendar/rule";
-import { priorities } from "../../app/items";
 import { Profile } from "../people/Profile";
 import { totalHours } from "./effort";
 import { PlannedDates } from "../sprints/PlannedDates";
@@ -30,11 +29,7 @@ export function IssueTable(props: {
 }) {
   const hidden = (column: Column) => {
     if (column === "assignments") return !props.showAssignments;
-    return (
-      !props.showDetails &&
-      column !== props.sort?.column &&
-      ["id", "tags", "priority"].includes(column)
-    );
+    return !props.showDetails && column !== props.sort?.column && ["id", "tags"].includes(column);
   };
   // The server returns parents before children, even across page boundaries.
   const depths = createMemo(() => {
@@ -112,9 +107,6 @@ export function IssueTable(props: {
                   </td>
                   <td hidden={hidden("tags")}>
                     <div class={styles.tags}>{item.tags?.length ? props.tags(item) : "—"}</div>
-                  </td>
-                  <td hidden={hidden("priority")} data-priority={item.priority}>
-                    {item.priority ? priorities[item.priority] : "—"}
                   </td>
                   <td class={styles.people} hidden={!props.showAssignments}>
                     {item.effort?.length

@@ -78,7 +78,13 @@ func (s Service) Browse(ctx context.Context, b Browse) (Page, error) {
 	paged := b.Mode == "kanban" || b.Mode == "list"
 	if b.Mode == "kanban" {
 		ids = "SELECT id FROM items" + where + " ORDER BY board_order ASC NULLS LAST,id"
-	} else if b.Mode == "list" {
+	} else if b.Mode == "list" || b.Mode == "dashboard" {
+		limit := b.Offset + b.Limit + 1
+		if b.Mode == "dashboard" {
+			// Use the full issue list's sibling order, regardless of the open view.
+			b.Scope, b.Sort, b.Desc = "issues", "", false
+			limit = -1
+		}
 		tree, err := treeIDs(where, b)
 		if err != nil {
 			return Page{}, err
@@ -87,7 +93,7 @@ func (s Service) Browse(ctx context.Context, b Browse) (Page, error) {
 		if b.Sort == "" || b.Sort == "order" {
 			args = append([]any{b.Scope}, args...)
 		}
-		args = append(args, b.Offset+b.Limit+1)
+		args = append(args, limit)
 	}
 	if paged {
 		ids += " LIMIT ? OFFSET ?"
@@ -142,7 +148,6 @@ func (s Service) Browse(ctx context.Context, b Browse) (Page, error) {
 func treeIDs(where string, b Browse) (string, error) {
 	key := map[string]string{
 		"": positionSQL, "order": positionSQL, "updated_at": "rtrim(updated_at,'Z')", "id": "id", "title": "kifu_sort(title)",
-		"priority":    "CASE priority WHEN 'urgent' THEN 1 WHEN 'high' THEN 2 WHEN 'normal' THEN 3 WHEN 'low' THEN 4 END",
 		"status":      "CASE status WHEN 'backlog' THEN 1 WHEN 'todo' THEN 2 WHEN 'in_progress' THEN 3 WHEN 'waiting' THEN 4 WHEN 'done' THEN 5 END",
 		"due":         "nullif(due,'')",
 		"todos":       "(SELECT avg(json_extract(value,'$.done')) FROM json_each(todos))",

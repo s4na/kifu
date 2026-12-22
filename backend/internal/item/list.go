@@ -5,12 +5,14 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
+
+	"github.com/s4na/kifu/internal/view"
 )
 
 type Filter struct {
 	Kind  string `json:"kind,omitempty"`
 	ID    int64  `json:"id,omitempty"`
-	Query string `json:"query,omitempty" jsonschema:"Space separated title terms, status:todo, tag:design, assignee:ID, memberof:ID, priority:high, under:ID, due:YYYY-MM-DD, archived:true or archived:all. Default active."`
+	Query string `json:"query,omitempty" jsonschema:"Space separated title terms, status:todo, tag:design, assignee:ID, memberof:ID, under:ID, due:YYYY-MM-DD, archived:true or archived:all. Default active."`
 }
 
 func (s Service) List(f Filter) ([]Item, error) { return s.list(search(f)) }
@@ -48,7 +50,7 @@ func (s Service) list(q listQuery) ([]Item, error) {
 	return readItems(rows, q)
 }
 
-const summaryColumns = `priority,recurrence,resume_date,release_date,assignments,planned_start,planned_end,todos,coalesce(board_order,0),id,version,kind,title,parent_id,status,due,mode,query,coalesce(archived_at,''),
+const summaryColumns = `recurrence,resume_date,release_date,assignments,planned_start,planned_end,todos,coalesce(board_order,0),id,version,kind,title,parent_id,status,due,mode,query,coalesce(archived_at,''),
  archive_reason, (SELECT json_group_array(json_object('user',user,'actual_hours',minutes/60.0))
  FROM (SELECT user,sum(minutes) minutes FROM work_logs WHERE issue_id=items.id GROUP BY user)),
  coalesce(updated_at,''),coalesce(created_at,''),coalesce(completed_at,''),
@@ -60,9 +62,10 @@ func readItems(rows *sql.Rows, q listQuery) ([]Item, error) {
 	for rows.Next() {
 		var i Item
 		var logged, links, assignments, tags, todos string
-		if err := rows.Scan(&i.Body, &links, &i.Priority, &i.Recurrence, &i.ResumeDate, &i.ReleaseDate, &assignments, &i.PlannedStart, &i.PlannedEnd, &todos, &i.BoardOrder, &i.ID, &i.Version, &i.Kind, &i.Title, &i.Parent, &i.Status, &i.Due, &i.Mode, &i.Query, &i.Archived, &i.ArchiveReason, &logged, &i.UpdatedAt, &i.CreatedAt, &i.CompletedAt, &tags); err != nil {
+		if err := rows.Scan(&i.Body, &links, &i.Recurrence, &i.ResumeDate, &i.ReleaseDate, &assignments, &i.PlannedStart, &i.PlannedEnd, &todos, &i.BoardOrder, &i.ID, &i.Version, &i.Kind, &i.Title, &i.Parent, &i.Status, &i.Due, &i.Mode, &i.Query, &i.Archived, &i.ArchiveReason, &logged, &i.UpdatedAt, &i.CreatedAt, &i.CompletedAt, &tags); err != nil {
 			return nil, err
 		}
+		i.Query = view.CleanQuery(i.Query)
 		if !q.MatchesTitle(i.Title) {
 			continue
 		}

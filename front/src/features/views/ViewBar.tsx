@@ -75,7 +75,7 @@ export function ViewBar(props: {
                     config={props.workspace.config()}
                   />
                   <small>
-                    status:todo　tag:UI　under:1　priority:high
+                    status:todo　tag:UI　under:1
                     {props.workspace.config().me && "　assignee:me　memberof:ID"}
                   </small>
                   <div class={ui.bar}>
@@ -133,9 +133,7 @@ export function ViewBar(props: {
                       checked={props.workspace.showDetails()}
                       change={props.workspace.changeDetails}
                     />
-                    {mode() === "list"
-                      ? "ID・タグ・優先度の列を表示"
-                      : "タグ・優先度・実績工数を表示"}
+                    {mode() === "list" ? "ID・タグの列を表示" : "タグ・実績工数を表示"}
                   </label>
                 )}
                 {!props.workspace.config().read_only && (currentView() || currentScopedView()) && (

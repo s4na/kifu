@@ -184,13 +184,20 @@ function App(props: { page: Page }) {
                   </div>
                 )}
                 <div class={bar}>
-                  <h2>
-                    {initiativeId()
-                      ? "プロジェクト"
-                      : query().split(/\s+/).includes("project:none")
-                        ? "プロジェクト未登録のイシュー"
-                        : "イシュー"}
-                  </h2>
+                  {tab() === "base" && workspace.name() === "アーカイブ" ? (
+                    <h2 class={ui.bar}>
+                      <Icon name="archive" size={22} />
+                      アーカイブ一覧
+                    </h2>
+                  ) : (
+                    <h2>
+                      {initiativeId()
+                        ? "プロジェクト"
+                        : query().split(/\s+/).includes("project:none")
+                          ? "プロジェクト未登録のイシュー"
+                          : "イシュー"}
+                    </h2>
+                  )}
                   <AddItem />
                 </div>
                 <Tabs value={tab()} onValueChange={(v) => v && switchTab(v)}>

@@ -21,7 +21,7 @@ export function UpdatedHeader(props: Props) {
   return (
     <th scope="col" aria-sort={direction()}>
       <Action onClick={() => props.sortBy("updated_at")}>
-        最終更新日時
+        最終更新
         <span aria-hidden="true">
           {direction() === "ascending" ? "↑" : direction() === "descending" ? "↓" : "↕"}
         </span>
@@ -30,12 +30,18 @@ export function UpdatedHeader(props: Props) {
   );
 }
 
-const date = new Intl.DateTimeFormat("ja-JP", { dateStyle: "short", timeStyle: "medium" });
+const date = new Intl.DateTimeFormat("ja-JP", { dateStyle: "short" });
+const timestamp = new Intl.DateTimeFormat("ja-JP", { dateStyle: "short", timeStyle: "medium" });
 export function UpdatedAt(props: { item: Item }) {
   return (
-    <td>
+    <td data-label="更新">
       {props.item.updated_at ? (
-        <time datetime={props.item.updated_at}>{date.format(new Date(props.item.updated_at))}</time>
+        <time
+          datetime={props.item.updated_at}
+          title={timestamp.format(new Date(props.item.updated_at))}
+        >
+          {date.format(new Date(props.item.updated_at))}
+        </time>
       ) : (
         "—"
       )}

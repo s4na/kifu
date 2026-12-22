@@ -66,14 +66,16 @@ func (s Services) refreshDemoDates(now time.Time) error {
 		return err
 	}
 	for _, i := range seed.Items {
-		// A new user item can also have version 1. Match the original sample
-		// identity and exclude entries with an explicit creation event.
+		// Archive and restore do not bump version. The seed itself can have
+		// an archive event, but only visitors create or restore items.
+		// Check the archive state too, to protect newly archived samples.
 		if _, err := tx.Exec(`UPDATE items SET planned_start=?,planned_end=?,due=?,resume_date=?,release_date=?,
  completed_at=nullif(?,''),archived_at=nullif(?,'')
  WHERE id=? AND version=1 AND kind=? AND title=?
- AND NOT EXISTS (SELECT 1 FROM activity WHERE item_id=items.id AND action='create')`,
+ AND (archived_at IS NOT NULL)=?
+ AND NOT EXISTS (SELECT 1 FROM activity WHERE item_id=items.id AND action IN ('create','restore'))`,
 			i.PlannedStart, i.PlannedEnd, i.Due, i.ResumeDate, i.ReleaseDate, i.CompletedAt, i.Archived,
-			i.ID, i.Kind, i.Title); err != nil {
+			i.ID, i.Kind, i.Title, i.Archived != ""); err != nil {
 			return err
 		}
 	}

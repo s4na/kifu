@@ -109,6 +109,14 @@ func TestReopenSavedDemo(t *testing.T) {
 		}
 		return rows[0]
 	}
+	if _, err := s.Items.Archive(item.Archive{ID: 9, Archived: true, Reason: "保留"}); err != nil {
+		t.Fatal(err)
+	}
+	archived := get(9)
+	if _, err := s.Items.Archive(item.Archive{ID: 50, Archived: false}); err != nil {
+		t.Fatal(err)
+	}
+	restored := get(50)
 	edited := get(11)
 	edited.Due = "2029-08-01"
 	if _, err := s.Items.Save(edited); err != nil {
@@ -126,6 +134,9 @@ func TestReopenSavedDemo(t *testing.T) {
 		i := get(7)
 		if i.Due != day.Format(time.DateOnly) || i.ReleaseDate != day.AddDate(0, 0, 6).Format(time.DateOnly) || i.PlannedStart != day.AddDate(0, 0, -1).Format(time.DateOnly) || get(12).Due != day.AddDate(0, 0, 1).Format(time.DateOnly) {
 			t.Fatalf("stale sample on %s: %+v", day, i)
+		}
+		if !reflect.DeepEqual(get(9), archived) || !reflect.DeepEqual(get(50), restored) {
+			t.Fatal("visitor archive or restore changed")
 		}
 		if get(11).Due != edited.Due || get(added.ID).Due != added.Due {
 			t.Fatal("visitor dates changed")

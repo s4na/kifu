@@ -284,6 +284,7 @@ dialog:has(> section) > .viewer {
   color: var(--focus);
 }
 .info {
+  overflow-wrap: anywhere;
   display: flex;
   gap: var(--s1) var(--s4);
   flex-wrap: wrap;

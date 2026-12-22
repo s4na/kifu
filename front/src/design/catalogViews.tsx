@@ -212,7 +212,6 @@ export function CatalogViews() {
   });
   return (
     <Profiles value={() => profiles}>
-      <Views />
       <h2 id="editor">ステータス・担当者・共有範囲</h2>
       <div class={styles.controls}>
         <StatusPicker label="ステータスの選択" value={status()} change={setStatus} />
@@ -224,6 +223,7 @@ export function CatalogViews() {
         <Assignments users={members} rows={rows()} change={setRows} />
         <ViewScope config={config} value={scope()} fixed={false} change={setScope} />
       </div>
+      <Views />
       <h2 id="calendar">営業日カレンダー</h2>
       <div class={styles.month}>
         <MonthCard

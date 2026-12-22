@@ -20,10 +20,10 @@ type UndoRequest struct {
 func (s Service) Undo(req UndoRequest) (UndoRequest, error) {
 	err := s.DB.Write(func(tx sqlite.Tx) error {
 		var i Item
-		var raw, action, from string
-		err := tx.QueryRow(`SELECT i.id,i.kind,i.version,i.status,u.previous,a.action FROM item_undo u
+		var raw, action, from, todos string
+		err := tx.QueryRow(`SELECT i.id,i.kind,i.version,i.status,i.todos,u.previous,a.action FROM item_undo u
  JOIN items i ON i.id=u.item_id AND i.version=u.version JOIN activity a ON a.id=u.activity_id
- WHERE u.activity_id=?`, req.ID).Scan(&i.ID, &i.Kind, &i.Version, &from, &raw, &action)
+ WHERE u.activity_id=?`, req.ID).Scan(&i.ID, &i.Kind, &i.Version, &from, &todos, &raw, &action)
 		if errors.Is(err, sql.ErrNoRows) {
 			return errors.New("この変更は取り消せません。履歴を更新してください")
 		}
@@ -71,6 +71,9 @@ func (s Service) Undo(req UndoRequest) (UndoRequest, error) {
 			// Use normal parent and cycle validation, but emit only one activity for the reversal.
 			if _, err := SaveAt(tx.Tx, i, time.Now()); err != nil {
 				return err
+			}
+			if todos != old["todos"] && completedTodo(todos, old["todos"]) {
+				event.Fields = []string{"todo_completed"}
 			}
 			if i.Status != from {
 				event.FromStatus = from

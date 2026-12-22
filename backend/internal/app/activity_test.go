@@ -143,4 +143,18 @@ func TestEditorTodoCompletionActivity(t *testing.T) {
 	save(false)
 	task.Todos[0].Done, task.Todos[1].Done = true, false
 	save(true)
+	if _, err := s.Items.CheckTodo(item.TodoCheck{ID: task.ID, Version: task.Version, Title: "校正", Done: false}); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := s.Activity.List(activity.ActivityFilter{ItemID: task.ID})
+	if err != nil || len(rows.Activities) == 0 {
+		t.Fatal(rows, err)
+	}
+	if _, err := s.Items.Undo(item.UndoRequest{ID: rows.Activities[0].ID}); err != nil {
+		t.Fatal(err)
+	}
+	rows, err = s.Activity.List(activity.ActivityFilter{ItemID: task.ID})
+	if err != nil || len(rows.Activities) == 0 || rows.Activities[0].Action != "undo" || !slices.Contains(rows.Activities[0].Fields, "todo_completed") {
+		t.Fatal(rows, err)
+	}
 }

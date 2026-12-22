@@ -75,20 +75,12 @@ function browse() {
 if (
   page.pending &&
   location.hash !== "#workspace" &&
-  (page.screen === "dashboard" ||
-    (page.screen === "list" &&
-      page.current.mode === "list" &&
-      page.current.query !== "archived:true" &&
-      !page.current.initiativeId))
+  page.screen === "list" &&
+  page.current.mode === "list" &&
+  page.current.query !== "archived:true" &&
+  !page.current.initiativeId
 ) {
   browse();
-  if (page.screen === "dashboard") {
-    void import("./agenda")
-      .then(({ agenda }) => {
-        if (preview.isConnected) agenda(page, preview, events.signal, () => void start());
-      })
-      .catch(() => void start());
-  }
 } else {
   void start();
 }

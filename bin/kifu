@@ -166,6 +166,7 @@ mkdir -p "$data"
 mount=/data
 if [[ $mode == demo || $mode == personal ]]; then mount=/$mode; fi
 args=(--user "$(id -u):$(id -g)" -v "$data:$mount" -e "KIFU_ENV=$mode" -e "PORT=$port")
+if [[ $mode == demo ]]; then args+=(-e "KIFU_DEMO_OFFSET=$(date +%z)"); fi
 if [[ ${KIFU_ENABLE_HOOKS:-} == 1 && -n ${KIFU_HOOK_DIR:-} ]]; then
  args+=(-v "$KIFU_HOOK_DIR:/hooks" -e KIFU_ENABLE_HOOKS=1)
 fi

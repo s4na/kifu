@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"testing"
+	"time"
 
 	"github.com/s4na/kifu/internal/item"
 )
@@ -59,5 +60,33 @@ func TestDemoReset(t *testing.T) {
 	}
 	if !reflect.DeepEqual(snapshot(), initial) {
 		t.Fatal("reset did not restore the original data")
+	}
+}
+
+func TestDemoDatesFollowLocalDay(t *testing.T) {
+	s, err := openTest(filepath.Join(t.TempDir(), "demo.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	now := time.Date(2028, 1, 1, 1, 0, 0, 0, time.FixedZone("JST", 9*60*60))
+	if err := s.loadDemo(demoData(now), true); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := s.Items.List(item.Filter{Query: "archived:all"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var past, present, future, resumed, completed, archived bool
+	for _, row := range rows {
+		past = past || row.Due == "2027-12-31"
+		present = present || row.Due == "2028-01-01"
+		future = future || row.ReleaseDate == "2028-01-07"
+		resumed = resumed || row.ResumeDate == "2028-01-01"
+		completed = completed || row.CompletedAt == "2027-12-30T05:00:00Z"
+		archived = archived || row.Archived == "2027-12-30T08:00:00Z"
+	}
+	if !past || !present || !future || !resumed || !completed || !archived {
+		t.Fatalf("shifted dates: past=%t today=%t future=%t resume=%t completed=%t archived=%t", past, present, future, resumed, completed, archived)
 	}
 }

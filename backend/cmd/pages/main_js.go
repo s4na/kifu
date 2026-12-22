@@ -32,7 +32,7 @@ func request(_ js.Value, args []js.Value) (result any) {
 		return map[string]any{"error": err.Error()}
 	}
 	if args[3].Bool() {
-		if err = s.StartBrowserDemo(); err != nil {
+		if err = s.ResetDemo(); err != nil {
 			return map[string]any{"error": err.Error()}
 		}
 	}

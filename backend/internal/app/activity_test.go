@@ -8,6 +8,7 @@ import (
 
 	"github.com/s4na/kifu/internal/activity"
 	"github.com/s4na/kifu/internal/comment"
+	"github.com/s4na/kifu/internal/issue"
 	"github.com/s4na/kifu/internal/item"
 )
 
@@ -107,4 +108,39 @@ func TestIssueUpdatedAfterCommit(t *testing.T) {
 	if _, err := s.Items.Archive(item.Archive{ID: task.ID, Archived: true}); err == nil || len(events) != 2 {
 		t.Fatal(err, events)
 	}
+}
+
+func TestEditorTodoCompletionActivity(t *testing.T) {
+	s, err := openTest(filepath.Join(t.TempDir(), "activity.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	task, err := s.Items.Save(item.Item{Kind: "issue", Title: "確認", Todos: []issue.Todo{{Title: "校正"}, {Title: "印刷", Done: true}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	save := func(want bool) {
+		t.Helper()
+		task, err = s.Items.Save(task)
+		if err != nil {
+			t.Fatal(err)
+		}
+		rows, err := s.Activity.List(activity.ActivityFilter{ItemID: task.ID})
+		if err != nil || len(rows.Activities) == 0 {
+			t.Fatal(rows, err)
+		}
+		edit := rows.Activities[0]
+		if edit.Action != "edit" || !slices.Contains(edit.Fields, "todos") || slices.Contains(edit.Fields, "todo_completed") != want {
+			t.Fatal(edit)
+		}
+	}
+	task.Todos[1].Title = "出力"
+	save(false)
+	task.Todos[0].Done = true
+	save(true)
+	task.Todos[0].Done = false
+	save(false)
+	task.Todos[0].Done, task.Todos[1].Done = true, false
+	save(true)
 }

@@ -204,7 +204,13 @@ test("進捗実績はサブイシューを現在の所属先で日別に一度�
     { item_id: 5, created_at: date + "T00:15:00", action: "move", to_status: "done" },
     { item_id: 5, created_at: date + "T00:10:00", action: "check" },
     { item_id: 6, created_at: "2026-12-15T23:45:00", action: "check" },
-    { item_id: 6, created_at: date + "T12:00:00", action: "edit" },
+    { item_id: 6, created_at: date + "T12:00:00", action: "edit", fields: ["todos"] },
+    {
+      item_id: 4,
+      created_at: date + "T12:00:00",
+      action: "edit",
+      fields: ["todos", "todo_completed"],
+    },
     { item_id: 4, created_at: "2026-12-14T23:45:00", action: "check" },
   ];
   const projects = progressRows(summaries, "project", days, changes);
@@ -212,13 +218,13 @@ test("進捗実績はサブイシューを現在の所属先で日別に一度�
     projects.map((row) => row.summary.item.id),
     [3, 2, 7],
   );
-  assert.equal(projects[0].cells.get(date).size, 1);
+  assert.equal(projects[0].cells.get(date).size, 2);
   assert.equal(projects[2].cells.size, 0);
   const [goal] = progressRows(summaries, "initiative", days, changes);
   assert.deepEqual(
     [...goal.cells].map(([day, items]) => [day, ...[...items].map((i) => i.id)]),
     [
-      [date, 5],
+      [date, 5, 4],
       ["2026-12-15", 6],
     ],
   );

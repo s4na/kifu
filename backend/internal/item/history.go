@@ -27,6 +27,39 @@ func snapshot(tx sqlite.Tx, id int64) (map[string]string, error) {
 	return fields, err
 }
 
+// TODOs have no IDs. Compare counts by title so reordering and renaming
+// completed entries alone do not look like new completions.
+func completedTodo(before, after string) bool {
+	var old, next []issue.Todo
+	if json.Unmarshal([]byte(before), &old) != nil || json.Unmarshal([]byte(after), &next) != nil {
+		return false
+	}
+	delta := make(map[issue.Todo]int)
+	completed := 0
+	for _, t := range old {
+		delta[t]--
+		if t.Done {
+			completed--
+		}
+	}
+	for _, t := range next {
+		delta[t]++
+		if t.Done {
+			completed++
+		}
+	}
+	if completed > 0 {
+		return true
+	}
+	// A single edit may also reopen or remove another completed TODO.
+	for t, n := range delta {
+		if t.Done && n > 0 && delta[issue.Todo{Title: t.Title}] < 0 {
+			return true
+		}
+	}
+	return false
+}
+
 func (s Service) changed(tx sqlite.Tx, id int64, before map[string]string, assignments []issue.Assignment) error {
 	a := activity.Activity{ItemID: id, Action: "create"}
 	if before != nil {
@@ -42,6 +75,9 @@ func (s Service) changed(tx sqlite.Tx, id int64, before map[string]string, assig
 		}
 		if len(a.Fields) == 0 {
 			return nil
+		}
+		if before["todos"] != after["todos"] && completedTodo(before["todos"], after["todos"]) {
+			a.Fields = append(a.Fields, "todo_completed")
 		}
 		slices.Sort(a.Fields)
 		if before["status"] != after["status"] {

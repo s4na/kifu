@@ -38,6 +38,7 @@ const fields: Record<string, string> = {
   related_urls: "関連URL",
   assignments: "担当者と実績工数",
   todos: "TODO",
+  todo_completed: "TODO を完了",
   mode: "表示モード",
   query: "検索条件",
 };

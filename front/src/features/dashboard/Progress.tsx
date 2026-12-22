@@ -6,7 +6,7 @@ import { browserURL } from "../../app/route";
 import { iconText } from "../../design/icons";
 import { Action, Dialog } from "../../design/ui";
 import { shift } from "../issues/timeline";
-import { progressRows, type Change, type Group } from "./progressRows";
+import { isProgress, progressRows, type Change, type Group } from "./progressRows";
 import type { Summary } from "./strategy";
 import dashboard from "./Dashboard.module.css";
 import styles from "./Progress.module.css";
@@ -19,7 +19,7 @@ async function history(first: string, signal: AbortSignal) {
     const page = await api.POST("/api/activity", { body: { before }, signal }).then(unwrap);
     for (const event of page.activities ?? []) {
       if (Date.parse(event.created_at) < since) return changes;
-      if (event.to_status || event.action === "check") changes.push(event);
+      if (isProgress(event)) changes.push(event);
     }
     before = page.next;
   } while (before && !signal.aborted);

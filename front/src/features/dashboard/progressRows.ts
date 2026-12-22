@@ -3,7 +3,12 @@ import { today } from "../sprints/calendar.ts";
 import { ancestors, type Summary } from "./strategy.ts";
 
 type Event = NonNullable<ActivityList["activities"]>[number];
-export type Change = Pick<Event, "item_id" | "created_at" | "action" | "to_status">;
+export type Change = Pick<Event, "item_id" | "created_at" | "action" | "to_status" | "fields">;
+export function isProgress(change: Change) {
+  return (
+    !!change.to_status || change.action === "check" || change.fields?.includes("todo_completed")
+  );
+}
 export type Group = "project" | "initiative";
 
 export function progressRows(
@@ -38,7 +43,7 @@ export function progressRows(
       record(item, item.completed_at);
   }
   for (const change of changes) {
-    if (!change.to_status && change.action !== "check") continue;
+    if (!isProgress(change)) continue;
     const item = summaries.get(change.item_id ?? 0)?.item;
     if (item?.kind === "issue") record(item, change.created_at);
   }

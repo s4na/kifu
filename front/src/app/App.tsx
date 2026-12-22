@@ -39,7 +39,7 @@ const ProjectList = lazy(() => import("../features/initiatives/ProjectList"), {
 });
 
 const bar = `${ui.bar} ${styles.bar}`;
-function App(props: { page: Page; action?: string }) {
+function App(props: { page: Page }) {
   const page = props.page;
   const inbox = page.screen === "reviews";
   const activity = page.screen === "activity";
@@ -48,7 +48,7 @@ function App(props: { page: Page; action?: string }) {
     () => new Map(workspace.config().directory?.users.map((u) => [u.id, u])),
   );
   handlePageLinks(() => workspace.setNav(false));
-  const [searchOpen, setSearchOpen] = createSignal(props.action === "search");
+  const [searchOpen, setSearchOpen] = createSignal(false);
   function openSearch() {
     workspace.setNav(false);
     setSearchOpen(true);
@@ -114,15 +114,6 @@ function App(props: { page: Page; action?: string }) {
         </Action>
       </div>
     );
-  const initial = props.action;
-  if (initial === "add" && !page.config.read_only) {
-    start(add);
-  } else if (initial === "more") {
-    start(() => void workspace.paging.more(""));
-  } else if (Number(initial) > 0) {
-    const row = page.items.find((item) => item.id === Number(initial));
-    if (row) start(() => edit(row));
-  }
   return (
     <Profiles value={profiles}>
       <div class={styles.app}>
@@ -250,16 +241,14 @@ function App(props: { page: Page; action?: string }) {
     </Profiles>
   );
 }
-export function mount(
-  page: Page = JSON.parse(document.getElementById("page")!.textContent!),
-  action?: string,
-) {
+export function mount() {
+  const page: Page = JSON.parse(document.getElementById("page")!.textContent!);
   if (!page.config.read_only && page.screen !== "chat")
     monitorVoice(!!page.config.browser_dictation);
-  return renderPage(page, action);
+  return renderPage(page);
 }
-export function renderPage(page: Page, action?: string) {
+export function renderPage(page: Page) {
   const root = document.getElementById("app")!;
   root.replaceChildren();
-  return render(() => <App page={page} action={action} />, root);
+  return render(() => <App page={page} />, root);
 }

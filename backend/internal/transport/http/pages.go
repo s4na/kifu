@@ -260,10 +260,6 @@ func (p *document) load(ctx context.Context, svc item.Service) ([]item.Item, err
 	return rows, nil
 }
 
-type previewAction struct {
-	Name, Label, Variant string
-}
-
 //go:embed preview.html
 var preview string
 
@@ -274,11 +270,7 @@ func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
 	}
 	source := strings.Replace(string(layout), "<title>棋譜</title>", `<title>{{if ne .Path "/"}}{{.Title}} · {{end}}棋譜</title>`, 1)
 	source = strings.Replace(source, `<div id="app"></div>`, preview, 1)
-	labels := map[string]string{"backlog": "いつかやる", "todo": "やる", "in_progress": "やってる", "waiting": "まってる", "done": "完了"}
-	tmpl := template.Must(template.New("workspace").Funcs(template.FuncMap{
-		"status": func(key string) string { return labels[key] },
-		"action": func(name, label, variant string) previewAction { return previewAction{name, label, variant} },
-	}).Parse(source))
+	tmpl := template.Must(template.New("workspace").Parse(source))
 	serve := withMember(s, func(s app.Services, w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		if r.URL.Path == "/settings/sprints" {
@@ -358,10 +350,9 @@ func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
 			Document document
 			Title    string
 			Editor   *item.Item
-			Screen   string
 			Path     string
 			Rows     []item.Item
-		}{p, p.Title, p.Editor, p.Screen, r.URL.Path, rows}); err != nil {
+		}{p, p.Title, p.Editor, r.URL.Path, rows}); err != nil {
 			http.Error(w, "画面を表示できません", 500)
 			return
 		}

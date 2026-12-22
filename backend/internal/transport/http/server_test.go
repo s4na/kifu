@@ -148,8 +148,8 @@ func TestPageRoutes(t *testing.T) {
 		return w.Body.String()
 	}
 	home := get("/", 200)
-	if strings.Contains(home, "<noscript>") || !strings.Contains(home, `<h1>今日</h1>`) {
-		t.Fatal("missing visible dashboard")
+	if !strings.Contains(home, `<h1>今日</h1>`) {
+		t.Fatal("missing dashboard heading")
 	}
 	if !strings.Contains(home, `"screen":"dashboard"`) {
 		t.Fatal("dashboard missing")
@@ -179,8 +179,12 @@ func TestPageRoutes(t *testing.T) {
 	}
 	for _, path := range []string{"/", "/issues"} {
 		html := get(path, 200)
-		if !strings.Contains(html, `href="/issues/1"`) || !strings.Contains(html, "&lt;script&gt;alert(1)") || strings.Contains(html, "<script>alert") {
-			t.Errorf("%s: missing or unsafe preview link", path)
+		initial, fallback, ok := strings.Cut(html, "<noscript>")
+		if !ok || !strings.Contains(initial, `<div id="app"></div>`) || strings.Contains(initial, "<nav") {
+			t.Errorf("%s: expected an empty app without separate navigation", path)
+		}
+		if !strings.Contains(fallback, `href="/issues/1"`) || !strings.Contains(html, "&lt;script&gt;alert(1)") || strings.Contains(html, "<script>alert") {
+			t.Errorf("%s: missing or unsafe fallback link", path)
 		}
 	}
 	page := get("/issues/1", 200)

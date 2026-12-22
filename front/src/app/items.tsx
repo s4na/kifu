@@ -14,7 +14,7 @@ export const priorities: Record<string, string> = {
 };
 export { modes } from "../features/views/names";
 export const kinds = {
-  initiative: "イニシアチブ",
+  initiative: "目標",
   project: "プロジェクト",
   issue: "イシュー",
   view: "ビュー",

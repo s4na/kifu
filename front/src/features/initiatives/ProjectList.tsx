@@ -41,7 +41,7 @@ export function ProjectList(props: {
       <OrderButton sort={sorting.sort()} sortBy={sorting.sortBy} />
       <p role="alert">{error()}</p>
       {projects().length === 0 ? (
-        <p>このイニシアチブにはまだプロジェクトがありません。</p>
+        <p>この目標にはまだプロジェクトがありません。</p>
       ) : (
         <div class={styles.scroll} role="region" tabindex={0} aria-label="プロジェクト一覧">
           <table class={styles.projects} aria-label="プロジェクトの進捗">

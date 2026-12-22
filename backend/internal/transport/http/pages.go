@@ -137,11 +137,11 @@ func (p *document) resolve(r *http.Request) bool {
 	}
 	switch r.URL.Path {
 	case "/initiatives":
-		p.Screen, p.Title = "initiatives", "イニシアチブ一覧"
+		p.Screen, p.Title = "initiatives", "目標一覧"
 	case "/projects":
 		p.Screen, p.Title = "projects", "プロジェクト一覧"
 		if q.Get("initiative") == "none" {
-			p.Title = "イニシアチブ未登録のプロジェクト"
+			p.Title = "目標に属さないプロジェクト"
 		}
 	case "/search":
 		p.Screen = "search"
@@ -184,7 +184,7 @@ func (p *document) resolve(r *http.Request) bool {
 		kind := strings.TrimSuffix(resource, "s")
 		p.Screen = "editor"
 		if id == "new" {
-			p.Title = map[string]string{"issue": "イシュー", "project": "プロジェクト", "initiative": "イニシアチブ", "view": "ビュー"}[kind] + "を追加"
+			p.Title = map[string]string{"issue": "イシュー", "project": "プロジェクト", "initiative": "目標", "view": "ビュー"}[kind] + "を追加"
 			p.Editor = &item.Item{Kind: kind}
 			if parent, err := strconv.ParseInt(q.Get("parent"), 10, 64); err == nil && parent > 0 {
 				p.Editor.Parent = parent

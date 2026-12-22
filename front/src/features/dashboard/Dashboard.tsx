@@ -291,12 +291,12 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
         <div class={styles.other}>
           {(context().projects.length > 0 || context().initiatives.length > 0) && (
             <details>
-              <summary>今日の予定に関連するプロジェクト・イニシアチブ</summary>
+              <summary>今日の予定に関連するプロジェクト・目標</summary>
               {context().projects.length > 0 && (
                 <Group title="プロジェクト" rows={context().projects} today empty="" />
               )}
               {context().initiatives.length > 0 && (
-                <Group title="イニシアチブ" rows={context().initiatives} today empty="" />
+                <Group title="目標" rows={context().initiatives} today empty="" />
               )}
             </details>
           )}

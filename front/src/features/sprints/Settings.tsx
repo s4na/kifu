@@ -90,7 +90,7 @@ export function Settings(props: { readOnly: boolean; directory: boolean }) {
                 </tr>
               </tbody>
             </table>
-            <p>1月1日を含む期間がスプリント1です。保存済みの作業予定日は変わりません。</p>
+            <p>1月1日を含む期間が Sprint 1 です。保存済みの作業予定日は変わりません。</p>
             <table aria-label="スプリントの予定" aria-live="polite">
               <thead>
                 <tr>
@@ -106,9 +106,7 @@ export function Settings(props: { readOnly: boolean; directory: boolean }) {
                   return (
                     <tr>
                       <th scope="row">{name}</th>
-                      <td>
-                        {sprint.year}年 S{sprint.number}
-                      </td>
+                      <td>Sprint {sprint.number}</td>
                       <td>
                         <time datetime={sprint.start}>
                           {sprint.start.slice(5).replace("-", "/")}

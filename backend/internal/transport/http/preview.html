@@ -5,7 +5,7 @@
       {{define "navigation"}}<nav>
         <a href="/search" data-start="search">全文検索</a>
         <a href="/" {{if eq .Screen "dashboard"}}aria-current="page"{{end}}>今日</a>
-        <a href="/initiatives">イニシアチブ</a>
+        <a href="/initiatives">目標</a>
         <a href="/projects">プロジェクト</a>
         <a href="/issues" {{if eq .Path "/issues"}}aria-current="page"{{end}}>イシュー</a>
         {{if and (not .Document.Config.ReadOnly) (not .Document.Config.BrowserDictation)}}<a href="/chat">チャット</a>{{end}}

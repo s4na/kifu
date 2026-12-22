@@ -367,9 +367,7 @@ function EditorFields(
           exclude={i.id}
           scope={i.kind === "project" ? "project_parent" : "issue_parent"}
           placeholder={
-            i.kind === "project"
-              ? "イニシアチブ名・ID で検索"
-              : "プロジェクト名・イシュー名・ID で検索"
+            i.kind === "project" ? "目標名・ID で検索" : "プロジェクト名・イシュー名・ID で検索"
           }
           initialId={i.parent_id}
           initial={i.parent_id ? all().find((row) => row.id === i.parent_id) : undefined}

@@ -75,7 +75,7 @@ export function IssueContext(props: {
     <Show when={context().project || context().initiative}>
       <div class={styles.info}>
         {context().project && <span>プロジェクト　{context().project?.title}</span>}
-        {context().initiative && <span>イニシアチブ　{context().initiative?.title}</span>}
+        {context().initiative && <span>目標　{context().initiative?.title}</span>}
       </div>
     </Show>
   );

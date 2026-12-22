@@ -187,7 +187,7 @@ function App(props: { page: Page }) {
                   {tab() === "base" && workspace.name() === "アーカイブ" ? (
                     <h2 class={ui.bar}>
                       <Icon name="archive" size={22} />
-                      アーカイブ一覧
+                      アーカイブ
                     </h2>
                   ) : (
                     <h2>

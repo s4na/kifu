@@ -136,7 +136,7 @@ export function ActivityFeed(props: { changed?: () => void }) {
       </div>
       <section aria-label="変更履歴">
         {!!rows().length && (
-          <div class={styles.scroll} role="region" tabindex={0} aria-label="変更履歴一覧">
+          <div class={styles.scroll} role="region" tabindex={0} aria-label="変更履歴">
             <table aria-label="変更履歴">
               <thead>
                 <tr>

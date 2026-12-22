@@ -40,7 +40,7 @@ export function IssueTable(props: {
     return levels;
   });
   return (
-    <div class={styles.scroll} role="region" aria-label="イシュー一覧" tabindex={0}>
+    <div class={styles.scroll} role="region" aria-label="イシュー" tabindex={0}>
       <table class={styles.table} aria-label="イシュー">
         <thead>
           <tr>

@@ -141,9 +141,9 @@ func (p *document) resolve(r *http.Request) bool {
 	}
 	switch r.URL.Path {
 	case "/initiatives":
-		p.Screen, p.Title = "initiatives", "目標一覧"
+		p.Screen, p.Title = "initiatives", "目標"
 	case "/projects":
-		p.Screen, p.Title = "projects", "プロジェクト一覧"
+		p.Screen, p.Title = "projects", "プロジェクト"
 		if q.Get("initiative") == "none" {
 			p.Title = "目標に属さないプロジェクト"
 		}

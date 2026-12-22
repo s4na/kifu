@@ -16,7 +16,7 @@ export function DirectoryList(props: { workspace: Workspace; kind: "initiative" 
   const { kind, workspace } = props;
   const board = currentURL().searchParams.get("mode") === "kanban";
   const unassigned = kind === "project" && currentURL().searchParams.get("initiative") === "none";
-  const title = unassigned ? "目標に属さないプロジェクト" : kinds[kind] + "一覧";
+  const title = unassigned ? "目標に属さないプロジェクト" : kinds[kind];
   const child = kind === "initiative" ? "project" : "issue";
   const path = kind === "initiative" ? "/projects?initiative=none" : "/issues?q=project:none";
   const action = workspace.config().read_only ? "詳細" : "編集";

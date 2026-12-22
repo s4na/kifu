@@ -35,7 +35,7 @@ export function ProjectList(props: { workspace: Workspace }) {
       ) : projects().length === 0 ? (
         <p>この目標にはまだプロジェクトがありません。</p>
       ) : (
-        <div class={styles.scroll} role="region" tabindex={0} aria-label="プロジェクト一覧">
+        <div class={styles.scroll} role="region" tabindex={0} aria-label="プロジェクト">
           <table class={styles.projects} aria-label="プロジェクトの進捗">
             <thead>
               <tr>

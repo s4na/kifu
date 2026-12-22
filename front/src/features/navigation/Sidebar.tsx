@@ -231,7 +231,7 @@ export function Sidebar(props: {
             aria-current={currentURL().pathname === "/" + kind + "s" ? "page" : undefined}
           >
             <Icon name={kind} />
-            {kinds[kind]}一覧
+            {kinds[kind]}
           </a>
         ))}
         <a
@@ -246,7 +246,7 @@ export function Sidebar(props: {
           }
         >
           <Icon name="issue" />
-          イシュー一覧
+          イシュー
         </a>
         {config().me && (
           <a

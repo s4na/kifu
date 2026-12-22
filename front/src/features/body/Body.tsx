@@ -1,3 +1,4 @@
+import { iconPalette } from "../../design/iconPalette";
 import { Action } from "../../design/ui";
 import type { Revision } from "../collaboration/session";
 import { createSignal, onCleanup } from "solid-js";
@@ -145,6 +146,7 @@ export function Body(props: {
           <Textarea
             ref={(el) => {
               field = el;
+              iconPalette(el);
             }}
             id="body"
             name="body"

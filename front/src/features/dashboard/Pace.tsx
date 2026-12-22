@@ -1,3 +1,4 @@
+import { iconText } from "../../design/icons";
 import { Action } from "../../design/ui";
 import { createMemo, createSignal, For } from "solid-js";
 import type { Workspace } from "../../app/workspace";
@@ -114,7 +115,7 @@ export function Pace(props: { workspace: Workspace; date: string }) {
           <For each={rows()}>
             {(item) => (
               <Action type="button" onClick={() => props.workspace.edit(item)}>
-                {item.title}
+                {iconText(item.title)}
                 {item.archived_at ? "（アーカイブ）" : ""}
               </Action>
             )}

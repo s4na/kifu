@@ -1,3 +1,4 @@
+import { iconText } from "../../design/icons";
 import { LoadMore } from "../issues/LoadMore";
 import { createRange } from "./range";
 import { createOrderActions } from "../../app/order";
@@ -354,7 +355,7 @@ export function Sidebar(props: {
                     }
                   >
                     <Icon name={kind} />
-                    {i.title}
+                    {iconText(i.title)}
                   </a>
                   {ordering() === kind ? (
                     actions[kind].buttons(i)

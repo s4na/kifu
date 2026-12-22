@@ -14,6 +14,8 @@
 
 ![読書アプリの開発タスクを進捗別に並べた「今週のボード」](docs/screenshots/kanban.png)
 
+タイトル、本文、コメントで `:` を入力すると、[Lucide のアイコンを検索して挿入](docs/usage.md#アイコンを入力する)できます。
+
 ## クイックスタート
 
 [Homebrew](https://brew.sh/ja/) と Docker が必要です。Mac で Docker を起動し、ターミナルで次のコマンドを実行します。

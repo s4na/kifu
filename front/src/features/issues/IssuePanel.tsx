@@ -1,3 +1,4 @@
+import { iconText } from "../../design/icons";
 import { createOrderActions } from "../../app/order";
 import { AsyncContent } from "../../app/AsyncContent";
 import { createSignal, lazy } from "solid-js";
@@ -110,7 +111,7 @@ export function IssuePanel(props: {
       {status(i, true)}
       <div class={styles.summary}>
         <Action class={styles.title} onClick={() => edit(i)}>
-          {i.title} {i.archive_reason}
+          {iconText(i.title)} {i.archive_reason}
         </Action>
         {!!i.effort?.length && (
           <span class={styles.people}>
@@ -222,7 +223,7 @@ export function IssuePanel(props: {
             <Action class={styles.archived} onClick={() => edit(i)}>
               <small>{kinds[i.kind]}</small>
               <span>
-                {i.title} {i.archive_reason}
+                {iconText(i.title)} {i.archive_reason}
               </span>
             </Action>
           ))}

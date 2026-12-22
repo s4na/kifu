@@ -1,3 +1,5 @@
+import { iconText } from "./icons";
+import { iconPalette } from "./iconPalette";
 import { Surface } from "./Surface";
 import { createSurface } from "../interactive/index.ts";
 import { pagesDemo } from "../app/route";
@@ -58,6 +60,9 @@ function Catalog() {
           </div>
         ))}
       </div>
+      <h2>アイコン</h2>
+      <p>{iconText(":bug: 不具合　:search: 調査　:rocket: リリース")}</p>
+      <input ref={iconPalette} aria-label="アイコンの入力例" placeholder=": でアイコンを検索" />
       <h2>操作</h2>
       <div class={bar}>
         <Action variant="primary" icon="plus" onClick={() => setChecked(true)}>

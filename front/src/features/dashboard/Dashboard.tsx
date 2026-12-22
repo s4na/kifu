@@ -1,3 +1,4 @@
+import { iconText } from "../../design/icons";
 import type { JSX } from "@solidjs/web";
 import { browserURL } from "../../app/route";
 import { AsyncContent } from "../../app/AsyncContent";
@@ -112,7 +113,7 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
     return (
       <a class={styles.row} href={browserURL("/" + props.item.kind + "s/" + props.item.id)}>
         <span class={styles.copy}>
-          <span>{props.item.title}</span>
+          <span>{iconText(props.item.title)}</span>
           <small>{names().get(props.item.parent_id ?? 0)}</small>
         </span>
         <small class={styles.stats}>
@@ -178,7 +179,7 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
               >
                 {mode() === "dashboard" ? (
                   <>
-                    <span class={list.title}>{item.title}</span>
+                    <span class={list.title}>{iconText(item.title)}</span>
                     <span class={list.path}>{issuePath(item, summaries()) || "—"}</span>
                     <span class={list.meta}>
                       {!group.hideStatus && (
@@ -203,7 +204,7 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
                 ) : (
                   <>
                     <span class={styles.copy}>
-                      <span>{item.title}</span>
+                      <span>{iconText(item.title)}</span>
                     </span>
                     <small class={styles.context}>
                       <span>{names().get(item.parent_id ?? 0)}</span>

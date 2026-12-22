@@ -72,6 +72,11 @@ review_platforms:
 			t.Fatal(err)
 		}
 	}
+	var iconResults struct{ Icons []string }
+	decode(call("search_icons", map[string]any{"query": "不具合"}), &iconResults)
+	if len(iconResults.Icons) == 0 || iconResults.Icons[0] != ":bug:" {
+		t.Fatal(iconResults)
+	}
 	call("list_calendars", map[string]any{})
 	var preview struct{ Dates []string }
 	decode(call("preview_recurrence", map[string]any{"due": "2027-01-08", "recurrence": "business"}), &preview)

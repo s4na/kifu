@@ -1,3 +1,4 @@
+import { iconPalette } from "../../design/iconPalette";
 import { type Extraction, loadItem, save as createItem, message } from "../../api/client";
 import { browserURL } from "../../app/route";
 import { Recurrence } from "../calendar/Recurrence";
@@ -583,8 +584,9 @@ function EditorFields(
           <div class={voice.speechField}>
             <input
               aria-label="タイトル"
-              placeholder="タイトル"
+              placeholder="タイトル（: でアイコンを検索）"
               ref={(el) => {
+                iconPalette(el);
                 if (creatingIssue)
                   requestAnimationFrame(() => {
                     const dialog = el.closest("dialog");
@@ -918,6 +920,7 @@ function EditorFields(
               子イシューのタイトル
               <input
                 required
+                ref={iconPalette}
                 value={childTitle()}
                 onInput={(e) => setChildTitle(e.currentTarget.value)}
               />
@@ -970,7 +973,7 @@ function EditorFields(
             <h2>別のイシューを追加</h2>
             <label>
               タイトル
-              <input name="idea" required disabled={adding()} />
+              <input ref={iconPalette} name="idea" required disabled={adding()} />
             </label>
             <p role="alert">{captureError()}</p>
             <div class={bar}>

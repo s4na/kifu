@@ -197,6 +197,8 @@ kifu --mode test project comment 3 --reply-to 1 --body 'タイトルと著者が
 
 ## 検索と保存ビュー
 
+`kifu icon search 調査` でアイコンを検索すると、`icons` に `:search:` などの候補が最大24件返ります。名前、英語のキーワード、主な日本語の作業名で検索できます。続きがある場合は `next` の値を `--offset` に指定します。
+
 Web と同じ[絞り込み条件](usage.md#絞り込み)を使えます。Web の初期検索条件は自動では適用されません。
 
 ```sh

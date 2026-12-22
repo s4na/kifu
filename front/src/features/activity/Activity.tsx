@@ -1,3 +1,4 @@
+import { iconText } from "../../design/icons";
 import { Action } from "../../design/ui";
 import { browserURL } from "../../app/route";
 import { createSignal, For } from "solid-js";
@@ -164,7 +165,7 @@ export function ActivityFeed(props: { changed?: () => void }) {
                             title="この項目の履歴に絞る"
                             onClick={() => load(source(), row)}
                           >
-                            {row.title} <small>{itemLabel(row.kind, row.item_id)}</small>
+                            {iconText(row.title)} <small>{itemLabel(row.kind, row.item_id)}</small>
                           </Action>
                         )}
                       </td>

@@ -1,3 +1,4 @@
+import { iconText } from "../../design/icons";
 import { landCard } from "./motion";
 import { LoadMore } from "./LoadMore";
 import type { Paging } from "../../app/listing";
@@ -92,7 +93,7 @@ export function Board(props: {
               >
                 <div class={styles.heading}>
                   <Action class={styles.title} onClick={() => props.edit(i)}>
-                    {i.title}
+                    {iconText(i.title)}
                   </Action>
                   <Show when={props.pending(i.id)}>
                     {(count) => (

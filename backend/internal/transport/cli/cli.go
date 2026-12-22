@@ -17,6 +17,7 @@ import (
 	"github.com/s4na/kifu/internal/app"
 	"github.com/s4na/kifu/internal/calendar"
 	"github.com/s4na/kifu/internal/comment"
+	"github.com/s4na/kifu/internal/icons"
 	"github.com/s4na/kifu/internal/issue"
 	"github.com/s4na/kifu/internal/item"
 	"github.com/s4na/kifu/internal/review"
@@ -53,6 +54,17 @@ func Run(s app.Services, args []string) (any, error) {
 	args = args[2:]
 	fs := flag.NewFlagSet("kifu "+kind+" "+action, flag.ContinueOnError)
 	switch kind {
+	case "icon":
+		if action != "search" {
+			return nil, errUsage
+		}
+		var in icons.Query
+		fs.IntVar(&in.Offset, "offset", 0, "検索開始位置")
+		if err := fs.Parse(args); err != nil {
+			return nil, err
+		}
+		in.Query = strings.Join(fs.Args(), " ")
+		return icons.Search(in)
 	case "work":
 		user := s.Config.Me
 		if user == "" && len(s.Items.Users) == 1 {

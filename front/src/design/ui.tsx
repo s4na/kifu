@@ -1,3 +1,4 @@
+import { iconText } from "./icons";
 import { actionClass } from "./action";
 import { omit } from "solid-js";
 import type { JSX } from "@solidjs/web";
@@ -180,7 +181,7 @@ export function ViewTabs(props: {
       {props.items.map((v) => (
         <TabsTab value={v.key}>
           <Icon name={v.key === props.selected ? props.mode : (v.mode ?? "list")} />
-          {v.title}
+          {iconText(v.title)}
         </TabsTab>
       ))}
     </TabsList>

@@ -1,3 +1,4 @@
+import { iconText } from "../../design/icons";
 import { For } from "solid-js";
 import type { Workspace } from "../../app/workspace";
 import { browserURL, currentURL } from "../../app/route";
@@ -53,7 +54,7 @@ export function DirectoryList(props: { workspace: Workspace; kind: "initiative" 
                       <th scope="row">
                         <a href={browserURL("/" + kind + "s/" + row.id)}>
                           <Icon name={kind} />
-                          {row.title}
+                          {iconText(row.title)}
                         </a>
                       </th>
                       <td>{row.planned_start}</td>

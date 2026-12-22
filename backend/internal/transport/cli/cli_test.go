@@ -10,10 +10,22 @@ import (
 
 	"github.com/s4na/kifu/internal/app"
 	"github.com/s4na/kifu/internal/comment"
+	"github.com/s4na/kifu/internal/icons"
 	"github.com/s4na/kifu/internal/item"
 	"github.com/s4na/kifu/internal/persistence/sqlite"
 	"github.com/s4na/kifu/internal/review"
 )
+
+func TestIconSearch(t *testing.T) {
+	result, err := Run(app.Services{}, []string{"icon", "search", "調査"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := result.(icons.Results)
+	if len(found.Icons) == 0 || found.Icons[0] != ":search:" {
+		t.Fatal(found)
+	}
+}
 
 func TestTaskCommands(t *testing.T) {
 	db, err := sqlite.Open(filepath.Join(t.TempDir(), "tasks.db"))

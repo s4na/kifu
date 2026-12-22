@@ -3,6 +3,7 @@ WORKDIR /front
 COPY front/package*.json front/.npmrc ./
 RUN ONNXRUNTIME_NODE_INSTALL=skip npm ci --workspaces=false
 COPY front/ ./
+COPY backend/internal/icons/catalog.json /backend/internal/icons/catalog.json
 RUN npm run build
 
 FROM golang:1.27-alpine AS build

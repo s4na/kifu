@@ -1,3 +1,4 @@
+import { iconText } from "../../design/icons";
 import { browserURL } from "../../app/route";
 import { lookup } from "../../api/client";
 import { references } from "./references";
@@ -28,19 +29,19 @@ export function issueLink(id: number, title: string) {
   link.rel = "noopener noreferrer";
   link.title = "イシュー " + id + " を新しいタブで開く";
   link.className = styles.reference;
-  link.textContent = title;
+  link.append(...iconText(title));
   return link;
 }
 function linkedText(text: string, titles: Titles) {
-  return references(text, titles, true).map((part) => {
-    if (typeof part === "string") return part;
-    if (part.title) return issueLink(part.id, part.title);
+  return references(text, titles, true).flatMap((part): (string | Node)[] => {
+    if (typeof part === "string") return iconText(part);
+    if (part.title) return [issueLink(part.id, part.title)];
     const span = document.createElement("span");
     span.textContent = "#" + part.id;
     if (!missing.size) queueMicrotask(resolveReferences);
     if (!missing.has(part.id)) missing.set(part.id, []);
     missing.get(part.id)!.push(span);
-    return span;
+    return [span];
   });
 }
 
@@ -55,7 +56,7 @@ export function linkIssues(fragment: DocumentFragment, titles: Titles) {
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     if (
       node instanceof Text &&
-      node.data.includes("#") &&
+      /[#:]/.test(node.data) &&
       !node.parentElement?.closest("a,code,pre")
     )
       nodes.push(node);

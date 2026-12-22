@@ -1,3 +1,4 @@
+import { iconText } from "../../design/icons";
 import { createEffect, createSignal, For, lazy, onCleanup } from "solid-js";
 import { api, message, unwrap } from "../../api/client";
 import type { Notification as Notice } from "../../generated/bindings";
@@ -210,7 +211,7 @@ export function Notifications(props: {
                         disabled={busy()}
                         onClick={() => read(row(), true)}
                       >
-                        {row().title || "ID " + row().item_id}
+                        {iconText(row().title || "ID " + row().item_id)}
                       </Action>
                       {!row().read_at && (
                         <Action disabled={busy()} onClick={() => read(row(), false)}>

@@ -1,3 +1,4 @@
+import { iconText } from "../../design/icons";
 import { createEffect, createMemo, createSignal, For, useContext } from "solid-js";
 import { Tabs, TabsPanel } from "@ui-sdk/solid/tabs";
 import { Action, Dialog, ViewTabs } from "../../design/ui";
@@ -371,7 +372,7 @@ export function Work(props: { config: Config }) {
                   <tr>
                     <td>
                       {kind === "issue" && "#" + t.id + " "}
-                      {t.title} {t.archived && "（アーカイブ）"}
+                      {iconText(t.title)} {t.archived && "（アーカイブ）"}
                     </td>
                     <td>{duration(t.minutes)}</td>
                     <td>{Number(t.lifetime_hours.toFixed(4))}</td>

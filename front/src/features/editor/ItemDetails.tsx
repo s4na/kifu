@@ -1,3 +1,4 @@
+import { iconText } from "../../design/icons";
 import { Check } from "../../design/ui";
 import { browserURL } from "../../app/route";
 import { recurrenceLabel } from "../calendar/rule";
@@ -27,9 +28,9 @@ function Parent(props: { id: number; initial?: ItemOption }) {
     <div>
       {parent()?.kind === "project" ? "プロジェクト" : "親"}　
       {parent() && !parent()?.archived_at ? (
-        <a href={browserURL("/" + parent()!.kind + "s/" + props.id)}>{parent()!.title}</a>
+        <a href={browserURL("/" + parent()!.kind + "s/" + props.id)}>{iconText(parent()!.title)}</a>
       ) : (
-        (parent()?.title ?? "ID " + props.id)
+        iconText(parent()?.title ?? "ID " + props.id)
       )}
     </div>
   );
@@ -74,8 +75,8 @@ export function IssueContext(props: {
   return (
     <Show when={context().project || context().initiative}>
       <div class={styles.info}>
-        {context().project && <span>プロジェクト　{context().project?.title}</span>}
-        {context().initiative && <span>目標　{context().initiative?.title}</span>}
+        {context().project && <span>プロジェクト　{iconText(context().project?.title ?? "")}</span>}
+        {context().initiative && <span>目標　{iconText(context().initiative?.title ?? "")}</span>}
       </div>
     </Show>
   );
@@ -89,7 +90,7 @@ export function ItemDetails(props: {
   const i = props.item;
   return (
     <>
-      <h2>{i.title}</h2>
+      <h2>{iconText(i.title)}</h2>
       {i.archived_at && <small>アーカイブ済み {i.archive_reason}</small>}
       {i.parent_id && (
         <Parent

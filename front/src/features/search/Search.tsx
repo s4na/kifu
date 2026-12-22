@@ -1,3 +1,4 @@
+import { iconText } from "../../design/icons";
 import { browserURL, currentURL } from "../../app/route";
 import { Dialog, Action } from "../../design/ui";
 import type { JSX } from "@solidjs/web";
@@ -124,7 +125,7 @@ export function Search(props: {
         <For each={rows()}>
           {(hit) => (
             <Action class={styles.hit} onClick={() => choose(hit)}>
-              <span>{hit.title}</span>
+              <span>{iconText(hit.title)}</span>
               <small>
                 {itemLabel(hit.kind, hit.item_id)}
                 {hit.comment_id ? " · コメント" : hit.review_id ? " · 確認事項" : ""}

@@ -9,6 +9,7 @@ kifu [--mode MODE] config
 kifu [--mode MODE] user password ID  (パスワードは標準入力)
 kifu [--mode MODE] directory import | export  (JSON 名簿の全置換・出力)
 kifu [--mode MODE] user show ID | save  (ユーザーの取得・JSON での登録と変更)
+kifu [--mode MODE] icon search [--offset N] [キーワード]
 kifu [--mode MODE] search [--offset N] キーワード
 kifu [--mode MODE] backup create | list | restore ファイル名 --confirm
 kifu [--mode MODE] calendar list | preview --due 日付 --recurrence 条件 [--id ID]
@@ -61,7 +62,7 @@ while (( $# )); do
       exit 0 ;;
     --version) cat VERSION; exit 0 ;;
     -h|--help|help) help_text; exit 0 ;;
-    initiative|project|issue|view|review|calendar|work|activity|search|backup|config|user|directory)
+    initiative|project|issue|view|review|calendar|work|activity|icon|search|backup|config|user|directory)
       [[ -z $command && $web == false ]] || usage
       if [[ ${2:-} == --help || ${2:-} == -h ]]; then help_text; exit 0; fi
       command=cli

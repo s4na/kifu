@@ -1,3 +1,5 @@
+import { iconText } from "../../design/icons";
+import { iconPalette } from "../../design/iconPalette";
 import { IssueText } from "../issues/IssueText";
 import { Profile } from "../people/Profile";
 import { mentionTargets, mentionParts, mentionQuery, readDraft, withRecipients } from "./mentions";
@@ -182,9 +184,11 @@ export function Comments(props: {
           <div class={styles.replying} data-reveal="">
             <span>
               返信先 ·{" "}
-              {mentionParts(reply()?.body ?? "", targets())
-                .map((p) => (typeof p === "string" ? p : "@" + p.name))
-                .join("")}
+              {iconText(
+                mentionParts(reply()?.body ?? "", targets())
+                  .map((p) => (typeof p === "string" ? p : "@" + p.name))
+                  .join(""),
+              )}
             </span>
             <Action disabled={sending()} label="返信をやめる" onClick={() => choose(null)}>
               ×
@@ -240,6 +244,7 @@ export function Comments(props: {
               onClick={() => setQuery(null)}
               ref={(el) => {
                 field = el;
+                iconPalette(el);
               }}
               rows={3}
               required

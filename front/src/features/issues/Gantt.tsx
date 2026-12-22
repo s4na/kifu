@@ -1,3 +1,4 @@
+import { iconText } from "../../design/icons";
 import { Action } from "../../design/ui";
 import { createMemo, createSignal } from "solid-js";
 import type { Item } from "../../generated/bindings";
@@ -46,7 +47,7 @@ export function Gantt(props: {
         >
           <span>
             {depth > 0 ? "└ " : ""}
-            {item.title}
+            {iconText(item.title)}
           </span>
           {(period || due) && (
             <small>

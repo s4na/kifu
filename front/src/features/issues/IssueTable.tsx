@@ -1,3 +1,4 @@
+import { iconText } from "../../design/icons";
 import type { createOrderActions } from "../../app/order";
 import { UpdatedAt, UpdatedHeader } from "./ListSort";
 import { Action } from "../../design/ui";
@@ -89,7 +90,7 @@ export function IssueTable(props: {
                       onClick={() => props.edit(item)}
                     >
                       {depth > 0 && <span aria-hidden="true" />}
-                      {item.title}
+                      {iconText(item.title)}
                     </Action>
                     <div
                       style={{ "margin-inline-start": `calc(${Math.min(depth, 6)} * var(--s4))` }}

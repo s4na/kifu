@@ -1,0 +1,64 @@
+.icon {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.19em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+.palette {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: var(--s1);
+  width: min(320px, calc(100vw - 16px));
+  max-height: min(300px, 40dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: var(--panel);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--floating);
+  font-size: var(--compact);
+  text-align: left;
+}
+.palette > small {
+  display: block;
+  padding: var(--s1) var(--s2);
+  color: var(--muted);
+  font-size: var(--small);
+}
+.palette [role="option"] {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s2) var(--s3);
+  border-radius: var(--radius);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.palette .icon {
+  font-size: var(--medium);
+}
+.palette [aria-selected="true"] {
+  background: var(--slate-bg);
+  box-shadow: inset 3px 0 var(--slate);
+  color: var(--slate);
+}
+.palette [aria-selected="true"]::after {
+  content: "↵";
+  margin-left: auto;
+}
+@media (pointer: coarse) {
+  .palette [aria-selected="true"]::after {
+    content: none;
+  }
+  .palette [role="option"] {
+    min-height: 44px;
+  }
+}

@@ -1,3 +1,4 @@
+import { iconText } from "../../design/icons";
 import { createOrderActions } from "../../app/order";
 import { browserURL } from "../../app/route";
 import { PlannedDates } from "../sprints/PlannedDates";
@@ -65,7 +66,7 @@ export function ProjectList(props: {
                       href={browserURL("/projects/" + project.id)}
                     >
                       <Icon name="project" />
-                      {project.title}
+                      {iconText(project.title)}
                     </a>
                   </th>
                   <td>

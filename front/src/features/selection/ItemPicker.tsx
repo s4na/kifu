@@ -1,3 +1,4 @@
+import { iconText } from "../../design/icons";
 import { Action } from "../../design/ui";
 import { createSignal, onCleanup } from "solid-js";
 import { api, lookup, unwrap } from "../../api/client";
@@ -180,7 +181,7 @@ export function ItemPicker(props: {
             >
               <span>{itemLabel(row.kind, row.id)}</span>
               <span>
-                {row.title}
+                {iconText(row.title)}
                 {row.archived_at && "（アーカイブ）"}
               </span>
             </div>

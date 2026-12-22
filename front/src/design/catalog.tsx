@@ -30,14 +30,14 @@ function Catalog() {
         </div>
         <div>
           <strong>操作</strong>
-          <a href="#controls">ボタンと選択欄</a>
+          <a href="#controls">ボタン・選択</a>
           <a href="#dialog">ダイアログ</a>
           <a href="#editor">編集と共有</a>
         </div>
         <div>
           <strong>画面例</strong>
-          <a href="#views">イシューのビュー</a>
-          <a href="#calendar">営業日カレンダー</a>
+          <a href="#views">ビュー</a>
+          <a href="#calendar">カレンダー</a>
           <a href="#chat">チャット</a>
         </div>
       </nav>

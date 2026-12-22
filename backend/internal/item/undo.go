@@ -84,7 +84,7 @@ func (s Service) Undo(req UndoRequest) (UndoRequest, error) {
 				if err != nil {
 					return err
 				}
-				ids, err := column(tx, i.Status, i.ID)
+				ids, err := column(tx, i.Kind, i.Status, i.ID)
 				if err != nil {
 					return err
 				}

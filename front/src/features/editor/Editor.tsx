@@ -226,8 +226,8 @@ function EditorFields(
       ...i,
       ...data,
       title: String(data.title),
+      ...(i.kind !== "view" && { status: status() }),
       ...(i.kind === "issue" && {
-        status: status(),
         recurrence: recurrence(),
         related_urls: relatedURLs(),
         assignments: assignments().map((r) => ({ ...r })),
@@ -607,20 +607,22 @@ function EditorFields(
           </div>
         </div>
         {i.kind !== "issue" && hierarchy()}
+        {i.kind === "issue" && <IssueContext parentId={parentId()} items={all()} />}
+        {i.kind !== "view" && (
+          <div class={styles.field} data-status-field="">
+            <label>ステータス</label>
+            <StatusPicker
+              label="ステータス"
+              value={status()}
+              change={(v) => {
+                dirty = true;
+                setStatus(v);
+              }}
+            />
+          </div>
+        )}
         {i.kind === "issue" && (
           <>
-            <IssueContext parentId={parentId()} items={all()} />
-            <div class={styles.field} data-status-field="">
-              <label>ステータス</label>
-              <StatusPicker
-                label="ステータス"
-                value={status()}
-                change={(v) => {
-                  dirty = true;
-                  setStatus(v);
-                }}
-              />
-            </div>
             <label>
               期限{recurrence() && "（必須）"}
               <input

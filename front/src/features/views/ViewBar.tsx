@@ -4,6 +4,7 @@ import { SegmentedControl, SegmentedControlItem } from "@ui-sdk/solid/segmented-
 import { QueryField } from "../selection/QueryField";
 import { Check, Action, Icon, ViewTabs } from "../../design/ui";
 import { createSignal } from "solid-js";
+import { BoardSwitch } from "./BoardSwitch";
 import { modes } from "../../app/items";
 import type { Mode } from "../../generated/bindings";
 import type { Workspace } from "../../app/workspace";
@@ -44,7 +45,9 @@ export function ViewBar(props: {
         mode={mode()}
         items={[baseTab(), ...views().map((v) => ({ ...v, key: String(v.id) }))]}
       />
-      {!props.workspace.initiativeId() && (
+      {props.workspace.initiativeId() ? (
+        <BoardSwitch board={mode() === "kanban"} />
+      ) : (
         <>
           {!props.workspace.config().read_only && (
             <Action
@@ -54,6 +57,7 @@ export function ViewBar(props: {
             />
           )}
           <div class={styles.tools}>
+            <BoardSwitch board={mode() === "kanban"} />
             <Popover open={filterOpen()} onOpenChange={setFilterOpen}>
               <PopoverTrigger class={styles.tool} title={query() || "絞り込み"}>
                 <Icon name="filter" />

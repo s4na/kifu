@@ -130,3 +130,15 @@
   background: var(--hover);
   text-decoration: underline;
 }
+.childBoard {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  padding-block: var(--s1);
+  color: var(--slate);
+  font-size: var(--compact);
+  text-decoration: none;
+}
+.childBoard:hover {
+  text-decoration: underline;
+}

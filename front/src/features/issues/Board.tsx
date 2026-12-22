@@ -15,9 +15,9 @@ type ColumnEvent = DragEvent & { currentTarget: HTMLElement };
 export function Board(props: {
   rows: Item[];
   readOnly?: boolean;
-  paging: Paging;
-  pending: (issueId: number) => number;
-  openReviews: (issueId: number) => void;
+  paging?: Paging;
+  pending?: (issueId: number) => number;
+  openReviews?: (issueId: number) => void;
   edit: (draft: Draft) => void;
   refresh: () => Promise<void>;
   onError: (error: unknown) => void;
@@ -53,7 +53,7 @@ export function Board(props: {
   async function drop(e: ColumnEvent, status: Status) {
     if (!dragged) return;
     const { id, version } = dragged;
-    const before_id = preview(e) || props.paging.next(status);
+    const before_id = preview(e) || props.paging?.next(status);
     clear();
     try {
       await api.POST("/api/move", { body: { id, version, status, before_id } }).then(unwrap);
@@ -65,8 +65,8 @@ export function Board(props: {
   }
   const group = (status: Status) =>
     props.rows
-      .filter((i) => i.status === status)
-      .sort((a, b) => (a.board_order || Infinity) - (b.board_order || Infinity));
+      .filter((i) => (i.status || "backlog") === status)
+      .sort((a, b) => (a.board_order || Infinity) - (b.board_order || Infinity) || a.id - b.id);
   return (
     <div
       class={styles.kanban}
@@ -95,13 +95,13 @@ export function Board(props: {
                   <Action class={styles.title} onClick={() => props.edit(i)}>
                     {iconText(i.title)}
                   </Action>
-                  <Show when={props.pending(i.id)}>
+                  <Show when={props.pending?.(i.id)}>
                     {(count) => (
                       <Action
                         class={styles.pending}
                         icon="review"
                         label={`${i.title} の確認事項を開く（未確認${count()}件）`}
-                        onClick={() => props.openReviews(i.id)}
+                        onClick={() => props.openReviews?.(i.id)}
                       >
                         {count()}
                       </Action>
@@ -112,7 +112,7 @@ export function Board(props: {
                   <Checklist item={i} readOnly={props.readOnly} onError={props.onError} />
                 )}
                 {props.metadata(i, styles.metadata)}
-                {!props.readOnly && (
+                {i.kind === "issue" && !props.readOnly && (
                   <Action
                     class={styles.subissue}
                     aria-label={i.title + " にサブイシューを追加"}
@@ -124,7 +124,7 @@ export function Board(props: {
               </article>
             )}
           </For>
-          <LoadMore paging={props.paging} column={status} />
+          {props.paging && <LoadMore paging={props.paging} column={status} />}
         </section>
       ))}
     </div>

@@ -62,7 +62,10 @@ func Normalize(i Item) (Item, error) {
 	if i.Kind != "view" && (i.Mode != "" || i.Query != "") {
 		return Item{}, ErrInvalid
 	}
-	if i.Kind != "issue" && (i.Status != "" || i.Recurrence != "" || i.Due != "" ||
+	if i.Kind != "issue" && i.Status != "" && (i.Kind == "view" || !issue.ValidStatus(i.Status)) {
+		return Item{}, ErrInvalid
+	}
+	if i.Kind != "issue" && (i.Recurrence != "" || i.Due != "" ||
 		i.ResumeDate != "" || i.ReleaseDate != "" || len(i.RelatedURLs) > 0 || len(i.Assignments) > 0 ||
 		len(i.Tags) > 0 || len(i.Todos) > 0 || i.Body != "") {
 		return Item{}, ErrInvalid

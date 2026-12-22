@@ -201,3 +201,55 @@ func TestUpdatedAtAndSavedOrder(t *testing.T) {
 	expectOrder(t, fresh, item.Browse{Mode: "list", Sort: "order", Desc: true}, 4, 3, 5)
 	expectOrder(t, fresh, item.Browse{Mode: "list"}, 5, 3, 4)
 }
+
+func TestBoardColumnsAreIndependentByKind(t *testing.T) {
+	s := openItems(t, filepath.Join(t.TempDir(), "boards.db"))
+	s.DB = s.DB.WithSource("web")
+	for _, kind := range []string{"initiative", "project", "project", "issue", "view"} {
+		row := item.Item{Kind: kind, Title: kind}
+		if kind == "view" {
+			row.Mode = "kanban"
+		}
+		if _, err := s.Save(row); err != nil {
+			t.Fatal(err)
+		}
+	}
+	move := func(id, before int64, status string) error {
+		_, err := s.Move(item.Move{ID: id, Version: 1, Status: status, Before: before})
+		return err
+	}
+	if move(1, 2, "backlog") == nil || move(2, 4, "backlog") == nil || move(5, 0, "todo") == nil {
+		t.Fatal("accepted a card from another board or a saved view")
+	}
+	if err := move(3, 2, "backlog"); err != nil {
+		t.Fatal(err)
+	}
+	if err := move(1, 0, "done"); err != nil {
+		t.Fatal(err)
+	}
+	if err := move(1, 0, "todo"); !errors.Is(err, item.ErrConflict) {
+		t.Fatalf("stale move: %v", err)
+	}
+	rows, err := s.List(item.Filter{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range rows {
+		if row.BoardOrder != map[int64]int{1: 1, 2: 2, 3: 1}[row.ID] || (row.ID == 1 && row.Status != "done") {
+			t.Fatalf("unexpected card: %+v", row)
+		}
+	}
+	var activityID int64
+	if err := s.DB.QueryRow("SELECT activity_id FROM item_undo WHERE item_id=3").Scan(&activityID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Undo(item.UndoRequest{ID: activityID}); err != nil {
+		t.Fatal(err)
+	}
+	for id, want := range map[int64]int{2: 1, 3: 2} {
+		row, err := s.Get("project", id)
+		if err != nil || row.BoardOrder != want {
+			t.Fatalf("undo project %d: got position %d, want %d, error %v", id, row.BoardOrder, want, err)
+		}
+	}
+}

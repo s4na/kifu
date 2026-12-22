@@ -104,6 +104,9 @@ func (p *document) listing(u *url.URL) bool {
 	default:
 		return false
 	}
+	if sec.Initiative != 0 && q.Get("mode") == "kanban" {
+		sec.Mode = "kanban"
+	}
 	if sec.Initiative == 0 {
 		if q.Has("q") {
 			sec.Query = q.Get("q")

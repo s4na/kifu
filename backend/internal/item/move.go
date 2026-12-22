@@ -22,11 +22,23 @@ func (s Service) Move(m Move) (Move, error) {
 		return m, errors.New("移動先が正しくありません")
 	}
 	err := s.DB.Write(func(tx sqlite.Tx) error {
-		prev, err := issueState(tx, m.ID)
-		if err != nil {
+		var kind string
+		if err := tx.QueryRow("SELECT kind FROM items WHERE id=?", m.ID).Scan(&kind); err != nil {
 			return err
 		}
-		ids, err := column(tx, m.Status, m.ID)
+		var completed string
+		switch kind {
+		case "issue":
+			prev, err := issueState(tx, m.ID)
+			if err != nil {
+				return err
+			}
+			completed = prev.CompletionTime(m.Status, time.Now())
+		case "initiative", "project":
+		default:
+			return ErrInvalid
+		}
+		ids, err := column(tx, kind, m.Status, m.ID)
 		if err != nil {
 			return err
 		}
@@ -39,23 +51,23 @@ func (s Service) Move(m Move) (Move, error) {
 		}
 		ids = slices.Insert(ids, at, m.ID)
 
-		m.Version, err = s.setPosition(tx, m, prev.CompletionTime(m.Status, time.Now()), ids)
+		m.Version, err = s.setPosition(tx, m, kind, completed, ids)
 		return err
 	})
 	return m, err
 }
 
-func (s Service) setPosition(tx sqlite.Tx, m Move, completed string, ids []int64) (int64, error) {
+func (s Service) setPosition(tx sqlite.Tx, m Move, kind, completed string, ids []int64) (int64, error) {
 	var version int64
 	before, err := snapshot(tx, m.ID)
 	if err != nil {
 		return 0, err
 	}
-	if err := rememberPosition(tx, before, m.ID); err != nil {
+	if err := rememberPosition(tx, kind, before, m.ID); err != nil {
 		return 0, err
 	}
 	err = tx.QueryRow(`UPDATE items SET status=?,completed_at=nullif(?,''),version=version+1
- WHERE kind='issue' AND id=? AND version=? RETURNING version`, m.Status, completed, m.ID, m.Version).Scan(&version)
+ WHERE kind=? AND id=? AND version=? RETURNING version`, m.Status, completed, kind, m.ID, m.Version).Scan(&version)
 	if err != nil {
 		return 0, sqlite.UpdateError(err)
 	}

@@ -7,9 +7,17 @@ import (
 	"github.com/s4na/kifu/internal/persistence/sqlite"
 )
 
-func column(tx sqlite.Tx, status string, exclude int64) ([]int64, error) {
-	rows, err := tx.Query(`SELECT id FROM items WHERE kind='issue' AND status=? AND id!=?
- ORDER BY board_order IS NULL,board_order,id`, status, exclude)
+func column(tx sqlite.Tx, kind, status string, exclude int64) ([]int64, error) {
+	// Existing goals and projects without a status belong to the backlog.
+	if status == "" {
+		status = "backlog"
+	}
+	match := "status=?"
+	if kind != "issue" && status == "backlog" {
+		match = "(status=? OR status='')"
+	}
+	rows, err := tx.Query("SELECT id FROM items WHERE kind=? AND "+match+` AND id!=?
+ ORDER BY board_order IS NULL,board_order,id`, kind, status, exclude)
 	if err != nil {
 		return nil, err
 	}
@@ -29,8 +37,11 @@ func column(tx sqlite.Tx, status string, exclude int64) ([]int64, error) {
 	return ids, nil
 }
 
-func rememberPosition(tx sqlite.Tx, before map[string]string, id int64) error {
-	ids, err := column(tx, before["status"], 0)
+func rememberPosition(tx sqlite.Tx, kind string, before map[string]string, id int64) error {
+	if before == nil {
+		return nil
+	}
+	ids, err := column(tx, kind, before["status"], 0)
 	if err != nil {
 		return err
 	}

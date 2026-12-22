@@ -146,8 +146,8 @@ func (s Service) persist(tx sqlite.Tx, i Item, generated bool) (Item, error) {
 			return Item{}, err
 		}
 	}
-	if before != nil && i.Kind == "issue" && before["status"] != i.Status {
-		if err := rememberPosition(tx, before, i.ID); err != nil {
+	if before != nil && before["status"] != i.Status {
+		if err := rememberPosition(tx, i.Kind, before, i.ID); err != nil {
 			return Item{}, err
 		}
 	}

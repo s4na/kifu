@@ -1,3 +1,4 @@
+import { DirectoryBoard } from "./DirectoryBoard";
 import { iconText } from "../../design/icons";
 import { createOrderActions } from "../../app/order";
 import { browserURL } from "../../app/route";
@@ -7,21 +8,7 @@ import { Action, Icon } from "../../design/ui";
 import type { Workspace } from "../../app/workspace";
 import styles from "./ProjectList.module.css";
 
-export function ProjectList(props: {
-  workspace: Pick<
-    Workspace,
-    | "orderScope"
-    | "reorder"
-    | "reordering"
-    | "config"
-    | "active"
-    | "initiativeId"
-    | "projects"
-    | "select"
-    | "edit"
-    | "error"
-  >;
-}) {
+export function ProjectList(props: { workspace: Workspace }) {
   const { projects, edit, error } = props.workspace;
   const sorting = createDirectorySort(projects, (row) => row.project);
   const order = createOrderActions(
@@ -31,6 +18,7 @@ export function ProjectList(props: {
   );
   const canOrder = () =>
     !sorting.sort() && !props.workspace.config().read_only && projects().length > 1;
+  const board = props.workspace.mode() === "kanban";
   const action = props.workspace.config().read_only ? "詳細" : "編集";
   return (
     <>
@@ -39,9 +27,11 @@ export function ProjectList(props: {
           .active("initiative")
           .find((row) => row.id === props.workspace.initiativeId())}
       />
-      <OrderButton sort={sorting.sort()} sortBy={sorting.sortBy} />
+      {!board && <OrderButton sort={sorting.sort()} sortBy={sorting.sortBy} />}
       <p role="alert">{error()}</p>
-      {projects().length === 0 ? (
+      {board ? (
+        <DirectoryBoard workspace={props.workspace} rows={projects().map((row) => row.project)} />
+      ) : projects().length === 0 ? (
         <p>この目標にはまだプロジェクトがありません。</p>
       ) : (
         <div class={styles.scroll} role="region" tabindex={0} aria-label="プロジェクト一覧">

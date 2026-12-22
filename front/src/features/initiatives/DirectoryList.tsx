@@ -1,3 +1,5 @@
+import { BoardSwitch } from "../views/BoardSwitch";
+import { DirectoryBoard } from "./DirectoryBoard";
 import { iconText } from "../../design/icons";
 import { For } from "solid-js";
 import type { Workspace } from "../../app/workspace";
@@ -11,6 +13,7 @@ import styles from "./ProjectList.module.css";
 
 export function DirectoryList(props: { workspace: Workspace; kind: "initiative" | "project" }) {
   const { kind, workspace } = props;
+  const board = currentURL().searchParams.get("mode") === "kanban";
   const unassigned = kind === "project" && currentURL().searchParams.get("initiative") === "none";
   const title = unassigned ? "目標に属さないプロジェクト" : kinds[kind] + "一覧";
   const child = kind === "initiative" ? "project" : "issue";
@@ -24,15 +27,18 @@ export function DirectoryList(props: { workspace: Workspace; kind: "initiative" 
       <h2>{title}</h2>
       <div class={styles.tools}>
         {!unassigned && (
-          <a href={browserURL(path)}>
+          <a href={browserURL(board ? path + "&mode=kanban" : path)}>
             <Icon name={child} />
             未登録（{kinds[kind]}に属さない{kinds[child]}）
           </a>
         )}
-        <OrderButton sort={sorting.sort()} sortBy={sorting.sortBy} />
+        <BoardSwitch board={board} />
+        {!board && <OrderButton sort={sorting.sort()} sortBy={sorting.sortBy} />}
       </div>
       <p role="alert">{workspace.error()}</p>
-      {!rows().length ? (
+      {board ? (
+        <DirectoryBoard workspace={workspace} rows={rows()} />
+      ) : !rows().length ? (
         <p>{unassigned ? title : kinds[kind]}はまだありません。</p>
       ) : (
         <>

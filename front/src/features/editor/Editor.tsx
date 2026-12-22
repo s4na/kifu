@@ -367,9 +367,7 @@ function EditorFields(
           exclude={i.id}
           scope={i.kind === "project" ? "project_parent" : "issue_parent"}
           placeholder={
-            i.kind === "project"
-              ? "イニシアチブ名・ID で検索"
-              : "プロジェクト名・イシュー名・ID で検索"
+            i.kind === "project" ? "目標名・ID で検索" : "プロジェクト名・イシュー名・ID で検索"
           }
           initialId={i.parent_id}
           initial={i.parent_id ? all().find((row) => row.id === i.parent_id) : undefined}
@@ -656,7 +654,7 @@ function EditorFields(
               open={!creatingIssue || !!i.todos?.length || !!i.assignments?.length}
               ref={revealInvalid}
             >
-              <summary>Todo・担当者・実績工数</summary>
+              <summary>TODO・担当者・実績工数</summary>
               <div class={styles.fields}>
                 <fieldset
                   ref={(el) => {
@@ -665,7 +663,7 @@ function EditorFields(
                   class={styles.todoEditor}
                 >
                   <legend>
-                    Todo{" "}
+                    TODO{" "}
                     {!!todos().length && (
                       <small>
                         {completed()}/{todos().length}
@@ -694,7 +692,7 @@ function EditorFields(
                           </span>
                         )}
                         <Check
-                          label={"Todo " + (n() + 1) + " を完了"}
+                          label={"TODO " + (n() + 1) + " を完了"}
                           checked={todo.done}
                           change={(done) => {
                             dirty = true;
@@ -705,7 +703,7 @@ function EditorFields(
                         />
                         <input
                           type="text"
-                          aria-label={"Todo " + (n() + 1)}
+                          aria-label={"TODO " + (n() + 1)}
                           value={todo.title}
                           placeholder="やることを入力"
                           onInput={(e) => (todo.title = e.currentTarget.value)}
@@ -716,10 +714,10 @@ function EditorFields(
                             }
                           }}
                         />
-                        <Voice label={"Todo " + (n() + 1)} />
+                        <Voice label={"TODO " + (n() + 1)} />
                         <Action
                           type="button"
-                          aria-label={"Todo " + (n() + 1) + " を削除"}
+                          aria-label={"TODO " + (n() + 1) + " を削除"}
                           onClick={() => {
                             dirty = true;
                             setTodos((items) => items.filter((t) => t !== todo));
@@ -731,7 +729,7 @@ function EditorFields(
                     )}
                   </For>
                   <Action type="button" onClick={addTodo}>
-                    ＋ Todoを追加
+                    ＋ TODOを追加
                   </Action>
                   {!i.archived_at && todos().length > 0 && (
                     <Action onClick={openExtraction}>子イシューに切り出す</Action>
@@ -924,8 +922,8 @@ function EditorFields(
                 onInput={(e) => setChildTitle(e.currentTarget.value)}
               />
             </label>
-            <p>選んだTodoを移し、編集中の内容も保存します。</p>
-            {!choices().length && <p role="alert">先にTodoを入力してください。</p>}
+            <p>選んだTODOを移し、編集中の内容も保存します。</p>
+            {!choices().length && <p role="alert">先にTODOを入力してください。</p>}
             <div class={styles.choices}>
               <For each={choices()}>
                 {(todo, n) => (

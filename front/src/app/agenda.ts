@@ -1,3 +1,6 @@
+import { statuses } from "./items";
+import { timing, todayColumns, todoProgress } from "../features/dashboard/labels";
+import list from "../features/dashboard/Today.module.css";
 import { dailyLists, priorities, todayPlan } from "../features/dashboard/priorities";
 import { issuePath, summarize } from "../features/dashboard/strategy";
 import { today } from "../features/sprints/calendar";
@@ -42,22 +45,50 @@ export function agenda(
     if (!items.length) return;
     const heading = document.createElement("h2");
     heading.textContent = title + " · " + items.length + "件";
-    section.append(heading);
+    const columns = document.createElement("div");
+    columns.className = list.columns;
+    for (const title of todayColumns(items, reviews)) {
+      const cell = document.createElement("span");
+      cell.textContent = title;
+      columns.append(cell);
+    }
+    section.append(heading, columns);
     function row(item: Item) {
       const link = document.createElement("a");
       link.href = reviews ? "/reviews?issue=" + item.id : "/issues/" + item.id;
       if (!reviews) link.dataset.start = String(item.id);
-      const label = document.createElement("span");
-      label.textContent = item.title;
-      const path = issuePath(item, summaries);
-      if (path) {
-        const context = document.createElement("small");
-        context.textContent = " · " + path;
-        label.append(context);
+      link.className = list.entry;
+      function cell(className: string, text: string) {
+        const span = document.createElement("span");
+        span.className = className;
+        span.textContent = text;
+        return span;
       }
-      const detail = document.createElement("small");
-      detail.textContent = reviews ? "未確認 " + pending(item.id) + "件" : (item.due ?? "");
-      link.append(label, detail);
+      const meta = cell(list.meta, "");
+      if (!reviews) {
+        const status = cell(list.status, "");
+        status.append(
+          cell("", item.status ? statuses[item.status] : ""),
+          cell("", todoProgress(item)),
+        );
+        meta.append(status);
+      }
+      if (reviews || item.status !== "done") {
+        const detail = cell(list.timing, reviews ? "未確認 " + pending(item.id) + "件" : "");
+        if (!reviews) {
+          for (const label of timing(item, date)) {
+            const part = cell("", label.text);
+            if (label.late) part.dataset.late = "true";
+            detail.append(part);
+          }
+        }
+        meta.append(detail);
+      }
+      link.append(
+        cell(list.title, item.title),
+        cell(list.path, issuePath(item, summaries) || "—"),
+        meta,
+      );
       return link;
     }
     section.append(...items.slice(0, 20).map(row));

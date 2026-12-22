@@ -26,7 +26,7 @@ kifu [--mode MODE] review 操作 [ID] [オプション]
   edit ID [--version 版番号]   指定した項目だけ更新
   archive ID [--reason 理由] / restore ID      アーカイブ・復元
   comments ID / comment ID --body 本文 [--reply-to コメントID]  コメント（ビューを除く）
-  issue check ID --index 番号 --title Todo名                    0 から数えてチェック（解除は uncheck）
+  issue check ID --index 番号 --title TODO名                    0 から数えてチェック（解除は uncheck）
   view run ID                  保存した条件でイシューを検索
   review list [--query 条件] [--issue ID] [--state pending|answered|all]  確認事項の一覧（既定は未確認）
   review create --issue ID --question 質問                 イシューに確認事項を追加
@@ -166,6 +166,7 @@ mkdir -p "$data"
 mount=/data
 if [[ $mode == demo || $mode == personal ]]; then mount=/$mode; fi
 args=(--user "$(id -u):$(id -g)" -v "$data:$mount" -e "KIFU_ENV=$mode" -e "PORT=$port")
+if [[ $mode == demo ]]; then args+=(-e "KIFU_DEMO_OFFSET=$(date +%z)"); fi
 if [[ ${KIFU_ENABLE_HOOKS:-} == 1 && -n ${KIFU_HOOK_DIR:-} ]]; then
  args+=(-v "$KIFU_HOOK_DIR:/hooks" -e KIFU_ENABLE_HOOKS=1)
 fi

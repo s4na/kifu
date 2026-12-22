@@ -65,6 +65,7 @@
 }
 
 .title {
+  font-weight: var(--weight-emphasis);
   color: var(--ink);
   font-size: var(--body);
   padding: var(--s1) 0;

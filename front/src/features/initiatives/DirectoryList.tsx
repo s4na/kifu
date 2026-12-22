@@ -11,7 +11,7 @@ import styles from "./ProjectList.module.css";
 export function DirectoryList(props: { workspace: Workspace; kind: "initiative" | "project" }) {
   const { kind, workspace } = props;
   const unassigned = kind === "project" && currentURL().searchParams.get("initiative") === "none";
-  const title = unassigned ? "イニシアチブ未登録のプロジェクト" : kinds[kind] + "一覧";
+  const title = unassigned ? "目標に属さないプロジェクト" : kinds[kind] + "一覧";
   const child = kind === "initiative" ? "project" : "issue";
   const path = kind === "initiative" ? "/projects?initiative=none" : "/issues?q=project:none";
   const rows = () =>

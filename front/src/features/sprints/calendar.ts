@@ -21,7 +21,7 @@ export type Sprint = ReturnType<typeof sprintAt>;
 export function label(s: Sprint) {
   return (
     s.year +
-    "年 S" +
+    "年 Sprint " +
     s.number +
     "　" +
     s.start.slice(5).replace("-", "/") +

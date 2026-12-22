@@ -19,7 +19,7 @@ var demoYAML []byte
 // CLI commands start a new process for each operation. Check and seed
 // under the same write lock so a second command never replaces edits.
 func (s Services) SeedDemoIfEmpty() error {
-	return s.loadDemo(demoYAML, false)
+	return s.loadDemo(demoData(demoNow()), false)
 }
 
 func (s Services) loadDemo(data []byte, reset bool) error {
@@ -114,4 +114,4 @@ func (s Services) loadDemo(data []byte, reset bool) error {
 	return tx.Commit()
 }
 
-func (s Services) ResetDemo() error { return s.loadDemo(demoYAML, true) }
+func (s Services) ResetDemo() error { return s.loadDemo(demoData(demoNow()), true) }

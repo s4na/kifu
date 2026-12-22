@@ -54,7 +54,7 @@ export function Checklist(props: {
         <div
           class={styles.track}
           role="progressbar"
-          aria-label="Todoの進捗"
+          aria-label="TODOの進捗"
           aria-valuemax={todos.length}
           aria-valuenow={completed()}
         >

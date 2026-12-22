@@ -2638,7 +2638,7 @@ export interface components {
             item_id?: number;
             kind: string;
             title: string;
-            /** @description Review or comment ID, or one-based Todo position for check and uncheck. */
+            /** @description Review or comment ID, or one-based TODO position for check and uncheck. */
             related_id?: number;
             fields?: null | string[];
             from_status?: string;

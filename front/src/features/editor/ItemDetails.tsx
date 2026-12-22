@@ -75,7 +75,7 @@ export function IssueContext(props: {
     <Show when={context().project || context().initiative}>
       <div class={styles.info}>
         {context().project && <span>プロジェクト　{context().project?.title}</span>}
-        {context().initiative && <span>イニシアチブ　{context().initiative?.title}</span>}
+        {context().initiative && <span>目標　{context().initiative?.title}</span>}
       </div>
     </Show>
   );
@@ -143,7 +143,7 @@ export function ItemDetails(props: {
           )}
           {!!i.todos?.length && (
             <div>
-              <h3>Todo</h3>
+              <h3>TODO</h3>
               {i.todos.map((todo) => (
                 <div class={styles.todoRow}>
                   <Check label={todo.title} pending checked={todo.done} />

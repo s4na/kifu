@@ -45,12 +45,12 @@
     "optional": []
   },
   "add_todo": {
-    "description": "イシューに Todo を追加する。",
+    "description": "イシューに TODO を追加する。",
     "required": ["target", "title"],
     "optional": []
   },
   "check_todo": {
-    "description": "イシュー内の Todo の状態を変える。todo は名称か @順番。done は true または false の文字列。",
+    "description": "イシュー内の TODO の状態を変える。todo は名称か @順番。done は true または false の文字列。",
     "required": ["target", "todo", "done"],
     "optional": []
   },

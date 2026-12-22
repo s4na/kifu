@@ -2,7 +2,7 @@ export const columns = [
   ["id", "ID"],
   ["title", "タイトル"],
   ["status", "ステータス"],
-  ["todos", "Todo"],
+  ["todos", "TODO"],
   ["tags", "タグ"],
   ["priority", "優先度"],
   ["assignments", "担当者"],

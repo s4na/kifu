@@ -178,8 +178,8 @@ func Run(s app.Services, args []string) (any, error) {
 			return nil, errUsage
 		}
 		c := item.TodoCheck{ID: id, Version: i.Version, Index: -1, Done: action == "check"}
-		decimalFlag(fs, &c.Index, "index", "Todo の位置（0 から数える）")
-		fs.StringVar(&c.Title, "title", "", "対象の Todo のタイトル")
+		decimalFlag(fs, &c.Index, "index", "TODO の位置（0 から数える）")
+		fs.StringVar(&c.Title, "title", "", "対象の TODO のタイトル")
 		decimalFlag(fs, &c.Version, "version", "取得時の版番号")
 		if err := parse(fs, args); err != nil {
 			return nil, err
@@ -323,12 +323,12 @@ func save(s item.Service, i item.Item, fs *flag.FlagSet, args []string) (item.It
 			}
 			return nil
 		})
-		fs.Func("todos", "Todo 全体の JSON 配列（[] で解除）", func(v string) error {
+		fs.Func("todos", "TODO 全体の JSON 配列（[] で解除）", func(v string) error {
 			var todos []issue.Todo
 			dec := json.NewDecoder(strings.NewReader(v))
 			dec.DisallowUnknownFields()
 			if !json.Valid([]byte(v)) || dec.Decode(&todos) != nil || todos == nil {
-				return errors.New("title と done を持つ Todo の配列を指定してください")
+				return errors.New("title と done を持つ TODO の配列を指定してください")
 			}
 			i.Todos = todos
 			return nil

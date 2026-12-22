@@ -228,7 +228,7 @@ function itemChange({ name, args }: Call, item: Item): Plan {
   const todos = item.todos ?? [];
   switch (name) {
     case "add_todo":
-      return edit(item, "Todo を追加", [target, args.title], [], (version) =>
+      return edit(item, "TODO を追加", [target, args.title], [], (version) =>
         update({ id, version, add_todo: args.title }),
       );
     case "check_todo": {
@@ -238,7 +238,7 @@ function itemChange({ name, args }: Call, item: Item): Plan {
       const title = todo.title;
       return edit(
         item,
-        "Todo を更新",
+        "TODO を更新",
         [
           target,
           index + 1 + "件目　" + title,

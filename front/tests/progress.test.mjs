@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { projectProgress } from "../src/features/initiatives/progress.ts";
 
-test("イニシアチブ内の各プロジェクトで、サブイシューを含む完了数を集計する", () => {
+test("目標内の各プロジェクトで、サブイシューを含む完了数を集計する", () => {
   const first = { id: 2, kind: "project", parent_id: 1 };
   const empty = { ...first, id: 3 };
   const rows = [

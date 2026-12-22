@@ -42,6 +42,19 @@ function documentAt(path) {
     request(path).match(/<script type="application\/json" id="page">([^<]+)<\/script>/)[1],
   );
 }
+// Reopen a pre-upgrade browser database with stale dates and visitor edits.
+const saved = new SQL.Database(snapshot);
+saved.run("DROP TABLE IF EXISTS demo_day; UPDATE items SET due='2000-01-01' WHERE id=7");
+snapshot = saved.export();
+saved.close();
+const reopened = documentAt("/");
+const today = new Date();
+const localDay = new Date(today.getTime() - today.getTimezoneOffset() * 60000)
+  .toISOString()
+  .slice(0, 10);
+assert.equal(reopened.items.find((row) => row.id === 7).due, localDay);
+assert.ok(reopened.items.some((row) => row.id === id && row.status === "done"));
+
 const project = request("/api/save", { kind: "project", title: "Demo project" });
 const children = ["First", "Second", "Third"].map(
   (title) => request("/api/save", { kind: "issue", title, parent_id: project.id }).id,

@@ -19,7 +19,11 @@ var demoYAML []byte
 // CLI commands start a new process for each operation. Check and seed
 // under the same write lock so a second command never replaces edits.
 func (s Services) SeedDemoIfEmpty() error {
-	return s.loadDemo(demoData(demoNow()), false)
+	now := demoNow()
+	if err := s.loadDemo(demoData(now), false); err != nil {
+		return err
+	}
+	return s.refreshDemoDates(now)
 }
 
 func (s Services) loadDemo(data []byte, reset bool) error {
@@ -53,7 +57,7 @@ func (s Services) loadDemo(data []byte, reset bool) error {
 		return errors.New("demo.yaml requires created_at and items")
 	}
 	if reset {
-		if _, err := tx.Exec("DELETE FROM calendars;DELETE FROM temporary_groups;DELETE FROM nicknames;DELETE FROM scoped_views;DELETE FROM item_undo;DELETE FROM activity;DELETE FROM sprint_settings; INSERT INTO sprint_settings(id) VALUES(1); DELETE FROM reviews; DELETE FROM comments; DELETE FROM issue_tags; DELETE FROM items"); err != nil {
+		if _, err := tx.Exec("DROP TABLE IF EXISTS demo_day;DELETE FROM calendars;DELETE FROM temporary_groups;DELETE FROM nicknames;DELETE FROM scoped_views;DELETE FROM item_undo;DELETE FROM activity;DELETE FROM sprint_settings; INSERT INTO sprint_settings(id) VALUES(1); DELETE FROM reviews; DELETE FROM comments; DELETE FROM issue_tags; DELETE FROM items"); err != nil {
 			return err
 		}
 	}

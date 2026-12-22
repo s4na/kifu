@@ -18,9 +18,11 @@ kifu [--mode MODE] work create --start YYYY-MM-DDTHH:MM --end YYYY-MM-DDTHH:MM [
 kifu [--mode MODE] work edit ID [--start DATETIME] [--end DATETIME] [--issue ID] [--user USER] [--note TEXT]
 kifu [--mode MODE] work delete ID
 kifu [--mode MODE] activity list [--item ID] [--source web|cli|mcp] [--before ID]
+kifu [--mode MODE] tree [--all]  すべての階層を表示
 kifu [--mode MODE] {initiative|project|issue|view} 操作 [ID] [オプション]
 kifu [--mode MODE] review 操作 [ID] [オプション]
 
+  tree [ID] [--all]  目標・プロジェクト・イシューから TODO まで展開（--all でアーカイブも表示）
   list [--query 条件]          一覧・検索
   show ID                      詳細
   create --title タイトル      新規作成
@@ -62,7 +64,7 @@ while (( $# )); do
       exit 0 ;;
     --version) cat VERSION; exit 0 ;;
     -h|--help|help) help_text; exit 0 ;;
-    initiative|project|issue|view|review|calendar|work|activity|icon|search|backup|config|user|directory)
+    tree|initiative|project|issue|view|review|calendar|work|activity|icon|search|backup|config|user|directory)
       [[ -z $command && $web == false ]] || usage
       if [[ ${2:-} == --help || ${2:-} == -h ]]; then help_text; exit 0; fi
       command=cli

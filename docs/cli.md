@@ -7,6 +7,7 @@
 - [最初のイシュー](#最初のイシューを作る)
 - [操作一覧](#操作一覧)
 - [親子関係](#親子関係を作る)
+- [ツリー表示](#todo-までツリーで見る)
 - [更新と同時編集](#一部だけを更新する)
 - [TODO](#todo-を編集する)
 - [作業ログ](#作業ログ)
@@ -26,7 +27,7 @@ kifu --mode test issue create --title '配色を確認する' --status todo --ta
 kifu --mode test issue list --query 'status:todo tag:UI'
 ```
 
-成功すると結果が標準出力に JSON で返されます。イシューの一覧は配列です。失敗すると標準エラー出力に理由が表示され、終了コードは 0 以外になります。以下の例では、ID と版番号を実際に返された `id` と `version` に置き換えてください。
+上のコマンドが成功すると、結果が標準出力に JSON で返されます。イシューの一覧は配列です。失敗すると標準エラー出力に理由が表示され、終了コードは 0 以外になります。以下の例では、ID と版番号を実際に返された `id` と `version` に置き換えてください。
 
 `--mode` は対象の種類より前に指定します。[モード](setup.md#モードと保存先)が同じなら、Web、CLI、MCP で同じデータを使います。Homebrew 版の既定は `production`、リポジトリの `bin/kifu` は `development` です。`config` で現在のモード、Web の初期検索条件、[確認事項の参照先一覧](setup.md#確認事項の参照先を追加する)を確認できます。
 
@@ -41,6 +42,7 @@ kifu --mode test issue list --query 'status:todo tag:UI'
 | 操作 | 対象 | 用途 |
 | --- | --- | --- |
 | `list [--query 条件]` | 全種類 | 一覧・検索 |
+| `tree [ID] [--all]` | ビュー以外 | 配下の項目と TODO をツリー表示 |
 | `show ID` | 全種類 | アーカイブ済みを含む 1 件の詳細 |
 | `create --title タイトル` | 全種類 | 新規作成 |
 | `edit ID` | 全種類 | 指定した項目だけ更新 |
@@ -59,6 +61,31 @@ kifu --mode test project create --title '本棚のリニューアル' --parent 2
 kifu --mode test issue create --title '検索を追加する' --parent 3
 kifu --mode test issue create --title '検索欄を作る' --parent 4
 ```
+
+## TODO までツリーで見る
+
+`tree` は指定した項目を先頭に、配下の項目と TODO をテキストで表示します。サブイシューも最後の階層まで展開します。
+
+```sh
+kifu --mode test initiative tree 2
+kifu --mode test project tree 3
+kifu --mode test issue tree 4
+```
+
+たとえば、上の例のイシューに TODO を追加すると、目標から次のようにたどれます。`[x]` は完了、`[ ]` は未完了です。
+
+```text
+目標 #2 読書体験を改善する
+└── プロジェクト #3 本棚のリニューアル
+    └── イシュー #4 検索を追加する [作業中]
+        ├── [x] 検索対象を決める
+        └── イシュー #5 検索欄を作る [待ち]
+            └── [ ] キーボード操作を確認する
+```
+
+- `kifu tree` は目標に属さないプロジェクトやプロジェクトに属さないイシューも含めて、全体を表示します。
+- `kifu project tree` のように ID を省くと、その種類の全件を起点にします。`kifu issue tree` ではサブイシューを親の下に一度だけ表示します。同じ階層の項目は ID 順、TODO は登録した順に並びます。
+- アーカイブ済みの項目は、ID で指定した項目と、表示する項目の親を除いて省きます。`kifu project tree 3 --all` でアーカイブ済みの項目もすべて表示できます。
 
 ## 一部だけを更新する
 

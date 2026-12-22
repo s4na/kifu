@@ -47,6 +47,9 @@ func Run(s app.Services, args []string) (any, error) {
 		r.Query = strings.Join(fs.Args(), " ")
 		return s.Search.Find(r)
 	}
+	if len(args) > 0 && args[0] == "tree" {
+		return tree(s.Items, "", args[1:])
+	}
 	if len(args) < 2 {
 		return nil, errUsage
 	}
@@ -143,6 +146,11 @@ func Run(s app.Services, args []string) (any, error) {
 		return nil, errUsage
 	}
 	switch action {
+	case "tree":
+		if kind == "view" {
+			return nil, errUsage
+		}
+		return tree(s.Items, kind, args)
 	case "list":
 		query := fs.String("query", "", "絞り込み条件")
 		if err := parse(fs, args); err != nil {

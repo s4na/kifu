@@ -154,6 +154,12 @@ func main() {
 }
 
 func printResult(out any) {
+	if text, ok := out.(cli.Text); ok {
+		if _, err := os.Stdout.WriteString(string(text)); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetIndent("", "  ")
 	if err := enc.Encode(out); err != nil {

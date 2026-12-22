@@ -67,6 +67,15 @@ class Server:
             "-e", "KIFU_GENERATION=" + self.generation, *args
         ], cwd=root, start_new_session=True)
 
+    def missing_image(self, image):
+        # Exit 125 also covers port conflicts. Retry only before container
+        # creation and only when the prepared image actually disappeared.
+        if self.process.returncode != 125 or self.cid.exists():
+            return False
+        result = subprocess.run(["docker", "image", "inspect", image],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return result.returncode != 0
+
     def stop(self):
         if self.process.poll() is not None:
             return
@@ -84,8 +93,16 @@ def watch(root, mode, port, directory):
     server = Server(current[0], active, directory)
     attempted = current
     pending = None
+    retried = False
     try:
-        while server.process.poll() is None:
+        while True:
+            if server.process.poll() is not None:
+                if retried or not server.missing_image(active[-2]):
+                    return server.process.returncode
+                retried = True
+                active = prepare(current[0], mode)
+                server = Server(current[0], active, directory)
+                continue
             time.sleep(1)
             try:
                 changed = snapshot(root, mode)
@@ -115,7 +132,7 @@ def watch(root, mode, port, directory):
                 server = Server(changed[0], pending, directory)
                 current, active = changed, pending
                 pending = None
-        return server.process.returncode
+                retried = False
     finally:
         server.stop()
 

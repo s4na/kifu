@@ -159,8 +159,18 @@ if [[ -d .git || -f .git ]]; then
  image=$(docker images --filter "label=kifu.source=$digest" --filter "label=ghq.branch=$branch" --format '{{.Repository}}:{{.Tag}}' kifu | sed -n '1p')
  image=${image:-kifu:dev-$slug-$(date -u +%Y%m%dT%H%M%S)}
 fi
-if ! docker image inspect "$image" >/dev/null 2>&1; then
- docker build "${labels[@]}" -t "$image" . >&2
+# A remote BuildKit builder may keep the result only in its cache.
+image_available() {
+ local id
+ id=$(docker image inspect --format '{{.Id}}' "$image" 2>/dev/null) && [[ -n $id ]]
+}
+if ! image_available; then
+ echo "棋譜: ローカルにイメージがないため、ビルドします。" >&2
+ docker build --load "${labels[@]}" -t "$image" . >&2
+ if ! image_available; then
+   echo "棋譜: ビルドしたイメージ $image を Docker で確認できません。Docker の接続先を確認してください。" >&2
+   exit 1
+ fi
 fi
 [[ $command != build ]] || exit 0
 umask 077
@@ -178,7 +188,7 @@ if [[ $mode != personal ]]; then
  if [[ -f "$HOME/kifu.yaml" ]]; then args+=(-v "$HOME/kifu.yaml:/kifu.yaml:ro"); fi
 fi
 if [[ $command == serve ]]; then
- args+=(-p "127.0.0.1:$port:$port")
+ args+=(--pull=never -p "127.0.0.1:$port:$port")
 elif [[ $command == cli ]]; then
  args+=(--rm --network none --log-driver=none)
  if [[ ( ${1:-} == directory && ${2:-} == import ) || ( ${1:-} == user && ${2:-} == save ) ]]; then

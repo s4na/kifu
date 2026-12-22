@@ -2,6 +2,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bin"))
 import watch
@@ -52,3 +53,20 @@ class WatchTest(unittest.TestCase):
                     target = watch.installation(keg / "libexec")
                 link.symlink_to(keg)
                 self.assertEqual(watch.snapshot(target, "production"), ((keg / "libexec").resolve(), version))
+
+    def test_missing_image_at_launch(self):
+        for exits, inspect_code, expected in [
+            ([125, 0], 1, 0),    # Image disappeared after preparation.
+            ([125, 125], 1, 125),  # Retry only once.
+            ([125], 0, 125),     # Port conflict or another run error.
+            ([1], 1, 1),         # Application failure.
+        ]:
+            with self.subTest(exits=exits, inspect_code=inspect_code), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                (root / "VERSION").write_text("1.0.0")
+                processes = [Mock(returncode=code, poll=Mock(return_value=code)) for code in exits]
+                with patch.object(watch, "prepare", return_value=["kifu:local", "serve"]) as prepare, \
+                     patch.object(watch.subprocess, "Popen", side_effect=processes), \
+                     patch.object(watch.subprocess, "run", return_value=Mock(returncode=inspect_code)):
+                    self.assertEqual(watch.watch(root, "production", 7410, tmp), expected)
+                    self.assertEqual(prepare.call_count, len(exits))

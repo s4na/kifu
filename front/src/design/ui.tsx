@@ -38,6 +38,7 @@ const paths: Record<string, string> = {
   brand: "M12 2 5 5 3 21h18L19 5zM9 9h6m-7 4h8m-4-4v8",
   menu: "M3 6h18M3 12h18M3 18h18",
 };
+export const iconNames = Object.keys(paths);
 export function Icon(props: { name: string; size?: number }) {
   return (
     <svg

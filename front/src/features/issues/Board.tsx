@@ -94,7 +94,9 @@ export function Board(props: {
                 {i.kind === "issue" && (
                   <small class={styles.project} title={i.project_title || "プロジェクト未設定"}>
                     <Icon name="project" size={14} />
-                    <span>{i.project_title ? iconText(i.project_title) : "プロジェクト未設定"}</span>
+                    <span>
+                      {i.project_title ? iconText(i.project_title) : "プロジェクト未設定"}
+                    </span>
                   </small>
                 )}
                 <div class={styles.heading}>

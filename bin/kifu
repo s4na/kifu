@@ -148,7 +148,7 @@ digest=$(
     find backend front \
       \( -name node_modules -o -name dist -o -name .DS_Store \) -prune -o \
       -type f -exec shasum -a 256 {} + | sort
-  } | shasum -a 256 | cut -c1-20
+  } | shasum -a 256 | cut -d " " -f 1
 )
 image="kifu:release-$digest"
 labels=(--label "kifu.source=$digest")
@@ -160,25 +160,29 @@ if [[ -d .git || -f .git ]]; then
  image=${image:-kifu:dev-$slug-$(date -u +%Y%m%dT%H%M%S)}
 fi
 # A remote BuildKit builder may keep the result only in its cache.
-image_available() {
- local id
- id=$(docker image inspect --format '{{.Id}}' "$image" 2>/dev/null) && [[ -n $id ]]
+resolve_image() {
+ local metadata
+ metadata=$(docker image inspect --format '{{.Id}} {{index .Config.Labels "kifu.source"}}' "$image" 2>/dev/null) || return 1
+ image_id=${metadata%% *}
+ [[ $image_id =~ ^sha256:[0-9a-f]{64}$ && ${metadata#* } == "$digest" ]]
 }
-if ! image_available; then
+if ! resolve_image; then
  echo "棋譜: ローカルにイメージがないため、ビルドします。" >&2
  docker build --load "${labels[@]}" -t "$image" . >&2
- if ! image_available; then
+ if ! resolve_image; then
    echo "棋譜: ビルドしたイメージ $image を Docker で確認できません。Docker の接続先を確認してください。" >&2
    exit 1
  fi
 fi
 [[ $command != build ]] || exit 0
+# Use the resolved image even if another build replaces the tag before launch.
+image=$image_id
 umask 077
 data="$HOME/.kifu/$mode"
 mkdir -p "$data"
 mount=/data
 if [[ $mode == demo || $mode == personal ]]; then mount=/$mode; fi
-args=(--user "$(id -u):$(id -g)" -v "$data:$mount" -e "KIFU_ENV=$mode" -e "PORT=$port")
+args=(--pull=never --user "$(id -u):$(id -g)" -v "$data:$mount" -e "KIFU_ENV=$mode" -e "PORT=$port")
 if [[ $mode == demo ]]; then args+=(-e "KIFU_DEMO_OFFSET=$(date +%z)"); fi
 if [[ ${KIFU_ENABLE_HOOKS:-} == 1 && -n ${KIFU_HOOK_DIR:-} ]]; then
  args+=(-v "$KIFU_HOOK_DIR:/hooks" -e KIFU_ENABLE_HOOKS=1)
@@ -188,7 +192,7 @@ if [[ $mode != personal ]]; then
  if [[ -f "$HOME/kifu.yaml" ]]; then args+=(-v "$HOME/kifu.yaml:/kifu.yaml:ro"); fi
 fi
 if [[ $command == serve ]]; then
- args+=(--pull=never -p "127.0.0.1:$port:$port")
+ args+=(-p "127.0.0.1:$port:$port")
 elif [[ $command == cli ]]; then
  args+=(--rm --network none --log-driver=none)
  if [[ ( ${1:-} == directory && ${2:-} == import ) || ( ${1:-} == user && ${2:-} == save ) ]]; then

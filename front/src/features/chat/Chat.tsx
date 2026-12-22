@@ -113,34 +113,7 @@ export function Chat(props: { config: Config; changed: () => void }) {
         )}
       </header>
       <div class={styles.thread}>
-        <For
-          each={turns()}
-          fallback={
-            <div class={styles.welcome}>
-              <p>入力例</p>
-              {[
-                ["公開方法を比較する", "一括公開と段階公開を、作業量と影響範囲で比較したい"],
-                [
-                  "DB移行前の準備を確認する",
-                  "DB移行前に、互換性と復元手順をチェックリストで確認したい",
-                ],
-                [
-                  "人数ごとの作業時間を試算する",
-                  "人数を変えて、1人6時間で作業できる合計時間を試算したい",
-                ],
-              ].map(([label, example]) => (
-                <Action
-                  onClick={() => {
-                    input.value = example;
-                    input.focus();
-                  }}
-                >
-                  {label}
-                </Action>
-              ))}
-            </div>
-          }
-        >
+        <For each={turns()}>
           {(turn) => {
             return (
               <article>

@@ -326,7 +326,7 @@ export function createWorkspace(page: Page) {
       if (editor?.open || page.screen === "editor") {
         refreshOnClose = true;
         setError(
-          "他の操作で更新されたため、保存できませんでした。変更内容をコピーし、「キャンセル」で閉じてから開き直してください。",
+          "他の操作で更新されたため、保存できませんでした。変更内容をコピーし、「閉じる」を押してから開き直してください。",
         );
         return;
       }

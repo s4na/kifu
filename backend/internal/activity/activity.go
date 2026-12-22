@@ -20,7 +20,7 @@ type Activity struct {
 	ItemID     int64    `json:"item_id,omitempty"`
 	Kind       string   `json:"kind"`
 	Title      string   `json:"title"`
-	RelatedID  int64    `json:"related_id,omitempty" jsonschema:"Review or comment ID, or one-based Todo position for check and uncheck."`
+	RelatedID  int64    `json:"related_id,omitempty" jsonschema:"Review or comment ID, or one-based TODO position for check and uncheck."`
 	Fields     []string `json:"fields,omitempty"`
 	FromStatus string   `json:"from_status,omitempty"`
 	ToStatus   string   `json:"to_status,omitempty"`

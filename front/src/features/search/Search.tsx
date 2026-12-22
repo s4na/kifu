@@ -106,7 +106,7 @@ export function Search(props: {
           }}
           type="search"
           aria-label="全文検索"
-          placeholder="タイトル、本文、Todo、タグ、コメント、確認事項を検索"
+          placeholder="タイトル、本文、TODO、タグ、コメント、確認事項を検索"
           onCompositionStart={() => {
             composing = true;
             cancel();

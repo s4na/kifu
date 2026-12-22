@@ -8,7 +8,7 @@
 - [ツール一覧](#ツール一覧)
 - [作成と検索](#イシューを作成して検索する)
 - [更新](#既存の項目を更新する)
-- [Todo](#todo-をチェックする)
+- [TODO](#todo-をチェックする)
 - [確認事項](#確認事項を追加して回答を読む)
 - [保存ビュー](#保存ビューを使う)
 - [コメント](#コメントと返信)
@@ -50,7 +50,7 @@
 | `preview_recurrence` | [繰り返し条件](cli.md#一部だけを更新する)から次の期限を最大5回分確認 | `due`、`recurrence`、既存の場合は `id` |
 | `list_items` | 項目の検索 | `kind`、`id`、`query` |
 | `save_item` | 項目の新規作成・更新 | `kind`、`title`、更新時は `id` と `version` を含む編集内容全体 |
-| `check_todo` | Todo のチェック・解除 | `id`、`version`、`index`、`title`、`done` |
+| `check_todo` | TODO のチェック・解除 | `id`、`version`、`index`、`title`、`done` |
 | `run_view` | 保存した条件でイシューを検索 | ビューの `id` |
 | `archive_item` | アーカイブ・復元 | `id`、`archived` |
 | `list_comments` | コメントを投稿順に取得 | `item_id` |
@@ -65,7 +65,7 @@
 
 ## イシューを作成して検索する
 
-新規作成時は `save_item` に `id` と `version` を渡しません。次の例では、タグと Todo を付けたイシューを作成します。
+新規作成時は `save_item` に `id` と `version` を渡しません。次の例では、タグと TODO を付けたイシューを作成します。
 
 ```json
 {
@@ -90,7 +90,7 @@
 
 担当者は `get_config` の `users` から選びます。`save_item` の `assignments` に、たとえば `[{"user":"アオ","actual_hours":3},{"user":"ミドリ","actual_hours":2.5}]` のように担当者と実績工数（時間）を全員分渡します。省略すると現在の分担が残り、空配列で全員を外せます。
 
-**`save_item` は分担以外の編集可能な値をすべて置き換えます。** タイトルだけを変更するときも、保持したい本文、タグ、期限、作業予定期間（`planned_start` と `planned_end`）、親、Todo などを一緒に渡してください。
+**`save_item` は分担以外の編集可能な値をすべて置き換えます。** タイトルだけを変更するときも、保持したい本文、タグ、期限、作業予定期間（`planned_start` と `planned_end`）、親、TODO などを一緒に渡してください。
 
 1. `list_items` に `{"id":7,"query":"archived:all"}` を渡し、対象の最新版を取得します。同名の項目が複数ある場合は ID を確認します。
 2. 取得した `id`、`version`、`kind` を保持し、変更したい箇所だけを編集して `save_item` に渡します。
@@ -98,15 +98,15 @@
 
 コメントやアーカイブ状態は専用のツールで変更します。通常の保存では変更されません。
 
-## Todo をチェックする
+## TODO をチェックする
 
-`check_todo` にイシューの ID と版番号、0 から数えた Todo の位置、現在のタイトル、チェック後の状態を指定します。
+`check_todo` にイシューの ID と版番号、0 から数えた TODO の位置、現在のタイトル、チェック後の状態を指定します。
 
 ```json
 { "id": 7, "version": 1, "index": 0, "title": "金額を確認する", "done": true }
 ```
 
-対象の Todo だけが更新され、イシューの版番号が上がります。解除するには最新の `version` と `"done": false` を指定します。Todo の追加や削除には `save_item` を使います。
+対象の TODO だけが更新され、イシューの版番号が上がります。解除するには最新の `version` と `"done": false` を指定します。TODO の追加や削除には `save_item` を使います。
 
 ## 確認事項を追加して回答を読む
 

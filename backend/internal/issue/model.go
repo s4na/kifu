@@ -37,7 +37,7 @@ func NormalizeDetails(tags []string, todos []Todo) ([]string, error) {
 	for n := range todos {
 		todos[n].Title = strings.TrimSpace(todos[n].Title)
 		if todos[n].Title == "" {
-			return nil, errors.New("Todoのタイトルを入力してください")
+			return nil, errors.New("TODOのタイトルを入力してください")
 		}
 	}
 	slices.Sort(tags)

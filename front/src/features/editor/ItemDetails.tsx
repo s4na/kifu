@@ -143,7 +143,7 @@ export function ItemDetails(props: {
           )}
           {!!i.todos?.length && (
             <div>
-              <h3>Todo</h3>
+              <h3>TODO</h3>
               {i.todos.map((todo) => (
                 <div class={styles.todoRow}>
                   <Check label={todo.title} pending checked={todo.done} />

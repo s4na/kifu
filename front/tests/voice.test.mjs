@@ -51,7 +51,7 @@ test("検索は表示を変え、更新は確認した対象と版で一度だ�
   ]);
 });
 
-test("音声操作は明示した本文の消去とTodoの追加だけを送る", async (t) => {
+test("音声操作は明示した本文の消去とTODOの追加だけを送る", async (t) => {
   const post = t.mock.method(api, "POST", async () => ({ data: {} }));
   const current = { ...item, version: 3, body: "更新済み" };
   const clear = await command(

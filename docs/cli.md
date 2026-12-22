@@ -8,7 +8,7 @@
 - [操作一覧](#操作一覧)
 - [親子関係](#親子関係を作る)
 - [更新と同時編集](#一部だけを更新する)
-- [Todo](#todo-を編集する)
+- [TODO](#todo-を編集する)
 - [作業ログ](#作業ログ)
 - [アクティビティ](#アクティビティ)
 - [確認事項](#確認事項と回答)
@@ -46,7 +46,7 @@ kifu --mode test issue list --query 'status:todo tag:UI'
 | `edit ID` | 全種類 | 指定した項目だけ更新 |
 | `archive ID` / `restore ID` | 全種類 | アーカイブ・復元 |
 | `comments ID` / `comment ID` | ビュー以外 | コメントの閲覧・投稿・返信 |
-| `check ID` / `uncheck ID` | イシュー | Todo のチェック・解除 |
+| `check ID` / `uncheck ID` | イシュー | TODO のチェック・解除 |
 | `run ID` | ビュー | 保存した条件でイシューを検索 |
 
 ## 親子関係を作る
@@ -62,7 +62,7 @@ kifu --mode test issue create --title '検索欄を作る' --parent 4
 
 ## 一部だけを更新する
 
-`edit` では指定しなかった値が保持されます。イシューではタイトル、親、本文、[ステータス](usage.md#絞り込み)、期限、タグ、Todo を変更できます。
+`edit` では指定しなかった値が保持されます。イシューではタイトル、親、本文、[ステータス](usage.md#絞り込み)、期限、タグ、TODO を変更できます。
 
 ```sh
 kifu --mode test issue show 4
@@ -98,7 +98,7 @@ kifu --mode test issue create --title '月末の締め' --due 2027-01-29 --recur
 - `adjust=previous` は前営業日、`adjust=next` は翌営業日、`adjust=skip` は休日の回を飛ばします。営業日を数える場合は不要です。休日調整や営業日指定に `calendar=1` のように追加カレンダーの ID を付けられます。標準の場合は省略します。
 - `until=2027-12-31` で終了日を指定できます。詳しくは[繰り返しと営業日](usage.md#優先度と繰り返し)を参照してください。
 
-## Todo を編集する
+## TODO を編集する
 
 個人用で名簿がないときは `user` に `自分` を指定します。実績工数は `actual_hours` に時間単位で指定します。旧形式の `hours` は実績に算入しません。
 
@@ -116,7 +116,7 @@ kifu --mode test issue check 5 --index 0 --title '表示を確認'
 kifu --mode test issue uncheck 5 --index 0 --title '表示を確認'
 ```
 
-`--index` は 0 から数えます。位置とタイトルが一致した Todo だけが更新されます。`check` と `uncheck` にも `--version` を指定できます。
+`--index` は 0 から数えます。位置とタイトルが一致した TODO だけが更新されます。`check` と `uncheck` にも `--version` を指定できます。
 
 ## 作業ログ
 

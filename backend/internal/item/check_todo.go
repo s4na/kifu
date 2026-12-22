@@ -18,7 +18,7 @@ type TodoCheck struct {
 
 func (s Service) CheckTodo(c TodoCheck) (TodoCheck, error) {
 	if c.Index < 0 || c.Title == "" {
-		return c, errors.New("Todoが見つかりません")
+		return c, errors.New("TODOが見つかりません")
 	}
 	var version int64
 	path := fmt.Sprintf("$[%d]", c.Index)

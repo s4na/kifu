@@ -205,7 +205,7 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
                     <span>{item.status && statuses[item.status]}</span>
                     <span>
                       {!!item.todos?.length &&
-                        "Todo " + item.todos.filter((t) => t.done).length + "/" + item.todos.length}
+                        "TODO " + item.todos.filter((t) => t.done).length + "/" + item.todos.length}
                     </span>
                   </small>
                 )}

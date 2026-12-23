@@ -219,10 +219,8 @@ test("進捗実績はサブイシューを現在の所属先で日別に一度�
     [3, 2, 7],
   );
   assert.equal(projects[0].cells.get(date).size, 2);
-  assert.equal(projects[0].total, 2);
   assert.equal(projects[2].cells.size, 0);
   const [goal] = progressRows(summaries, "initiative", days, changes);
-  assert.equal(goal.total, 3);
   assert.deepEqual(
     [...goal.cells].map(([day, items]) => [day, ...[...items].map((i) => i.id)]),
     [

@@ -7,7 +7,7 @@ import { iconText } from "../../design/icons";
 import { Action, Dialog } from "../../design/ui";
 import { shift } from "../issues/timeline";
 import { isProgress, progressRows, type Change, type Group } from "./progressRows";
-import type { Summary } from "./strategy";
+import { summarize, type Summary } from "./strategy";
 import dashboard from "./Dashboard.module.css";
 import styles from "./Progress.module.css";
 
@@ -26,23 +26,41 @@ async function history(first: string, signal: AbortSignal) {
   return changes;
 }
 
+async function loadProgress(date: string, summaries: Map<number, Summary>, signal: AbortSignal) {
+  const changes = await history(shift(date, -13), signal);
+  // Dashboard results omit unfinished archived issues, including intermediate parents.
+  const missingIssue = changes.some(({ item_id }) => item_id && !summaries.has(item_id));
+  const missingParent = [...summaries.values()].some(
+    ({ item }) => item.parent_id && !summaries.has(item.parent_id),
+  );
+  if (!missingIssue && !missingParent) return { changes, summaries };
+  const archived = (mode: string) =>
+    api.POST("/api/browse", { body: { mode, query: "archived:true" }, signal }).then(unwrap);
+  const [issues, parents] = await Promise.all([archived("progress"), archived("navigation")]);
+  const items = [...summaries.values()].map((row) => row.item);
+  for (const item of [...issues.items, ...parents.items]) {
+    if (!summaries.has(item.id)) items.push(item);
+  }
+  return { changes, summaries: summarize(items, date) };
+}
+
 export function Progress(props: { date: string; summaries: Map<number, Summary> }) {
   let dialog: HTMLDialogElement;
   const [detail, setDetail] = createSignal<{ title: string; issues: Item[] }>();
   const [level, setLevel] = createSignal<Group>("project");
-  const [changes, setChanges] = createSignal<Change[]>();
+  const [data, setData] = createSignal<Awaited<ReturnType<typeof loadProgress>>>();
   const [error, setError] = createSignal("");
   const [attempt, retry] = createSignal(0);
   const days = createMemo(() => Array.from({ length: 14 }, (_, i) => shift(props.date, -i)));
   createEffect(
-    () => ({ first: days()[13], summaries: props.summaries, attempt: attempt() }),
-    ({ first }) => {
+    () => ({ date: props.date, summaries: props.summaries, attempt: attempt() }),
+    ({ date, summaries }) => {
       const controller = new AbortController();
-      setChanges(undefined);
+      setData(undefined);
       setError("");
-      history(first, controller.signal).then(
-        (events) => {
-          if (!controller.signal.aborted) setChanges(events);
+      loadProgress(date, summaries, controller.signal).then(
+        (result) => {
+          if (!controller.signal.aborted) setData(result);
         },
         (err) => {
           if (!controller.signal.aborted) setError(message(err));
@@ -51,7 +69,10 @@ export function Progress(props: { date: string; summaries: Map<number, Summary> 
       return () => controller.abort();
     },
   );
-  const rows = createMemo(() => progressRows(props.summaries, level(), days(), changes() ?? []));
+  const rows = createMemo(() => {
+    const result = data();
+    return result ? progressRows(result.summaries, level(), days(), result.changes) : [];
+  });
   return (
     <>
       <div class={dashboard.levels} role="group" aria-label="実績の表示単位">
@@ -69,8 +90,8 @@ export function Progress(props: { date: string; summaries: Map<number, Summary> 
           {error()} <Action onClick={() => retry((n) => n + 1)}>再試行</Action>
         </p>
       )}
-      {!changes() && !error() && <p role="status">実績を読み込んでいます…</p>}
-      {changes() &&
+      {!data() && !error() && <p role="status">実績を読み込んでいます…</p>}
+      {data() &&
         (rows().length ? (
           <div class={styles.scroll}>
             <table aria-label={kinds[level()] + "別の進捗実績"}>

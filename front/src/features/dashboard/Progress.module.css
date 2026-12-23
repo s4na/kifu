@@ -62,18 +62,24 @@
 }
 .count {
   width: 100%;
-  font-weight: var(--weight-emphasis);
   display: block;
-  padding: var(--s2) 0;
-  border-radius: var(--radius);
-  color: var(--open-text);
-  background: var(--open-bg);
+  padding: var(--s3) 0;
 }
-.count[data-many="yes"] {
-  background: var(--success);
-  color: var(--paper);
+.bar {
+  display: block;
+  height: var(--s4);
+  border-radius: var(--s1);
+  background-size:
+    var(--step) 100%,
+    100% 100%;
+  background-image:
+    linear-gradient(to left, var(--paper) 1px, transparent 1px),
+    linear-gradient(
+      to right,
+      var(--success) max(2px, var(--share)),
+      var(--line) max(2px, var(--share))
+    );
 }
-
 .count:hover {
   outline: 2px solid var(--focus);
 }

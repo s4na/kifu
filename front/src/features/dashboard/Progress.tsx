@@ -62,7 +62,7 @@ export function Progress(props: { date: string; summaries: Map<number, Summary> 
         ))}
       </div>
       <p class={styles.note}>
-        直近14日間のステータス変更とTODO完了を、イシューごとに1日1件まで数えます。件数を押すと内訳を確認できます。
+        緑の長さは、全体のうちその日にステータス変更やTODO完了があったイシューの割合です。バーを押すと内訳を確認できます。
       </p>
       {error() && (
         <p role="alert">
@@ -96,7 +96,7 @@ export function Progress(props: { date: string; summaries: Map<number, Summary> 
               </thead>
               <tbody>
                 <For each={rows()}>
-                  {({ summary, cells }) => (
+                  {({ summary, cells, total }) => (
                     <tr>
                       <th scope="row">
                         <a href={browserURL("/" + summary.item.kind + "s/" + summary.item.id)}>
@@ -110,27 +110,28 @@ export function Progress(props: { date: string; summaries: Map<number, Summary> 
                       <For each={days()}>
                         {(day) => {
                           const issues = [...(cells.get(day) ?? [])];
+                          const ratio = `${issues.length} / ${total} 件`;
+                          const title = `${summary.item.title}　${day}　${ratio}`;
                           return (
                             <td data-today={day === props.date ? "yes" : "no"}>
                               {issues.length > 0 && (
                                 <Action
                                   class={styles.count}
-                                  data-many={issues.length > 1 ? "yes" : "no"}
-                                  label={
-                                    summary.item.title +
-                                    " " +
-                                    day +
-                                    " " +
-                                    issues.length +
-                                    "件の内訳"
-                                  }
+                                  label={title + "の内訳"}
                                   onClick={() => {
-                                    setDetail({ title: summary.item.title + "　" + day, issues });
+                                    setDetail({ title, issues });
                                     dialog.showModal();
                                   }}
-                                  title={issues.map((i) => i.title).join("\n")}
+                                  title={[ratio, ...issues.map((i) => i.title)].join("\n")}
                                 >
-                                  {issues.length}
+                                  <span
+                                    aria-hidden="true"
+                                    class={styles.bar}
+                                    style={{
+                                      "--step": 100 / Math.min(total, 10) + "%",
+                                      "--share": (100 * issues.length) / total + "%",
+                                    }}
+                                  />
                                 </Action>
                               )}
                             </td>

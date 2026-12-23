@@ -19,11 +19,16 @@ export function progressRows(
 ) {
   const rows = new Map<
     number,
-    { summary: Summary; latest: string; cells: Map<string, Set<Item>> }
+    { summary: Summary; latest: string; archived: Set<number>; cells: Map<string, Set<Item>> }
   >();
   for (const summary of summaries.values()) {
     if (summary.item.kind === level && !summary.item.archived_at)
-      rows.set(summary.item.id, { summary, latest: "", cells: new Map() });
+      rows.set(summary.item.id, {
+        summary,
+        latest: "",
+        archived: new Set<number>(),
+        cells: new Map(),
+      });
   }
   function record(item: Item, timestamp: string) {
     const at = new Date(timestamp);
@@ -35,6 +40,7 @@ export function progressRows(
     if (!row) return;
     if (day > row.latest) row.latest = day;
     const cell = row.cells.get(day) ?? new Set<Item>();
+    if (item.archived_at) row.archived.add(item.id);
     cell.add(item);
     row.cells.set(day, cell);
   }
@@ -47,7 +53,12 @@ export function progressRows(
     const item = summaries.get(change.item_id ?? 0)?.item;
     if (item?.kind === "issue") record(item, change.created_at);
   }
-  return [...rows.values()].sort(
-    (a, b) => b.latest.localeCompare(a.latest) || a.summary.item.id - b.summary.item.id,
-  );
+  return [...rows.values()]
+    .map(({ summary, latest, cells, archived }) => ({
+      summary,
+      latest,
+      cells,
+      total: summary.total + archived.size,
+    }))
+    .sort((a, b) => b.latest.localeCompare(a.latest) || a.summary.item.id - b.summary.item.id);
 }

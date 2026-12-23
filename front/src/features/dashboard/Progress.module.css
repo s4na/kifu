@@ -43,12 +43,6 @@
   z-index: 2;
   background: var(--canvas);
 }
-.scroll progress {
-  display: block;
-  width: 100%;
-  height: var(--s4);
-  accent-color: var(--success);
-}
 .scroll th > span {
   display: block;
   font-size: var(--caption);

@@ -102,21 +102,10 @@ export function Progress(props: { date: string; summaries: Map<number, Summary> 
                         <a href={browserURL("/" + summary.item.kind + "s/" + summary.item.id)}>
                           {iconText(summary.item.title)}
                         </a>
-                        {summary.total ? (
-                          <>
-                            <progress
-                              aria-label={summary.item.title + " の完了状況"}
-                              value={summary.done}
-                              max={summary.total}
-                            />
-                            <span>
-                              {summary.done} / {summary.total} 件
-                              {summary.working ? "　作業中 " + summary.working + " 件" : ""}
-                            </span>
-                          </>
-                        ) : (
-                          <span>イシューなし</span>
-                        )}
+                        <span>
+                          {summary.done} / {summary.total} 件
+                          {summary.working ? "　作業中 " + summary.working + " 件" : ""}
+                        </span>
                       </th>
                       <For each={days()}>
                         {(day) => {

@@ -56,6 +56,10 @@ func (s Repository) predicates(q listQuery) (string, []any) {
 		return " WHERE 0", nil
 	}
 	for _, status := range q.Statuses {
+		if status == "open" {
+			add("status<>?", "done")
+			continue
+		}
 		add("status=?", status)
 	}
 	if len(q.MemberOf)+len(q.Assignees) != 0 {

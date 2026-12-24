@@ -1,3 +1,4 @@
+import { statusGroups } from "../views/groups";
 import { iconText } from "../../design/icons";
 import { createOrderActions } from "../../app/order";
 import { AsyncContent } from "../../app/AsyncContent";
@@ -22,28 +23,29 @@ const Schedule = lazy(() => import("./Schedule"), { export: "Schedule" });
 const Gantt = lazy(() => import("./Gantt"), { export: "Gantt" });
 
 export function IssuePanel(props: {
-  workspace: Pick<
-    Workspace,
-    | "orderScope"
-    | "reorder"
-    | "reordering"
-    | "config"
-    | "select"
-    | "showDetails"
-    | "mode"
-    | "edit"
-    | "pending"
-    | "openReviews"
-    | "paging"
-    | "sort"
-    | "sortBy"
-    | "issues"
-    | "refresh"
-    | "handleWriteError"
-    | "query"
-    | "all"
-    | "error"
-  >;
+  workspace: Partial<Pick<Workspace, "personal">> &
+    Pick<
+      Workspace,
+      | "orderScope"
+      | "reorder"
+      | "reordering"
+      | "config"
+      | "select"
+      | "showDetails"
+      | "mode"
+      | "edit"
+      | "pending"
+      | "openReviews"
+      | "paging"
+      | "sort"
+      | "sortBy"
+      | "issues"
+      | "refresh"
+      | "handleWriteError"
+      | "query"
+      | "all"
+      | "error"
+    >;
 }) {
   const { select, mode, edit, issues, refresh, handleWriteError, query, all, error } =
     props.workspace;
@@ -51,6 +53,7 @@ export function IssuePanel(props: {
   const [ordering, setOrdering] = createSignal(false);
   const canOrder = () =>
     !readOnly &&
+    !props.workspace.personal?.value().grouped &&
     !props.workspace.sort() &&
     issues().length > 1 &&
     !issues().some((i) => i.archived_at);
@@ -182,22 +185,27 @@ export function IssuePanel(props: {
           {issues().length === 0 ? (
             <p>該当するイシューはありません。</p>
           ) : (
-            <IssueTable
-              showDetails={props.workspace.showDetails()}
-              sort={props.workspace.sort()}
-              order={canOrder() ? order : undefined}
-              showOrderButtons={ordering()}
-              sortBy={(column) => {
-                setOrdering(false);
-                return props.workspace.sortBy(column);
-              }}
-              rows={issues()}
-              edit={edit}
-              tags={tags}
-              status={status}
-              addChild={readOnly ? undefined : addChild}
-              rowClass={styles.row}
-            />
+            statusGroups(issues(), !!props.workspace.personal?.value().grouped).map((group) => (
+              <>
+                {group.title && <h3>{group.title}</h3>}
+                <IssueTable
+                  showDetails={props.workspace.showDetails()}
+                  sort={props.workspace.sort()}
+                  order={canOrder() ? order : undefined}
+                  showOrderButtons={ordering()}
+                  sortBy={(column) => {
+                    setOrdering(false);
+                    return props.workspace.sortBy(column);
+                  }}
+                  rows={group.rows}
+                  edit={edit}
+                  tags={tags}
+                  status={status}
+                  addChild={readOnly ? undefined : addChild}
+                  rowClass={styles.row}
+                />
+              </>
+            ))
           )}
           <LoadMore paging={props.workspace.paging} column="" />
         </>

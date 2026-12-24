@@ -1,4 +1,4 @@
-import { DirectoryCells } from "./DirectoryCells";
+import { DirectoryCells, ProgressCell } from "./DirectoryCells";
 import { DirectoryBoard } from "./DirectoryBoard";
 import { iconText } from "../../design/icons";
 import { createOrderActions } from "../../app/order";
@@ -40,10 +40,10 @@ export function ProjectList(props: { workspace: Workspace }) {
             <thead>
               <tr>
                 <th scope="col">プロジェクト</th>
+                <th scope="col">イシュー進捗</th>
                 <th scope="col">ステータス</th>
                 <th scope="col">予定期間</th>
                 <UpdatedHeader sort={sorting.sort()} sortBy={sorting.sortBy} />
-                <th scope="col">進捗</th>
                 <th scope="col" aria-label={action}></th>
               </tr>
             </thead>
@@ -60,20 +60,9 @@ export function ProjectList(props: { workspace: Workspace }) {
                       {iconText(project.title)}
                     </a>
                   </th>
+                  <ProgressCell title={project.title} counts={{ done, total }} />
                   <DirectoryCells item={project} workspace={props.workspace} />
                   <UpdatedAt item={project} />
-                  <td>
-                    {total ? (
-                      <div class={styles.progress}>
-                        <progress aria-label={project.title + " の進捗"} value={done} max={total} />
-                        <span>
-                          {done} / {total}
-                        </span>
-                      </div>
-                    ) : (
-                      <small>未登録</small>
-                    )}
-                  </td>
                   <td>
                     <Action aria-label={project.title + " " + action} onClick={() => edit(project)}>
                       {action}

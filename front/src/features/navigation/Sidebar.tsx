@@ -238,9 +238,10 @@ export function Sidebar(props: {
           href={browserURL("/issues")}
           aria-current={
             !props.workspace.dashboard &&
-            ["/", "/issues"].includes(currentURL().pathname) &&
-            tab() === "base" &&
-            name() === "すべてのイシュー"
+            ((currentURL().pathname === "/issues" && currentURL().searchParams.has("tab")) ||
+              (["/", "/issues"].includes(currentURL().pathname) &&
+                tab() === "base" &&
+                name() === "すべてのイシュー"))
               ? "page"
               : undefined
           }
@@ -253,7 +254,8 @@ export function Sidebar(props: {
             href={browserURL("/issues?q=assignee:me")}
             aria-current={
               currentURL().pathname === "/issues" &&
-              new URLSearchParams(currentURL().search).get("q") === "assignee:me"
+              !currentURL().searchParams.has("tab") &&
+              currentURL().searchParams.get("q") === "assignee:me"
                 ? "page"
                 : undefined
             }

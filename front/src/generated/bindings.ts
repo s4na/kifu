@@ -2771,6 +2771,11 @@ export interface components {
     HolidayQuery: {
       year: number;
     };
+    IssueProgress: {
+      id: number;
+      done: number;
+      total: number;
+    };
     Item: {
       /** @description Optional issue recurrence: daily, weekdays, business, weekly, monthly, yearly or empty. Requires due. Examples: monthly;business=-1 or yearly;month=4;day=1;adjust=next. Preview with preview_recurrence. */
       recurrence?: string;
@@ -2982,6 +2987,7 @@ export interface components {
       query?: null | string;
     };
     Page: {
+      progress?: components["schemas"]["IssueProgress"][];
       project_ids?: number[];
       items: components["schemas"]["ItemSummary"][];
       /** @description ID of the first omitted issue, also the insertion point after the last visible card. */
@@ -3258,6 +3264,7 @@ export type Filter = components["schemas"]["Filter"];
 export type Group = components["schemas"]["Group"];
 export type Holiday = components["schemas"]["Holiday"];
 export type HolidayQuery = components["schemas"]["HolidayQuery"];
+export type IssueProgress = components["schemas"]["IssueProgress"];
 export type Item = components["schemas"]["Item"];
 export type ItemOption = components["schemas"]["ItemOption"];
 export type ItemSummary = components["schemas"]["ItemSummary"];

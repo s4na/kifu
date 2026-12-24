@@ -1,4 +1,5 @@
 import { browserURL, currentURL, pagesDemo } from "./route";
+import { personalViews } from "../features/views/personal";
 import { scopeLabel } from "../features/views/scoped";
 import { navigate } from "./navigation";
 import { browse, createListing } from "./listing";
@@ -33,7 +34,11 @@ export function createWorkspace(page: Page) {
   const dashboard = page.screen === "dashboard";
   const [error, setError] = createSignal("");
   const [navigation, setNavigation] = createSignal(page.items.filter((i) => i.kind !== "issue"));
-  const listing = createListing(page, setError);
+  const directory = page.screen === "initiatives" || page.screen === "projects";
+  const [progress, setProgress] = createSignal(page.progress);
+  const directoryProgress = createMemo(() => new Map(progress()?.map((row) => [row.id, row])));
+  const personal = personalViews(page);
+  const listing = createListing(page, setError, personal);
   const all = createMemo(() => [...navigation(), ...listing.issues()]);
   const issueTitles = createMemo(
     () =>
@@ -48,12 +53,16 @@ export function createWorkspace(page: Page) {
   const displayKey = "kifu.details." + mode();
   const [showDetails, setDetails] = createSignal(false);
   try {
-    setDetails(localStorage.getItem(displayKey) === "true");
+    setDetails(personal?.value().details ?? localStorage.getItem(displayKey) === "true");
   } catch {
     // Use the compact layout when preferences are unavailable.
   }
   function changeDetails(value: boolean) {
     setDetails(value);
+    if (personal) {
+      personal.update({ details: value });
+      return;
+    }
     try {
       localStorage.setItem(displayKey, String(value));
     } catch {
@@ -61,8 +70,13 @@ export function createWorkspace(page: Page) {
     }
   }
   const setMode = (v: Mode) =>
-    page.screen === "list" ? changeListing("mode", v) : navigate("/issues?mode=" + v);
-  const setQuery = (q: string) => changeListing("q", q);
+    personal && !personal.shared
+      ? personal.change({ mode: v })
+      : page.screen === "list"
+        ? changeListing("mode", v)
+        : navigate("/issues?mode=" + v);
+  const setQuery = (q: string) =>
+    personal && !personal.shared ? personal.change({ query: q }) : changeListing("q", q);
   const name = () => page.current.title;
   const [config, setConfig] = createSignal(page.config);
   async function refreshConfig() {
@@ -83,7 +97,7 @@ export function createWorkspace(page: Page) {
     page.items.filter((i) => i.kind === "view" && !i.archived_at),
   );
   const [scopedViews, setScopedViews] = createSignal(page.scopedViews ?? []);
-  const views = createMemo(() => [
+  const serverViews = createMemo(() => [
     ...sharedViews(),
     ...scopedViews().map((v) => ({
       id: "s" + v.id,
@@ -91,8 +105,16 @@ export function createWorkspace(page: Page) {
       mode: v.mode,
     })),
   ]);
+  const views = createMemo(() => [
+    ...(personal?.tabs.filter((t) => t.key !== "base").map((t) => ({ ...t, id: t.key })) ?? []),
+    ...serverViews(),
+  ]);
   const tab = () =>
-    page.scopedViewId ? "s" + page.scopedViewId : page.viewId ? String(page.viewId) : "base";
+    page.scopedViewId
+      ? "s" + page.scopedViewId
+      : page.viewId
+        ? String(page.viewId)
+        : (personal?.value().key ?? "base");
   const base = createMemo(() => {
     const row = navigation().find((i) => i.kind + ":" + i.id === page.base.scope);
     return row ? { ...page.base, title: row.title } : page.base;
@@ -174,7 +196,12 @@ export function createWorkspace(page: Page) {
 
     try {
       const [nav, scoped, listed] = await Promise.all([
-        browse({ mode: "navigation", query: query() === "archived:true" ? "archived:all" : "" }),
+        directory
+          ? browse({ mode: "directory" })
+          : browse({
+              mode: "navigation",
+              query: query() === "archived:true" ? "archived:all" : "",
+            }),
         page.config.me && !dashboard && page.screen !== "editor"
           ? api.POST("/api/scoped-views", { body: {} }).then(unwrap)
           : scopedViews(),
@@ -182,6 +209,7 @@ export function createWorkspace(page: Page) {
       ]);
       if (current !== revision) return;
       if (background && blocked()) return;
+      if (directory) setProgress(nav.progress);
       const a = nav.items;
       const next = a.filter((i) => i.kind === "view" && !i.archived_at);
       const previous = currentView();
@@ -225,7 +253,9 @@ export function createWorkspace(page: Page) {
     navigate("/issues?" + new URLSearchParams({ q, mode: m }));
   }
   function switchTab(value: string) {
-    if (value !== tab()) navigate(viewURL(value));
+    if (value === tab()) return;
+    if (personal) return personal.choose(value);
+    navigate(viewURL(value));
   }
   let editRequest = 0;
   // Each subscriber acknowledges its own snapshot. A busy editor or failed
@@ -280,7 +310,7 @@ export function createWorkspace(page: Page) {
   }
   function focus() {
     if (!reviewDialog?.open) refreshReviews();
-    if ((page.screen === "list" || dashboard) && !editor?.open) refresh();
+    if ((page.screen === "list" || dashboard || directory) && !editor?.open) refresh();
   }
   function show(e: PageTransitionEvent) {
     if (e.persisted) location.reload();
@@ -380,6 +410,7 @@ export function createWorkspace(page: Page) {
   const active = (kind: Kind) => all().filter((x) => x.kind === kind && !x.archived_at);
 
   return {
+    personal,
     dashboard,
     onDataChange,
     reorder,
@@ -390,6 +421,7 @@ export function createWorkspace(page: Page) {
     issueTitles,
     initiativeId,
     projects,
+    directoryProgress,
     openInitiative,
     reviewScope,
     reviewHistory,
@@ -437,6 +469,7 @@ export function createWorkspace(page: Page) {
     tab,
     base,
     views,
+    serverViews,
     viewTitles: () => [...sharedViews(), ...scopedViews()].map((v) => v.title),
     currentView,
     currentScopedView,

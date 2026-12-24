@@ -139,6 +139,7 @@ func (types schemas) model(t reflect.Type) *schema {
 		types["ItemSummary"] = summary
 		fields["items"] = &schema{Type: "array", Items: ref("ItemSummary")}
 		if t == reflect.TypeFor[item.Page]() {
+			fields["progress"] = types.model(reflect.TypeFor[[]item.IssueProgress]())
 			fields["project_ids"] = &schema{Type: "array", Items: &schema{Type: "integer"}}
 		}
 		if t == reflect.TypeFor[item.Overview]() {

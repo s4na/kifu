@@ -1,6 +1,13 @@
 import { currentURL } from "./route";
 import { navigate } from "./navigation";
-import type { Config, Overview, Mode, PendingCount, ScopedView } from "../generated/bindings";
+import type {
+  Config,
+  IssueProgress,
+  Overview,
+  Mode,
+  PendingCount,
+  ScopedView,
+} from "../generated/bindings";
 import type { Draft } from "./workspace";
 
 type Section = { scope: string; title: string; mode: Mode; query: string; initiativeId?: number };
@@ -21,6 +28,7 @@ export type Page = Overview & {
     | "calendars";
   dataVersion?: string;
   config: Config;
+  progress?: IssueProgress[];
   projectIds?: number[];
   next?: Record<string, number>;
   pending?: PendingCount[];

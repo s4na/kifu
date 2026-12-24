@@ -93,11 +93,6 @@ export function personalViews(
   const current: Preference = shared
     ? { key: shared, title: page.current.title, query: page.current.query, mode: page.current.mode }
     : { ...selected };
-  if (page.screen === "projects" && params.get("initiative") === "none") {
-    current.unassigned = true;
-    current.query = "";
-    current.status = "";
-  }
   if (!directory && url.search) {
     current.query = page.current.query;
     current.mode = page.current.mode;

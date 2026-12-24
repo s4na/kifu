@@ -147,7 +147,11 @@ export function personalViews(
   }
   function save(v: Preference) {
     const latest = read(storage);
-    return store({ ...latest, tabs: [...latest.tabs.filter((t) => t.key !== v.key), v] });
+    // Tabs without a manually saved position follow their creation order.
+    const index = latest.tabs.findIndex((tab) => tab.key === v.key);
+    if (index === -1) latest.tabs.push(v);
+    else latest.tabs[index] = v;
+    return store(latest);
   }
   function reset() {
     const latest = read(storage);

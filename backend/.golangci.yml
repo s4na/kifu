@@ -53,9 +53,6 @@ linters:
         path: '^internal/recurrence/recurrence\.go$'
         text: '^cognitive complexity 38 of func `\(Rule\)\.advance` '
       - linters: [gocognit]
-        path: '^internal/recurrence/rule\.go$'
-        text: '^cognitive complexity 61 of func `ParseRule` '
-      - linters: [gocognit]
         path: '^internal/review/answer_test\.go$'
         text: '^cognitive complexity 35 of func `TestReviewHistory` '
       - linters: [gocognit]
@@ -70,9 +67,6 @@ linters:
       - linters: [gocognit]
         path: '^internal/transport/http/access_test\.go$'
         text: '^cognitive complexity 56 of func `TestReadOnlyMember` '
-      - linters: [gocognit]
-        path: '^internal/transport/http/collaboration\.go$'
-        text: '^cognitive complexity 71 of func `\(\*broker\)\.signal` '
       - linters: [gocognit]
         path: '^internal/transport/http/pages\.go$'
         text: '^cognitive complexity 32 of func `\(\*document\)\.listing` '

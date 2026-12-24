@@ -10,12 +10,9 @@ import (
 	"github.com/s4na/kifu/internal/archlint"
 )
 
+//declscope:shared // The package policy and its tests use this SQL placement rule.
 func allowSQL(name string) bool {
 	if strings.HasSuffix(name, "_test.go") || strings.HasPrefix(name, "internal/persistence/sqlite/") {
-		return true
-	}
-	switch name {
-	case "internal/app/demo.go", "internal/app/demo_dates.go", "internal/app/services.go", "internal/backup/backup.go":
 		return true
 	}
 	parts := strings.Split(name, "/")
@@ -24,7 +21,24 @@ func allowSQL(name string) bool {
 
 func main() {
 	log.SetFlags(0)
-	findings, err := archlint.CheckSource(os.DirFS("."), allowSQL)
+	config, err := os.ReadFile(".golangci.yml")
+	if err != nil {
+		log.Fatal(err)
+	}
+	generated, err := configure(string(config))
+	if err != nil {
+		log.Fatal(err)
+	}
+	if len(os.Args) == 2 && os.Args[1] == "-generate" {
+		if err := os.WriteFile(".golangci.yml", []byte(generated), 0644); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+	if generated != string(config) {
+		log.Fatal("run go generate ./cmd/archlint to refresh depguard")
+	}
+	findings, err := policy().Check(os.DirFS("."))
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -34,13 +48,20 @@ func main() {
 	if len(findings) > 0 {
 		os.Exit(1)
 	}
-	config, err := os.ReadFile(".golangci.yml")
-	if err != nil {
-		log.Fatal(err)
-	}
-	const module = "github.com/s4na/kifu"
-	const internal = module + "/internal/"
+	module := policy().Module
+	internal := module + "/internal/"
 	cases := []archlint.ImportCase{
+		{File: "internal/issue/network.go", Import: "net", Denied: true},
+		{File: "internal/issue/exec.go", Import: "os/exec", Denied: true},
+		{File: "internal/issue/logger.go", Import: "log/slog", Denied: true},
+		{File: "internal/issue/clock.go", Import: "time", Expression: "time.Now()", Denied: true},
+		{File: "internal/item/domain/random.go", Import: "math/rand", Expression: "rand.Int()", Denied: true},
+		{File: "internal/comment/clock.go", Import: "time", Expression: "time.Now()", Denied: true},
+		{File: "internal/persistence/sqlite/inverse.go", Import: internal + "item", Denied: true},
+		{File: "internal/persistence/sqlite/conflict.go", Import: internal + "concurrency"},
+		{File: "internal/notification/other.go", Import: internal + "view", Denied: true},
+		{File: "internal/demo/store/demo.go", Import: internal + "item/store"},
+		{File: "internal/demo/store/other.go", Import: internal + "notification/store", Denied: true},
 		{File: "internal/archlint/app.go", Import: internal + "issue", Denied: true},
 		{File: "internal/item/cross.go", Import: internal + "review/store", Denied: true},
 		{File: "internal/item/sub/deep/sql.go", Import: "database/sql", Denied: true},

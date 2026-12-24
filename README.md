@@ -41,7 +41,7 @@ kifu --web
 
 ## Go の設計ルール
 
-[内部ライブラリ archlint](backend/internal/archlint/README.md) は、SQL の配置、`declscope:shared` と `declscope:ignore` の理由、depguard の許可例と禁止例を検査します。Go の標準ライブラリだけで実装し、[棋譜固有のルール](backend/cmd/archlint/main.go) を分けています。単体で切り出す手順はライブラリの README にあります。
+[内部ライブラリ archlint](backend/internal/archlint/README.md) は、機能間の依存、SQL の配置、使われなくなった例外、declscope の理由、depguard と forbidigo の許可例と禁止例を検査します。Go の標準ライブラリだけで実装し、[棋譜固有のルール](backend/cmd/archlint/policy.go) を分けています。単体で切り出す手順はライブラリの README にあります。
 
 [開発ガイド](docs/development.md) に沿ってフロントエンドをビルドし、`sh backend/lint.sh` を実行すると CI と同じ検査ができます。
 

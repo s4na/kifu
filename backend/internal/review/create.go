@@ -12,7 +12,7 @@ func (s Service) Create(input NewReview) (Review, error) {
 	if s.RequireReviewer && len(input.Choices) > 0 && input.ReviewerID == "" {
 		return Review{}, errors.New("実行指示付きの質問には回答者を指定してください")
 	}
-	r, err := Prepare(input, time.Now(), s.Platforms)
+	r, err := Prepare(input, s.now(), s.Platforms)
 	if err != nil {
 		return Review{}, err
 	}

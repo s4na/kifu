@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"testing"
+	"time"
 
 	"github.com/s4na/kifu/internal/item"
 	itemstore "github.com/s4na/kifu/internal/item/store"
@@ -26,7 +27,7 @@ func TestReviewHistory(t *testing.T) {
 	}
 	defer secondDB.Close()
 	items := item.New((&itemstore.Repository{DB: firstDB}).Ports())
-	a, b := review.New(reviewstore.Repository{DB: firstDB}), review.New(reviewstore.Repository{DB: secondDB})
+	a, b := review.New(reviewstore.Repository{DB: firstDB}, time.Now), review.New(reviewstore.Repository{DB: secondDB}, time.Now)
 
 	issue, err := items.Save(item.Item{Kind: "issue", Title: "公開準備", Status: "in_progress"})
 	if err != nil {

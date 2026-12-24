@@ -9,7 +9,7 @@ func TestSQLPolicy(t *testing.T) {
 		"internal/item/list.go":             false,
 		"internal/item/storefront/query.go": false,
 		"internal/transport/http/list.go":   false,
-		"internal/app/services.go":          true,
+		"internal/app/services.go":          false,
 		"internal/app/new.go":               false,
 		"internal/persistence/sqlite/db.go": true,
 		"internal/app/store_test.go":        true,

@@ -1,6 +1,7 @@
 package sqlite
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"regexp"
@@ -69,4 +70,14 @@ func sortKey(value string) string {
 		n := strings.TrimLeft(run, "0")
 		return fmt.Sprintf("%010d%s", len(n), n)
 	})
+}
+
+// ConnectionVersion samples one connection in one statement. SQLite's data_version
+// only tracks other connections, and both counters restart on reconnect.
+func (s DB) ConnectionVersion(ctx context.Context) string {
+	var version string
+	if s.DB != nil {
+		_ = s.QueryRowContext(ctx, "SELECT kifu_connection() || ':' || data_version || ':' || total_changes() FROM pragma_data_version").Scan(&version)
+	}
+	return version
 }

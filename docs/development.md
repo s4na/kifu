@@ -80,15 +80,19 @@ DB に保存された値に基づく業務判断も機能側に置きます。[i
 フロントエンドをビルドして `backend/dist` を生成した後、リポジトリのルートで `sh backend/lint.sh` を実行します。CI も同じスクリプトを使います。declscope の実行には Go 1.27 以上が必要です。Go 1.26 でツールチェーンの自動選択が有効な場合、Go が必要なバージョンを取得します。
 
 - [depguard の設定](../backend/.golangci.yml)で、本番コードの直接の import を検査します。機能のサブパッケージも再帰的に検査し、ユースケースから SQLite や HTTP への依存、HTTP・CLI・MCP から各機能の SQLite 実装への依存を禁止します。結合テストでは実際の DB を使えるようにしています。
-- 別の機能の `store` を直接使えるのは、同じトランザクションで扱う次の組み合わせです。項目は操作履歴・通知・カレンダー、コメントと確認事項は操作履歴・通知、スプリントは操作履歴を参照できます。新しい機能を足すときは、必要な依存だけを設定に追加します。
+- デモ用の `demo/store` は初期データ作成時に項目・コメント・確認事項のストアを呼び出します。通常の機能で別の機能の `store` を直接使えるのは、同じトランザクションで扱う次の組み合わせです。項目は操作履歴・通知・カレンダー、コメントと確認事項は操作履歴・通知、スプリントは操作履歴を参照できます。新しい機能を足すときは、必要な依存だけを設定に追加します。
 - `interfacebloat` はメソッドが7個以上のインターフェースを検出します。利用する操作ごとに分割できるか確認してください。
-- [forbidigo](https://github.com/ashanbrown/forbidigo) で、ドメインのコードが現在時刻や乱数を直接取得するのを防ぎます。対象は `issue`、`initiative`、`project`、`recurrence`、`fractional`、`concurrency` と各機能の `domain/` 配下です。たとえば `time.Now()` は呼び出し側で実行して、時刻を引数で渡します。テストファイルと、明示的に作った乱数生成器のメソッドは対象外です。
+- [forbidigo](https://github.com/ashanbrown/forbidigo) で、ドメインのコードが現在時刻や乱数を直接取得するのを防ぎます。対象は `issue`、`initiative`、`project`、`recurrence`、`fractional`、`concurrency` と各機能の `domain/` 配下です。たとえば `time.Now()` は呼び出し側で実行して、時刻を引数で渡します。コメント、通知、確認事項のサービスにも時計を注入しています。テストファイルと、明示的に作った乱数生成器のメソッドは対象外です。
 - [declscope](https://github.com/mpyw/declscope) でファイルをまたぐ非公開の宣言への参照を検査します。一つの処理を複数ファイルに分ける場合は、[繰り返しルールの例](../backend/internal/recurrence/rule.go)のように `//declscope:namespace` で共有範囲を限定できます。パッケージ内で広く共有する宣言には `//declscope:shared` を付けます。
 - `declscope shrink` で、`internal/` の公開宣言にパッケージ外からの参照があるかを調べます。非公開にする前に、ビルド条件で除外されたファイルや JSON などのシリアライズで使っていないか確認してください。
 
 ### 設計ルールの回帰を防ぐ
 
 [archlint](../backend/internal/archlint/README.md) は SQL の配置と declscope の理由を検査します。`//declscope:shared // 一覧と件数の取得で同じ条件を使うため` のように理由を添えてください。`//declscope:ignore` にも理由が必要です。depguard の変更時は [許可例と禁止例](../backend/cmd/archlint/main.go) も確認します。
+
+新しい内部パッケージや依存先は [policy.go](../backend/cmd/archlint/policy.go) に登録し、`go -C backend generate ./cmd/archlint` で depguard の設定を更新します。未分類のパッケージ、未許可の内部依存、使われていない依存許可や SQL の例外は CI で検出します。
+
+[取り消しの判断](../backend/internal/item/undo.go) は変更前の値と時刻を受け取り、復元後の状態を返します。[ストア](../backend/internal/item/store/undo.go) は最新版の照合と復元結果の書き込みを同じトランザクションで行います。
 
 golangci-lint に同梱された次の検査も使います。
 

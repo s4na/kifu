@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/s4na/kifu/internal/item"
 	itemstore "github.com/s4na/kifu/internal/item/store"
@@ -22,7 +23,7 @@ func TestChoiceDelivery(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := review.New(reviewstore.Repository{DB: db})
+	s := review.New(reviewstore.Repository{DB: db}, time.Now)
 	create := func(question string) review.Review {
 		r, err := s.Create(review.NewReview{IssueID: issue.ID, Question: question, Choices: []review.Choice{
 			{Label: "A", Description: "速い", Instruction: "手順Aを適用", Recommended: true},

@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"slices"
+	"time"
 
 	"github.com/s4na/kifu/internal/account"
 	accountstore "github.com/s4na/kifu/internal/account/store"
@@ -68,15 +69,7 @@ type Services struct {
 	Reviews       review.Service
 }
 
-// DataVersion samples one connection in one statement. SQLite's data_version
-// only tracks other connections, and both counters restart on reconnect.
-func (s Services) DataVersion(ctx context.Context) string {
-	var version string
-	if s.db.DB != nil {
-		_ = s.db.QueryRowContext(ctx, "SELECT kifu_connection() || ':' || data_version || ':' || total_changes() FROM pragma_data_version").Scan(&version)
-	}
-	return version
-}
+func (s Services) DataVersion(ctx context.Context) string { return s.db.ConnectionVersion(ctx) }
 
 func New(db sqlite.DB) Services {
 	s := Services{db: db}
@@ -103,7 +96,7 @@ func (s *Services) bind(actor string, d directory.Directory) {
 
 	s.Calendars = calendar.New(calendarstore.Repository{DB: db})
 	s.People = directory.New(directorystore.Repository{DB: db}, actor, d)
-	s.Notifications = notification.New(notificationstore.Repository{DB: db})
+	s.Notifications = notification.New(notificationstore.Repository{DB: db}, time.Now)
 	s.ScopedViews = view.New(viewstore.Repository{DB: db, Teams: teams})
 	s.Accounts = account.New(accountstore.Repository{DB: db})
 	s.Search = search.New(searchstore.Repository{DB: db})
@@ -112,8 +105,8 @@ func (s *Services) bind(actor string, d directory.Directory) {
 	items := itemstore.Repository{DB: db, Directory: d, Members: members}
 	s.Items = item.New(items.Ports())
 	s.Items.Users = s.Config.Users
-	s.Comments = comment.New(commentstore.Repository{DB: db}, d)
-	s.Reviews = review.New(reviewstore.Repository{DB: db})
+	s.Comments = comment.New(commentstore.Repository{DB: db}, d, time.Now)
+	s.Reviews = review.New(reviewstore.Repository{DB: db}, time.Now)
 	s.Reviews.RequireReviewer = s.Auth.Password || s.Collaboration.Enabled
 	s.Reviews.Platforms = s.Config.Platforms
 	s.Reviews.Directory = d

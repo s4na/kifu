@@ -13,7 +13,7 @@ type NewComment struct {
 }
 
 func (s Service) Add(input NewComment) (Comment, error) {
-	c, err := Prepare(input, time.Now())
+	c, err := Prepare(input, s.now())
 	if err != nil {
 		return Comment{}, err
 	}

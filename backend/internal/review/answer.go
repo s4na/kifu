@@ -31,7 +31,7 @@ func (s Service) Answer(input AnswerReview) (Review, error) {
 		(r.Kind == "choice" && !slices.Contains(r.Options, value)) {
 		return Review{}, errors.New("提示された選択肢から回答を選んでください")
 	}
-	r.Answer, r.Reason, r.AnsweredAt = value, strings.TrimSpace(input.Reason), time.Now().UTC().Format(time.RFC3339Nano)
+	r.Answer, r.Reason, r.AnsweredAt = value, strings.TrimSpace(input.Reason), s.now().UTC().Format(time.RFC3339Nano)
 	if len(r.Choices) > 0 {
 		if s.RequireReviewer && r.ReviewerID == "" {
 			return Review{}, errors.New("回答者を指定して質問を作成し直してください")

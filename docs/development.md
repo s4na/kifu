@@ -160,6 +160,26 @@ go -C backend test ./...
 
 画面を変更したら、[開発ルール](../AGENTS.md)に従い、架空のデータで該当する画面を撮影して、画像と説明を一緒に更新してください。
 
+### 依存ライブラリの契約テスト
+
+ライブラリの更新で棋譜の動作が変わったとき、マージ前に検出するためのテストです。[追加時のルール](../AGENTS.md#依存ライブラリの契約テスト) に従って、機能を利用する側から結果を確認します。
+
+リポジトリのルートで以下を実行します。Chrome は新しい一時プロファイルで起動します。macOS の標準のインストール先と Linux の `google-chrome` 以外を使う場合は `CHROME_BIN` に実行ファイルを指定してください。
+
+```sh
+ONNXRUNTIME_NODE_INSTALL=skip npm --prefix front ci
+npm --prefix front run build
+npm --prefix front test
+go -C backend test ./...
+npm --prefix front run test:contracts
+```
+
+- `frontend` ジョブでは、アイコンと検索候補の一致や共同編集の同期などを確認します。
+- `backend` ジョブでは、Go のテストで設定ファイル、SQLite の移行とロールバック、MCP のツール定義と呼び出しを検査します。
+- 同じ `backend` ジョブの `test:contracts` は、デモをビルドして [sql.js と Go WASM の互換性](../front/demo/check.mjs) を検査します。続いて [Chrome でデモの編集画面](../front/tests/browser/editor.js) を開き、Markdown、画像とリンクの扱い、Mermaid の隔離と描画、保存後の再読み込みを確認します。公開処理は実行しません。
+
+両ジョブの成功は Dependabot の自動マージ条件です。ブラウザが起動しない場合や、時間内にテスト結果を受け取れない場合も失敗します。
+
 ## デザインシステム
 
 棋譜の起動中に `/design`（[本番](http://127.0.0.1:7410/design)・[開発](http://127.0.0.1:7411/design)・[デモ](http://127.0.0.1:7413/design)）を開くと、アプリと同じ部品を操作できます。イシューの4種類のビュー、ステータス選択、担当者と工数、共有範囲、営業日カレンダー、チャットの開閉を架空のデータで試せます。新しい表示や操作を追加したら、[デザインシステム](../front/src/design/catalog.tsx)にも同じ部品を使った例を追加してください。

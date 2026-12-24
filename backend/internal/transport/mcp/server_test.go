@@ -3,6 +3,7 @@ package mcp
 import (
 	"encoding/json"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -50,6 +51,7 @@ review_platforms:
 		t.Fatal(err)
 	}
 	defer peer.Close()
+	checkTodoSchema(t, peer)
 	call := func(name string, args map[string]any) any {
 		t.Helper()
 		result, err := peer.CallTool(ctx, &mcp.CallToolParams{Name: name, Arguments: args})
@@ -162,4 +164,39 @@ review_platforms:
 	if len(events.Activities) < 2 || events.Activities[1].Reason != "merged" {
 		t.Fatal(events)
 	}
+}
+
+func checkTodoSchema(t *testing.T, peer *mcp.ClientSession) {
+	t.Helper()
+	tools, err := peer.ListTools(t.Context(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tool := range tools.Tools {
+		if tool.Name != "check_todo" {
+			continue
+		}
+		data, err := json.Marshal(tool.InputSchema)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var schema struct {
+			Type       string
+			Required   []string
+			Properties map[string]struct{ Type string }
+		}
+		if err := json.Unmarshal(data, &schema); err != nil {
+			t.Fatal(err)
+		}
+		if schema.Type != "object" {
+			t.Fatal("expected an object", string(data))
+		}
+		for key, kind := range map[string]string{"id": "integer", "version": "integer", "index": "integer", "title": "string", "done": "boolean"} {
+			if !slices.Contains(schema.Required, key) || schema.Properties[key].Type != kind {
+				t.Errorf("check_todo requires %s as %s, got %s", key, kind, data)
+			}
+		}
+		return
+	}
+	t.Fatal("missing check_todo")
 }

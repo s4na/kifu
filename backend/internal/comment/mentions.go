@@ -1,14 +1,10 @@
 package comment
 
 import (
-	"maps"
 	"regexp"
-	"slices"
 	"strings"
 
 	"github.com/s4na/kifu/internal/directory"
-	"github.com/s4na/kifu/internal/notification"
-	"github.com/s4na/kifu/internal/persistence/sqlite"
 )
 
 // Only explicit directory tokens are mentions. Nicknames and email addresses
@@ -39,21 +35,4 @@ func mentionedUsers(body string, d directory.Directory) map[string]bool {
 		}
 	}
 	return recipients
-}
-
-func (s Service) notifyComment(tx sqlite.Tx, c Comment) error {
-	recipients := mentionedUsers(c.Body, s.Directory)
-	if c.ThreadID != 0 {
-		var author string
-		if err := tx.QueryRow("SELECT author_id FROM comments WHERE id=?", c.ThreadID).Scan(&author); err != nil {
-			return err
-		}
-		// A direct mention takes precedence over the automatic reply
-		if !recipients[author] {
-			if err := notification.Send(tx, "reply", c.ItemID, c.ID, author); err != nil {
-				return err
-			}
-		}
-	}
-	return notification.Send(tx, "mention", c.ItemID, c.ID, slices.Sorted(maps.Keys(recipients))...)
 }

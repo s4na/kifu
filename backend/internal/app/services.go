@@ -5,17 +5,28 @@ import (
 	"slices"
 
 	"github.com/s4na/kifu/internal/account"
+	accountstore "github.com/s4na/kifu/internal/account/store"
 	"github.com/s4na/kifu/internal/activity"
+	activitystore "github.com/s4na/kifu/internal/activity/store"
 	"github.com/s4na/kifu/internal/calendar"
+	calendarstore "github.com/s4na/kifu/internal/calendar/store"
 	"github.com/s4na/kifu/internal/comment"
+	commentstore "github.com/s4na/kifu/internal/comment/store"
 	"github.com/s4na/kifu/internal/directory"
+	directorystore "github.com/s4na/kifu/internal/directory/store"
 	"github.com/s4na/kifu/internal/item"
+	itemstore "github.com/s4na/kifu/internal/item/store"
 	"github.com/s4na/kifu/internal/notification"
+	notificationstore "github.com/s4na/kifu/internal/notification/store"
 	"github.com/s4na/kifu/internal/persistence/sqlite"
 	"github.com/s4na/kifu/internal/review"
+	reviewstore "github.com/s4na/kifu/internal/review/store"
 	"github.com/s4na/kifu/internal/search"
+	searchstore "github.com/s4na/kifu/internal/search/store"
 	"github.com/s4na/kifu/internal/sprint"
+	sprintstore "github.com/s4na/kifu/internal/sprint/store"
 	"github.com/s4na/kifu/internal/view"
+	viewstore "github.com/s4na/kifu/internal/view/store"
 )
 
 type Config struct {
@@ -85,15 +96,19 @@ func (s *Services) bind(actor string, d directory.Directory) {
 		members[group.ID] = group.Members
 	}
 
-	s.Calendars = calendar.Service{DB: db}
-	s.People = directory.Service{DB: db, Directory: d}
-	s.Notifications = notification.Service{DB: db}
-	s.ScopedViews = view.ScopedService{DB: db, Teams: teams}
-	s.Accounts = account.Service{DB: db}
-	s.Search = search.Service{DB: db}
-	s.Activity = activity.Service{DB: db}
-	s.Sprints = sprint.Service{DB: db}
-	s.Items = item.Service{DB: db, Users: s.Config.Users, Directory: d, Members: members}
-	s.Comments = comment.Service{DB: db, Directory: d}
-	s.Reviews = review.Service{DB: db, RequireReviewer: s.Auth.Password || s.Collaboration.Enabled, Platforms: s.Config.Platforms, Directory: d}
+	s.Calendars = calendar.New(calendarstore.Repository{DB: db})
+	s.People = directory.New(directorystore.Repository{DB: db}, actor, d)
+	s.Notifications = notification.New(notificationstore.Repository{DB: db})
+	s.ScopedViews = view.New(viewstore.Repository{DB: db, Teams: teams})
+	s.Accounts = account.New(accountstore.Repository{DB: db})
+	s.Search = search.New(searchstore.Repository{DB: db})
+	s.Activity = activity.New(activitystore.Repository{DB: db})
+	s.Sprints = sprint.New(sprintstore.Repository{DB: db})
+	s.Items = item.New(itemstore.Repository{DB: db, Directory: d, Members: members})
+	s.Items.Users = s.Config.Users
+	s.Comments = comment.New(commentstore.Repository{DB: db}, d)
+	s.Reviews = review.New(reviewstore.Repository{DB: db})
+	s.Reviews.RequireReviewer = s.Auth.Password || s.Collaboration.Enabled
+	s.Reviews.Platforms = s.Config.Platforms
+	s.Reviews.Directory = d
 }

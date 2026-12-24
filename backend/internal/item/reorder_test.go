@@ -10,7 +10,7 @@ import (
 	"github.com/s4na/kifu/internal/item"
 )
 
-func expectOrder(t *testing.T, s item.Service, b item.Browse, want ...int64) {
+func expectOrder(t *testing.T, s testItems, b item.Browse, want ...int64) {
 	t.Helper()
 	page, err := s.Browse(t.Context(), b)
 	if err != nil {
@@ -81,7 +81,7 @@ func TestIndependentOrders(t *testing.T) {
 		t.Fatal(err)
 	}
 	var n int
-	if err := s.DB.QueryRow("SELECT count(*) FROM item_orders").Scan(&n); err != nil || n != 4 {
+	if err := s.repo.DB.QueryRow("SELECT count(*) FROM item_orders").Scan(&n); err != nil || n != 4 {
 		t.Fatal(n, err)
 	}
 }
@@ -97,7 +97,7 @@ func TestConcurrentReorder(t *testing.T) {
 	race := func(first, second int64) []error {
 		start := make(chan struct{})
 		errs := make(chan error, 2)
-		for i, s := range []item.Service{a, b} {
+		for i, s := range []testItems{a, b} {
 			id := []int64{first, second}[i]
 			go func() {
 				<-start
@@ -130,20 +130,20 @@ func TestConcurrentReorder(t *testing.T) {
 
 func TestLongMovesChangeOneRow(t *testing.T) {
 	s := openItems(t, filepath.Join(t.TempDir(), "large.db"))
-	_, err := s.DB.Exec(`WITH RECURSIVE nums(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM nums WHERE n<10000)
+	_, err := s.repo.DB.Exec(`WITH RECURSIVE nums(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM nums WHERE n<10000)
  INSERT INTO items(kind,title,parent_id,status,due,mode,query) SELECT 'issue',n,0,'todo','','','' FROM nums`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, m := range []item.Reorder{{Scope: "issues", ID: 1, Target: 10000, After: true}, {Scope: "issues", ID: 1, Target: 2}} {
 		var before, after int
-		if err := s.DB.QueryRow("SELECT total_changes()").Scan(&before); err != nil {
+		if err := s.repo.DB.QueryRow("SELECT total_changes()").Scan(&before); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := s.Reorder(m); err != nil {
 			t.Fatal(err)
 		}
-		if err := s.DB.QueryRow("SELECT total_changes()").Scan(&after); err != nil || after-before != 1 {
+		if err := s.repo.DB.QueryRow("SELECT total_changes()").Scan(&after); err != nil || after-before != 1 {
 			t.Fatal(before, after, err)
 		}
 		if m.After {
@@ -188,7 +188,7 @@ func TestUpdatedAtAndSavedOrder(t *testing.T) {
 	if _, err := s.Reorder(item.Reorder{Scope: "issues", ID: 5, Target: 3}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.DB.Exec("UPDATE items SET updated_at='2020-01-01T00:00:00Z' WHERE id=4"); err != nil {
+	if _, err := s.repo.DB.Exec("UPDATE items SET updated_at='2020-01-01T00:00:00Z' WHERE id=4"); err != nil {
 		t.Fatal(err)
 	}
 	expectOrder(t, s, item.Browse{Mode: "list", Sort: "updated_at"}, 4, 3, 5)
@@ -204,7 +204,7 @@ func TestUpdatedAtAndSavedOrder(t *testing.T) {
 
 func TestBoardColumnsAreIndependentByKind(t *testing.T) {
 	s := openItems(t, filepath.Join(t.TempDir(), "boards.db"))
-	s.DB = s.DB.WithSource("web")
+	s.repo.DB = s.repo.DB.WithSource("web")
 	for _, kind := range []string{"initiative", "project", "project", "issue", "view"} {
 		row := item.Item{Kind: kind, Title: kind}
 		if kind == "view" {
@@ -240,7 +240,7 @@ func TestBoardColumnsAreIndependentByKind(t *testing.T) {
 		}
 	}
 	var activityID int64
-	if err := s.DB.QueryRow("SELECT activity_id FROM item_undo WHERE item_id=3").Scan(&activityID); err != nil {
+	if err := s.repo.DB.QueryRow("SELECT activity_id FROM item_undo WHERE item_id=3").Scan(&activityID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.Undo(item.UndoRequest{ID: activityID}); err != nil {

@@ -1,8 +1,6 @@
 // Package activity exposes the committed change history.
 package activity
 
-import "github.com/s4na/kifu/internal/persistence/sqlite"
-
 type ActivityFilter struct {
 	ItemID int64  `json:"item_id,omitempty"`
 	Before int64  `json:"before,omitempty" jsonschema:"Exclusive activity ID cursor for older records."`
@@ -30,5 +28,3 @@ type ActivityList struct {
 	Activities []Activity `json:"activities"`
 	Next       int64      `json:"next,omitempty"`
 }
-
-type Service struct{ DB sqlite.DB }

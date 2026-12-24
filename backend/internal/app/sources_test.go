@@ -11,6 +11,7 @@ import (
 
 	"github.com/s4na/kifu/internal/account"
 	"github.com/s4na/kifu/internal/directory"
+	"github.com/s4na/kifu/internal/directory/jsonfile"
 	"github.com/s4na/kifu/internal/googleworkspace"
 	"github.com/s4na/kifu/internal/persistence/sqlite"
 )
@@ -42,7 +43,7 @@ directory:
 	}
 	data := `{"users":[{"id":"u1","nickname":"青","access":"write"},{"id":"u2","nickname":"緑"}],
 "teams":[{"id":"dev","name":"開発","members":["u1"]}],"groups":[{"id":"teamwork","name":"連携","members":["u1","u2"]}]}`
-	if _, err := directory.ImportJSON(path, strings.NewReader(data)); err != nil {
+	if _, err := jsonfile.ImportJSON(path, strings.NewReader(data)); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.ConfigureAt("test", cfg, dir, "web"); err != nil {
@@ -52,13 +53,13 @@ directory:
 		len(s.Config.Directory.Teams) != 1 || len(s.Config.Directory.Groups) != 1 {
 		t.Fatal(s.Config)
 	}
-	if _, err := directory.SaveJSONUser(path, strings.NewReader(`{"id":"u1","nickname":"空","access":"read"}`)); err != nil {
+	if _, err := jsonfile.SaveJSONUser(path, strings.NewReader(`{"id":"u1","nickname":"空","access":"read"}`)); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.ConfigureAt("test", cfg, dir, "web"); err != nil || !s.ReadOnly("u1") {
 		t.Fatal("access not reloaded", err)
 	}
-	if _, err := directory.ImportJSON(path, strings.NewReader(`{"users":[{"id":"u2","nickname":"緑"}]}`)); err != nil {
+	if _, err := jsonfile.ImportJSON(path, strings.NewReader(`{"users":[{"id":"u2","nickname":"緑"}]}`)); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.ConfigureAt("test", cfg, dir, "web"); err != nil {

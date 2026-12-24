@@ -7,20 +7,27 @@ import (
 	"testing"
 
 	"github.com/s4na/kifu/internal/item"
+	itemstore "github.com/s4na/kifu/internal/item/store"
 	"github.com/s4na/kifu/internal/persistence/sqlite"
 )
 
-func openItems(t *testing.T, path string) item.Service {
+type testItems struct {
+	item.Service
+	repo *itemstore.Repository
+}
+
+func openItems(t *testing.T, path string) testItems {
 	t.Helper()
 	db, err := sqlite.Open(path)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { db.Close() })
-	return item.Service{DB: db}
+	repo := &itemstore.Repository{DB: db}
+	return testItems{Service: item.New(repo), repo: repo}
 }
 
-func dailyIssue(t *testing.T, s item.Service) item.Item {
+func dailyIssue(t *testing.T, s testItems) item.Item {
 	t.Helper()
 	i, err := s.Save(item.Item{Kind: "issue", Title: "日報", Status: "todo", Due: "2028-02-28", Recurrence: "daily"})
 	if err != nil {
@@ -35,7 +42,7 @@ func TestRecurringCompletionRollsBack(t *testing.T) {
 			s := openItems(t, filepath.Join(t.TempDir(), "rollback.db"))
 			first := dailyIssue(t, s)
 			// Fail after both the original and its successor have been written.
-			_, err := s.DB.Exec(`CREATE TRIGGER reject_occurrence BEFORE INSERT ON issue_occurrences
+			_, err := s.repo.DB.Exec(`CREATE TRIGGER reject_occurrence BEFORE INSERT ON issue_occurrences
  BEGIN SELECT RAISE(ABORT,'reject occurrence'); END`)
 			if err != nil {
 				t.Fatal(err)

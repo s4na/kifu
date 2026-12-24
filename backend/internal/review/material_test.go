@@ -1,11 +1,15 @@
-package review
+package review_test
 
 import (
-	"github.com/s4na/kifu/internal/item"
-	"github.com/s4na/kifu/internal/persistence/sqlite"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/s4na/kifu/internal/item"
+	itemstore "github.com/s4na/kifu/internal/item/store"
+	"github.com/s4na/kifu/internal/persistence/sqlite"
+	"github.com/s4na/kifu/internal/review"
+	reviewstore "github.com/s4na/kifu/internal/review/store"
 )
 
 func TestInteractiveReview(t *testing.T) {
@@ -14,12 +18,12 @@ func TestInteractiveReview(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	issue, err := (item.Service{DB: db}).Save(item.Item{Kind: "issue", Title: "公開準備"})
+	issue, err := item.New(itemstore.Repository{DB: db}).Save(item.Item{Kind: "issue", Title: "公開準備"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := Service{DB: db}
-	input := NewReview{IssueID: issue.ID, Question: "公開方法を選んでください", Kind: "choice", Options: []string{"一括", "段階的"}, Format: "ui"}
+	s := review.New(reviewstore.Repository{DB: db})
+	input := review.NewReview{IssueID: issue.ID, Question: "公開方法を選んでください", Kind: "choice", Options: []string{"一括", "段階的"}, Format: "ui"}
 	for _, body := range []string{"", "null", "{", `{"type":"html"}`, strings.Repeat("{\"type\":\"text\",\"text\":\"例\"}\n", 65), strings.Repeat("あ", 22000)} {
 		input.Body = body
 		if _, err := s.Create(input); err == nil {
@@ -35,14 +39,14 @@ func TestInteractiveReview(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Answer(AnswerReview{ID: r.ID, Answer: "未提示"}); err == nil {
+	if _, err := s.Answer(review.AnswerReview{ID: r.ID, Answer: "未提示"}); err == nil {
 		t.Fatal("unknown answer accepted")
 	}
 	const reason = "影響を限定できるため\n切り戻しを確認：OK"
-	if _, err := s.Answer(AnswerReview{ID: r.ID, Answer: "段階的", Reason: reason}); err != nil {
+	if _, err := s.Answer(review.AnswerReview{ID: r.ID, Answer: "段階的", Reason: reason}); err != nil {
 		t.Fatal(err)
 	}
-	history, err := s.List(ReviewFilter{ID: r.ID, State: "answered"})
+	history, err := s.List(review.ReviewFilter{ID: r.ID, State: "answered"})
 	if err != nil || len(history.Reviews) != 1 {
 		t.Fatal(history, err)
 	}

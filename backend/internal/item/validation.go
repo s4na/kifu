@@ -5,15 +5,15 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/s4na/kifu/internal/concurrency"
 	"github.com/s4na/kifu/internal/initiative"
 	"github.com/s4na/kifu/internal/issue"
-	"github.com/s4na/kifu/internal/persistence/sqlite"
 	"github.com/s4na/kifu/internal/project"
 	"github.com/s4na/kifu/internal/recurrence"
 	"github.com/s4na/kifu/internal/view"
 )
 
-var ErrConflict = sqlite.ErrConflict
+var ErrConflict = concurrency.ErrConflict
 var ErrInvalid = errors.New("種類、タイトル、親、ステータス、日付、表示モードを確認してください")
 
 func Normalize(i Item) (Item, error) {
@@ -89,7 +89,7 @@ func Normalize(i Item) (Item, error) {
 	return i, nil
 }
 
-func allowsParent(child, parent string) bool {
+func AllowsParent(child, parent string) bool {
 	switch child {
 	case "project":
 		return project.AllowsParent(parent)

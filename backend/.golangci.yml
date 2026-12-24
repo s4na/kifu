@@ -26,9 +26,6 @@ linters:
         text: '([.](Close|CloseNow|Rollback)|os[.]Remove(All)?)` is not checked'
       # Existing functions above 30. A score change forces review of the exception.
       - linters: [gocognit]
-        path: '^internal/app/demo\.go$'
-        text: '^cognitive complexity 42 of func `\(Services\)\.loadDemo` '
-      - linters: [gocognit]
         path: '^internal/app/page_test\.go$'
         text: '^cognitive complexity 35 of func `TestBrowseAcrossPages` '
       - linters: [gocognit]
@@ -43,9 +40,6 @@ linters:
       - linters: [gocognit]
         path: '^internal/item/store/save\.go$'
         text: '^cognitive complexity 31 of func `\(Repository\)\.persist` '
-      - linters: [gocognit]
-        path: '^internal/item/store/undo\.go$'
-        text: '^cognitive complexity 61 of func `\(Repository\)\.Undo` '
       - linters: [gocognit]
         path: '^internal/item/validation\.go$'
         text: '^cognitive complexity 48 of func `Normalize` '
@@ -64,9 +58,6 @@ linters:
       - linters: [gocognit]
         path: '^internal/review/source\.go$'
         text: '^cognitive complexity 33 of func `\(\*NewReview\)\.normalizeSource` '
-      - linters: [gocognit]
-        path: '^internal/transport/cli/cli\.go$'
-        text: '^cognitive complexity 86 of func `Run` '
       - linters: [gocognit]
         path: '^internal/transport/cli/cli\.go$'
         text: '^cognitive complexity 31 of func `save` '
@@ -176,7 +167,7 @@ linters:
         stores:
           files:
             - "${config-path}/internal/*/store/{**/,}*.go"
-            - "!${config-path}/internal/{item,comment,review,sprint}/store/{**/,}*.go"
+            - "!${config-path}/internal/{item,comment,review,sprint,demo}/store/{**/,}*.go"
             - "!$test"
           allow:
             - $gostd
@@ -189,6 +180,18 @@ linters:
             - github.com/s4na/kifu/internal/recurrence$
             - github.com/s4na/kifu/internal/search$
             - github.com/s4na/kifu/internal/view$
+        demo-store:
+          files: ["${config-path}/internal/demo/store/{**/,}*.go", "!$test"]
+          allow:
+            - $gostd
+            - go.yaml.in/yaml/v3$
+            - github.com/s4na/kifu/internal/persistence/sqlite$
+            - github.com/s4na/kifu/internal/comment$
+            - github.com/s4na/kifu/internal/comment/store$
+            - github.com/s4na/kifu/internal/item$
+            - github.com/s4na/kifu/internal/item/store$
+            - github.com/s4na/kifu/internal/review$
+            - github.com/s4na/kifu/internal/review/store$
         item-store:
           files:
             - "${config-path}/internal/item/store/{**/,}*.go"

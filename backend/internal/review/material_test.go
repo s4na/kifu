@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/s4na/kifu/internal/item"
 	itemstore "github.com/s4na/kifu/internal/item/store"
@@ -22,7 +23,7 @@ func TestInteractiveReview(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := review.New(reviewstore.Repository{DB: db})
+	s := review.New(reviewstore.Repository{DB: db}, time.Now)
 	input := review.NewReview{IssueID: issue.ID, Question: "公開方法を選んでください", Kind: "choice", Options: []string{"一括", "段階的"}, Format: "ui"}
 	for _, body := range []string{"", "null", "{", `{"type":"html"}`, strings.Repeat("{\"type\":\"text\",\"text\":\"例\"}\n", 65), strings.Repeat("あ", 22000)} {
 		input.Body = body

@@ -5,8 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
-	"strconv"
-	"strings"
+
 	"time"
 
 	"github.com/s4na/kifu/internal/activity"
@@ -17,12 +16,12 @@ import (
 func (s Repository) Undo(req item.UndoRequest) (item.UndoRequest, error) {
 	err := s.DB.Write(func(tx sqlite.Tx) error {
 		var i item.Item
-		var raw, action, from string
+		var raw, action string
 		err := tx.QueryRow(`SELECT i.id,i.kind,i.version,i.status,u.previous,a.action FROM item_undo u
  JOIN items i ON i.id=u.item_id AND i.version=u.version JOIN activity a ON a.id=u.activity_id
- WHERE u.activity_id=?`, req.ID).Scan(&i.ID, &i.Kind, &i.Version, &from, &raw, &action)
+ WHERE u.activity_id=?`, req.ID).Scan(&i.ID, &i.Kind, &i.Version, &i.Status, &raw, &action)
 		if errors.Is(err, sql.ErrNoRows) {
-			return errors.New("この変更は取り消せません。履歴を更新してください")
+			return item.ErrUndoUnavailable
 		}
 		if err != nil {
 			return err
@@ -31,69 +30,42 @@ func (s Repository) Undo(req item.UndoRequest) (item.UndoRequest, error) {
 		if err := json.Unmarshal([]byte(raw), &old); err != nil {
 			return err
 		}
-		event := activity.Activity{Action: "undo", ItemID: i.ID, RelatedID: req.ID}
-		switch action {
-		case "create", "archive", "restore":
-			at := old["archived_at"]
-			if action == "create" {
-				at = time.Now().UTC().Format(time.RFC3339Nano)
-			}
-			if _, err := tx.Exec("UPDATE items SET archived_at=nullif(?,''),archive_reason=?,version=version+1 WHERE id=?", at, old["archive_reason"], i.ID); err != nil {
-				return err
-			}
-		default:
-			i.Title, i.Status, i.Due, i.Mode, i.Query, i.Body = old["title"], old["status"], old["due"], old["mode"], old["query"], old["body"]
-			i.Recurrence = old["recurrence"]
-			i.ResumeDate = old["resume_date"]
-			i.ReleaseDate = old["release_date"]
-			if raw := old["related_urls"]; raw != "" {
-				if err := json.Unmarshal([]byte(raw), &i.RelatedURLs); err != nil {
-					return err
-				}
-			}
-			i.PlannedStart, i.PlannedEnd = old["planned_start"], old["planned_end"]
-			i.Parent, err = strconv.ParseInt(old["parent_id"], 10, 64)
-			if err != nil {
-				return err
-			}
-			if raw := old["assignments"]; raw != "" {
-				if err := json.Unmarshal([]byte(raw), &i.Assignments); err != nil {
-					return err
-				}
-			}
-			i.Tags = strings.Fields(old["tags"])
-			if err := json.Unmarshal([]byte(old["todos"]), &i.Todos); err != nil {
-				return err
-			}
-			// Use normal parent and cycle validation, but emit only one activity for the reversal.
-			if _, err := SaveAt(tx.Tx, i, time.Now()); err != nil {
-				return err
-			}
-			if i.Status != from {
-				event.FromStatus = from
-				event.ToStatus = i.Status
-			}
-			if _, err := tx.Exec("UPDATE items SET completed_at=nullif(?,'') WHERE id=?", old["completed_at"], i.ID); err != nil {
-				return err
-			}
-			if pos := old["position"]; pos != "" {
-				index, err := strconv.Atoi(pos)
-				if err != nil {
-					return err
-				}
-				ids, err := column(tx, i.Kind, i.Status, i.ID)
-				if err != nil {
-					return err
-				}
-				if err := renumber(tx, slices.Insert(ids, min(index, len(ids)), i.ID)); err != nil {
-					return err
-				}
-			}
+		now := time.Now()
+		plan, err := item.PrepareUndo(i, action, old, now)
+		if err != nil {
+			return err
+		}
+		if err := applyUndo(tx, plan, now); err != nil {
+			return err
 		}
 		if _, err := tx.Exec("DELETE FROM item_undo WHERE item_id=?", i.ID); err != nil {
 			return err
 		}
-		return recordChange(tx, event, action == "create" || action == "restore")
+		event := activity.Activity{Action: "undo", ItemID: i.ID, RelatedID: req.ID, FromStatus: plan.FromStatus, ToStatus: plan.ToStatus}
+		return recordChange(tx, event, plan.EnteredArchive)
 	})
 	return req, err
+}
+
+func applyUndo(tx sqlite.Tx, plan item.UndoPlan, now time.Time) error {
+	i := plan.Item
+	if plan.ArchiveOnly {
+		_, err := tx.Exec("UPDATE items SET archived_at=nullif(?,''),archive_reason=?,version=version+1 WHERE id=?", i.Archived, i.ArchiveReason, i.ID)
+		return err
+	}
+	// SaveAt validates parents and cycles without recording another activity.
+	if _, err := SaveAt(tx.Tx, i, now); err != nil {
+		return err
+	}
+	if _, err := tx.Exec("UPDATE items SET completed_at=nullif(?,'') WHERE id=?", i.CompletedAt, i.ID); err != nil {
+		return err
+	}
+	if plan.Position == nil {
+		return nil
+	}
+	ids, err := column(tx, i.Kind, i.Status, i.ID)
+	if err != nil {
+		return err
+	}
+	return renumber(tx, slices.Insert(ids, min(*plan.Position, len(ids)), i.ID))
 }

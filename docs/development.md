@@ -206,6 +206,10 @@ Web、CLI、MCP の起動時に、選択したモードの SQLite に対して[�
 
 ## 依存関係の自動更新
 
+[リポジトリの設定](https://github.com/s4na/kifu/settings/security_analysis)で Dependabot alerts と Dependabot security updates を有効にしています。対象の依存関係にアラートが出ると、Dependabot が修正版に更新できる場合にセキュリティ更新 PR を作成します。npm と Go Modules はそれぞれ同時に更新できる修正をまとめます。通常のバージョン更新はこのグループに含めません。
+
+設定ファイルだけではアラートとセキュリティ更新は有効になりません。PR が作られない場合は、[アラート一覧](https://github.com/s4na/kifu/security/dependabot)で修正版の有無や更新を妨げる依存関係を確認してください。
+
 [Dependabot](../.github/dependabot.yml) で依存関係が毎日チェックされます。npm と Go Modules は公開から 7 日後、GitHub Actions と Docker は公開から 1 日後に更新対象になります。セキュリティ更新には待機期間がありません。[front/.npmrc](../front/.npmrc) でも `min-release-age=7` を指定しています。Go の待機設定は手動の `go get` には適用されません。
 
 [CI](../.github/workflows/ci.yml) では、フロントエンド、バックエンド、起動スクリプト、ワークフローと Dependabot 設定（zizmor）の 4 つの検査が並列に実行されます。すべて成功すると、このリポジトリから `main` に向けた Dependabot の通常の PR は、検査したコミットに限って自動で squash マージされます。メジャー更新も対象です。マージ後に `main` の CI が明示的に起動されます。

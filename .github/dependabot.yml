@@ -7,12 +7,20 @@ updates:
     cooldown:
       default-days: 1 # zizmor: ignore[dependabot-cooldown] -- One day for tooling and images.
   - package-ecosystem: "npm"
+    groups:
+      npm-security:
+        applies-to: security-updates
+        patterns: ["*"]
     directory: "/front"
     schedule:
       interval: daily
     cooldown:
       default-days: 7
   - package-ecosystem: "gomod"
+    groups:
+      gomod-security:
+        applies-to: security-updates
+        patterns: ["*"]
     directory: "/backend"
     schedule:
       interval: daily

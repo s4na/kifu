@@ -1,4 +1,4 @@
-import { DirectoryCells } from "./DirectoryCells";
+import { DirectoryCells, ProgressCell } from "./DirectoryCells";
 import { BoardSwitch } from "../views/BoardSwitch";
 import { DirectoryBoard } from "./DirectoryBoard";
 import { iconText } from "../../design/icons";
@@ -127,6 +127,7 @@ export function DirectoryList(props: { workspace: Workspace; kind: "initiative" 
                       <thead>
                         <tr>
                           <th scope="col">{kinds[kind]}</th>
+                          <th scope="col">イシュー進捗</th>
                           <th scope="col">ステータス</th>
                           {view().details !== false && <th scope="col">予定期間</th>}
                           <UpdatedHeader sort={sorting.sort()} sortBy={sorting.sortBy} />
@@ -150,6 +151,10 @@ export function DirectoryList(props: { workspace: Workspace; kind: "initiative" 
                                   </div>
                                 ) : null}
                               </th>
+                              <ProgressCell
+                                title={row.title}
+                                counts={workspace.directoryProgress().get(row.id)}
+                              />
                               <DirectoryCells
                                 hidePlan={view().details === false}
                                 item={row}

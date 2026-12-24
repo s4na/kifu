@@ -34,6 +34,9 @@ export function createWorkspace(page: Page) {
   const dashboard = page.screen === "dashboard";
   const [error, setError] = createSignal("");
   const [navigation, setNavigation] = createSignal(page.items.filter((i) => i.kind !== "issue"));
+  const directory = page.screen === "initiatives" || page.screen === "projects";
+  const [progress, setProgress] = createSignal(page.progress);
+  const directoryProgress = createMemo(() => new Map(progress()?.map((row) => [row.id, row])));
   const personal = personalViews(page);
   const listing = createListing(page, setError, personal);
   const all = createMemo(() => [...navigation(), ...listing.issues()]);
@@ -193,7 +196,12 @@ export function createWorkspace(page: Page) {
 
     try {
       const [nav, scoped, listed] = await Promise.all([
-        browse({ mode: "navigation", query: query() === "archived:true" ? "archived:all" : "" }),
+        directory
+          ? browse({ mode: "directory" })
+          : browse({
+              mode: "navigation",
+              query: query() === "archived:true" ? "archived:all" : "",
+            }),
         page.config.me && !dashboard && page.screen !== "editor"
           ? api.POST("/api/scoped-views", { body: {} }).then(unwrap)
           : scopedViews(),
@@ -201,6 +209,7 @@ export function createWorkspace(page: Page) {
       ]);
       if (current !== revision) return;
       if (background && blocked()) return;
+      if (directory) setProgress(nav.progress);
       const a = nav.items;
       const next = a.filter((i) => i.kind === "view" && !i.archived_at);
       const previous = currentView();
@@ -301,7 +310,7 @@ export function createWorkspace(page: Page) {
   }
   function focus() {
     if (!reviewDialog?.open) refreshReviews();
-    if ((page.screen === "list" || dashboard) && !editor?.open) refresh();
+    if ((page.screen === "list" || dashboard || directory) && !editor?.open) refresh();
   }
   function show(e: PageTransitionEvent) {
     if (e.persisted) location.reload();
@@ -412,6 +421,7 @@ export function createWorkspace(page: Page) {
     issueTitles,
     initiativeId,
     projects,
+    directoryProgress,
     openInitiative,
     reviewScope,
     reviewHistory,

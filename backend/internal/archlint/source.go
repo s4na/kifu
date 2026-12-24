@@ -14,9 +14,8 @@ import (
 	"unicode"
 )
 
-// CheckSource checks directive reasons in every Go file and SQL placement
-// in files for which allowSQL returns false. Paths are relative to root.
-func CheckSource(root fs.FS, allowSQL func(string) bool) ([]string, error) {
+//declscope:shared // Both public checks share file selection, parsing and directive diagnostics.
+func scan(root fs.FS, inspect func(string, *ast.File, func(token.Pos, string))) ([]string, error) {
 	var findings []string
 	err := fs.WalkDir(root, ".", func(name string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -50,9 +49,7 @@ func CheckSource(root fs.FS, allowSQL func(string) bool) ([]string, error) {
 				}
 			}
 		}
-		if !allowSQL(name) {
-			checkSQL(f, report)
-		}
+		inspect(name, f, report)
 		return nil
 	})
 	return findings, err
@@ -79,6 +76,7 @@ var statement = regexp.MustCompile(`(?is)^\s*(?:(?:--[^\n]*\n|/\*.*?\*/)\s*)*(?:
 	`|(?:create|alter|drop)\s+(?:(?:temp|temporary|unique|virtual)\s+)*(?:table|index|view|trigger)\b` +
 	`|pragma\s+\w|vacuum\b)`)
 
+//declscope:shared // Policy tracks SQL exceptions using the same source matcher.
 func checkSQL(f *ast.File, report func(token.Pos, string)) {
 	tags := map[*ast.BasicLit]bool{}
 	ast.Inspect(f, func(n ast.Node) bool {

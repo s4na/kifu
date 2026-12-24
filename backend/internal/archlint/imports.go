@@ -11,12 +11,13 @@ import (
 	"strings"
 )
 
-// ImportCase describes one synthetic source file and its expected depguard result.
+// ImportCase describes one synthetic source file and its expected lint result.
 // File must be a unique module-relative Go filename.
 type ImportCase struct {
-	File   string
-	Import string
-	Denied bool
+	File       string
+	Import     string
+	Denied     bool
+	Expression string // Optional Go expression to check with forbidigo.
 }
 
 // CheckImports runs the specified golangci-lint command against a disposable
@@ -31,11 +32,14 @@ func CheckImports(command []string, module string, config []byte, cases []Import
 	}
 	defer os.RemoveAll(dir)
 	files := map[string]string{".golangci.yml": string(config), "go.mod": "module " + module + "\n\ngo 1.22\n"}
-	for _, c := range cases {
+	for index, c := range cases {
 		if !fs.ValidPath(c.File) || !filepath.IsLocal(c.File) || filepath.Ext(c.File) != ".go" || files[c.File] != "" {
 			return fmt.Errorf("invalid or duplicate case %q", c.File)
 		}
 		files[c.File] = "package probe\nimport _ " + strconv.Quote(c.Import) + "\n"
+		if c.Expression != "" {
+			files[c.File] = "package probe\nimport " + strconv.Quote(c.Import) + "\nfunc Probe" + strconv.Itoa(index) + "(){_ = " + c.Expression + "}\n"
+		}
 		if pkg, ok := strings.CutPrefix(c.Import, module+"/"); ok {
 			if !fs.ValidPath(pkg) || !filepath.IsLocal(pkg) {
 				return fmt.Errorf("invalid import %q", c.Import)
@@ -84,11 +88,20 @@ func compare(data []byte, cases []ImportCase) error {
 		return err
 	}
 	denied := map[string]bool{}
+	expected := map[string]bool{}
+	for _, c := range cases {
+		expected[c.File] = c.Expression != ""
+	}
 	for _, issue := range report.Issues {
-		if issue.FromLinter != "depguard" || issue.Pos.Line != 2 {
+		name := filepath.ToSlash(issue.Pos.Filename)
+		linter, line := "depguard", 2
+		if expected[name] {
+			linter, line = "forbidigo", 3
+		}
+		if issue.FromLinter != linter || issue.Pos.Line != line {
 			return fmt.Errorf("unexpected diagnostic: %s", issue.Text)
 		}
-		denied[filepath.ToSlash(issue.Pos.Filename)] = true
+		denied[name] = true
 	}
 	for _, c := range cases {
 		if denied[c.File] != c.Denied {
@@ -97,7 +110,7 @@ func compare(data []byte, cases []ImportCase) error {
 		delete(denied, c.File)
 	}
 	if len(denied) > 0 {
-		return fmt.Errorf("unexpected depguard findings: %v", denied)
+		return fmt.Errorf("unexpected lint findings: %v", denied)
 	}
 	return nil
 }

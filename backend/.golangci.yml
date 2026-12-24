@@ -14,10 +14,13 @@ linters:
     - gochecknoglobals
     - gochecknoinits
   exclusions:
+    warn-unused: true
     rules:
-      # Match the domain packages checked by depguard below.
+      # Keep clocks and random sources out of domains and clock-injected services.
       - linters: [forbidigo]
-        path-except: '^internal/((issue|initiative|project|recurrence|fractional|concurrency)|[^/]+/domain)/'
+        path-except: '^internal/((issue|initiative|project|recurrence|fractional|concurrency|comment|notification|review)|[^/]+/domain)/'
+      - linters: [forbidigo]
+        path: '^internal/[^/]+/store/'
       - linters: [forbidigo]
         path: '_test\.go$'
       # Deferred cleanup follows the operation that reports the primary error.
@@ -135,18 +138,6 @@ linters:
             - "!${config-path}/internal/directory/jsonfile/{**/,}*.go"
             - "!${config-path}/internal/*/store/{**/,}*.go"
             - "!$test"
-          list-mode: original
-          allow:
-            - $gostd
-            - github.com/holiday-jp/holiday_jp-go$
-            - go.yaml.in/yaml/v3$
-            - github.com/s4na/kifu/internal/concurrency$
-            - github.com/s4na/kifu/internal/directory$
-            - github.com/s4na/kifu/internal/initiative$
-            - github.com/s4na/kifu/internal/issue$
-            - github.com/s4na/kifu/internal/project$
-            - github.com/s4na/kifu/internal/recurrence$
-            - github.com/s4na/kifu/internal/view$
           deny:
             - pkg: database/sql
               desc: Keep database access in the slice's store package.
@@ -163,39 +154,123 @@ linters:
           allow:
             - $gostd
             - github.com/holiday-jp/holiday_jp-go$
-        # Only the following cross-slice writes and calendar reads share a transaction.
-        stores:
-          files:
-            - "${config-path}/internal/*/store/{**/,}*.go"
-            - "!${config-path}/internal/{item,comment,review,sprint,demo}/store/{**/,}*.go"
-            - "!$test"
+          deny:
+            - pkg: net$
+              desc: Keep sockets outside the domain.
+            - pkg: net/
+              desc: Keep network adapters outside the domain.
+            - pkg: os/
+              desc: Keep processes outside the domain.
+            - pkg: syscall
+              desc: Keep system calls outside the domain.
+            - pkg: log
+              desc: Log at the application boundary.
+            - pkg: io/ioutil
+              desc: Keep file operations outside the domain.
+        # BEGIN generated package rules
+        package-account:
+          files: ["${config-path}/internal/account/*.go", "!$test"]
+          allow:
+            - $gostd
+        package-account-store:
+          files: ["${config-path}/internal/account/store/*.go", "!$test"]
           allow:
             - $gostd
             - github.com/s4na/kifu/internal/account$
+            - github.com/s4na/kifu/internal/persistence/sqlite$
+        package-activity:
+          files: ["${config-path}/internal/activity/*.go", "!$test"]
+          allow:
+            - $gostd
+        package-activity-store:
+          files: ["${config-path}/internal/activity/store/*.go", "!$test"]
+          allow:
+            - $gostd
             - github.com/s4na/kifu/internal/activity$
+            - github.com/s4na/kifu/internal/persistence/sqlite$
+        package-calendar:
+          files: ["${config-path}/internal/calendar/*.go", "!$test"]
+          allow:
+            - $gostd
+            - github.com/holiday-jp/holiday_jp-go$
+            - github.com/s4na/kifu/internal/recurrence$
+        package-calendar-store:
+          files: ["${config-path}/internal/calendar/store/*.go", "!$test"]
+          allow:
+            - $gostd
             - github.com/s4na/kifu/internal/calendar$
-            - github.com/s4na/kifu/internal/directory$
-            - github.com/s4na/kifu/internal/notification$
             - github.com/s4na/kifu/internal/persistence/sqlite$
             - github.com/s4na/kifu/internal/recurrence$
-            - github.com/s4na/kifu/internal/search$
-            - github.com/s4na/kifu/internal/view$
-        demo-store:
-          files: ["${config-path}/internal/demo/store/{**/,}*.go", "!$test"]
+        package-comment:
+          files: ["${config-path}/internal/comment/*.go", "!$test"]
+          allow:
+            - $gostd
+            - github.com/s4na/kifu/internal/directory$
+        package-comment-store:
+          files: ["${config-path}/internal/comment/store/*.go", "!$test"]
+          allow:
+            - $gostd
+            - github.com/s4na/kifu/internal/activity$
+            - github.com/s4na/kifu/internal/activity/store$
+            - github.com/s4na/kifu/internal/comment$
+            - github.com/s4na/kifu/internal/notification/store$
+            - github.com/s4na/kifu/internal/persistence/sqlite$
+        package-concurrency:
+          files: ["${config-path}/internal/concurrency/*.go", "!$test"]
+          allow:
+            - $gostd
+        package-demo-store:
+          files: ["${config-path}/internal/demo/store/*.go", "!$test"]
           allow:
             - $gostd
             - go.yaml.in/yaml/v3$
-            - github.com/s4na/kifu/internal/persistence/sqlite$
             - github.com/s4na/kifu/internal/comment$
             - github.com/s4na/kifu/internal/comment/store$
             - github.com/s4na/kifu/internal/item$
             - github.com/s4na/kifu/internal/item/store$
+            - github.com/s4na/kifu/internal/persistence/sqlite$
             - github.com/s4na/kifu/internal/review$
             - github.com/s4na/kifu/internal/review/store$
-        item-store:
-          files:
-            - "${config-path}/internal/item/store/{**/,}*.go"
-            - "!$test"
+        package-directory:
+          files: ["${config-path}/internal/directory/*.go", "!$test"]
+          allow:
+            - $gostd
+            - go.yaml.in/yaml/v3$
+        package-directory-store:
+          files: ["${config-path}/internal/directory/store/*.go", "!$test"]
+          allow:
+            - $gostd
+            - github.com/s4na/kifu/internal/directory$
+            - github.com/s4na/kifu/internal/persistence/sqlite$
+        package-fractional:
+          files: ["${config-path}/internal/fractional/*.go", "!$test"]
+          allow:
+            - $gostd
+        package-icons:
+          files: ["${config-path}/internal/icons/*.go", "!$test"]
+          allow:
+            - $gostd
+        package-initiative:
+          files: ["${config-path}/internal/initiative/*.go", "!$test"]
+          allow:
+            - $gostd
+        package-issue:
+          files: ["${config-path}/internal/issue/*.go", "!$test"]
+          allow:
+            - $gostd
+        package-item:
+          files: ["${config-path}/internal/item/*.go", "!$test"]
+          allow:
+            - $gostd
+            - github.com/s4na/kifu/internal/concurrency$
+            - github.com/s4na/kifu/internal/directory$
+            - github.com/s4na/kifu/internal/initiative$
+            - github.com/s4na/kifu/internal/issue$
+            - github.com/s4na/kifu/internal/project$
+            - github.com/s4na/kifu/internal/recurrence$
+            - github.com/s4na/kifu/internal/view$
+        package-item-store:
+          files: ["${config-path}/internal/item/store/*.go", "!$test"]
           allow:
             - $gostd
             - github.com/s4na/kifu/internal/activity$
@@ -209,28 +284,78 @@ linters:
             - github.com/s4na/kifu/internal/notification/store$
             - github.com/s4na/kifu/internal/persistence/sqlite$
             - github.com/s4na/kifu/internal/view$
-        discussion-stores:
-          files:
-            - "${config-path}/internal/{comment,review}/store/{**/,}*.go"
-            - "!$test"
+        package-notification:
+          files: ["${config-path}/internal/notification/*.go", "!$test"]
+          allow:
+            - $gostd
+        package-notification-store:
+          files: ["${config-path}/internal/notification/store/*.go", "!$test"]
+          allow:
+            - $gostd
+            - github.com/s4na/kifu/internal/notification$
+            - github.com/s4na/kifu/internal/persistence/sqlite$
+        package-persistence-sqlite:
+          files: ["${config-path}/internal/persistence/sqlite/*.go", "!$test"]
+          allow:
+            - $gostd
+            - github.com/mattn/go-sqlite3$
+            - github.com/s4na/kifu/internal/concurrency$
+        package-project:
+          files: ["${config-path}/internal/project/*.go", "!$test"]
+          allow:
+            - $gostd
+        package-recurrence:
+          files: ["${config-path}/internal/recurrence/*.go", "!$test"]
+          allow:
+            - $gostd
+            - github.com/holiday-jp/holiday_jp-go$
+        package-review:
+          files: ["${config-path}/internal/review/*.go", "!$test"]
+          allow:
+            - $gostd
+            - github.com/s4na/kifu/internal/directory$
+        package-review-store:
+          files: ["${config-path}/internal/review/store/*.go", "!$test"]
           allow:
             - $gostd
             - github.com/s4na/kifu/internal/activity$
             - github.com/s4na/kifu/internal/activity/store$
-            - github.com/s4na/kifu/internal/comment$
             - github.com/s4na/kifu/internal/notification/store$
             - github.com/s4na/kifu/internal/persistence/sqlite$
             - github.com/s4na/kifu/internal/review$
-        sprint-store:
-          files:
-            - "${config-path}/internal/sprint/store/{**/,}*.go"
-            - "!$test"
+        package-search:
+          files: ["${config-path}/internal/search/*.go", "!$test"]
+          allow:
+            - $gostd
+        package-search-store:
+          files: ["${config-path}/internal/search/store/*.go", "!$test"]
+          allow:
+            - $gostd
+            - github.com/s4na/kifu/internal/persistence/sqlite$
+            - github.com/s4na/kifu/internal/search$
+        package-sprint:
+          files: ["${config-path}/internal/sprint/*.go", "!$test"]
+          allow:
+            - $gostd
+        package-sprint-store:
+          files: ["${config-path}/internal/sprint/store/*.go", "!$test"]
           allow:
             - $gostd
             - github.com/s4na/kifu/internal/activity$
             - github.com/s4na/kifu/internal/activity/store$
             - github.com/s4na/kifu/internal/persistence/sqlite$
             - github.com/s4na/kifu/internal/sprint$
+        package-view:
+          files: ["${config-path}/internal/view/*.go", "!$test"]
+          allow:
+            - $gostd
+        package-view-store:
+          files: ["${config-path}/internal/view/store/*.go", "!$test"]
+          allow:
+            - $gostd
+            - github.com/s4na/kifu/internal/persistence/sqlite$
+            - github.com/s4na/kifu/internal/view$
+        # END generated package rules
         transport:
           files:
             - "${config-path}/internal/transport/{**/,}*.go"

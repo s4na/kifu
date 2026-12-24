@@ -1,0 +1,69 @@
+version: "2"
+linters:
+  default: none
+  enable: [depguard]
+  settings:
+    depguard:
+      rules:
+        # A slice may use a domain package, never its SQLite adapter or app wiring.
+        slices:
+          files:
+            - "**/internal/*.go"
+            - "**/internal/*/*.go"
+            - "!**/internal/{app,backup,googleworkspace}/*.go"
+            - "!$test"
+          list-mode: original
+          allow:
+            - $gostd
+            - github.com/holiday-jp/holiday_jp-go$
+            - go.yaml.in/yaml/v3$
+            - github.com/s4na/kifu/internal/concurrency$
+            - github.com/s4na/kifu/internal/directory$
+            - github.com/s4na/kifu/internal/initiative$
+            - github.com/s4na/kifu/internal/issue$
+            - github.com/s4na/kifu/internal/project$
+            - github.com/s4na/kifu/internal/recurrence$
+            - github.com/s4na/kifu/internal/view$
+          deny:
+            - pkg: database/sql
+              desc: Keep database access in the slice's store package.
+            - pkg: net/http
+              desc: Keep HTTP in an adapter.
+            - pkg: os$
+              desc: Keep filesystem access in an adapter.
+        adapters:
+          files:
+            - "**/internal/*/store/*.go"
+            - "!$test"
+          deny:
+            - pkg: github.com/s4na/kifu/internal/app$
+            - pkg: github.com/s4na/kifu/internal/transport/
+        transport:
+          files:
+            - "**/internal/transport/*/*.go"
+            - "!$test"
+          list-mode: original
+          deny:
+            - pkg: database/sql
+          allow:
+            - $gostd
+            - github.com/coder/websocket$
+            - github.com/modelcontextprotocol/go-sdk/jsonrpc$
+            - github.com/modelcontextprotocol/go-sdk/mcp$
+            - github.com/s4na/kifu/internal/account$
+            - github.com/s4na/kifu/internal/activity$
+            - github.com/s4na/kifu/internal/app$
+            - github.com/s4na/kifu/internal/calendar$
+            - github.com/s4na/kifu/internal/comment$
+            - github.com/s4na/kifu/internal/directory$
+            - github.com/s4na/kifu/internal/directory/jsonfile$
+            - github.com/s4na/kifu/internal/icons$
+            - github.com/s4na/kifu/internal/issue$
+            - github.com/s4na/kifu/internal/item$
+            - github.com/s4na/kifu/internal/notification$
+            - github.com/s4na/kifu/internal/review$
+            - github.com/s4na/kifu/internal/search$
+            - github.com/s4na/kifu/internal/sprint$
+            - github.com/s4na/kifu/internal/view$
+            - go.yaml.in/yaml/v3$
+            - golang.org/x/time/rate$

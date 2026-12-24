@@ -11,11 +11,13 @@ import (
 	"github.com/s4na/kifu/internal/persistence/sqlite"
 )
 
+//declscope:shared
 type testItems struct {
 	item.Service
 	repo *itemstore.Repository
 }
 
+//declscope:shared
 func openItems(t *testing.T, path string) testItems {
 	t.Helper()
 	db, err := sqlite.Open(path)

@@ -19,6 +19,7 @@ func Run(s app.Services, files fs.FS, mode, port, dataDir string) error {
 	return serve(&server)
 }
 
+//declscope:shared
 func routes(s app.Services, files fs.FS, mode, port, dataDir string) http.Handler {
 	mux := http.NewServeMux()
 	pageRoutes(mux, files, s)
@@ -116,6 +117,8 @@ func routes(s app.Services, files fs.FS, mode, port, dataDir string) http.Handle
 
 // Bind services only on application requests. Assets and live connections do
 // not need to read member preferences or expand group membership.
+//
+//declscope:shared
 func withMember(base app.Services, next serviceHandler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		user, ok := currentUser(r)

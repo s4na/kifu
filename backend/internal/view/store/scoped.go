@@ -38,6 +38,8 @@ func (s Repository) ListScopedViews(view.ScopedFilter) ([]view.ScopedView, error
 
 // Match both scope columns on every mutation. A member of multiple teams cannot
 // move a view between them, nor convert a private view into a team view.
+//
+//declscope:shared
 func (s Repository) viewOwner(team string) (string, error) {
 	if s.DB.Actor == "" {
 		return "", errViewAccess

@@ -7,6 +7,7 @@ type Store interface {
 }
 
 type Service struct {
+	//declscope:shared
 	store Store
 }
 

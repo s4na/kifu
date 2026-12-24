@@ -15,7 +15,8 @@ type Platform struct {
 	BaseURL     string `yaml:"base_url" json:"base_url"`
 	PathPattern string `yaml:"path_pattern" json:"path_pattern,omitempty"`
 	Hint        string `yaml:"hint" json:"hint,omitempty"`
-	pattern     *regexp.Regexp
+	//declscope:shared
+	pattern *regexp.Regexp
 }
 
 type Platforms []Platform
@@ -23,6 +24,7 @@ type Platforms []Platform
 var platformID = regexp.MustCompile(`^[a-z][a-z0-9_-]*$`)
 var pathChars = regexp.MustCompile(`^[a-zA-Z0-9._~/-]+$`)
 
+//declscope:shared
 func validPath(path string) bool {
 	if !pathChars.MatchString(path) {
 		return false
@@ -75,6 +77,8 @@ func NewPlatforms(extra map[string]Platform) (Platforms, error) {
 }
 
 // When several services share a host, prefer the most specific base path.
+//
+//declscope:shared
 func (ps Platforms) resolve(u *url.URL) (string, string) {
 	host := strings.ToLower(u.Host)
 	if host == "notion.so" {

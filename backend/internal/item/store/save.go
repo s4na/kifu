@@ -105,6 +105,7 @@ func parent(tx sqlite.Tx, id int64) (string, int64, error) {
 	return kind, parent, err
 }
 
+//declscope:shared
 func (s Repository) persist(tx sqlite.Tx, i item.Item, generated bool) (item.Item, error) {
 	before, err := snapshot(tx, i.ID)
 	if err != nil {

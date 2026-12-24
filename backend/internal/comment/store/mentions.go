@@ -9,6 +9,7 @@ import (
 	"github.com/s4na/kifu/internal/persistence/sqlite"
 )
 
+//declscope:shared
 func (s Repository) notifyComment(tx sqlite.Tx, c comment.Comment, recipients map[string]bool) error {
 
 	if c.ThreadID != 0 {

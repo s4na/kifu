@@ -17,6 +17,7 @@ import (
 )
 
 //go:embed demo.yaml
+//declscope:shared
 var demoYAML []byte
 
 // CLI commands start a new process for each operation. Check and seed

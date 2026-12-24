@@ -30,4 +30,5 @@ type NotificationList struct {
 	Next          int64          `json:"next,omitzero"`
 }
 
+//declscope:shared
 var errLoginRequired = errors.New("ログインが必要です")

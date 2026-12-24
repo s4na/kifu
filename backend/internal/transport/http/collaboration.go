@@ -13,6 +13,7 @@ import (
 	"github.com/s4na/kifu/internal/app"
 )
 
+//declscope:shared
 type signalRequest struct {
 	Issue         int64  `json:"issue"`
 	Version       int64  `json:"version"`
@@ -28,6 +29,8 @@ type description struct {
 	Type string `json:"type"`
 	SDP  string `json:"sdp"`
 }
+
+//declscope:shared
 type participant struct {
 	id, member, handle string
 	issue, version     int64
@@ -36,6 +39,8 @@ type participant struct {
 	nextTURN           time.Time
 	socket             *socketClient
 }
+
+//declscope:shared
 type roster struct {
 	Session   string            `json:"session"`
 	ID        string            `json:"id"`
@@ -46,6 +51,7 @@ type roster struct {
 	STUN      string            `json:"stun,omitempty"`
 }
 
+//declscope:shared
 type broker struct {
 	mu       sync.Mutex
 	sessions map[string]*participant
@@ -58,6 +64,7 @@ func (b *broker) remove(session string) {
 	delete(b.sessions, session)
 }
 
+//declscope:shared
 func (b *broker) signal(s app.Services) http.HandlerFunc {
 	sockets := s.Collaboration.Transport == "websocket"
 	relay := s.Collaboration.TURN.Enabled

@@ -8,6 +8,7 @@ import (
 	"github.com/s4na/kifu/internal/view"
 )
 
+//declscope:shared
 type listQuery struct {
 	ID             int64
 	Kind           string
@@ -16,15 +17,19 @@ type listQuery struct {
 	view.Query
 }
 
+//declscope:shared
 func search(f item.Filter) listQuery {
 	return listQuery{ID: f.ID, Kind: f.Kind, Query: view.Parse(f.Query)}
 }
 
+//declscope:shared
 func viewSearch(mode, query string) listQuery {
 	return listQuery{Kind: "issue", Query: view.Parse(query), HasReleaseDate: mode == "schedule"}
 }
 
 // Narrow the rows before loading bodies, tags and Todo lists.
+//
+//declscope:shared
 func (s Repository) predicates(q listQuery) (string, []any) {
 	var clauses []string
 	var args []any

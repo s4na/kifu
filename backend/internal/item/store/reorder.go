@@ -13,6 +13,7 @@ import (
 	"github.com/s4na/kifu/internal/persistence/sqlite"
 )
 
+//declscope:shared
 const positionSQL = `coalesce((SELECT position FROM item_orders
  WHERE scope=? AND item_id=items.id),printf('%019d5',items.id))`
 
@@ -21,6 +22,8 @@ type scopeReader interface {
 }
 
 // Both browsing and writing must enforce the same private/team view access.
+//
+//declscope:shared
 func (s Repository) checkScope(ctx context.Context, db scopeReader, scope string) error {
 	if scope == "issues" || scope == "sidebar" {
 		return nil

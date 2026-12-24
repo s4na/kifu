@@ -7,7 +7,10 @@ type Store interface {
 	SavePassword(handle string, p Password) (User, error)
 }
 
-type Service struct{ store Store }
+type Service struct {
+	//declscope:shared
+	store Store
+}
 
 func New(store Store) Service { return Service{store: store} }
 

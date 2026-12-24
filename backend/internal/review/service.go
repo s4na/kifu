@@ -16,6 +16,7 @@ type Store interface {
 }
 
 type Service struct {
+	//declscope:shared
 	store           Store
 	RequireReviewer bool
 	Directory       directory.Directory

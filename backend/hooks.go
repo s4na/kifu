@@ -9,6 +9,8 @@ import (
 
 // Only the host launcher knows which executable to run. Publish complete files
 // atomically in the private mount for this invocation.
+//
+//declscope:shared
 func publishHook(event any) {
 	f, err := os.CreateTemp("/hooks", time.Now().UTC().Format("20060102150405.000000000-"))
 	if err != nil {

@@ -39,6 +39,7 @@ func validChat(body []byte) bool {
 	return true
 }
 
+//declscope:shared
 func chat(w http.ResponseWriter, r *http.Request, in *bufio.Reader, out io.Writer) {
 	if r.Header.Get("Content-Type") != "application/json" || r.URL.RawQuery != "" {
 		http.Error(w, "チャットの送信形式が不正です。", http.StatusBadRequest)

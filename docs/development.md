@@ -59,9 +59,24 @@ flowchart TD
 | SQLite 接続、マイグレーション | [persistence/sqlite](../backend/internal/persistence/sqlite/) |
 | サービスの組み立て、デモデータ | [app](../backend/internal/app/) |
 
-バックエンドは操作ごとにコードをまとめる Vertical Slice Architecture を採用しています。たとえば、カードの移動先を検証して並び順を保存する処理は [item/move.go](../backend/internal/item/move.go) にあります。[通常の保存](../backend/internal/item/save.go)とカード移動で共通の完了日時の判定は [issue.State.CompletionTime](../backend/internal/issue/model.go) にあります。
+### 機能ごとの依存関係
 
-操作を追加するときは、該当する機能のパッケージに入力型、検証、SQL をまとめ、必要な入口からサービスを呼び出します。複数の書き込みをまとめて取り消す必要がある場合は、同じトランザクションを各処理に渡します。[コメントの追加](../backend/internal/comment/add.go)と[通知の保存](../backend/internal/notification/send.go)が一例です。
+バックエンドは機能と操作ごとにコードをまとめる Vertical Slice Architecture を採用しています。各機能の中では、クリーンアーキテクチャの依存ルールに従って、ユースケースが必要とする操作を `Store` インターフェースで定義します。SQLite を使う実装は同じ機能の `store/` に置き、[app](../backend/internal/app/services.go) でサービスに渡します。
+
+たとえば、かんばんのカードを移動するときは次の順に処理します。
+
+1. HTTP、CLI、MCP から [item.Service.Move](../backend/internal/item/move.go) を呼び出します。移動先のステータスや ID をここで検証します。
+2. サービスは [item.Store](../backend/internal/item/service.go) を通じて移動を依頼します。
+3. [item/store/move.go](../backend/internal/item/store/move.go) がトランザクション内で現在の状態を読み、[issue.State.CompletionTime](../backend/internal/issue/model.go) で完了日時を判定して、並び順と一緒に保存します。
+
+複数の機能をまたぐ書き込みを一括で取り消せるようにするには、同じトランザクションを渡します。[コメントの追加](../backend/internal/comment/store/add.go)では、[通知](../backend/internal/notification/store/send.go)と[操作履歴](../backend/internal/activity/store/record.go)も一緒に保存します。
+
+### Go の依存関係とファイル間の参照を検査する
+
+フロントエンドをビルドして `backend/dist` を生成した後、リポジトリのルートで `sh backend/lint.sh` を実行します。CI も同じスクリプトを使います。declscope の実行には Go 1.27 以上が必要です。Go 1.26 でツールチェーンの自動選択が有効な場合、Go が必要なバージョンを取得します。
+
+- [depguard の設定](../backend/.golangci.yml)で、本番コードの直接の import を検査します。各機能の直下から SQLite や HTTP への依存を禁止し、HTTP、CLI、MCP から各機能の SQLite 実装を直接使うことも禁止します。結合テストでは実際の DB を使えるようにしています。
+- [declscope](https://github.com/mpyw/declscope) でファイルをまたぐ非公開の宣言への参照を検査します。複数ファイルで共有する必要がある宣言には `//declscope:shared` を付けます。
 
 ## API の型を更新する
 

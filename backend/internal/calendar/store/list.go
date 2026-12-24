@@ -7,6 +7,7 @@ import (
 	"github.com/s4na/kifu/internal/recurrence"
 )
 
+//declscope:shared
 func scanCalendar(row interface{ Scan(...any) error }) (recurrence.Calendar, error) {
 	var c recurrence.Calendar
 	var data string

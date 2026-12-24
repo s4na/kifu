@@ -7,6 +7,7 @@ import (
 	"github.com/s4na/kifu/internal/persistence/sqlite"
 )
 
+//declscope:shared
 func column(tx sqlite.Tx, kind, status string, exclude int64) ([]int64, error) {
 	// Existing goals and projects without a status belong to the backlog.
 	if status == "" {
@@ -37,6 +38,7 @@ func column(tx sqlite.Tx, kind, status string, exclude int64) ([]int64, error) {
 	return ids, nil
 }
 
+//declscope:shared
 func rememberPosition(tx sqlite.Tx, kind string, before map[string]string, id int64) error {
 	if before == nil {
 		return nil
@@ -51,6 +53,7 @@ func rememberPosition(tx sqlite.Tx, kind string, before map[string]string, id in
 	return nil
 }
 
+//declscope:shared
 func renumber(tx sqlite.Tx, ids []int64) error {
 	// Renumbering the other cards does not change their editable fields.
 	stmt, err := tx.Prepare("UPDATE items SET board_order=? WHERE id=? AND board_order IS NOT ?")

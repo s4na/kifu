@@ -28,6 +28,7 @@ func notificationDB(t *testing.T) (sqlite.DB, directory.Directory) {
 	}
 }
 
+//declscope:shared
 func member(db sqlite.DB, id string, d directory.Directory) Services {
 	s := New(db)
 	s.bind(id, d)

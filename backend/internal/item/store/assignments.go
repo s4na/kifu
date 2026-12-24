@@ -9,6 +9,7 @@ import (
 	"github.com/s4na/kifu/internal/persistence/sqlite"
 )
 
+//declscope:shared
 func (s Repository) notifyAssignments(tx sqlite.Tx, itemID int64, current []issue.Assignment, previous string) error {
 	if len(current) == 0 || len(s.Directory.Users) == 0 {
 		return nil

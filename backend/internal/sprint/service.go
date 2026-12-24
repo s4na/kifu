@@ -5,7 +5,10 @@ type Store interface {
 	Save(v SprintSettings) (SprintSettings, error)
 }
 
-type Service struct{ store Store }
+type Service struct {
+	//declscope:shared
+	store Store
+}
 
 func New(store Store) Service { return Service{store: store} }
 

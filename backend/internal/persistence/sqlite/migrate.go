@@ -10,8 +10,10 @@ import (
 )
 
 //go:embed migrations/*.sql
+//declscope:shared
 var migrations embed.FS
 
+//declscope:shared
 func migrate(db *sql.DB, files fs.FS) error {
 	entries, err := fs.ReadDir(files, "migrations")
 	if err != nil {

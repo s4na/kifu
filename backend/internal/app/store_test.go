@@ -142,6 +142,7 @@ type testDB struct {
 	Services
 }
 
+//declscope:shared
 func openTest(path string) (testDB, error) {
 	db, err := sqlite.Open(path)
 	if err != nil {

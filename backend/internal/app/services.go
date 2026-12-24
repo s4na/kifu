@@ -44,9 +44,13 @@ type Config struct {
 }
 
 type Services struct {
-	db            sqlite.DB
-	roster        directory.Directory
-	legacyUsers   []string
+	//declscope:shared
+	db sqlite.DB
+	//declscope:shared
+	roster directory.Directory
+	//declscope:shared
+	legacyUsers []string
+	//declscope:shared
 	logins        map[string]string
 	Calendars     calendar.Service
 	People        directory.Service
@@ -81,6 +85,7 @@ func New(db sqlite.DB) Services {
 	return s
 }
 
+//declscope:shared
 func (s *Services) bind(actor string, d directory.Directory) {
 	db := s.db
 	db.Actor = actor

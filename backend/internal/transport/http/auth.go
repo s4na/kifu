@@ -16,9 +16,12 @@ import (
 
 type userKey struct{}
 
+//declscope:shared
 func withUser(r *http.Request, user account.User) *http.Request {
 	return r.WithContext(context.WithValue(r.Context(), userKey{}, user))
 }
+
+//declscope:shared
 func currentUser(r *http.Request) (account.User, bool) {
 	u, ok := r.Context().Value(userKey{}).(account.User)
 	return u, ok && u.ID != ""
@@ -26,6 +29,7 @@ func currentUser(r *http.Request) (account.User, bool) {
 
 type authenticator func(*http.Request) (account.User, bool)
 
+//declscope:shared
 func newAuthenticator(s app.Services) authenticator {
 	if s.Auth.Password {
 		return passwordAuth(s.Accounts)

@@ -6,7 +6,10 @@ type Store interface {
 	SaveScopedView(v ScopedView) (ScopedView, error)
 }
 
-type ScopedService struct{ store Store }
+type ScopedService struct {
+	//declscope:shared
+	store Store
+}
 
 func New(store Store) ScopedService { return ScopedService{store: store} }
 

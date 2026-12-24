@@ -16,6 +16,8 @@ import (
 var skillText string
 
 const skillURI = "skill://kifu/SKILL.md"
+
+//declscope:shared
 const skillsExtension = "io.modelcontextprotocol/skills"
 
 type skillParams struct {
@@ -45,6 +47,7 @@ type skillResult struct {
 	Skill      *skillEntry  `json:"skill,omitempty"`
 }
 
+//declscope:shared
 func registerSkills(server *mcp.Server) error {
 	header, _, ok := strings.Cut(strings.TrimPrefix(skillText, "---\n"), "\n---\n")
 	var meta map[string]string

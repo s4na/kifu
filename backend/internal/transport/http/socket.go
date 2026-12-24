@@ -15,11 +15,13 @@ type socketFrame struct {
 	data []byte
 }
 
+//declscope:shared
 type socketClient struct {
 	out    chan socketFrame
 	cancel context.CancelFunc
 }
 
+//declscope:shared
 func socketScheme(r *http.Request) string {
 	if r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https" {
 		return "wss"
@@ -70,6 +72,7 @@ func (b *broker) announce(me *participant) {
 
 var cursorPosition = regexp.MustCompile(`^[0-9]{1,6}$`)
 
+//declscope:shared
 func (b *broker) socket(w http.ResponseWriter, r *http.Request) {
 	user, ok := currentUser(r)
 	scheme := "http"

@@ -8,6 +8,8 @@ import (
 
 // The board and full editor share this transaction. A later edit or undo
 // of the original must not overwrite work already started on its successor.
+//
+//declscope:shared
 func (s Repository) repeatIssue(tx sqlite.Tx, id int64) error {
 	rows, err := tx.Query("SELECT body,related_urls,"+summaryColumns+` FROM items
  WHERE id=? AND archived_at IS NULL AND NOT EXISTS (SELECT 1 FROM issue_occurrences WHERE previous_id=items.id)`, id)

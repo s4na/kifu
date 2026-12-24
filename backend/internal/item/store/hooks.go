@@ -9,6 +9,7 @@ import (
 	"github.com/s4na/kifu/internal/persistence/sqlite"
 )
 
+//declscope:shared
 func recordChange(tx sqlite.Tx, a activity.Activity, enteredArchive bool) error {
 	if err := activitystore.Record(tx, a); err != nil {
 		return err

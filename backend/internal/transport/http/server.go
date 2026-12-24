@@ -35,7 +35,7 @@ func routes(s app.Services, files fs.FS, mode, port, dataDir string) http.Handle
 	mux.Handle("GET /design.html", designRedirect)
 	mux.Handle("GET /design/{$}", designRedirect)
 	for _, route := range JSONRoutes() {
-		mux.HandleFunc(route.Method+" "+route.Path, withMember(s, route.Handler))
+		mux.HandleFunc(route.Method+" "+route.Path, withMember(s, route.handler))
 	}
 	if mode == "demo" {
 		mux.HandleFunc("POST /api/demo/reset", endpoint(func(struct{}) (struct{}, error) {

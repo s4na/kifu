@@ -82,7 +82,9 @@ DB に保存された値に基づく業務判断も機能側に置きます。[i
 - [depguard の設定](../backend/.golangci.yml)で、本番コードの直接の import を検査します。機能のサブパッケージも再帰的に検査し、ユースケースから SQLite や HTTP への依存、HTTP・CLI・MCP から各機能の SQLite 実装への依存を禁止します。結合テストでは実際の DB を使えるようにしています。
 - 別の機能の `store` を直接使えるのは、同じトランザクションで扱う次の組み合わせです。項目は操作履歴・通知・カレンダー、コメントと確認事項は操作履歴・通知、スプリントは操作履歴を参照できます。新しい機能を足すときは、必要な依存だけを設定に追加します。
 - `interfacebloat` はメソッドが7個以上のインターフェースを検出します。利用する操作ごとに分割できるか確認してください。
-- [declscope](https://github.com/mpyw/declscope) でファイルをまたぐ非公開の宣言への参照を検査します。複数ファイルで共有する必要がある宣言には `//declscope:shared` を付けます。
+- [forbidigo](https://github.com/ashanbrown/forbidigo) で、ドメインのコードが現在時刻や乱数を直接取得するのを防ぎます。対象は `issue`、`initiative`、`project`、`recurrence`、`fractional`、`concurrency` と各機能の `domain/` 配下です。たとえば `time.Now()` は呼び出し側で実行して、時刻を引数で渡します。テストファイルと、明示的に作った乱数生成器のメソッドは対象外です。
+- [declscope](https://github.com/mpyw/declscope) でファイルをまたぐ非公開の宣言への参照を検査します。一つの処理を複数ファイルに分ける場合は、[繰り返しルールの例](../backend/internal/recurrence/rule.go)のように `//declscope:namespace` で共有範囲を限定できます。パッケージ内で広く共有する宣言には `//declscope:shared` を付けます。
+- `declscope shrink` で、`internal/` の公開宣言にパッケージ外からの参照があるかを調べます。非公開にする前に、ビルド条件で除外されたファイルや JSON などのシリアライズで使っていないか確認してください。
 
 ## API の型を更新する
 

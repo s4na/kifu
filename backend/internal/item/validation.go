@@ -89,7 +89,8 @@ func Normalize(i Item) (Item, error) {
 	return i, nil
 }
 
-func AllowsParent(child, parent string) bool {
+//declscope:shared
+func allowsParent(child, parent string) bool {
 	switch child {
 	case "project":
 		return project.AllowsParent(parent)

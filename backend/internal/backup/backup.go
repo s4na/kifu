@@ -47,7 +47,9 @@ func (s Store) Lock(exclusive bool) (*os.File, error) {
 
 //declscope:shared
 func (s Store) path(name string) string { return filepath.Join(s.Dir, "backups", name) }
-func (s Store) List() ([]string, error) {
+
+//declscope:shared
+func (s Store) list() ([]string, error) {
 	names := []string{}
 	entries, err := os.ReadDir(s.path(""))
 	if err != nil && !os.IsNotExist(err) {
@@ -73,7 +75,7 @@ func (s Store) Daily() error {
 	if err := s.save(name); err != nil {
 		return err
 	}
-	names, err := s.List()
+	names, err := s.list()
 	if err != nil {
 		return err
 	}
@@ -91,7 +93,8 @@ func (s Store) Daily() error {
 	return nil
 }
 
-func (s Store) Create(prefix string) (string, error) {
+//declscope:shared
+func (s Store) create(prefix string) (string, error) {
 	name := prefix + "-" + time.Now().UTC().Format("20060102T150405.000000000") + ".zip"
 	return name, s.save(name)
 }

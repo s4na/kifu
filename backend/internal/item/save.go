@@ -70,7 +70,7 @@ func PrepareSave(i Item, state SaveState, at time.Time, users []string) (Item, e
 		if err != nil {
 			return Item{}, err
 		}
-		if p == i.Parent && !AllowsParent(i.Kind, kind) {
+		if p == i.Parent && !allowsParent(i.Kind, kind) {
 			return Item{}, ErrInvalid
 		}
 		p = next

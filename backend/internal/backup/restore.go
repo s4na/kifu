@@ -50,8 +50,10 @@ func extract(entry *zip.File, path string) error {
 	return errors.Join(err, dst.Sync(), dst.Close())
 }
 
-// Restore requires an exclusive mode lock. Validate and migrate a private copy first.
-func (s Store) Restore(name string) (string, error) {
+// restore requires an exclusive mode lock. Validate and migrate a private copy first.
+//
+//declscope:shared
+func (s Store) restore(name string) (string, error) {
 	if !archive.MatchString(name) {
 		return "", errors.New("backup list のファイル名を指定してください")
 	}
@@ -73,7 +75,7 @@ func (s Store) Restore(name string) (string, error) {
 		if err := sqlite.Checkpoint(current); err != nil {
 			return "", err
 		}
-		recovery, err = s.Create("before-restore")
+		recovery, err = s.create("before-restore")
 		if err != nil {
 			return "", err
 		}

@@ -23,6 +23,7 @@ import (
 //
 //declscope:shared // Page handlers and rendering use the same document state.
 type document struct {
+	Progress     []item.IssueProgress  `json:"progress,omitempty"`
 	DataVersion  string                `json:"dataVersion,omitempty"`
 	ProjectIDs   []int64               `json:"projectIds,omitempty"`
 	Title        string                `json:"title"`
@@ -296,12 +297,12 @@ func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
 			return
 		}
 		version := s.DataVersion(r.Context())
-		nav, err := s.Items.Browse(r.Context(), item.Browse{Mode: "navigation"})
+		nav, err := s.Items.Browse(r.Context(), item.Browse{Mode: navigationMode(r.URL.Path)})
 		if err != nil {
 			http.Error(w, "項目を取得できません", 500)
 			return
 		}
-		p := document{DataVersion: version, Config: s.Config, Items: nav.Items, Issues: []int64{}, Next: map[string]int64{}}
+		p := document{DataVersion: version, Config: s.Config, Items: nav.Items, Progress: nav.Progress, Issues: []int64{}, Next: map[string]int64{}}
 		if s.Config.Me != "" {
 			p.ScopedViews, err = s.ScopedViews.ListScopedViews(view.ScopedFilter{})
 			if err != nil {
@@ -376,4 +377,11 @@ func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
 	for _, path := range []string{"/{$}", "/initiatives", "/projects", "/issues", "/issues/{id}", "/projects/{id}", "/projects/{id}/edit", "/initiatives/{id}", "/initiatives/{id}/edit", "/views/{id}", "/views/{id}/edit", "/archive", "/work", "/search", "/chat", "/activity", "/members", "/calendars", "/settings", "/settings/sprints", "/reviews", "/reviews/{id}"} {
 		mux.HandleFunc("GET "+path, serve)
 	}
+}
+
+func navigationMode(path string) string {
+	if path == "/initiatives" || path == "/projects" {
+		return "directory"
+	}
+	return "navigation"
 }

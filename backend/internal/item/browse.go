@@ -8,6 +8,7 @@ import (
 )
 
 type BrowseStore interface {
+	DirectoryProgress(context.Context) ([]IssueProgress, error)
 	Browse(ctx context.Context, b Browse) (Page, error)
 	Lookup(ctx context.Context, q Lookup) ([]ItemOption, error)
 	Options(ctx context.Context, q OptionQuery) ([]ItemOption, error)
@@ -25,10 +26,17 @@ type Browse struct {
 	Desc   bool   `json:"desc,omitempty"`
 }
 
+type IssueProgress struct {
+	ID    int64 `json:"id"`
+	Done  int   `json:"done"`
+	Total int   `json:"total"`
+}
+
 type Page struct {
-	ProjectIDs []int64 `json:"project_ids,omitempty"`
-	Items      []Item  `json:"items"`
-	Next       int64   `json:"next,omitempty" jsonschema:"ID of the first omitted issue, also the insertion point after the last visible card."`
+	Progress   []IssueProgress `json:"progress,omitempty"`
+	ProjectIDs []int64         `json:"project_ids,omitempty"`
+	Items      []Item          `json:"items"`
+	Next       int64           `json:"next,omitempty" jsonschema:"ID of the first omitted issue, also the insertion point after the last visible card."`
 }
 
 func (s Service) Browse(ctx context.Context, b Browse) (Page, error) {
@@ -36,6 +44,13 @@ func (s Service) Browse(ctx context.Context, b Browse) (Page, error) {
 		return Page{}, ErrInvalid
 	}
 	switch b.Mode {
+	case "directory":
+		page, err := s.stores.Navigation.Browse(ctx, Browse{Mode: "navigation"})
+		if err != nil {
+			return Page{}, err
+		}
+		page.Progress, err = s.stores.Navigation.DirectoryProgress(ctx)
+		return page, err
 	case "navigation", "dashboard", "progress", "gantt", "schedule":
 	case "kanban":
 		if !issue.ValidStatus(b.Status) {

@@ -8,7 +8,7 @@ import (
 	"github.com/s4na/kifu/internal/view"
 )
 
-//declscope:shared
+//declscope:shared // Listing and filtering share the query representation.
 type listQuery struct {
 	ID             int64
 	Kind           string
@@ -17,19 +17,19 @@ type listQuery struct {
 	view.Query
 }
 
-//declscope:shared
+//declscope:shared // Item queries share search predicate construction.
 func search(f item.Filter) listQuery {
 	return listQuery{ID: f.ID, Kind: f.Kind, Query: view.Parse(f.Query)}
 }
 
-//declscope:shared
+//declscope:shared // View queries share filter translation.
 func viewSearch(mode, query string) listQuery {
 	return listQuery{Kind: "issue", Query: view.Parse(query), HasReleaseDate: mode == "schedule"}
 }
 
 // Narrow the rows before loading bodies, tags and Todo lists.
 //
-//declscope:shared
+//declscope:shared // List and count queries must apply matching predicates.
 func (s Repository) predicates(q listQuery) (string, []any) {
 	var clauses []string
 	var args []any

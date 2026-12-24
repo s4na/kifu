@@ -30,5 +30,5 @@ type NotificationList struct {
 	Next          int64          `json:"next,omitzero"`
 }
 
-//declscope:shared
+//declscope:shared // Notification operations report missing identity consistently.
 var errLoginRequired = errors.New("ログインが必要です")

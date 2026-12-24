@@ -17,7 +17,7 @@ import (
 )
 
 //go:embed demo.yaml
-//declscope:shared
+//declscope:shared // Demo setup and date refresh use the same fixture.
 var demoYAML []byte
 
 // CLI commands start a new process for each operation. Check and seed

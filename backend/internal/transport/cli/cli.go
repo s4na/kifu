@@ -24,7 +24,7 @@ import (
 	"github.com/s4na/kifu/internal/search"
 )
 
-//declscope:shared
+//declscope:shared // CLI subcommands share the usage error classification.
 var errUsage = errors.New("コマンドを確認してください。使い方は kifu --help で確認できます")
 
 func Run(s app.Services, args []string) (any, error) {
@@ -286,7 +286,7 @@ func runReview(s review.Service, action string, fs *flag.FlagSet, args []string)
 	}
 }
 
-//declscope:shared
+//declscope:shared // CLI subcommands accept the same target identifier syntax.
 func targetID(args []string) (int64, error) {
 	if len(args) == 0 {
 		return 0, errUsage
@@ -393,7 +393,7 @@ func decimalFlag[T int | int64](fs *flag.FlagSet, dst *T, name, usage string) {
 	})
 }
 
-//declscope:shared
+//declscope:shared // CLI subcommands share flag parsing and help handling.
 func parse(fs *flag.FlagSet, args []string) error {
 	if err := fs.Parse(args); err != nil {
 		return err

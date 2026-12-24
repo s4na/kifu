@@ -142,7 +142,7 @@ type testDB struct {
 	Services
 }
 
-//declscope:shared
+//declscope:shared // Integration suites use the same database setup.
 func openTest(path string) (testDB, error) {
 	db, err := sqlite.Open(path)
 	if err != nil {
@@ -225,7 +225,8 @@ func TestDataVersion(t *testing.T) {
 		previous = version()
 	}
 	a.SetMaxIdleConns(0)
-	if version() == version() {
+	previous = version()
+	if version() == previous {
 		t.Fatal("reused version across connections")
 	}
 }

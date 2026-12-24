@@ -11,7 +11,7 @@ import (
 
 // Compare editable values inside the write transaction. Only the latest undo slot keeps prior values.
 //
-//declscope:shared
+//declscope:shared // Mutations capture the same pre-change state for history.
 func snapshot(tx sqlite.Tx, id int64) (map[string]string, error) {
 	if id == 0 || tx.Source == "" {
 		return nil, nil
@@ -29,7 +29,7 @@ func snapshot(tx sqlite.Tx, id int64) (map[string]string, error) {
 	return fields, err
 }
 
-//declscope:shared
+//declscope:shared // History and mutation handling compare the same fields.
 func (s Repository) changed(tx sqlite.Tx, id int64, before map[string]string, assignments []issue.Assignment) error {
 	a := activity.Activity{ItemID: id, Action: "create"}
 	if before != nil {
@@ -60,7 +60,7 @@ func (s Repository) changed(tx sqlite.Tx, id int64, before map[string]string, as
 	return reversible(tx, a, before)
 }
 
-//declscope:shared
+//declscope:shared // Undo and history must agree on reversible operations.
 func reversible(tx sqlite.Tx, a activity.Activity, before map[string]string) error {
 	if tx.Source == "" {
 		return nil

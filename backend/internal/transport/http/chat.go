@@ -39,7 +39,7 @@ func validChat(body []byte) bool {
 	return true
 }
 
-//declscope:shared
+//declscope:shared // The router wires the chat streaming endpoint.
 func chat(w http.ResponseWriter, r *http.Request, in *bufio.Reader, out io.Writer) {
 	if r.Header.Get("Content-Type") != "application/json" || r.URL.RawQuery != "" {
 		http.Error(w, "チャットの送信形式が不正です。", http.StatusBadRequest)
@@ -89,7 +89,7 @@ func chat(w http.ResponseWriter, r *http.Request, in *bufio.Reader, out io.Write
 			}
 		}
 		// Consume the final event before another call can use the same pipe.
-		fmt.Fprintln(out, "cancel")
+		_, _ = fmt.Fprintln(out, "cancel")
 		for range replies {
 		}
 		return

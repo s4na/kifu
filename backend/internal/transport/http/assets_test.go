@@ -60,7 +60,7 @@ func TestPageAndAssetDelivery(t *testing.T) {
 			t.Fatal(err)
 		}
 		body, err := io.ReadAll(reader)
-		reader.Close()
+		_ = reader.Close()
 		if err != nil || string(body) != plain.Body.String() {
 			t.Fatalf("%s: decoded response differs from original: %v", path, err)
 		}

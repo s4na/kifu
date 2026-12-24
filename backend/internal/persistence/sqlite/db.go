@@ -30,7 +30,7 @@ func Open(path string) (DB, error) {
 	}
 	db.SetMaxOpenConns(1)
 	if err := migrate(db, migrations); err != nil {
-		db.Close()
+		_ = db.Close()
 		return DB{}, err
 	}
 	return DB{DB: db, source: "web"}, nil
@@ -63,7 +63,7 @@ var digits = regexp.MustCompile(`[0-9]+`)
 
 // Sort numbered titles such as 作業2 before 作業10 without converting long IDs to ints.
 //
-//declscope:shared
+//declscope:shared // Native and WASM drivers register the same sorting function.
 func sortKey(value string) string {
 	return digits.ReplaceAllStringFunc(strings.ToLower(value), func(run string) string {
 		n := strings.TrimLeft(run, "0")

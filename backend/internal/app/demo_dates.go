@@ -12,7 +12,7 @@ import (
 // The demo container uses UTC. Use the launcher's local day for the seed
 // without changing the clock used for ordinary application timestamps.
 //
-//declscope:shared
+//declscope:shared // Demo setup and date refresh must agree on the reference date.
 func demoNow() time.Time {
 	now := time.Now()
 	if zone, err := time.Parse("-0700", os.Getenv("KIFU_DEMO_OFFSET")); err == nil {
@@ -24,7 +24,7 @@ func demoNow() time.Time {
 // Move the sample timeline. Keep the original time of day
 // and the intervals between records, including across year boundaries.
 //
-//declscope:shared
+//declscope:shared // Demo initialization and refresh share the fixture layout.
 func demoData(now time.Time) []byte {
 	const format = time.DateOnly
 	anchor, _ := time.Parse(format, "2026-12-17")
@@ -49,7 +49,7 @@ func (s Services) RefreshDemoDates() error {
 	return s.refreshDemoDates(demoNow())
 }
 
-//declscope:shared
+//declscope:shared // Demo startup refreshes dates in existing data.
 func (s Services) refreshDemoDates(now time.Time) error {
 	tx, err := s.db.Begin()
 	if err != nil {

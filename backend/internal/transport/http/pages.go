@@ -21,7 +21,7 @@ import (
 
 // A document is selected by Go on every navigation. Solid enhances the delivered page.
 //
-//declscope:shared
+//declscope:shared // Page handlers and rendering use the same document state.
 type document struct {
 	DataVersion  string                `json:"dataVersion,omitempty"`
 	ProjectIDs   []int64               `json:"projectIds,omitempty"`
@@ -268,7 +268,7 @@ func (p *document) load(ctx context.Context, svc item.Service) ([]item.Item, err
 //go:embed preview.html
 var preview string
 
-//declscope:shared
+//declscope:shared // Server setup installs the page endpoints together.
 func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
 	layout, err := fs.ReadFile(files, "index.html")
 	if err != nil {
@@ -367,11 +367,11 @@ func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
 		if acceptsGzip(r) {
 			w.Header().Set("Content-Encoding", "gzip")
 			z, _ := gzip.NewWriterLevel(w, gzip.BestSpeed)
-			z.Write(buf.Bytes())
-			z.Close()
+			_, _ = z.Write(buf.Bytes())
+			_ = z.Close()
 			return
 		}
-		w.Write(buf.Bytes())
+		_, _ = w.Write(buf.Bytes())
 	})
 	for _, path := range []string{"/{$}", "/initiatives", "/projects", "/issues", "/issues/{id}", "/projects/{id}", "/projects/{id}/edit", "/initiatives/{id}", "/initiatives/{id}/edit", "/views/{id}", "/views/{id}/edit", "/archive", "/work", "/search", "/chat", "/activity", "/members", "/calendars", "/settings", "/settings/sprints", "/reviews", "/reviews/{id}"} {
 		mux.HandleFunc("GET "+path, serve)

@@ -20,7 +20,7 @@ func testAPI(t *testing.T) func(string, string) *httptest.ResponseRecorder {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { db.Close() })
+	t.Cleanup(func() { _ = db.Close() })
 	handler := routes(app.New(db), fstest.MapFS{}, "test", "7412", t.TempDir())
 	return func(path, body string) *httptest.ResponseRecorder {
 		t.Helper()

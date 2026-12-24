@@ -15,7 +15,7 @@ func (s Repository) ListView(mode, query string) ([]item.Item, error) {
 	return s.list(viewSearch(mode, query))
 }
 
-//declscope:shared
+//declscope:shared // Archive management and restore share snapshot discovery.
 func (s Repository) list(q listQuery) ([]item.Item, error) {
 	where, args := s.predicates(q)
 	details := "body,related_urls"
@@ -30,14 +30,14 @@ func (s Repository) list(q listQuery) ([]item.Item, error) {
 	return readItems(rows, q)
 }
 
-//declscope:shared
+//declscope:shared // Item queries and hook snapshots require the same column order.
 const summaryColumns = `recurrence,resume_date,release_date,assignments,planned_start,planned_end,todos,coalesce(board_order,0),id,version,kind,title,parent_id,status,due,mode,query,coalesce(archived_at,''),
  archive_reason, (SELECT json_group_array(json_object('user',user,'actual_hours',minutes/60.0))
  FROM (SELECT user,sum(minutes) minutes FROM work_logs WHERE issue_id=items.id GROUP BY user)),
  coalesce(updated_at,''),coalesce(created_at,''),coalesce(completed_at,''),
  coalesce((SELECT group_concat(tag,' ') FROM issue_tags WHERE issue_id=items.id),'')`
 
-//declscope:shared
+//declscope:shared // Multiple item queries return the same summary rows.
 func readItems(rows *sql.Rows, q listQuery) ([]item.Item, error) {
 	defer rows.Close()
 	out := []item.Item{}

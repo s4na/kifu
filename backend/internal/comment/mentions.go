@@ -11,7 +11,7 @@ import (
 // can change or be shared by more than one person.
 var mention = regexp.MustCompile(`@\{(user|team|group):([a-zA-Z0-9_.:-]{1,128})\}`)
 
-//declscope:shared
+//declscope:shared // Comment operations use the same mention parser.
 func mentionedUsers(body string, d directory.Directory) map[string]bool {
 	if len(d.Users) == 0 || !strings.Contains(body, "@{") {
 		return nil

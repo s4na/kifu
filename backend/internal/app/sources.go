@@ -18,7 +18,7 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-//declscope:shared
+//declscope:shared // Directory setup consumes the source configuration.
 type directoryConfig struct {
 	directory.Settings `yaml:",inline"`
 	Source             string                   `yaml:"source"`
@@ -41,7 +41,7 @@ func JSONDirectoryPath(mode string, data []byte, dir string) (string, error) {
 	return filepath.Join(dir, "directory.json"), nil
 }
 
-//declscope:shared
+//declscope:shared // Directory setup loads the configured member sources.
 func (c directoryConfig) load(dir, transport string, authenticated bool) (directory.Settings, error) {
 	if c.Source != "google" && (c.Google != nil || c.Access != nil) {
 		return directory.Settings{}, errors.New("directory.google と directory.access は source: google の場合だけ指定できます")

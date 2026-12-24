@@ -14,7 +14,7 @@ import (
 
 // Editing tabs renew a short lease. A closed tab cannot block updates forever.
 //
-//declscope:shared
+//declscope:shared // Routing wires the reload endpoint implemented separately.
 func reloadHandler(generation string, version func(context.Context) string) http.HandlerFunc {
 	var mu sync.Mutex
 	var until time.Time
@@ -40,13 +40,13 @@ func reloadHandler(generation string, version func(context.Context) string) http
 		if data {
 			state["dataVersion"] = version(r.Context())
 		}
-		json.NewEncoder(w).Encode(state)
+		_ = json.NewEncoder(w).Encode(state)
 	}
 }
 
 // Let writes and pending dictation finish before releasing SQLite.
 //
-//declscope:shared
+//declscope:shared // Server startup delegates graceful shutdown to the serving loop.
 func serve(server *http.Server) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

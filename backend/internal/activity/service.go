@@ -5,7 +5,7 @@ type Store interface {
 }
 
 type Service struct {
-	//declscope:shared
+	//declscope:shared // Operations in the activity slice share one injected store.
 	store Store
 }
 

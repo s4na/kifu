@@ -20,13 +20,13 @@ import (
 	"github.com/s4na/kifu/internal/view"
 )
 
-//declscope:shared
+//declscope:shared // Route registration shares the service callback type.
 type serviceHandler func(app.Services, http.ResponseWriter, *http.Request)
 
 type JSONRoute struct {
 	Method, Path  string
 	Input, Output reflect.Type
-	//declscope:shared
+	//declscope:shared // Routes use a common JSON handler adapter.
 	handler serviceHandler
 }
 
@@ -47,7 +47,7 @@ func JSONRoutes() []JSONRoute {
 			Method: http.MethodGet, Path: "/api/config", Output: reflect.TypeFor[app.Config](),
 			handler: func(s app.Services, w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Content-Type", "application/json")
-				json.NewEncoder(w).Encode(s.Config)
+				_ = json.NewEncoder(w).Encode(s.Config)
 			},
 		},
 		{
@@ -59,7 +59,7 @@ func JSONRoutes() []JSONRoute {
 					return
 				}
 				w.Header().Set("Content-Type", "application/json")
-				json.NewEncoder(w).Encode(v)
+				_ = json.NewEncoder(w).Encode(v)
 			},
 		},
 		post("/api/calendars", calendars, calendar.Service.ListCalendars),
@@ -87,7 +87,7 @@ func JSONRoutes() []JSONRoute {
 					return
 				}
 				w.Header().Set("Content-Type", "application/json")
-				json.NewEncoder(w).Encode(counts)
+				_ = json.NewEncoder(w).Encode(counts)
 			},
 		},
 		post("/api/review", reviews, review.Service.Create),
@@ -123,7 +123,7 @@ func post[S, I, O any](path string, selectService func(app.Services) S, fn func(
 	return postContext(path, selectService, func(service S, _ context.Context, in I) (O, error) { return fn(service, in) })
 }
 
-//declscope:shared
+//declscope:shared // Service routes share JSON request and response handling.
 func endpoint[I, O any](fn func(I) (O, error)) http.HandlerFunc {
 	return contextEndpoint(func(_ context.Context, in I) (O, error) { return fn(in) })
 }
@@ -151,6 +151,6 @@ func contextEndpoint[I, O any](fn func(context.Context, I) (O, error)) http.Hand
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(out)
+		_ = json.NewEncoder(w).Encode(out)
 	}
 }

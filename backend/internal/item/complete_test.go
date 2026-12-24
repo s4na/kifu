@@ -11,20 +11,20 @@ import (
 	"github.com/s4na/kifu/internal/persistence/sqlite"
 )
 
-//declscope:shared
+//declscope:shared // Item tests share the database fixture type.
 type testItems struct {
 	item.Service
 	repo *itemstore.Repository
 }
 
-//declscope:shared
+//declscope:shared // Item tests need the same initialized store.
 func openItems(t *testing.T, path string) testItems {
 	t.Helper()
 	db, err := sqlite.Open(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { db.Close() })
+	t.Cleanup(func() { _ = db.Close() })
 	repo := &itemstore.Repository{DB: db}
 	return testItems{Service: item.New(repo.Ports()), repo: repo}
 }

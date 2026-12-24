@@ -7,7 +7,7 @@ type Store interface {
 }
 
 type ScopedService struct {
-	//declscope:shared
+	//declscope:shared // Operations in the view slice share one injected store.
 	store Store
 }
 

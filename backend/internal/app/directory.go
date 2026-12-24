@@ -29,7 +29,7 @@ func (s Services) ReadOnly(id string) bool {
 	})
 }
 
-//declscope:shared
+//declscope:shared // Service initialization delegates directory configuration.
 func (s *Services) configureDirectory(cfg directory.Settings) error {
 	root, err := cfg.Load(os.DirFS("/directory"))
 	if err != nil {

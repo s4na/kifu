@@ -13,7 +13,7 @@ import (
 	"github.com/s4na/kifu/internal/app"
 )
 
-//declscope:shared
+//declscope:shared // Signaling handlers and protocol tests share the request shape.
 type signalRequest struct {
 	Issue         int64  `json:"issue"`
 	Version       int64  `json:"version"`
@@ -30,7 +30,7 @@ type description struct {
 	SDP  string `json:"sdp"`
 }
 
-//declscope:shared
+//declscope:shared // Socket delivery and signaling track the same participant.
 type participant struct {
 	id, member, handle string
 	issue, version     int64
@@ -40,7 +40,7 @@ type participant struct {
 	socket             *socketClient
 }
 
-//declscope:shared
+//declscope:shared // Collaboration handlers use a common participant snapshot.
 type roster struct {
 	Session   string            `json:"session"`
 	ID        string            `json:"id"`
@@ -51,7 +51,7 @@ type roster struct {
 	STUN      string            `json:"stun,omitempty"`
 }
 
-//declscope:shared
+//declscope:shared // Signaling and sockets coordinate through one broker.
 type broker struct {
 	mu       sync.Mutex
 	sessions map[string]*participant
@@ -64,7 +64,7 @@ func (b *broker) remove(session string) {
 	delete(b.sessions, session)
 }
 
-//declscope:shared
+//declscope:shared // The router exposes the broker signaling endpoint.
 func (b *broker) signal(s app.Services) http.HandlerFunc {
 	sockets := s.Collaboration.Transport == "websocket"
 	relay := s.Collaboration.TURN.Enabled
@@ -184,6 +184,6 @@ func (b *broker) signal(s app.Services) http.HandlerFunc {
 		}
 		mu.Unlock()
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(out)
+		_ = json.NewEncoder(w).Encode(out)
 	}
 }

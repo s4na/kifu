@@ -39,7 +39,7 @@ func (r Rule) Upcoming(current Occurrence, c Calendar, count int) ([]Occurrence,
 		return nil, errors.New("繰り返すイシューには期限を指定してください")
 	}
 	result := []Occurrence{}
-	if (r.Unit == "monthly" || r.Unit == "yearly") && current.MonthlyDay == 0 {
+	if (r.unit == "monthly" || r.unit == "yearly") && current.MonthlyDay == 0 {
 		current.MonthlyDay = base.Day()
 	}
 	// Reuse the next open date when many candidates fall in one closure.
@@ -129,11 +129,11 @@ func (b businessDays) move(d time.Time, n int) (time.Time, error) {
 }
 
 func (r Rule) advance(d time.Time, day int, b businessDays) (time.Time, bool, error) {
-	switch r.Unit {
+	switch r.unit {
 	case "daily":
-		return d.AddDate(0, 0, r.Interval), true, nil
+		return d.AddDate(0, 0, r.interval), true, nil
 	case "business":
-		next, err := b.move(d, r.Interval)
+		next, err := b.move(d, r.interval)
 		return next, true, err
 	case "weekdays":
 		d = d.AddDate(0, 0, 1)
@@ -142,36 +142,36 @@ func (r Rule) advance(d time.Time, day int, b businessDays) (time.Time, bool, er
 		}
 		return d, true, nil
 	case "weekly":
-		if r.Days == "" {
-			return d.AddDate(0, 0, 7*r.Interval), true, nil
+		if r.days == "" {
+			return d.AddDate(0, 0, 7*r.interval), true, nil
 		}
 		for {
 			d = d.AddDate(0, 0, 1)
 			if d.Weekday() == time.Monday {
-				d = d.AddDate(0, 0, 7*(r.Interval-1))
+				d = d.AddDate(0, 0, 7*(r.interval-1))
 			}
-			if strings.ContainsRune(r.Days, '0'+rune(d.Weekday())) {
+			if strings.ContainsRune(r.days, '0'+rune(d.Weekday())) {
 				return d, true, nil
 			}
 		}
 	}
 	y, m, _ := d.Date()
-	if r.Unit == "yearly" {
-		y += r.Interval
-		if r.Month != 0 {
-			m = time.Month(r.Month)
+	if r.unit == "yearly" {
+		y += r.interval
+		if r.month != 0 {
+			m = time.Month(r.month)
 		}
 	} else {
-		m += time.Month(r.Interval)
+		m += time.Month(r.interval)
 	}
 	first := time.Date(y, m, 1, 0, 0, 0, 0, time.UTC)
 	last := first.AddDate(0, 1, -1)
-	if r.Business != 0 {
+	if r.business != 0 {
 		start, step := first, 1
-		if r.Business < 0 {
+		if r.business < 0 {
 			start, step = last, -1
 		}
-		for left := r.Business; start.Month() == first.Month(); start = start.AddDate(0, 0, step) {
+		for left := r.business; start.Month() == first.Month(); start = start.AddDate(0, 0, step) {
 			ok, err := b.working(start)
 			if err != nil {
 				return first, false, err
@@ -185,16 +185,16 @@ func (r Rule) advance(d time.Time, day int, b businessDays) (time.Time, bool, er
 		}
 		return first, false, nil
 	}
-	if r.Ordinal == -1 {
-		return last.AddDate(0, 0, -int((last.Weekday()-r.Weekday+7)%7)), true, nil
+	if r.ordinal == -1 {
+		return last.AddDate(0, 0, -int((last.Weekday()-r.weekday+7)%7)), true, nil
 	}
-	if r.Ordinal > 0 {
-		day = 1 + int((r.Weekday-first.Weekday()+7)%7) + 7*(r.Ordinal-1)
+	if r.ordinal > 0 {
+		day = 1 + int((r.weekday-first.Weekday()+7)%7) + 7*(r.ordinal-1)
 		if day > last.Day() {
 			return first, false, nil
 		}
-	} else if r.Day > 0 {
-		day = r.Day
+	} else if r.day > 0 {
+		day = r.day
 	}
 	return first.AddDate(0, 0, min(day, last.Day())-1), true, nil
 }

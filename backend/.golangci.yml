@@ -1,8 +1,24 @@
 version: "2"
 linters:
   default: none
-  enable: [depguard, interfacebloat]
+  enable: [depguard, forbidigo, interfacebloat]
+  exclusions:
+    rules:
+      # Match the domain packages checked by depguard below.
+      - linters: [forbidigo]
+        path-except: '^internal/((issue|initiative|project|recurrence|fractional|concurrency)|[^/]+/domain)/'
+      - linters: [forbidigo]
+        path: '_test\.go$'
   settings:
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: '^time\.(Now|Since|Until)$'
+          pkg: '^time$'
+          msg: Pass the current time into the domain operation.
+        - pattern: '^rand\.((Uint|Int)(31|32|63|64)?[nN]?|N|Float32|Float64|ExpFloat64|NormFloat64|Perm|Shuffle|Seed|Read|Reader|Prime|Text)$'
+          pkg: '^(crypto/rand|math/rand(/v2)?)$'
+          msg: Generate random values outside the domain and pass them in.
     interfacebloat:
       max: 6
     depguard:

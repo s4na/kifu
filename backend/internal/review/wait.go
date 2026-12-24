@@ -15,7 +15,7 @@ type Delivery struct {
 	Messages []Message `json:"messages,omitempty"`
 }
 
-var ErrPending = errors.New("回答待ち")
+var errPending = errors.New("回答待ち")
 
 // Wait returns explanations immediately, but releases execution requests only
 // when the whole group has been answered. One receiver claims each message.
@@ -37,7 +37,7 @@ func (s Service) Wait(ctx context.Context, req WaitRequest, timeout time.Duratio
 			return Delivery{}, err
 		}
 		result, err := s.store.Receive(ctx, req.Keys)
-		if !errors.Is(err, ErrPending) {
+		if !errors.Is(err, errPending) {
 			return result, err
 		}
 		select {
@@ -84,7 +84,7 @@ func SelectDelivery(keys []string, read func(string) ([]Message, int, error)) (D
 		keys = []string{explainKey}
 		result = Delivery{Intent: "explain", Messages: []Message{explain}}
 	} else if len(ready) != len(keys) {
-		return Delivery{}, nil, ErrPending
+		return Delivery{}, nil, errPending
 	}
 	return result, keys, nil
 }

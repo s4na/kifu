@@ -55,14 +55,14 @@ func TestBackup(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer lock.Close()
-	list, err := s.List()
+	list, err := s.list()
 	if err != nil || len(list) != 1 {
 		t.Fatal(list, err)
 	}
-	if _, err := s.Restore("../bad"); err == nil {
+	if _, err := s.restore("../bad"); err == nil {
 		t.Fatal("unsafe name")
 	}
-	previous, err := s.Restore(list[0])
+	previous, err := s.restore(list[0])
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,7 +81,7 @@ func TestBackup(t *testing.T) {
 	if b, err := os.ReadFile(file); err != nil || string(b) != "example" {
 		t.Fatal(err)
 	}
-	if _, err := s.Restore(previous); err != nil {
+	if _, err := s.restore(previous); err != nil {
 		t.Fatal(err)
 	}
 	verify("変更後")

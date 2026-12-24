@@ -44,13 +44,13 @@ type Config struct {
 }
 
 type Services struct {
-	//declscope:shared
+	//declscope:shared // Service wiring and application lifecycle operate on the same database.
 	db sqlite.DB
-	//declscope:shared
+	//declscope:shared // Service binding and directory updates use the same roster.
 	roster directory.Directory
-	//declscope:shared
+	//declscope:shared // Directory setup retains users from the legacy configuration.
 	legacyUsers []string
-	//declscope:shared
+	//declscope:shared // Directory refresh and actor lookup share the login index.
 	logins        map[string]string
 	Calendars     calendar.Service
 	People        directory.Service
@@ -85,7 +85,7 @@ func New(db sqlite.DB) Services {
 	return s
 }
 
-//declscope:shared
+//declscope:shared // Startup and actor changes must wire the same services.
 func (s *Services) bind(actor string, d directory.Directory) {
 	db := s.db
 	db.Actor = actor

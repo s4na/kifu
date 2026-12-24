@@ -20,13 +20,13 @@ import (
 	"github.com/s4na/kifu/internal/view"
 )
 
-//declscope:shared
+//declscope:shared // Route registration shares the service callback type.
 type serviceHandler func(app.Services, http.ResponseWriter, *http.Request)
 
 type JSONRoute struct {
 	Method, Path  string
 	Input, Output reflect.Type
-	//declscope:shared
+	//declscope:shared // Routes use a common JSON handler adapter.
 	handler serviceHandler
 }
 
@@ -123,7 +123,7 @@ func post[S, I, O any](path string, selectService func(app.Services) S, fn func(
 	return postContext(path, selectService, func(service S, _ context.Context, in I) (O, error) { return fn(service, in) })
 }
 
-//declscope:shared
+//declscope:shared // Service routes share JSON request and response handling.
 func endpoint[I, O any](fn func(I) (O, error)) http.HandlerFunc {
 	return contextEndpoint(func(_ context.Context, in I) (O, error) { return fn(in) })
 }

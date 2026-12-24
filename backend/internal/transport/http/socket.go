@@ -15,13 +15,13 @@ type socketFrame struct {
 	data []byte
 }
 
-//declscope:shared
+//declscope:shared // Signaling must track the active socket for each participant.
 type socketClient struct {
 	out    chan socketFrame
 	cancel context.CancelFunc
 }
 
-//declscope:shared
+//declscope:shared // Connection setup and socket checks must agree on the scheme.
 func socketScheme(r *http.Request) string {
 	if r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https" {
 		return "wss"
@@ -72,7 +72,7 @@ func (b *broker) announce(me *participant) {
 
 var cursorPosition = regexp.MustCompile(`^[0-9]{1,6}$`)
 
-//declscope:shared
+//declscope:shared // The router exposes the live collaboration socket.
 func (b *broker) socket(w http.ResponseWriter, r *http.Request) {
 	user, ok := currentUser(r)
 	scheme := "http"

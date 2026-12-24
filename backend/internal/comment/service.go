@@ -8,7 +8,7 @@ type Store interface {
 }
 
 type Service struct {
-	//declscope:shared
+	//declscope:shared // Operations in the comment slice share one injected store.
 	store     Store
 	Directory directory.Directory
 }

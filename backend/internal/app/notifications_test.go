@@ -28,7 +28,7 @@ func notificationDB(t *testing.T) (sqlite.DB, directory.Directory) {
 	}
 }
 
-//declscope:shared
+//declscope:shared // Integration tests use the same member setup.
 func member(db sqlite.DB, id string, d directory.Directory) Services {
 	s := New(db)
 	s.bind(id, d)

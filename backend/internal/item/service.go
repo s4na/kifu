@@ -11,7 +11,7 @@ type Stores struct {
 }
 
 type Service struct {
-	//declscope:shared
+	//declscope:shared // Item use cases select their own port from the injected stores.
 	stores Stores
 	Users  []string
 }

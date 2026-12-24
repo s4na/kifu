@@ -52,7 +52,7 @@ func extract(entry *zip.File, path string) error {
 
 // restore requires an exclusive mode lock. Validate and migrate a private copy first.
 //
-//declscope:shared
+//declscope:shared // Restore tests exercise the archive replacement procedure.
 func (s Store) restore(name string) (string, error) {
 	if !archive.MatchString(name) {
 		return "", errors.New("backup list のファイル名を指定してください")

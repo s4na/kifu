@@ -18,13 +18,13 @@ import (
 	_ "github.com/mattn/go-sqlite3"
 )
 
-//declscope:shared
+//declscope:shared // Backup and restore must agree on the database entry name.
 const filename = "kifu.sqlite3"
 
-//declscope:shared
+//declscope:shared // Backup and restore accept the same image paths.
 var image = regexp.MustCompile(`^images/issues/[0-9a-f-]{36}\.(jpg|png|webp|gif)$`)
 
-//declscope:shared
+//declscope:shared // Backup and restore validate the same archive naming scheme.
 var archive = regexp.MustCompile(`^(auto-[0-9]{8}|(manual|before-restore)-[0-9]{8}T[0-9]{6}\.[0-9]{9})\.zip$`)
 
 type Store struct{ Dir string }
@@ -45,10 +45,10 @@ func (s Store) Lock(exclusive bool) (*os.File, error) {
 	return f, nil
 }
 
-//declscope:shared
+//declscope:shared // Backup and restore resolve archives under the same directory.
 func (s Store) path(name string) string { return filepath.Join(s.Dir, "backups", name) }
 
-//declscope:shared
+//declscope:shared // Archive management and restore share snapshot discovery.
 func (s Store) list() ([]string, error) {
 	names := []string{}
 	entries, err := os.ReadDir(s.path(""))
@@ -93,7 +93,7 @@ func (s Store) Daily() error {
 	return nil
 }
 
-//declscope:shared
+//declscope:shared // Restore saves a safety snapshot using the standard backup flow.
 func (s Store) create(prefix string) (string, error) {
 	name := prefix + "-" + time.Now().UTC().Format("20060102T150405.000000000") + ".zip"
 	return name, s.save(name)

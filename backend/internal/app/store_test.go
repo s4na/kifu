@@ -142,7 +142,7 @@ type testDB struct {
 	Services
 }
 
-//declscope:shared
+//declscope:shared // Integration suites use the same database setup.
 func openTest(path string) (testDB, error) {
 	db, err := sqlite.Open(path)
 	if err != nil {

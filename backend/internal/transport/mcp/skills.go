@@ -17,7 +17,7 @@ var skillText string
 
 const skillURI = "skill://kifu/SKILL.md"
 
-//declscope:shared
+//declscope:shared // MCP setup needs the skills extension identifier.
 const skillsExtension = "io.modelcontextprotocol/skills"
 
 type skillParams struct {
@@ -47,7 +47,7 @@ type skillResult struct {
 	Skill      *skillEntry  `json:"skill,omitempty"`
 }
 
-//declscope:shared
+//declscope:shared // The MCP server registers skills alongside task tools.
 func registerSkills(server *mcp.Server) error {
 	header, _, ok := strings.Cut(strings.TrimPrefix(skillText, "---\n"), "\n---\n")
 	var meta map[string]string

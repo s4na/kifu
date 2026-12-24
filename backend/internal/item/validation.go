@@ -89,7 +89,7 @@ func Normalize(i Item) (Item, error) {
 	return i, nil
 }
 
-//declscope:shared
+//declscope:shared // Save and hierarchy checks enforce the same parent constraints.
 func allowsParent(child, parent string) bool {
 	switch child {
 	case "project":

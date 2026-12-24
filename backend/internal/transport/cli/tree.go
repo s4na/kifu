@@ -12,7 +12,7 @@ import (
 // Text is printed verbatim instead of being encoded as JSON.
 type Text string
 
-//declscope:shared
+//declscope:shared // The CLI dispatcher delegates tree rendering to a separate file.
 func tree(s item.Service, kind string, args []string) (Text, error) {
 	name := "kifu tree"
 	if kind != "" {

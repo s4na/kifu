@@ -7,7 +7,7 @@ import (
 	"github.com/s4na/kifu/internal/persistence/sqlite"
 )
 
-//declscope:shared
+//declscope:shared // Item mutations need the same persisted issue state.
 func issueState(tx sqlite.Tx, id int64) (issue.State, error) {
 	var state issue.State
 	var rows string

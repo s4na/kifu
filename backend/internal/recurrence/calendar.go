@@ -24,7 +24,7 @@ func StandardCalendar() Calendar {
 	return Calendar{Name: "標準", Closed: "06", Japan: true, Holidays: []string{}, Open: []string{}}
 }
 
-//declscope:shared
+//declscope:shared // Scheduling operations share the compiled working calendar.
 type businessDays struct {
 	//declscope:private
 	calendar Calendar
@@ -32,7 +32,7 @@ type businessDays struct {
 	exceptions map[string]bool
 }
 
-//declscope:shared
+//declscope:shared // Recurrence calculations need a consistent calendar.
 func (c Calendar) compile() (businessDays, error) {
 	b := businessDays{c, map[string]bool{}}
 	if c.ID < 0 || c.Version < 0 || strings.TrimSpace(c.Name) == "" || utf8.RuneCountInString(c.Name) > 80 || !validWeekdays(c.Closed) || len(c.Closed) == 7 {
@@ -63,7 +63,7 @@ func (c Calendar) compile() (businessDays, error) {
 
 func (c Calendar) Validate() error { _, err := c.compile(); return err }
 
-//declscope:shared
+//declscope:shared // Parsing and calendar validation must accept the same weekdays.
 func validWeekdays(s string) bool {
 	for i, d := range s {
 		if d < '0' || d > '6' || strings.ContainsRune(s[:i], d) {
@@ -80,7 +80,7 @@ func CheckHolidayYear(year int) error {
 	return nil
 }
 
-//declscope:shared
+//declscope:shared // Recurrence rules must skip the same nonworking dates.
 func (b businessDays) working(d time.Time) (bool, error) {
 	if v, ok := b.exceptions[d.Format(time.DateOnly)]; ok {
 		return v, nil

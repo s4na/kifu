@@ -14,7 +14,7 @@ import (
 // Only the local launcher owns the Codex process. Serialize the single
 // request/response pipe, including draining a cancelled request's reply.
 //
-//declscope:shared
+//declscope:shared // Server setup wires the Codex voice endpoint.
 func codexHandler(in io.Reader, out io.Writer) http.HandlerFunc {
 	var busy sync.Mutex
 	var cached string

@@ -15,7 +15,7 @@ import (
 // Only files with Vite's content hash can be reused across releases.
 var fingerprint = regexp.MustCompile(`-[a-zA-Z0-9_-]{8}\.(m?js|css)$`)
 
-//declscope:shared
+//declscope:shared // Server setup wires the embedded asset handler.
 func staticFiles(files fs.FS) http.Handler {
 	plain := http.FileServerFS(files)
 	// Bound the cache to the embedded files. Large optional bundles (voice,
@@ -55,7 +55,7 @@ func staticFiles(files fs.FS) http.Handler {
 	})
 }
 
-//declscope:shared
+//declscope:shared // Static and rendered responses negotiate compression consistently.
 func acceptsGzip(r *http.Request) bool {
 	for _, value := range r.Header.Values("Accept-Encoding") {
 		for part := range strings.SplitSeq(value, ",") {

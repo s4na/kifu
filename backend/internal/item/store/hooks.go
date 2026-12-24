@@ -9,7 +9,7 @@ import (
 	"github.com/s4na/kifu/internal/persistence/sqlite"
 )
 
-//declscope:shared
+//declscope:shared // Item mutations record history and trigger hooks consistently.
 func recordChange(tx sqlite.Tx, a activity.Activity, enteredArchive bool) error {
 	if err := activitystore.Record(tx, a); err != nil {
 		return err

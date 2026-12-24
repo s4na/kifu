@@ -30,7 +30,7 @@ type Collaboration struct {
 	STUN      string            `yaml:"stun"`
 }
 
-//declscope:shared
+//declscope:shared // Application setup checks collaboration settings before use.
 func (a Auth) validate(c Collaboration) error {
 	password := a.Password
 	if !c.Enabled && !password {

@@ -17,7 +17,7 @@ type iceServer struct {
 	Credential string   `json:"credential"`
 }
 
-//declscope:shared
+//declscope:shared // The router includes the TURN credentials endpoint.
 func serveTURN(w http.ResponseWriter, r *http.Request, cfg app.CloudflareTURN) {
 	ctx, cancel := context.WithTimeout(r.Context(), 7*time.Second)
 	defer cancel()

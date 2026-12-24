@@ -367,11 +367,11 @@ func pageRoutes(mux *http.ServeMux, files fs.FS, s app.Services) {
 		if acceptsGzip(r) {
 			w.Header().Set("Content-Encoding", "gzip")
 			z, _ := gzip.NewWriterLevel(w, gzip.BestSpeed)
-			z.Write(buf.Bytes())
-			z.Close()
+			_, _ = z.Write(buf.Bytes())
+			_ = z.Close()
 			return
 		}
-		w.Write(buf.Bytes())
+		_, _ = w.Write(buf.Bytes())
 	})
 	for _, path := range []string{"/{$}", "/initiatives", "/projects", "/issues", "/issues/{id}", "/projects/{id}", "/projects/{id}/edit", "/initiatives/{id}", "/initiatives/{id}/edit", "/views/{id}", "/views/{id}/edit", "/archive", "/work", "/search", "/chat", "/activity", "/members", "/calendars", "/settings", "/settings/sprints", "/reviews", "/reviews/{id}"} {
 		mux.HandleFunc("GET "+path, serve)

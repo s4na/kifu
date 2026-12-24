@@ -39,7 +39,7 @@ func (s Store) Lock(exclusive bool) (*os.File, error) {
 		how = syscall.LOCK_EX
 	}
 	if err := syscall.Flock(int(f.Fd()), how|syscall.LOCK_NB); err != nil {
-		f.Close()
+		_ = f.Close()
 		return nil, fmt.Errorf("復元時は同じモードの Web・MCP・CLI を停止してください: %w", err)
 	}
 	return f, nil

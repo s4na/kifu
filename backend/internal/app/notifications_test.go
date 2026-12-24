@@ -20,7 +20,7 @@ func notificationDB(t *testing.T) (sqlite.DB, directory.Directory) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { db.Close() })
+	t.Cleanup(func() { _ = db.Close() })
 	return db, directory.Directory{
 		Users:  []directory.User{{ID: "a"}, {ID: "google:2"}, {ID: "c"}},
 		Teams:  []directory.Group{{ID: "dev", Members: []string{"a", "google:2"}}},

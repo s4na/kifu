@@ -26,7 +26,7 @@ func column(tx sqlite.Tx, kind, status string, exclude int64) ([]int64, error) {
 	for rows.Next() {
 		var id int64
 		if err := rows.Scan(&id); err != nil {
-			rows.Close()
+			_ = rows.Close()
 			return nil, err
 		}
 		ids = append(ids, id)

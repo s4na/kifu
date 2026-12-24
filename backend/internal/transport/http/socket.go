@@ -91,17 +91,16 @@ func (b *broker) socket(w http.ResponseWriter, r *http.Request) {
 	// Do not expose the private session in request URLs or access logs.
 	conn.SetReadLimit(128)
 	handshake, done := context.WithTimeout(r.Context(), 5*time.Second)
-	kind, data, err := conn.Read(handshake)
+	kind, session, err := conn.Read(handshake)
 	done()
 	if err != nil || kind != websocket.MessageText {
 		return
 	}
-	session := string(data)
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
 	client := &socketClient{out: make(chan socketFrame, 32), cancel: cancel}
 	b.mu.Lock()
-	me := b.sessions[session]
+	me := b.sessions[string(session)]
 	if me == nil || me.member != user.ID || !me.expires.After(time.Now()) {
 		b.mu.Unlock()
 		return
@@ -174,7 +173,7 @@ func (b *broker) socket(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		b.mu.Lock()
-		if b.sessions[session] != me || me.socket != client || !me.expires.After(time.Now()) {
+		if b.sessions[string(session)] != me || me.socket != client || !me.expires.After(time.Now()) {
 			b.mu.Unlock()
 			return
 		}

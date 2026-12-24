@@ -95,7 +95,7 @@ func TestSocketRelay(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		t.Cleanup(func() { conn.CloseNow() })
+		t.Cleanup(func() { _ = conn.CloseNow() })
 		if err := conn.Write(ctx, websocket.MessageText, []byte(session)); err != nil {
 			t.Fatal(err)
 		}
@@ -136,7 +136,7 @@ func TestSocketRelay(t *testing.T) {
 	if !strings.Contains(cursor, b.ID) || !strings.Contains(cursor, "42") {
 		t.Fatal("wrong cursor")
 	}
-	cb.CloseNow()
+	_ = cb.CloseNow()
 	read(ca, websocket.MessageText)
 	cb = dial("b", srv.URL, b.Session)
 	if !strings.Contains(read(ca, websocket.MessageText), `"sync":true`) {

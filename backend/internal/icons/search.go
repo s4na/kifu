@@ -10,8 +10,10 @@ import (
 //go:embed catalog.json
 var data []byte
 
+//nolint:gochecknoglobals // All searches read the same embedded catalog.
 var catalog [][2]string
 
+//nolint:gochecknoinits // Validate the embedded catalog before serving searches.
 func init() {
 	if err := json.Unmarshal(data, &catalog); err != nil {
 		panic(err)

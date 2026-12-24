@@ -184,6 +184,6 @@ func (b *broker) signal(s app.Services) http.HandlerFunc {
 		}
 		mu.Unlock()
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(out)
+		_ = json.NewEncoder(w).Encode(out)
 	}
 }

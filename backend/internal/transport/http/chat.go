@@ -89,7 +89,7 @@ func chat(w http.ResponseWriter, r *http.Request, in *bufio.Reader, out io.Write
 			}
 		}
 		// Consume the final event before another call can use the same pipe.
-		fmt.Fprintln(out, "cancel")
+		_, _ = fmt.Fprintln(out, "cancel")
 		for range replies {
 		}
 		return

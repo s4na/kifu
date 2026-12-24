@@ -39,7 +39,7 @@ func connect(ctx context.Context, socket string) (*client, error) {
 		err = wsjson.Write(ctx, conn, map[string]string{"method": "initialized"})
 	}
 	if err != nil {
-		conn.CloseNow()
+		_ = conn.CloseNow()
 		return nil, err
 	}
 	return c, nil

@@ -1,7 +1,18 @@
 version: "2"
 linters:
   default: none
-  enable: [depguard, forbidigo, interfacebloat]
+  enable:
+    - depguard
+    - forbidigo
+    - interfacebloat
+    - staticcheck
+    - errcheck
+    - unused
+    - ineffassign
+    - nolintlint
+    - gocognit
+    - gochecknoglobals
+    - gochecknoinits
   exclusions:
     rules:
       # Match the domain packages checked by depguard below.
@@ -9,7 +20,106 @@ linters:
         path-except: '^internal/((issue|initiative|project|recurrence|fractional|concurrency)|[^/]+/domain)/'
       - linters: [forbidigo]
         path: '_test\.go$'
+      # Deferred cleanup follows the operation that reports the primary error.
+      - linters: [errcheck]
+        source: '^\s*defer '
+        text: '([.](Close|CloseNow|Rollback)|os[.]Remove(All)?)` is not checked'
+      # Existing functions above 30. A score change forces review of the exception.
+      - linters: [gocognit]
+        path: '^internal/app/demo\.go$'
+        text: '^cognitive complexity 42 of func `\(Services\)\.loadDemo` '
+      - linters: [gocognit]
+        path: '^internal/app/page_test\.go$'
+        text: '^cognitive complexity 35 of func `TestBrowseAcrossPages` '
+      - linters: [gocognit]
+        path: '^internal/directory/directory\.go$'
+        text: '^cognitive complexity 44 of func `\(Settings\)\.Load` '
+      - linters: [gocognit]
+        path: '^internal/googleworkspace/directory\.go$'
+        text: '^cognitive complexity 35 of func `load` '
+      - linters: [gocognit]
+        path: '^internal/item/store/browse\.go$'
+        text: '^cognitive complexity 39 of func `\(Repository\)\.Browse` '
+      - linters: [gocognit]
+        path: '^internal/item/store/save\.go$'
+        text: '^cognitive complexity 31 of func `\(Repository\)\.persist` '
+      - linters: [gocognit]
+        path: '^internal/item/store/undo\.go$'
+        text: '^cognitive complexity 61 of func `\(Repository\)\.Undo` '
+      - linters: [gocognit]
+        path: '^internal/item/validation\.go$'
+        text: '^cognitive complexity 48 of func `Normalize` '
+      - linters: [gocognit]
+        path: '^internal/recurrence/recurrence\.go$'
+        text: '^cognitive complexity 58 of func `\(Rule\)\.Upcoming` '
+      - linters: [gocognit]
+        path: '^internal/recurrence/recurrence\.go$'
+        text: '^cognitive complexity 38 of func `\(Rule\)\.advance` '
+      - linters: [gocognit]
+        path: '^internal/recurrence/rule\.go$'
+        text: '^cognitive complexity 61 of func `ParseRule` '
+      - linters: [gocognit]
+        path: '^internal/review/answer_test\.go$'
+        text: '^cognitive complexity 35 of func `TestReviewHistory` '
+      - linters: [gocognit]
+        path: '^internal/review/source\.go$'
+        text: '^cognitive complexity 33 of func `\(\*NewReview\)\.normalizeSource` '
+      - linters: [gocognit]
+        path: '^internal/transport/cli/cli\.go$'
+        text: '^cognitive complexity 86 of func `Run` '
+      - linters: [gocognit]
+        path: '^internal/transport/cli/cli\.go$'
+        text: '^cognitive complexity 31 of func `save` '
+      - linters: [gocognit]
+        path: '^internal/transport/cli/tree\.go$'
+        text: '^cognitive complexity 35 of func `formatTree` '
+      - linters: [gocognit]
+        path: '^internal/transport/http/access_test\.go$'
+        text: '^cognitive complexity 56 of func `TestReadOnlyMember` '
+      - linters: [gocognit]
+        path: '^internal/transport/http/collaboration\.go$'
+        text: '^cognitive complexity 71 of func `\(\*broker\)\.signal` '
+      - linters: [gocognit]
+        path: '^internal/transport/http/pages\.go$'
+        text: '^cognitive complexity 32 of func `\(\*document\)\.listing` '
+      - linters: [gocognit]
+        path: '^internal/transport/http/pages\.go$'
+        text: '^cognitive complexity 31 of func `\(\*document\)\.resolve` '
+      - linters: [gocognit]
+        path: '^internal/transport/http/pages\.go$'
+        text: '^cognitive complexity 34 of func `\(\*document\)\.load` '
+      - linters: [gocognit]
+        path: '^internal/transport/http/pages\.go$'
+        text: '^cognitive complexity 58 of func `pageRoutes` '
+      - linters: [gocognit]
+        path: '^internal/transport/http/server\.go$'
+        text: '^cognitive complexity 43 of func `routes` '
+      - linters: [gocognit]
+        path: '^internal/transport/http/server_test\.go$'
+        text: '^cognitive complexity 44 of func `TestPageRoutes` '
+      - linters: [gocognit]
+        path: '^internal/transport/http/socket\.go$'
+        text: '^cognitive complexity 46 of func `\(\*broker\)\.socket` '
+      - linters: [gocognit]
+        path: '^internal/transport/http/socket_test\.go$'
+        text: '^cognitive complexity 34 of func `TestSocketRelay` '
+      - linters: [gocognit]
+        path: '^internal/transport/http/voice\.go$'
+        text: '^cognitive complexity 41 of func `codexHandler` '
+      - linters: [gocognit]
+        path: '^internal/transport/mcp/server_test\.go$'
+        text: '^cognitive complexity 42 of func `TestTaskTools` '
+      - linters: [gocognit]
+        path: '^main\.go$'
+        text: '^cognitive complexity 60 of func `main` '
   settings:
+    staticcheck:
+      checks: ["SA*", "S1*"]
+    nolintlint:
+      require-specific: true
+      require-explanation: true
+    gocognit:
+      min-complexity: 30
     forbidigo:
       analyze-types: true
       forbid:
@@ -23,11 +133,14 @@ linters:
       max: 6
     depguard:
       rules:
+        archlint:
+          files: ["${config-path}/internal/archlint/{**/,}*.go"]
+          allow: [$gostd]
         # A slice may use a domain package, never its SQLite adapter or app wiring.
         slices:
           files:
             - "${config-path}/internal/{**/,}*.go"
-            - "!${config-path}/internal/{app,backup,googleworkspace,persistence,transport}/{**/,}*.go"
+            - "!${config-path}/internal/{app,archlint,backup,googleworkspace,persistence,transport}/{**/,}*.go"
             - "!${config-path}/internal/directory/jsonfile/{**/,}*.go"
             - "!${config-path}/internal/*/store/{**/,}*.go"
             - "!$test"

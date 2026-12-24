@@ -24,7 +24,7 @@ func openItems(t *testing.T, path string) testItems {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { db.Close() })
+	t.Cleanup(func() { _ = db.Close() })
 	repo := &itemstore.Repository{DB: db}
 	return testItems{Service: item.New(repo.Ports()), repo: repo}
 }

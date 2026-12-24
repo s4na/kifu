@@ -49,7 +49,7 @@ func TestBackup(t *testing.T) {
 	if err := os.Remove(file); err != nil {
 		t.Fatal(err)
 	}
-	lock.Close()
+	_ = lock.Close()
 	lock, err = s.Lock(true)
 	if err != nil {
 		t.Fatal(err)

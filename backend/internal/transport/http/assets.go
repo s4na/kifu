@@ -34,8 +34,8 @@ func staticFiles(files fs.FS) http.Handler {
 			}
 			var buf bytes.Buffer
 			z := gzip.NewWriter(&buf)
-			z.Write(data)
-			z.Close()
+			_, _ = z.Write(data)
+			_ = z.Close()
 			return buf.Bytes(), nil
 		})
 	}

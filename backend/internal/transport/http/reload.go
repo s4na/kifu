@@ -40,7 +40,7 @@ func reloadHandler(generation string, version func(context.Context) string) http
 		if data {
 			state["dataVersion"] = version(r.Context())
 		}
-		json.NewEncoder(w).Encode(state)
+		_ = json.NewEncoder(w).Encode(state)
 	}
 }
 

@@ -47,7 +47,7 @@ func JSONRoutes() []JSONRoute {
 			Method: http.MethodGet, Path: "/api/config", Output: reflect.TypeFor[app.Config](),
 			handler: func(s app.Services, w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Content-Type", "application/json")
-				json.NewEncoder(w).Encode(s.Config)
+				_ = json.NewEncoder(w).Encode(s.Config)
 			},
 		},
 		{
@@ -59,7 +59,7 @@ func JSONRoutes() []JSONRoute {
 					return
 				}
 				w.Header().Set("Content-Type", "application/json")
-				json.NewEncoder(w).Encode(v)
+				_ = json.NewEncoder(w).Encode(v)
 			},
 		},
 		post("/api/calendars", calendars, calendar.Service.ListCalendars),
@@ -87,7 +87,7 @@ func JSONRoutes() []JSONRoute {
 					return
 				}
 				w.Header().Set("Content-Type", "application/json")
-				json.NewEncoder(w).Encode(counts)
+				_ = json.NewEncoder(w).Encode(counts)
 			},
 		},
 		post("/api/review", reviews, review.Service.Create),
@@ -151,6 +151,6 @@ func contextEndpoint[I, O any](fn func(context.Context, I) (O, error)) http.Hand
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(out)
+		_ = json.NewEncoder(w).Encode(out)
 	}
 }

@@ -27,7 +27,7 @@ func serveTURN(w http.ResponseWriter, r *http.Request, cfg app.CloudflareTURN) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string][]iceServer{"iceServers": servers})
+	_ = json.NewEncoder(w).Encode(map[string][]iceServer{"iceServers": servers})
 }
 
 func turnServers(ctx context.Context, cfg app.CloudflareTURN) []iceServer {

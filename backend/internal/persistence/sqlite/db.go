@@ -30,7 +30,7 @@ func Open(path string) (DB, error) {
 	}
 	db.SetMaxOpenConns(1)
 	if err := migrate(db, migrations); err != nil {
-		db.Close()
+		_ = db.Close()
 		return DB{}, err
 	}
 	return DB{DB: db, source: "web"}, nil

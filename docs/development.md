@@ -86,6 +86,16 @@ DB に保存された値に基づく業務判断も機能側に置きます。[i
 - [declscope](https://github.com/mpyw/declscope) でファイルをまたぐ非公開の宣言への参照を検査します。一つの処理を複数ファイルに分ける場合は、[繰り返しルールの例](../backend/internal/recurrence/rule.go)のように `//declscope:namespace` で共有範囲を限定できます。パッケージ内で広く共有する宣言には `//declscope:shared` を付けます。
 - `declscope shrink` で、`internal/` の公開宣言にパッケージ外からの参照があるかを調べます。非公開にする前に、ビルド条件で除外されたファイルや JSON などのシリアライズで使っていないか確認してください。
 
+### 設計ルールの回帰を防ぐ
+
+[archlint](../backend/internal/archlint/README.md) は SQL の配置と declscope の理由を検査します。`//declscope:shared // 一覧と件数の取得で同じ条件を使うため` のように理由を添えてください。`//declscope:ignore` にも理由が必要です。depguard の変更時は [許可例と禁止例](../backend/cmd/archlint/main.go) も確認します。
+
+golangci-lint に同梱された次の検査も使います。
+
+- `staticcheck` の SA 系と S1 系、`errcheck`、`unused`、`ineffassign` で、バグの原因になる処理や未使用のコードを調べます。終了時に defer で行う Close、CloseNow、Rollback、ファイル削除はエラー検査の対象外です。
+- `gochecknoglobals` と `gochecknoinits` でグローバル変数と init 関数を検出します。`nolintlint` で抑制する検査名と理由の記載を求めます。
+- `gocognit` は認知的複雑度が30を超えた関数を報告します。導入時に30を超えた関数だけ、パス、関数名、スコアを指定して除外しています。関数を整理して30以下になったら該当の除外設定も削除してください。
+
 ## API の型を更新する
 
 Solid から呼ぶ JSON API は、Go の [JSONRoutes](../backend/internal/transport/http/json.go) でルートと入出力型を管理します。ルートや構造体を変更したら次のコマンドを実行し、生成された [bindings.ts](../front/src/generated/bindings.ts) もコミットしてください。

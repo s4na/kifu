@@ -17,6 +17,7 @@ const maxImage = 10 << 20
 var imageName = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(png|jpg|gif|webp)$`)
 var extensions = map[string]string{"image/png": ".png", "image/jpeg": ".jpg", "image/gif": ".gif", "image/webp": ".webp"}
 
+//declscope:shared
 func imageRoutes(mux *http.ServeMux, dir string) {
 	const path = "/api/images/issues/"
 	mux.HandleFunc("POST /api/images/issues", func(w http.ResponseWriter, r *http.Request) {

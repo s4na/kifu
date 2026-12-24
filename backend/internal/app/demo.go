@@ -8,12 +8,16 @@ import (
 	"time"
 
 	"github.com/s4na/kifu/internal/comment"
+	commentstore "github.com/s4na/kifu/internal/comment/store"
 	"github.com/s4na/kifu/internal/item"
+	itemstore "github.com/s4na/kifu/internal/item/store"
 	"github.com/s4na/kifu/internal/review"
+	reviewstore "github.com/s4na/kifu/internal/review/store"
 	"go.yaml.in/yaml/v3"
 )
 
 //go:embed demo.yaml
+//declscope:shared
 var demoYAML []byte
 
 // CLI commands start a new process for each operation. Check and seed
@@ -66,7 +70,7 @@ func (s Services) loadDemo(data []byte, reset bool) error {
 			return fmt.Errorf("demo.yaml: expected id %d", n+1)
 		}
 		record.ID = 0
-		saved, err := item.SaveAt(tx, record, seed.CreatedAt)
+		saved, err := itemstore.SaveAt(tx, record, seed.CreatedAt)
 		if err != nil {
 			return fmt.Errorf("demo.yaml item %d: %w", n+1, err)
 		}
@@ -89,14 +93,14 @@ func (s Services) loadDemo(data []byte, reset bool) error {
 		}
 	}
 	for n, c := range seed.Comments {
-		_, err := comment.Import(tx, c, seed.CreatedAt.Add(time.Duration(n+1)*15*time.Minute))
+		_, err := commentstore.Import(tx, c, seed.CreatedAt.Add(time.Duration(n+1)*15*time.Minute))
 		if err != nil {
 			return fmt.Errorf("demo.yaml comment %d: %w", n+1, err)
 		}
 	}
 	for n, input := range seed.Reviews {
 		at := seed.CreatedAt.Add(time.Duration(n+1) * time.Hour)
-		saved, err := review.Import(tx, input.NewReview, at)
+		saved, err := reviewstore.Import(tx, input.NewReview, at)
 		if err == nil && input.Answer != "" {
 			_, err = tx.Exec("UPDATE reviews SET answer=?,reason=?,answered_at=? WHERE id=?", input.Answer, input.Reason, at.Add(15*time.Minute).Format(time.RFC3339Nano), saved.ID)
 		}

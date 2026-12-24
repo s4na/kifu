@@ -2,11 +2,7 @@
 // from the authenticated session, never from a request field.
 package notification
 
-import (
-	"errors"
-
-	"github.com/s4na/kifu/internal/persistence/sqlite"
-)
+import "errors"
 
 type Notification struct {
 	ID        int64  `json:"id"`
@@ -34,6 +30,5 @@ type NotificationList struct {
 	Next          int64          `json:"next,omitzero"`
 }
 
+//declscope:shared
 var errLoginRequired = errors.New("ログインが必要です")
-
-type Service struct{ DB sqlite.DB }

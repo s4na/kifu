@@ -18,9 +18,13 @@ import (
 	_ "github.com/mattn/go-sqlite3"
 )
 
+//declscope:shared
 const filename = "kifu.sqlite3"
 
+//declscope:shared
 var image = regexp.MustCompile(`^images/issues/[0-9a-f-]{36}\.(jpg|png|webp|gif)$`)
+
+//declscope:shared
 var archive = regexp.MustCompile(`^(auto-[0-9]{8}|(manual|before-restore)-[0-9]{8}T[0-9]{6}\.[0-9]{9})\.zip$`)
 
 type Store struct{ Dir string }
@@ -40,6 +44,8 @@ func (s Store) Lock(exclusive bool) (*os.File, error) {
 	}
 	return f, nil
 }
+
+//declscope:shared
 func (s Store) path(name string) string { return filepath.Join(s.Dir, "backups", name) }
 func (s Store) List() ([]string, error) {
 	names := []string{}

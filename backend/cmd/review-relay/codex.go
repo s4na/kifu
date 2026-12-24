@@ -15,11 +15,13 @@ import (
 )
 
 type client struct {
+	//declscope:shared
 	conn *websocket.Conn
 	cwd  os.FileInfo
 	id   int
 }
 
+//declscope:shared
 func connect(ctx context.Context, socket string) (*client, error) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
@@ -81,6 +83,7 @@ type threadInfo struct {
 	}
 }
 
+//declscope:shared
 func (c *client) idle(ctx context.Context, thread string) error {
 	var info threadInfo
 	if err := c.call(ctx, "thread/read", map[string]any{"threadId": thread, "includeTurns": false}, &info); err != nil {
@@ -97,6 +100,7 @@ func (c *client) idle(ctx context.Context, thread string) error {
 	return nil
 }
 
+//declscope:shared
 func (c *client) send(ctx context.Context, thread, text string) error {
 	if err := c.idle(ctx, thread); err != nil {
 		return err

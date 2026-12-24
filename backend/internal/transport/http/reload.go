@@ -13,6 +13,8 @@ import (
 )
 
 // Editing tabs renew a short lease. A closed tab cannot block updates forever.
+//
+//declscope:shared
 func reloadHandler(generation string, version func(context.Context) string) http.HandlerFunc {
 	var mu sync.Mutex
 	var until time.Time
@@ -43,6 +45,8 @@ func reloadHandler(generation string, version func(context.Context) string) http
 }
 
 // Let writes and pending dictation finish before releasing SQLite.
+//
+//declscope:shared
 func serve(server *http.Server) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

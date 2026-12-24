@@ -1,4 +1,4 @@
-package review
+package review_test
 
 import (
 	"path/filepath"
@@ -6,7 +6,10 @@ import (
 	"testing"
 
 	"github.com/s4na/kifu/internal/item"
+	itemstore "github.com/s4na/kifu/internal/item/store"
 	"github.com/s4na/kifu/internal/persistence/sqlite"
+	"github.com/s4na/kifu/internal/review"
+	reviewstore "github.com/s4na/kifu/internal/review/store"
 )
 
 func TestChoiceDelivery(t *testing.T) {
@@ -15,13 +18,13 @@ func TestChoiceDelivery(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	issue, err := (item.Service{DB: db}).Save(item.Item{Kind: "issue", Title: "一覧"})
+	issue, err := item.New(itemstore.Repository{DB: db}).Save(item.Item{Kind: "issue", Title: "一覧"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := Service{DB: db}
-	create := func(question string) Review {
-		r, err := s.Create(NewReview{IssueID: issue.ID, Question: question, Choices: []Choice{
+	s := review.New(reviewstore.Repository{DB: db})
+	create := func(question string) review.Review {
+		r, err := s.Create(review.NewReview{IssueID: issue.ID, Question: question, Choices: []review.Choice{
 			{Label: "A", Description: "速い", Instruction: "手順Aを適用", Recommended: true},
 			{Label: "B", Description: "安い", Instruction: "手順Bを適用"},
 		}})
@@ -31,22 +34,22 @@ func TestChoiceDelivery(t *testing.T) {
 		return r
 	}
 	a, b := create("画面"), create("API")
-	keys := WaitRequest{Keys: []string{a.WaitKey, b.WaitKey}}
-	wait := func(intent string) []Message {
+	keys := review.WaitRequest{Keys: []string{a.WaitKey, b.WaitKey}}
+	wait := func(intent string) []review.Message {
 		result, err := s.Wait(t.Context(), keys, 0)
 		if err != nil || result.Intent != intent {
 			t.Fatal(result, err)
 		}
 		return result.Messages
 	}
-	answer := func(q Review, intent, label, note string) Review {
-		r, err := s.Answer(AnswerReview{ID: q.ID, CreatedAt: q.CreatedAt, Intent: intent, Answer: label, Reason: note})
+	answer := func(q review.Review, intent, label, note string) review.Review {
+		r, err := s.Answer(review.AnswerReview{ID: q.ID, CreatedAt: q.CreatedAt, Intent: intent, Answer: label, Reason: note})
 		if err != nil {
 			t.Fatal(err)
 		}
 		return r
 	}
-	if _, err := s.Answer(AnswerReview{ID: a.ID, Answer: "A"}); err == nil {
+	if _, err := s.Answer(review.AnswerReview{ID: a.ID, Answer: "A"}); err == nil {
 		t.Fatal("implicit execution")
 	}
 	answer(b, "execute", "B", "")
@@ -68,7 +71,7 @@ func TestChoiceDelivery(t *testing.T) {
 	if _, err := s.Wait(t.Context(), keys, 0); err == nil {
 		t.Fatal("duplicate delivery")
 	}
-	history, err := s.List(ReviewFilter{ID: a.ID, State: "answered"})
+	history, err := s.List(review.ReviewFilter{ID: a.ID, State: "answered"})
 	if err != nil || len(history.Reviews) != 1 {
 		t.Fatal(history, err)
 	}

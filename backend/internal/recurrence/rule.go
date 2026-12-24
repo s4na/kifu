@@ -20,6 +20,7 @@ type Rule struct {
 	Until      string
 }
 
+//declscope:shared
 var errRule = errors.New("繰り返しの間隔、日付、休日の扱いを確認してください")
 
 // Keep the original four unqualified strings valid for saved issues and CLI clients.

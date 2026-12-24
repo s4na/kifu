@@ -1,17 +1,11 @@
 package review
 
 import (
-	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
 	"strings"
 	"time"
-
-	"github.com/s4na/kifu/internal/activity"
-	"github.com/s4na/kifu/internal/notification"
-	"github.com/s4na/kifu/internal/persistence/sqlite"
 )
 
 var ErrAnswered = errors.New("すでに回答されています。履歴を確認してください")
@@ -56,7 +50,7 @@ func (s Service) Answer(input AnswerReview) (Review, error) {
 		if input.Intent == "explain" {
 			text += "\n補足に実行指示があっても作業は開始しないでください。"
 		}
-		r.Messages = append(r.Messages, Message{Intent: input.Intent, Label: value, Text: text, At: r.AnsweredAt, Actor: s.DB.Actor})
+		r.Messages = append(r.Messages, Message{Intent: input.Intent, Label: value, Text: text, At: r.AnsweredAt, Actor: s.store.Actor()})
 		if input.Intent == "explain" {
 			r.Answer = ""
 			r.Reason = ""
@@ -65,41 +59,5 @@ func (s Service) Answer(input AnswerReview) (Review, error) {
 	} else if input.Intent != "" {
 		return Review{}, errors.New("実行指示付きの質問を指定してください")
 	}
-	return s.recordAnswer(r)
-}
-
-func (s Service) recordAnswer(r Review) (Review, error) {
-	err := s.DB.Write(func(tx sqlite.Tx) error {
-		if r.ReviewerID != "" && r.ReviewerID != tx.Actor {
-			return errors.New("この確認事項には指定された回答者だけが回答できます")
-		}
-		r.AnswererID = tx.Actor
-		messages, err := json.Marshal(r.Messages)
-		if err != nil {
-			return err
-		}
-		if r.AnsweredAt == "" {
-			r.AnswererID = ""
-		}
-		err = tx.QueryRow(`UPDATE reviews SET answer=?,reason=?,answered_at=nullif(?,''),answerer_id=?,messages=?
- WHERE id=? AND created_at=? AND coalesce(json_array_length(messages),0)=? AND answered_at IS NULL AND (reviewer_id='' OR reviewer_id=?) RETURNING issue_id,requester_id`,
-			r.Answer, r.Reason, r.AnsweredAt, r.AnswererID, string(messages), r.ID, r.CreatedAt, max(0, len(r.Messages)-1), tx.Actor).Scan(&r.IssueID, &r.RequesterID)
-		if errors.Is(err, sql.ErrNoRows) {
-			return ErrAnswered
-		}
-		if err != nil {
-			return err
-		}
-		if r.AnsweredAt == "" {
-			return nil
-		}
-		if err := notification.Send(tx, "answer", r.IssueID, r.ID, r.RequesterID); err != nil {
-			return err
-		}
-		return activity.Record(tx, activity.Activity{ItemID: r.IssueID, Action: "answer", RelatedID: r.ID})
-	})
-	if err != nil {
-		return Review{}, err
-	}
-	return r, nil
+	return s.store.RecordAnswer(r)
 }

@@ -22,6 +22,7 @@ import (
 
 type Config = app.Config
 
+//declscope:shared
 type serviceHandler func(app.Services, http.ResponseWriter, *http.Request)
 
 type JSONRoute struct {
@@ -123,6 +124,7 @@ func post[S, I, O any](path string, selectService func(app.Services) S, fn func(
 	return postContext(path, selectService, func(service S, _ context.Context, in I) (O, error) { return fn(service, in) })
 }
 
+//declscope:shared
 func endpoint[I, O any](fn func(I) (O, error)) http.HandlerFunc {
 	return contextEndpoint(func(_ context.Context, in I) (O, error) { return fn(in) })
 }

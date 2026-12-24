@@ -12,6 +12,7 @@ type Search struct {
 	Terms                    []string
 }
 
+//declscope:shared
 func parseSearch(f ReviewFilter) (Search, error) {
 	q := Search{ReviewFilter: f}
 	for _, term := range strings.Fields(f.Query) {

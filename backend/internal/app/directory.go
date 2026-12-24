@@ -29,6 +29,7 @@ func (s Services) ReadOnly(id string) bool {
 	})
 }
 
+//declscope:shared
 func (s *Services) configureDirectory(cfg directory.Settings) error {
 	root, err := cfg.Load(os.DirFS("/directory"))
 	if err != nil {

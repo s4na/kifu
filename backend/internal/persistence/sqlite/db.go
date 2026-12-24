@@ -62,6 +62,8 @@ func (s DB) Write(fn func(Tx) error) error {
 var digits = regexp.MustCompile(`[0-9]+`)
 
 // Sort numbered titles such as 作業2 before 作業10 without converting long IDs to ints.
+//
+//declscope:shared
 func sortKey(value string) string {
 	return digits.ReplaceAllStringFunc(strings.ToLower(value), func(run string) string {
 		n := strings.TrimLeft(run, "0")

@@ -79,6 +79,11 @@ jobs:
         run: |
           files=$(git ls-files -z -- '*.go' | xargs -0 gofmt -l)
           if [ -n "$files" ]; then echo "$files"; exit 1; fi
+      - name: Check Go imports and declaration scope
+        # declscope requires Go 1.27. Keep vet, tests and builds on the module version.
+        env:
+          GOTOOLCHAIN: auto
+        run: sh backend/lint.sh
       - run: go -C backend vet ./...
       - run: go -C backend test ./...
       # Reuse the Go build cache when generating the OpenAPI schema.

@@ -13,10 +13,12 @@ import (
 	"time"
 
 	"github.com/s4na/kifu/internal/directory"
+	"github.com/s4na/kifu/internal/directory/jsonfile"
 	"github.com/s4na/kifu/internal/googleworkspace"
 	"go.yaml.in/yaml/v3"
 )
 
+//declscope:shared
 type directoryConfig struct {
 	directory.Settings `yaml:",inline"`
 	Source             string                   `yaml:"source"`
@@ -39,6 +41,7 @@ func JSONDirectoryPath(mode string, data []byte, dir string) (string, error) {
 	return filepath.Join(dir, "directory.json"), nil
 }
 
+//declscope:shared
 func (c directoryConfig) load(dir, transport string, authenticated bool) (directory.Settings, error) {
 	if c.Source != "google" && (c.Google != nil || c.Access != nil) {
 		return directory.Settings{}, errors.New("directory.google と directory.access は source: google の場合だけ指定できます")
@@ -60,7 +63,7 @@ func (c directoryConfig) load(dir, transport string, authenticated bool) (direct
 	}
 	var err error
 	if c.Source == "json" {
-		c.Directory, err = directory.ReadJSON(filepath.Join(dir, "directory.json"))
+		c.Directory, err = jsonfile.ReadJSON(filepath.Join(dir, "directory.json"))
 		if errors.Is(err, os.ErrNotExist) {
 			return directory.Settings{}, errors.New("名簿がありません。kifu directory import で JSON を登録してください")
 		}
@@ -101,7 +104,7 @@ func googleDirectory(dir, transport string, opts googleworkspace.Options, load g
 	path := filepath.Join(dir, "google-cache.json")
 	if transport == "cli" || transport == "mcp" {
 		var cached googleSnapshot
-		b, err := readLimited(path, directory.MaxJSONSize)
+		b, err := readLimited(path, jsonfile.MaxJSONSize)
 		if err != nil || json.Unmarshal(b, &cached) != nil || len(cached.Roster.Users) == 0 ||
 			cached.Options.All != opts.All || !slices.Equal(cached.Options.Teams, opts.Teams) || !slices.Equal(cached.Options.Groups, opts.Groups) {
 			return directory.Directory{}, errors.New("Google の取得対象に合う名簿がありません。先に Web サーバーを起動してください")
@@ -118,7 +121,7 @@ func googleDirectory(dir, transport string, opts googleworkspace.Options, load g
 	if err != nil {
 		return directory.Directory{}, err
 	}
-	if err := directory.WriteFile(path, googleSnapshot{Options: opts, Roster: d}); err != nil {
+	if err := jsonfile.WriteFile(path, googleSnapshot{Options: opts, Roster: d}); err != nil {
 		return directory.Directory{}, err
 	}
 	return d, nil

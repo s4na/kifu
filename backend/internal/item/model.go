@@ -1,17 +1,6 @@
 package item
 
-import (
-	"github.com/s4na/kifu/internal/directory"
-	"github.com/s4na/kifu/internal/issue"
-	"github.com/s4na/kifu/internal/persistence/sqlite"
-)
-
-type Service struct {
-	DB        sqlite.DB
-	Users     []string
-	Directory directory.Directory
-	Members   map[string][]string
-}
+import "github.com/s4na/kifu/internal/issue"
 
 type Item struct {
 	Recurrence    string             `json:"recurrence,omitempty" jsonschema:"Optional issue recurrence: daily, weekdays, business, weekly, monthly, yearly or empty. Requires due. Examples: monthly;business=-1 or yearly;month=4;day=1;adjust=next. Preview with preview_recurrence."`

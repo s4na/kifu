@@ -1,11 +1,6 @@
 // Package review records a human decision on an immutable issue request.
 package review
 
-import (
-	"github.com/s4na/kifu/internal/directory"
-	"github.com/s4na/kifu/internal/persistence/sqlite"
-)
-
 type Choice struct {
 	Label       string `json:"label"`
 	Description string `json:"description"`
@@ -73,11 +68,4 @@ type ReviewList struct {
 type PendingCount struct {
 	IssueID int64 `json:"issue_id"`
 	Count   int   `json:"count"`
-}
-
-type Service struct {
-	RequireReviewer bool
-	DB              sqlite.DB
-	Directory       directory.Directory
-	Platforms       Platforms
 }

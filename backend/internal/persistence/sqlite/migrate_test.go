@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/s4na/kifu/internal/item"
+	itemstore "github.com/s4na/kifu/internal/item/store"
 	"github.com/s4na/kifu/internal/persistence/sqlite"
 )
 
@@ -32,7 +33,7 @@ func TestMigrationUpgradeAndRollback(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	rows, err := (item.Service{DB: sqlite.DB{DB: db}}).List(item.Filter{})
+	rows, err := item.New(itemstore.Repository{DB: sqlite.DB{DB: db}}).List(item.Filter{})
 	if err != nil || len(rows) != 1 || rows[0].Title != "既存" || rows[0].Version != 1 || len(rows[0].Todos) != 0 || rows[0].Body != "" {
 		t.Fatal(rows, err)
 	}
@@ -92,7 +93,7 @@ func TestUpgradeManualOrder(t *testing.T) {
 	if err := sqlite.Migrate(db, sqlite.Migrations); err != nil {
 		t.Fatal(err)
 	}
-	s := item.Service{DB: sqlite.DB{DB: db}}
+	s := item.New(itemstore.Repository{DB: sqlite.DB{DB: db}})
 	for b, want := range map[item.Browse]string{
 		{Mode: "navigation"}: "QP", {Mode: "list"}: "BA", {Mode: "list", Scope: "project:1", Query: "under:1"}: "AB",
 	} {

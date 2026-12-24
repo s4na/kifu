@@ -61,3 +61,15 @@ func (s Service) Answer(input AnswerReview) (Review, error) {
 	}
 	return s.store.RecordAnswer(r)
 }
+
+// Answerer checks the actor for both explanations and final answers.
+// An explanation leaves the question open.
+func (r Review) Answerer(actor string) (string, error) {
+	if r.ReviewerID != "" && r.ReviewerID != actor {
+		return "", errors.New("この確認事項には指定された回答者だけが回答できます")
+	}
+	if r.AnsweredAt == "" {
+		return "", nil
+	}
+	return actor, nil
+}

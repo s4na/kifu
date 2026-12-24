@@ -11,46 +11,26 @@ import (
 )
 
 func receive(ctx context.Context, tx sqlite.Tx, keys []string) (review.Delivery, error) {
-	var ready []review.Message
-	var explain review.Message
-	var explainKey string
-	for _, key := range keys {
+	result, claim, err := review.SelectDelivery(keys, func(key string) ([]review.Message, int, error) {
 		var raw []byte
 		var count int
 		err := tx.QueryRowContext(ctx, `SELECT messages,received FROM reviews WHERE wait_key=? AND NOT EXISTS(SELECT 1 FROM reviews newer WHERE newer.previous_id=reviews.id)`, key).Scan(&raw, &count)
 		if errors.Is(err, sql.ErrNoRows) {
-			return review.Delivery{}, errors.New("待機キーが無効か、再確認が依頼されています")
+			return nil, 0, errors.New("待機キーが無効か、再確認が依頼されています")
 		}
 		if err != nil {
-			return review.Delivery{}, err
+			return nil, 0, err
 		}
 		var messages []review.Message
 		if err = json.Unmarshal(raw, &messages); err != nil {
-			return review.Delivery{}, err
+			return nil, 0, err
 		}
-		if count == len(messages) {
-			if count > 0 && messages[count-1].Intent == "execute" {
-				return review.Delivery{}, errors.New("実行依頼は受け取り済みです")
-			}
-			continue
-		}
-		if messages[count].Intent == "explain" {
-			if explainKey == "" {
-				explainKey = key
-				explain = messages[count]
-			}
-		} else {
-			ready = append(ready, messages[count])
-		}
+		return messages, count, nil
+	})
+	if err != nil {
+		return review.Delivery{}, err
 	}
-	result := review.Delivery{Intent: "execute", Messages: ready}
-	if explainKey != "" {
-		keys = []string{explainKey}
-		result = review.Delivery{Intent: "explain", Messages: []review.Message{explain}}
-	} else if len(ready) != len(keys) {
-		return review.Delivery{}, review.ErrPending
-	}
-	for _, key := range keys {
+	for _, key := range claim {
 		if _, err := tx.ExecContext(ctx, "UPDATE reviews SET received=received+1 WHERE wait_key=?", key); err != nil {
 			return review.Delivery{}, err
 		}

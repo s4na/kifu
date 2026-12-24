@@ -9,7 +9,7 @@ import (
 )
 
 func (s Repository) SaveScopedView(v view.ScopedView) (view.ScopedView, error) {
-	owner, err := s.viewOwner(v.TeamID)
+	owner, err := view.Owner(s.DB.Actor, s.Teams, v.TeamID)
 	if err != nil {
 		return view.ScopedView{}, err
 	}

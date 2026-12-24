@@ -1,0 +1,123 @@
+function check(condition, message) {
+  if (!condition) throw new Error(message);
+}
+
+async function until(read, message) {
+  const end = performance.now() + 15000;
+  while (performance.now() < end) {
+    const value = read();
+    if (value) return value;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  throw new Error(message);
+}
+
+function diagram(frame) {
+  check(frame.sandbox.value === "allow-scripts", "Mermaid sandbox changed");
+  check(frame.srcdoc.includes("default-src 'none'"), "Mermaid CSP missing");
+  return new Promise((resolve) => {
+    function receive(event) {
+      if (event.source !== frame.contentWindow || event.origin !== "null") return;
+      window.removeEventListener("message", receive);
+      resolve(event.data);
+    }
+    window.addEventListener("message", receive);
+    frame.srcdoc += '<script src="/observer.js"></script>';
+  });
+}
+
+async function run() {
+  const app = document.createElement("iframe");
+  const issue = "/?p=/issues/7";
+  app.src = issue;
+  document.body.append(app);
+  const find = (selector) => app.contentDocument?.querySelector(selector);
+  const body = await until(() => find("#body"), "Demo editor did not open");
+  const markdown = [
+    "**確認🍊**",
+    "次の行",
+    "",
+    "<b>そのまま</b>",
+    "",
+    "[資料](https://example.org/) [メール](mailto:test@example.org)",
+    "![外部画像](https://example.invalid/image.png)",
+    "",
+    "`#8`",
+    "",
+    "```mermaid",
+    "flowchart LR",
+    "A[開始] --> B[完了]",
+    "```",
+    "",
+    "```mermaid",
+    "not a diagram",
+    "```",
+  ].join("\n");
+  body.value = markdown;
+  body.dispatchEvent(new Event("input", { bubbles: true }));
+  const button = [...app.contentDocument.querySelectorAll("button")].find(
+    (b) => b.textContent.trim() === "プレビュー",
+  );
+  check(button, "Preview action missing");
+  button.click();
+  const strong = await until(
+    () => find("#detail-form strong")?.textContent === "確認🍊" && find("#detail-form strong"),
+    "Markdown not rendered",
+  );
+  const root = strong.parentElement.parentElement;
+  check(root.querySelector("br") && root.textContent.includes("次の行"), "Line break lost");
+  check(
+    !root.querySelector("b") && root.textContent.includes("<b>そのまま</b>"),
+    "Raw HTML interpreted",
+  );
+  check(
+    !root.querySelector("img") && root.textContent.includes("外部画像"),
+    "External image accepted",
+  );
+  check(
+    root.querySelector("code")?.textContent === "#8" && !root.querySelector("code a"),
+    "Code rewritten",
+  );
+  const link = root.querySelector("a[href]");
+  check(
+    link?.href === "https://example.org/" &&
+      link.target === "_blank" &&
+      link.relList.contains("noopener") &&
+      link.relList.contains("noreferrer"),
+    "External link handling changed",
+  );
+  check(
+    root.querySelectorAll("a[href]").length === 1 && root.textContent.includes("メール"),
+    "Unsupported link accepted",
+  );
+  const frames = [...root.querySelectorAll("iframe")];
+  check(frames.length === 2, "Missing Mermaid frames");
+  const [valid, invalid] = await Promise.all(frames.map(diagram));
+  check(valid.svg && valid.text.includes("開始") && valid.text.includes("完了"), "Diagram failed");
+  check(!invalid.svg && invalid.text.includes("図を表示できません"), "Missing diagram error");
+  find("#detail-form").requestSubmit();
+  await until(
+    () => !find("#body") && app.contentWindow.location.search !== "?p=/issues/7",
+    "Save did not finish",
+  );
+  app.src = issue;
+  const restored = await until(() => find("#body"), "Saved issue did not reopen");
+  check(restored.value === markdown, "Body changed after saving and reopening");
+  // A recovered draft alone must not be mistaken for a committed save.
+  const response = await app.contentWindow.fetch("/api/list", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id: 7, query: "archived:all" }),
+  });
+  check(
+    response.ok && (await response.json())[0]?.body === markdown,
+    "Saved body missing from SQLite",
+  );
+}
+
+try {
+  await run();
+  await fetch("/result", { method: "POST", body: "ok" });
+} catch (error) {
+  await fetch("/result", { method: "POST", body: String(error) });
+}

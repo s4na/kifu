@@ -25,7 +25,7 @@ func TestReviewHistory(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer secondDB.Close()
-	items := item.New(itemstore.Repository{DB: firstDB})
+	items := item.New((&itemstore.Repository{DB: firstDB}).Ports())
 	a, b := review.New(reviewstore.Repository{DB: firstDB}), review.New(reviewstore.Repository{DB: secondDB})
 
 	issue, err := items.Save(item.Item{Kind: "issue", Title: "公開準備", Status: "in_progress"})
@@ -114,7 +114,7 @@ func TestReviewHistory(t *testing.T) {
 	if err != nil || !reflect.DeepEqual(history.Reviews, []review.Review{answered}) {
 		t.Fatal(history, err)
 	}
-	current, err := item.New(itemstore.Repository{DB: secondDB}).Get("issue", issue.ID)
+	current, err := item.New((&itemstore.Repository{DB: secondDB}).Ports()).Get("issue", issue.ID)
 	if err != nil || current.Version != issue.Version || current.Status != issue.Status {
 		t.Fatal(current, err)
 	}

@@ -26,7 +26,7 @@ func openItems(t *testing.T, path string) testItems {
 	}
 	t.Cleanup(func() { db.Close() })
 	repo := &itemstore.Repository{DB: db}
-	return testItems{Service: item.New(repo), repo: repo}
+	return testItems{Service: item.New(repo.Ports()), repo: repo}
 }
 
 func dailyIssue(t *testing.T, s testItems) item.Item {

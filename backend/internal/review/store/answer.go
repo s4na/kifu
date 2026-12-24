@@ -14,16 +14,14 @@ import (
 
 func (s Repository) RecordAnswer(r review.Review) (review.Review, error) {
 	err := s.DB.Write(func(tx sqlite.Tx) error {
-		if r.ReviewerID != "" && r.ReviewerID != tx.Actor {
-			return errors.New("この確認事項には指定された回答者だけが回答できます")
-		}
-		r.AnswererID = tx.Actor
-		messages, err := json.Marshal(r.Messages)
+		answerer, err := r.Answerer(tx.Actor)
 		if err != nil {
 			return err
 		}
-		if r.AnsweredAt == "" {
-			r.AnswererID = ""
+		r.AnswererID = answerer
+		messages, err := json.Marshal(r.Messages)
+		if err != nil {
+			return err
 		}
 		err = tx.QueryRow(`UPDATE reviews SET answer=?,reason=?,answered_at=nullif(?,''),answerer_id=?,messages=?
  WHERE id=? AND created_at=? AND coalesce(json_array_length(messages),0)=? AND answered_at IS NULL AND (reviewer_id='' OR reviewer_id=?) RETURNING issue_id,requester_id`,

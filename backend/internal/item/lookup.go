@@ -13,5 +13,5 @@ func (s Service) Lookup(ctx context.Context, q Lookup) ([]ItemOption, error) {
 		return nil, ErrInvalid
 	}
 
-	return s.store.Lookup(ctx, q)
+	return s.stores.Navigation.Lookup(ctx, q)
 }

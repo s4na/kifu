@@ -49,3 +49,42 @@ func (s Service) Wait(ctx context.Context, req WaitRequest, timeout time.Duratio
 		}
 	}
 }
+
+// SelectDelivery returns the messages and the keys to claim together.
+// The caller reads and claims them in one transaction.
+func SelectDelivery(keys []string, read func(string) ([]Message, int, error)) (Delivery, []string, error) {
+	var ready []Message
+	var explain Message
+	var explainKey string
+	for _, key := range keys {
+		messages, count, err := read(key)
+		if err != nil {
+			return Delivery{}, nil, err
+		}
+		if count < 0 || count > len(messages) {
+			return Delivery{}, nil, errors.New("受け取り済みの件数が不正です")
+		}
+		if count == len(messages) {
+			if count > 0 && messages[count-1].Intent == "execute" {
+				return Delivery{}, nil, errors.New("実行依頼は受け取り済みです")
+			}
+			continue
+		}
+		if messages[count].Intent == "explain" {
+			if explainKey == "" {
+				explainKey = key
+				explain = messages[count]
+			}
+		} else {
+			ready = append(ready, messages[count])
+		}
+	}
+	result := Delivery{Intent: "execute", Messages: ready}
+	if explainKey != "" {
+		keys = []string{explainKey}
+		result = Delivery{Intent: "explain", Messages: []Message{explain}}
+	} else if len(ready) != len(keys) {
+		return Delivery{}, nil, ErrPending
+	}
+	return result, keys, nil
+}

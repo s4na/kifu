@@ -109,7 +109,8 @@ func (s *Services) bind(actor string, d directory.Directory) {
 	s.Search = search.New(searchstore.Repository{DB: db})
 	s.Activity = activity.New(activitystore.Repository{DB: db})
 	s.Sprints = sprint.New(sprintstore.Repository{DB: db})
-	s.Items = item.New(itemstore.Repository{DB: db, Directory: d, Members: members})
+	items := itemstore.Repository{DB: db, Directory: d, Members: members}
+	s.Items = item.New(items.Ports())
 	s.Items.Users = s.Config.Users
 	s.Comments = comment.New(commentstore.Repository{DB: db}, d)
 	s.Reviews = review.New(reviewstore.Repository{DB: db})

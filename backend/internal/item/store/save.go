@@ -3,7 +3,6 @@ package store
 import (
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"time"
 
 	"github.com/s4na/kifu/internal/calendar"
@@ -56,52 +55,20 @@ func SaveAt(tx *sql.Tx, i item.Item, at time.Time) (item.Item, error) {
 }
 
 func (s Repository) saveAt(tx sqlite.Tx, i item.Item, at time.Time, users []string) (item.Item, error) {
-	i, err := item.Normalize(i)
+	i, err := item.PrepareSave(i, saveState{tx}, at, users)
 	if err != nil {
 		return item.Item{}, err
 	}
-	for p := i.Parent; p != 0; {
-		if p == i.ID {
-			return item.Item{}, errors.New("親子関係が循環します")
-		}
-		kind, next, err := parent(tx, p)
-		if err != nil {
-			return item.Item{}, err
-		}
-		if p == i.Parent && !item.AllowsParent(i.Kind, kind) {
-			return item.Item{}, item.ErrInvalid
-		}
-		p = next
-	}
-	i.ProjectTitle = ""
-	i.BoardOrder = 0
-	i.CreatedAt, i.CompletedAt, i.Archived = "", "", ""
-	if i.Kind == "issue" {
-		var previous issue.State
-		if i.ID == 0 {
-			i.CreatedAt = at.UTC().Format(time.RFC3339Nano)
-		} else {
-			previous, err = issueState(tx, i.ID)
-			if err != nil {
-				return item.Item{}, err
-			}
-		}
-		if i.Assignments == nil {
-			i.Assignments = previous.Assignments
-		}
-		if err := issue.ValidateAssignments(i.Assignments, previous.Assignments, users); err != nil {
-			return item.Item{}, err
-		}
-		i.CompletedAt = previous.CompletionTime(i.Status, at)
-	}
-	i.UpdatedAt = at.UTC().Format(time.RFC3339Nano)
 	return s.persist(tx, i, false)
 }
 
-func parent(tx sqlite.Tx, id int64) (string, int64, error) {
+type saveState struct{ tx sqlite.Tx }
+
+func (s saveState) Issue(id int64) (issue.State, error) { return issueState(s.tx, id) }
+func (s saveState) Parent(id int64) (string, int64, error) {
 	var kind string
 	var parent int64
-	err := tx.QueryRow("SELECT kind,parent_id FROM items WHERE id=?", id).Scan(&kind, &parent)
+	err := s.tx.QueryRow("SELECT kind,parent_id FROM items WHERE id=?", id).Scan(&kind, &parent)
 	return kind, parent, err
 }
 
@@ -111,7 +78,7 @@ func (s Repository) persist(tx sqlite.Tx, i item.Item, generated bool) (item.Ite
 	if err != nil {
 		return item.Item{}, err
 	}
-	if !generated && i.Recurrence != "" && (before == nil || before["due"] != i.Due || before["recurrence"] != i.Recurrence) {
+	if !generated && i.NeedsRecurrenceCheck(before["due"], before["recurrence"]) {
 		if _, err := calendarstore.Upcoming(tx, calendar.PreviewRequest{ID: i.ID, Due: i.Due, Recurrence: i.Recurrence}, 1); err != nil {
 			return item.Item{}, err
 		}
@@ -171,7 +138,7 @@ func (s Repository) persist(tx sqlite.Tx, i item.Item, generated bool) (item.Ite
 	if err := s.changed(tx, i.ID, before, i.Assignments); err != nil {
 		return item.Item{}, err
 	}
-	if i.Status == "done" && i.Recurrence != "" && before["status"] != "done" && tx.Source != "" {
+	if tx.Source != "" && item.StartsNextOccurrence(before["status"], i.Status, i.Recurrence) {
 		return i, s.repeatIssue(tx, i.ID)
 	}
 	return i, nil

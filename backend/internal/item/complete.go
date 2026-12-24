@@ -18,3 +18,12 @@ func (i Item) Successor(due string) Item {
 		Assignments: i.Assignments, Body: i.Body, Tags: i.Tags, RelatedURLs: i.RelatedURLs, Todos: i.Todos,
 	}
 }
+
+// StartsNextOccurrence is shared by the board and the full editor.
+func StartsNextOccurrence(previous, next, recurrence string) bool {
+	return previous != "done" && next == "done" && recurrence != ""
+}
+
+func (i Item) NeedsRecurrenceCheck(previousDue, previousRule string) bool {
+	return i.Recurrence != "" && (previousDue != i.Due || previousRule != i.Recurrence)
+}

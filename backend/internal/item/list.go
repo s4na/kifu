@@ -2,6 +2,14 @@ package item
 
 import "errors"
 
+type ReadStore interface {
+	List(f Filter) ([]Item, error)
+	ListView(mode, query string) ([]Item, error)
+	IssueIDs(query string) ([]int64, error)
+	Summaries() ([]Item, error)
+	TreeRows(kind string, id int64) ([]TreeRow, error)
+}
+
 type Filter struct {
 	Kind  string `json:"kind,omitempty"`
 	ID    int64  `json:"id,omitempty"`
@@ -21,4 +29,10 @@ func (s Service) Get(kind string, id int64) (Item, error) {
 		return Item{}, errors.New("指定した種類と ID の項目が見つかりません")
 	}
 	return rows[0], nil
+}
+
+func (s Service) List(f Filter) ([]Item, error) { return s.stores.Read.List(f) }
+
+func (s Service) ListView(mode, query string) ([]Item, error) {
+	return s.stores.Read.ListView(mode, query)
 }

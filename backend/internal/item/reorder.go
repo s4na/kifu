@@ -1,5 +1,9 @@
 package item
 
+type OrderStore interface {
+	Reorder(m Reorder) (Reorder, error)
+}
+
 // Unmoved items have a deterministic, non-zero-terminated fractional key.
 // No records need to be created when an item or a view is added.
 type Reorder struct {
@@ -14,5 +18,5 @@ func (s Service) Reorder(m Reorder) (Reorder, error) {
 		return m, ErrInvalid
 	}
 
-	return s.store.Reorder(m)
+	return s.stores.Order.Reorder(m)
 }

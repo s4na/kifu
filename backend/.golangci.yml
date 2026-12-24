@@ -1,16 +1,19 @@
 version: "2"
 linters:
   default: none
-  enable: [depguard]
+  enable: [depguard, interfacebloat]
   settings:
+    interfacebloat:
+      max: 6
     depguard:
       rules:
         # A slice may use a domain package, never its SQLite adapter or app wiring.
         slices:
           files:
-            - "**/internal/*.go"
-            - "**/internal/*/*.go"
-            - "!**/internal/{app,backup,googleworkspace}/*.go"
+            - "${config-path}/internal/{**/,}*.go"
+            - "!${config-path}/internal/{app,backup,googleworkspace,persistence,transport}/{**/,}*.go"
+            - "!${config-path}/internal/directory/jsonfile/{**/,}*.go"
+            - "!${config-path}/internal/*/store/{**/,}*.go"
             - "!$test"
           list-mode: original
           allow:
@@ -31,16 +34,74 @@ linters:
               desc: Keep HTTP in an adapter.
             - pkg: os$
               desc: Keep filesystem access in an adapter.
-        adapters:
+        # Domain packages cannot depend on services, even those shared by slices.
+        domain:
           files:
-            - "**/internal/*/store/*.go"
+            - "${config-path}/internal/{issue,initiative,project,recurrence,fractional,concurrency}/{**/,}*.go"
+            - "${config-path}/internal/*/domain/{**/,}*.go"
             - "!$test"
-          deny:
-            - pkg: github.com/s4na/kifu/internal/app$
-            - pkg: github.com/s4na/kifu/internal/transport/
+          allow:
+            - $gostd
+            - github.com/holiday-jp/holiday_jp-go$
+        # Only the following cross-slice writes and calendar reads share a transaction.
+        stores:
+          files:
+            - "${config-path}/internal/*/store/{**/,}*.go"
+            - "!${config-path}/internal/{item,comment,review,sprint}/store/{**/,}*.go"
+            - "!$test"
+          allow:
+            - $gostd
+            - github.com/s4na/kifu/internal/account$
+            - github.com/s4na/kifu/internal/activity$
+            - github.com/s4na/kifu/internal/calendar$
+            - github.com/s4na/kifu/internal/directory$
+            - github.com/s4na/kifu/internal/notification$
+            - github.com/s4na/kifu/internal/persistence/sqlite$
+            - github.com/s4na/kifu/internal/recurrence$
+            - github.com/s4na/kifu/internal/search$
+            - github.com/s4na/kifu/internal/view$
+        item-store:
+          files:
+            - "${config-path}/internal/item/store/{**/,}*.go"
+            - "!$test"
+          allow:
+            - $gostd
+            - github.com/s4na/kifu/internal/activity$
+            - github.com/s4na/kifu/internal/activity/store$
+            - github.com/s4na/kifu/internal/calendar$
+            - github.com/s4na/kifu/internal/calendar/store$
+            - github.com/s4na/kifu/internal/directory$
+            - github.com/s4na/kifu/internal/fractional$
+            - github.com/s4na/kifu/internal/issue$
+            - github.com/s4na/kifu/internal/item$
+            - github.com/s4na/kifu/internal/notification/store$
+            - github.com/s4na/kifu/internal/persistence/sqlite$
+            - github.com/s4na/kifu/internal/view$
+        discussion-stores:
+          files:
+            - "${config-path}/internal/{comment,review}/store/{**/,}*.go"
+            - "!$test"
+          allow:
+            - $gostd
+            - github.com/s4na/kifu/internal/activity$
+            - github.com/s4na/kifu/internal/activity/store$
+            - github.com/s4na/kifu/internal/comment$
+            - github.com/s4na/kifu/internal/notification/store$
+            - github.com/s4na/kifu/internal/persistence/sqlite$
+            - github.com/s4na/kifu/internal/review$
+        sprint-store:
+          files:
+            - "${config-path}/internal/sprint/store/{**/,}*.go"
+            - "!$test"
+          allow:
+            - $gostd
+            - github.com/s4na/kifu/internal/activity$
+            - github.com/s4na/kifu/internal/activity/store$
+            - github.com/s4na/kifu/internal/persistence/sqlite$
+            - github.com/s4na/kifu/internal/sprint$
         transport:
           files:
-            - "**/internal/transport/*/*.go"
+            - "${config-path}/internal/transport/{**/,}*.go"
             - "!$test"
           list-mode: original
           deny:

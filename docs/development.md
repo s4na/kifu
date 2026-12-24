@@ -61,13 +61,17 @@ flowchart TD
 
 ### 機能ごとの依存関係
 
-バックエンドは機能と操作ごとにコードをまとめる Vertical Slice Architecture を採用しています。各機能の中では、クリーンアーキテクチャの依存ルールに従って、ユースケースが必要とする操作を `Store` インターフェースで定義します。SQLite を使う実装は同じ機能の `store/` に置き、[app](../backend/internal/app/services.go) でサービスに渡します。
+バックエンドは機能と操作ごとにコードをまとめる Vertical Slice Architecture を採用しています。各機能の中では、クリーンアーキテクチャの依存ルールに従って、ユースケースが必要とする操作をインターフェースで定義します。SQLite を使う実装は同じ機能の `store/` に置き、[app](../backend/internal/app/services.go) でサービスに渡します。
 
 たとえば、かんばんのカードを移動するときは次の順に処理します。
 
 1. HTTP、CLI、MCP から [item.Service.Move](../backend/internal/item/move.go) を呼び出します。移動先のステータスや ID をここで検証します。
-2. サービスは [item.Store](../backend/internal/item/service.go) を通じて移動を依頼します。
+2. サービスは [item.MoveStore](../backend/internal/item/move.go) を通じて移動を依頼します。
 3. [item/store/move.go](../backend/internal/item/store/move.go) がトランザクション内で現在の状態を読み、[issue.State.CompletionTime](../backend/internal/issue/model.go) で完了日時を判定して、並び順と一緒に保存します。
+
+[item.Stores](../backend/internal/item/service.go) は一覧、画面の検索、編集、カード移動、並べ替え、作業時間の6つのインターフェースをまとめます。各インターフェースは操作を実装するファイルに置きます。たとえば、[移動の単体テスト](../backend/internal/item/move_test.go)では `Move` だけを実装します。
+
+DB に保存された値に基づく業務判断も機能側に置きます。[item.PrepareSave](../backend/internal/item/save.go) は親子関係の循環や担当者を検証し、完了日時を決めます。検証に必要な親とイシューの状態は、[保存処理](../backend/internal/item/store/save.go)が書き込みと同じトランザクションから読み取ります。
 
 複数の機能をまたぐ書き込みを一括で取り消せるようにするには、同じトランザクションを渡します。[コメントの追加](../backend/internal/comment/store/add.go)では、[通知](../backend/internal/notification/store/send.go)と[操作履歴](../backend/internal/activity/store/record.go)も一緒に保存します。
 
@@ -75,7 +79,9 @@ flowchart TD
 
 フロントエンドをビルドして `backend/dist` を生成した後、リポジトリのルートで `sh backend/lint.sh` を実行します。CI も同じスクリプトを使います。declscope の実行には Go 1.27 以上が必要です。Go 1.26 でツールチェーンの自動選択が有効な場合、Go が必要なバージョンを取得します。
 
-- [depguard の設定](../backend/.golangci.yml)で、本番コードの直接の import を検査します。各機能の直下から SQLite や HTTP への依存を禁止し、HTTP、CLI、MCP から各機能の SQLite 実装を直接使うことも禁止します。結合テストでは実際の DB を使えるようにしています。
+- [depguard の設定](../backend/.golangci.yml)で、本番コードの直接の import を検査します。機能のサブパッケージも再帰的に検査し、ユースケースから SQLite や HTTP への依存、HTTP・CLI・MCP から各機能の SQLite 実装への依存を禁止します。結合テストでは実際の DB を使えるようにしています。
+- 別の機能の `store` を直接使えるのは、同じトランザクションで扱う次の組み合わせです。項目は操作履歴・通知・カレンダー、コメントと確認事項は操作履歴・通知、スプリントは操作履歴を参照できます。新しい機能を足すときは、必要な依存だけを設定に追加します。
+- `interfacebloat` はメソッドが7個以上のインターフェースを検出します。利用する操作ごとに分割できるか確認してください。
 - [declscope](https://github.com/mpyw/declscope) でファイルをまたぐ非公開の宣言への参照を検査します。複数ファイルで共有する必要がある宣言には `//declscope:shared` を付けます。
 
 ## API の型を更新する

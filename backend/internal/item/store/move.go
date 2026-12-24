@@ -1,11 +1,10 @@
 package store
 
 import (
-	"errors"
-	"slices"
 	"time"
 
 	"github.com/s4na/kifu/internal/activity"
+	"github.com/s4na/kifu/internal/issue"
 	"github.com/s4na/kifu/internal/item"
 	"github.com/s4na/kifu/internal/persistence/sqlite"
 )
@@ -16,31 +15,26 @@ func (s Repository) Move(m item.Move) (item.Move, error) {
 		if err := tx.QueryRow("SELECT kind FROM items WHERE id=?", m.ID).Scan(&kind); err != nil {
 			return err
 		}
-		var completed string
-		switch kind {
-		case "issue":
-			prev, err := issueState(tx, m.ID)
+		var previous issue.State
+		if kind == "issue" {
+			state, err := issueState(tx, m.ID)
 			if err != nil {
 				return err
 			}
-			completed = prev.CompletionTime(m.Status, time.Now())
-		case "initiative", "project":
-		default:
-			return item.ErrInvalid
+			previous = state
+		}
+		completed, err := m.CompletionTime(kind, previous, time.Now())
+		if err != nil {
+			return err
 		}
 		ids, err := column(tx, kind, m.Status, m.ID)
 		if err != nil {
 			return err
 		}
-		at := len(ids)
-		if m.Before != 0 {
-			at = slices.Index(ids, m.Before)
-			if at < 0 {
-				return errors.New("移動先が変更されました。再読み込みしてください")
-			}
+		ids, err = m.Place(ids)
+		if err != nil {
+			return err
 		}
-		ids = slices.Insert(ids, at, m.ID)
-
 		m.Version, err = s.setPosition(tx, m, kind, completed, ids)
 		return err
 	})
@@ -72,7 +66,7 @@ func (s Repository) setPosition(tx sqlite.Tx, m item.Move, kind, completed strin
 	if err := reversible(tx, a, before); err != nil {
 		return 0, err
 	}
-	if a.ToStatus == "done" && before["recurrence"] != "" {
+	if item.StartsNextOccurrence(before["status"], m.Status, before["recurrence"]) {
 		return version, s.repeatIssue(tx, m.ID)
 	}
 	return version, nil

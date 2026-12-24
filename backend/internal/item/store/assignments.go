@@ -2,9 +2,9 @@ package store
 
 import (
 	"encoding/json"
-	"slices"
 
 	"github.com/s4na/kifu/internal/issue"
+	"github.com/s4na/kifu/internal/item"
 	notificationstore "github.com/s4na/kifu/internal/notification/store"
 	"github.com/s4na/kifu/internal/persistence/sqlite"
 )
@@ -20,11 +20,6 @@ func (s Repository) notifyAssignments(tx sqlite.Tx, itemID int64, current []issu
 			return err
 		}
 	}
-	var recipients []string
-	for _, row := range current {
-		if !slices.ContainsFunc(old, func(p issue.Assignment) bool { return p.User == row.User }) && s.Directory.Has(row.User) {
-			recipients = append(recipients, row.User)
-		}
-	}
+	recipients := item.NewAssignees(current, old, s.Directory)
 	return notificationstore.Send(tx, "assignment", itemID, 0, recipients...)
 }

@@ -21,7 +21,7 @@ export function createListing(page: Page, report: (message: string) => void, per
   const [issues, setIssues] = createSignal(page.items.filter((i) => i.kind === "issue"));
   const [next, setNext] = createSignal<Record<string, number>>(page.next ?? {});
   const initial = page.screen === "list" && mode === "list" ? personal?.value().sort : undefined;
-  const [sort, setSort] = createSignal<Sort>();
+  const [sort, setSort] = createSignal<Sort | undefined>(initial);
   const [loading, setLoading] = createSignal(new Set<string>());
   const [failed, setFailed] = createSignal(new Set<string>());
   const [refreshing, setRefreshing] = createSignal(false);

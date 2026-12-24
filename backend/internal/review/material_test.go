@@ -18,7 +18,7 @@ func TestInteractiveReview(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	issue, err := item.New(itemstore.Repository{DB: db}).Save(item.Item{Kind: "issue", Title: "公開準備"})
+	issue, err := item.New((&itemstore.Repository{DB: db}).Ports()).Save(item.Item{Kind: "issue", Title: "公開準備"})
 	if err != nil {
 		t.Fatal(err)
 	}

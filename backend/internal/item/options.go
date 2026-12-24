@@ -45,5 +45,5 @@ func (s Service) Options(ctx context.Context, q OptionQuery) ([]ItemOption, erro
 		return []ItemOption{}, nil
 	}
 
-	return s.store.Options(ctx, q)
+	return s.stores.Navigation.Options(ctx, q)
 }

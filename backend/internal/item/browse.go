@@ -7,6 +7,12 @@ import (
 	"github.com/s4na/kifu/internal/issue"
 )
 
+type BrowseStore interface {
+	Browse(ctx context.Context, b Browse) (Page, error)
+	Lookup(ctx context.Context, q Lookup) ([]ItemOption, error)
+	Options(ctx context.Context, q OptionQuery) ([]ItemOption, error)
+}
+
 // Browse is the Web read model. List and Get still return complete editable items.
 type Browse struct {
 	Scope  string `json:"scope,omitempty"`
@@ -53,5 +59,5 @@ func (s Service) Browse(ctx context.Context, b Browse) (Page, error) {
 		return Page{}, ErrInvalid
 	}
 
-	return s.store.Browse(ctx, b)
+	return s.stores.Navigation.Browse(ctx, b)
 }

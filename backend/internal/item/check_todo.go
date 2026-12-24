@@ -14,5 +14,5 @@ func (s Service) CheckTodo(c TodoCheck) (TodoCheck, error) {
 	if c.Index < 0 || c.Title == "" {
 		return c, errors.New("TODOが見つかりません")
 	}
-	return s.store.CheckTodo(c)
+	return s.stores.Edit.CheckTodo(c)
 }

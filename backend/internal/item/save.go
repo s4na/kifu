@@ -1,7 +1,14 @@
 package item
 
+type EditStore interface {
+	SaveWithChild(i Item, child *Item, users []string) (Item, error)
+	Archive(a Archive) (Archive, error)
+	CheckTodo(c TodoCheck) (TodoCheck, error)
+	Undo(req UndoRequest) (UndoRequest, error)
+}
+
 func (s Service) Save(i Item) (Item, error) {
-	return s.store.SaveWithChild(i, nil, s.Users)
+	return s.stores.Edit.SaveWithChild(i, nil, s.Users)
 }
 
 type TodoExtraction struct {
@@ -31,5 +38,5 @@ func (s Service) ExtractTodos(req TodoExtraction) (Item, error) {
 			parent.Todos = append(parent.Todos, todo)
 		}
 	}
-	return s.store.SaveWithChild(parent, &child, s.Users)
+	return s.stores.Edit.SaveWithChild(parent, &child, s.Users)
 }

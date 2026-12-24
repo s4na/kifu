@@ -6,6 +6,13 @@ import (
 	"time"
 )
 
+type WorkStore interface {
+	SaveWork(w WorkLog, minutes int64) (WorkLog, error)
+	WorkLogs(user, lower, upper string) ([]WorkLog, error)
+	GetWork(id int64) (WorkLog, error)
+	DeleteWork(t WorkTarget) (WorkTarget, error)
+}
+
 const minuteLayout = "2006-01-02T15:04"
 
 type WorkLog struct {
@@ -46,7 +53,7 @@ func (s Service) SaveWork(w WorkLog) (WorkLog, error) {
 	if w.User == "" || !slices.Contains(s.Users, w.User) {
 		return w, errors.New("登録済みのメンバーを選んでください")
 	}
-	return s.store.SaveWork(w, (end.Unix()-start.Unix())/60)
+	return s.stores.Work.SaveWork(w, (end.Unix()-start.Unix())/60)
 }
 
 func (s Service) Work(q WorkQuery) (WorkReport, error) {
@@ -60,7 +67,7 @@ func (s Service) Work(q WorkQuery) (WorkReport, error) {
 	if to.Year() > 9999 {
 		upper = ":"
 	}
-	logs, err := s.store.WorkLogs(q.User, from.Format(minuteLayout), upper)
+	logs, err := s.stores.Work.WorkLogs(q.User, from.Format(minuteLayout), upper)
 	if err != nil {
 		return r, err
 	}
@@ -75,7 +82,7 @@ func (s Service) Work(q WorkQuery) (WorkReport, error) {
 		monthly[w.IssueID] += m
 		r.Minutes += m
 	}
-	items, err := s.store.Summaries()
+	items, err := s.stores.Read.Summaries()
 	if err != nil {
 		return r, err
 	}
@@ -113,3 +120,7 @@ func (s Service) Work(q WorkQuery) (WorkReport, error) {
 	}
 	return r, nil
 }
+
+func (s Service) DeleteWork(t WorkTarget) (WorkTarget, error) { return s.stores.Work.DeleteWork(t) }
+
+func (s Service) GetWork(id int64) (WorkLog, error) { return s.stores.Work.GetWork(id) }

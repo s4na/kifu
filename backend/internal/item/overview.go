@@ -12,7 +12,7 @@ type Overview struct {
 }
 
 func (s Service) Overview(f OverviewFilter) (Overview, error) {
-	items, err := s.store.Summaries()
+	items, err := s.stores.Read.Summaries()
 	if err != nil {
 		return Overview{}, err
 	}
@@ -22,3 +22,5 @@ func (s Service) Overview(f OverviewFilter) (Overview, error) {
 	}
 	return out, err
 }
+
+func (s Service) IssueIDs(query string) ([]int64, error) { return s.stores.Read.IssueIDs(query) }

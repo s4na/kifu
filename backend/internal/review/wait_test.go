@@ -18,7 +18,7 @@ func TestChoiceDelivery(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	issue, err := item.New(itemstore.Repository{DB: db}).Save(item.Item{Kind: "issue", Title: "一覧"})
+	issue, err := item.New((&itemstore.Repository{DB: db}).Ports()).Save(item.Item{Kind: "issue", Title: "一覧"})
 	if err != nil {
 		t.Fatal(err)
 	}

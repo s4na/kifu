@@ -9,3 +9,7 @@ type TreeRow struct {
 	Archived            bool
 	Todos               []issue.Todo
 }
+
+func (s Service) TreeRows(kind string, id int64) ([]TreeRow, error) {
+	return s.stores.Read.TreeRows(kind, id)
+}

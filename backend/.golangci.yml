@@ -1,8 +1,10 @@
 version: "2"
 linters:
   default: none
-  enable: [depguard]
+  enable: [depguard, interfacebloat]
   settings:
+    interfacebloat:
+      max: 6
     depguard:
       rules:
         # A slice may use a domain package, never its SQLite adapter or app wiring.

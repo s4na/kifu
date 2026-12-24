@@ -59,9 +59,46 @@ flowchart TD
 | SQLite 接続、マイグレーション | [persistence/sqlite](../backend/internal/persistence/sqlite/) |
 | サービスの組み立て、デモデータ | [app](../backend/internal/app/) |
 
-バックエンドは操作ごとにコードをまとめる Vertical Slice Architecture を採用しています。たとえば、カードの移動先を検証して並び順を保存する処理は [item/move.go](../backend/internal/item/move.go) にあります。[通常の保存](../backend/internal/item/save.go)とカード移動で共通の完了日時の判定は [issue.State.CompletionTime](../backend/internal/issue/model.go) にあります。
+### 機能ごとの依存関係
 
-操作を追加するときは、該当する機能のパッケージに入力型、検証、SQL をまとめ、必要な入口からサービスを呼び出します。複数の書き込みをまとめて取り消す必要がある場合は、同じトランザクションを各処理に渡します。[コメントの追加](../backend/internal/comment/add.go)と[通知の保存](../backend/internal/notification/send.go)が一例です。
+バックエンドは機能と操作ごとにコードをまとめる Vertical Slice Architecture を採用しています。各機能の中では、クリーンアーキテクチャの依存ルールに従って、ユースケースが必要とする操作をインターフェースで定義します。SQLite を使う実装は同じ機能の `store/` に置き、[app](../backend/internal/app/services.go) でサービスに渡します。
+
+たとえば、かんばんのカードを移動するときは次の順に処理します。
+
+1. HTTP、CLI、MCP から [item.Service.Move](../backend/internal/item/move.go) を呼び出します。移動先のステータスや ID をここで検証します。
+2. サービスは [item.MoveStore](../backend/internal/item/move.go) を通じて移動を依頼します。
+3. [item/store/move.go](../backend/internal/item/store/move.go) がトランザクション内で現在の状態を読み、[issue.State.CompletionTime](../backend/internal/issue/model.go) で完了日時を判定して、並び順と一緒に保存します。
+
+[item.Stores](../backend/internal/item/service.go) は一覧、画面の検索、編集、カード移動、並べ替え、作業時間の6つのインターフェースをまとめます。各インターフェースは操作を実装するファイルに置きます。たとえば、[移動の単体テスト](../backend/internal/item/move_test.go)では `Move` だけを実装します。
+
+DB に保存された値に基づく業務判断も機能側に置きます。[item.PrepareSave](../backend/internal/item/save.go) は親子関係の循環や担当者を検証し、完了日時を決めます。検証に必要な親とイシューの状態は、[保存処理](../backend/internal/item/store/save.go)が書き込みと同じトランザクションから読み取ります。
+
+複数の機能をまたぐ書き込みを一括で取り消せるようにするには、同じトランザクションを渡します。[コメントの追加](../backend/internal/comment/store/add.go)では、[通知](../backend/internal/notification/store/send.go)と[操作履歴](../backend/internal/activity/store/record.go)も一緒に保存します。
+
+### Go の依存関係とファイル間の参照を検査する
+
+フロントエンドをビルドして `backend/dist` を生成した後、リポジトリのルートで `sh backend/lint.sh` を実行します。CI も同じスクリプトを使います。declscope の実行には Go 1.27 以上が必要です。Go 1.26 でツールチェーンの自動選択が有効な場合、Go が必要なバージョンを取得します。
+
+- [depguard の設定](../backend/.golangci.yml)で、本番コードの直接の import を検査します。機能のサブパッケージも再帰的に検査し、ユースケースから SQLite や HTTP への依存、HTTP・CLI・MCP から各機能の SQLite 実装への依存を禁止します。結合テストでは実際の DB を使えるようにしています。
+- デモ用の `demo/store` は初期データ作成時に項目・コメント・確認事項のストアを呼び出します。通常の機能で別の機能の `store` を直接使えるのは、同じトランザクションで扱う次の組み合わせです。項目は操作履歴・通知・カレンダー、コメントと確認事項は操作履歴・通知、スプリントは操作履歴を参照できます。新しい機能を足すときは、必要な依存だけを設定に追加します。
+- `interfacebloat` はメソッドが7個以上のインターフェースを検出します。利用する操作ごとに分割できるか確認してください。
+- [forbidigo](https://github.com/ashanbrown/forbidigo) で、ドメインのコードが現在時刻や乱数を直接取得するのを防ぎます。対象は `issue`、`initiative`、`project`、`recurrence`、`fractional`、`concurrency` と各機能の `domain/` 配下です。たとえば `time.Now()` は呼び出し側で実行して、時刻を引数で渡します。コメント、通知、確認事項のサービスにも時計を注入しています。テストファイルと、明示的に作った乱数生成器のメソッドは対象外です。
+- [declscope](https://github.com/mpyw/declscope) でファイルをまたぐ非公開の宣言への参照を検査します。一つの処理を複数ファイルに分ける場合は、[繰り返しルールの例](../backend/internal/recurrence/rule.go)のように `//declscope:namespace` で共有範囲を限定できます。パッケージ内で広く共有する宣言には `//declscope:shared` を付けます。
+- `declscope shrink` で、`internal/` の公開宣言にパッケージ外からの参照があるかを調べます。非公開にする前に、ビルド条件で除外されたファイルや JSON などのシリアライズで使っていないか確認してください。
+
+### 設計ルールの回帰を防ぐ
+
+[archlint](../backend/internal/archlint/README.md) は SQL の配置と declscope の理由を検査します。`//declscope:shared // 一覧と件数の取得で同じ条件を使うため` のように理由を添えてください。`//declscope:ignore` にも理由が必要です。depguard の変更時は [許可例と禁止例](../backend/cmd/archlint/main.go) も確認します。
+
+新しい内部パッケージや依存先は [policy.go](../backend/cmd/archlint/policy.go) に登録し、`go -C backend generate ./cmd/archlint` で depguard の設定を更新します。未分類のパッケージ、未許可の内部依存、使われていない依存許可や SQL の例外は CI で検出します。
+
+[取り消しの判断](../backend/internal/item/undo.go) は変更前の値と時刻を受け取り、復元後の状態を返します。[ストア](../backend/internal/item/store/undo.go) は最新版の照合と復元結果の書き込みを同じトランザクションで行います。
+
+golangci-lint に同梱された次の検査も使います。
+
+- `staticcheck` の SA 系と S1 系、`errcheck`、`unused`、`ineffassign` で、バグの原因になる処理や未使用のコードを調べます。終了時に defer で行う Close、CloseNow、Rollback、ファイル削除はエラー検査の対象外です。
+- `gochecknoglobals` と `gochecknoinits` でグローバル変数と init 関数を検出します。`nolintlint` で抑制する検査名と理由の記載を求めます。
+- `gocognit` は認知的複雑度が30を超えた関数を報告します。導入時に30を超えた関数だけ、パス、関数名、スコアを指定して除外しています。関数を整理して30以下になったら該当の除外設定も削除してください。
 
 ## API の型を更新する
 
@@ -172,6 +209,10 @@ Web、CLI、MCP の起動時に、選択したモードの SQLite に対して[�
 変更するには、`007_add_example.sql` のように次の連番で始まるファイルを追加します。適用済みのファイルに修正が必要な場合も新しいファイルに書いてください。未適用の変更は 1 つのトランザクションで処理されるため、SQL にトランザクション制御を含めないでください。失敗すると、その起動での変更はすべて取り消され、起動が中止されます。
 
 ## 依存関係の自動更新
+
+[リポジトリの設定](https://github.com/s4na/kifu/settings/security_analysis)で Dependabot alerts と Dependabot security updates を有効にしています。対象の依存関係にアラートが出ると、Dependabot が修正版に更新できる場合にセキュリティ更新 PR を作成します。npm と Go Modules はそれぞれ同時に更新できる修正をまとめます。通常のバージョン更新はこのグループに含めません。
+
+設定ファイルだけではアラートとセキュリティ更新は有効になりません。PR が作られない場合は、[アラート一覧](https://github.com/s4na/kifu/security/dependabot)で修正版の有無や更新を妨げる依存関係を確認してください。
 
 [Dependabot](../.github/dependabot.yml) で依存関係が毎日チェックされます。npm と Go Modules は公開から 7 日後、GitHub Actions と Docker は公開から 1 日後に更新対象になります。セキュリティ更新には待機期間がありません。[front/.npmrc](../front/.npmrc) でも `min-release-age=7` を指定しています。Go の待機設定は手動の `go get` には適用されません。
 

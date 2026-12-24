@@ -18,9 +18,13 @@ import (
 	_ "github.com/mattn/go-sqlite3"
 )
 
+//declscope:shared // Backup and restore must agree on the database entry name.
 const filename = "kifu.sqlite3"
 
+//declscope:shared // Backup and restore accept the same image paths.
 var image = regexp.MustCompile(`^images/issues/[0-9a-f-]{36}\.(jpg|png|webp|gif)$`)
+
+//declscope:shared // Backup and restore validate the same archive naming scheme.
 var archive = regexp.MustCompile(`^(auto-[0-9]{8}|(manual|before-restore)-[0-9]{8}T[0-9]{6}\.[0-9]{9})\.zip$`)
 
 type Store struct{ Dir string }
@@ -35,13 +39,17 @@ func (s Store) Lock(exclusive bool) (*os.File, error) {
 		how = syscall.LOCK_EX
 	}
 	if err := syscall.Flock(int(f.Fd()), how|syscall.LOCK_NB); err != nil {
-		f.Close()
+		_ = f.Close()
 		return nil, fmt.Errorf("復元時は同じモードの Web・MCP・CLI を停止してください: %w", err)
 	}
 	return f, nil
 }
+
+//declscope:shared // Backup and restore resolve archives under the same directory.
 func (s Store) path(name string) string { return filepath.Join(s.Dir, "backups", name) }
-func (s Store) List() ([]string, error) {
+
+//declscope:shared // Archive management and restore share snapshot discovery.
+func (s Store) list() ([]string, error) {
 	names := []string{}
 	entries, err := os.ReadDir(s.path(""))
 	if err != nil && !os.IsNotExist(err) {
@@ -67,7 +75,7 @@ func (s Store) Daily() error {
 	if err := s.save(name); err != nil {
 		return err
 	}
-	names, err := s.List()
+	names, err := s.list()
 	if err != nil {
 		return err
 	}
@@ -85,7 +93,8 @@ func (s Store) Daily() error {
 	return nil
 }
 
-func (s Store) Create(prefix string) (string, error) {
+//declscope:shared // Restore saves a safety snapshot using the standard backup flow.
+func (s Store) create(prefix string) (string, error) {
 	name := prefix + "-" + time.Now().UTC().Format("20060102T150405.000000000") + ".zip"
 	return name, s.save(name)
 }

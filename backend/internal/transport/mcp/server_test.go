@@ -143,9 +143,11 @@ review_platforms:
 	if _, err := services.Reviews.Answer(input); err == nil {
 		t.Fatal("accepted anonymous decision")
 	}
-	asMember := services.Reviews
-	asMember.DB.Actor = "google:2"
-	if _, err := asMember.Answer(input); err != nil {
+	member, err := services.ForMember("google:2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := member.Reviews.Answer(input); err != nil {
 		t.Fatal(err)
 	}
 	var delivery review.Delivery

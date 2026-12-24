@@ -3,19 +3,31 @@ package app
 import (
 	"context"
 	"slices"
+	"time"
 
 	"github.com/s4na/kifu/internal/account"
+	accountstore "github.com/s4na/kifu/internal/account/store"
 	"github.com/s4na/kifu/internal/activity"
+	activitystore "github.com/s4na/kifu/internal/activity/store"
 	"github.com/s4na/kifu/internal/calendar"
+	calendarstore "github.com/s4na/kifu/internal/calendar/store"
 	"github.com/s4na/kifu/internal/comment"
+	commentstore "github.com/s4na/kifu/internal/comment/store"
 	"github.com/s4na/kifu/internal/directory"
+	directorystore "github.com/s4na/kifu/internal/directory/store"
 	"github.com/s4na/kifu/internal/item"
+	itemstore "github.com/s4na/kifu/internal/item/store"
 	"github.com/s4na/kifu/internal/notification"
+	notificationstore "github.com/s4na/kifu/internal/notification/store"
 	"github.com/s4na/kifu/internal/persistence/sqlite"
 	"github.com/s4na/kifu/internal/review"
+	reviewstore "github.com/s4na/kifu/internal/review/store"
 	"github.com/s4na/kifu/internal/search"
+	searchstore "github.com/s4na/kifu/internal/search/store"
 	"github.com/s4na/kifu/internal/sprint"
+	sprintstore "github.com/s4na/kifu/internal/sprint/store"
 	"github.com/s4na/kifu/internal/view"
+	viewstore "github.com/s4na/kifu/internal/view/store"
 )
 
 type Config struct {
@@ -33,9 +45,13 @@ type Config struct {
 }
 
 type Services struct {
-	db            sqlite.DB
-	roster        directory.Directory
-	legacyUsers   []string
+	//declscope:shared // Service wiring and application lifecycle operate on the same database.
+	db sqlite.DB
+	//declscope:shared // Service binding and directory updates use the same roster.
+	roster directory.Directory
+	//declscope:shared // Directory setup retains users from the legacy configuration.
+	legacyUsers []string
+	//declscope:shared // Directory refresh and actor lookup share the login index.
 	logins        map[string]string
 	Calendars     calendar.Service
 	People        directory.Service
@@ -53,15 +69,7 @@ type Services struct {
 	Reviews       review.Service
 }
 
-// DataVersion samples one connection in one statement. SQLite's data_version
-// only tracks other connections, and both counters restart on reconnect.
-func (s Services) DataVersion(ctx context.Context) string {
-	var version string
-	if s.db.DB != nil {
-		_ = s.db.QueryRowContext(ctx, "SELECT kifu_connection() || ':' || data_version || ':' || total_changes() FROM pragma_data_version").Scan(&version)
-	}
-	return version
-}
+func (s Services) DataVersion(ctx context.Context) string { return s.db.ConnectionVersion(ctx) }
 
 func New(db sqlite.DB) Services {
 	s := Services{db: db}
@@ -70,6 +78,7 @@ func New(db sqlite.DB) Services {
 	return s
 }
 
+//declscope:shared // Startup and actor changes must wire the same services.
 func (s *Services) bind(actor string, d directory.Directory) {
 	db := s.db
 	db.Actor = actor
@@ -85,15 +94,20 @@ func (s *Services) bind(actor string, d directory.Directory) {
 		members[group.ID] = group.Members
 	}
 
-	s.Calendars = calendar.Service{DB: db}
-	s.People = directory.Service{DB: db, Directory: d}
-	s.Notifications = notification.Service{DB: db}
-	s.ScopedViews = view.ScopedService{DB: db, Teams: teams}
-	s.Accounts = account.Service{DB: db}
-	s.Search = search.Service{DB: db}
-	s.Activity = activity.Service{DB: db}
-	s.Sprints = sprint.Service{DB: db}
-	s.Items = item.Service{DB: db, Users: s.Config.Users, Directory: d, Members: members}
-	s.Comments = comment.Service{DB: db, Directory: d}
-	s.Reviews = review.Service{DB: db, RequireReviewer: s.Auth.Password || s.Collaboration.Enabled, Platforms: s.Config.Platforms, Directory: d}
+	s.Calendars = calendar.New(calendarstore.Repository{DB: db})
+	s.People = directory.New(directorystore.Repository{DB: db}, actor, d)
+	s.Notifications = notification.New(notificationstore.Repository{DB: db}, time.Now)
+	s.ScopedViews = view.New(viewstore.Repository{DB: db, Teams: teams})
+	s.Accounts = account.New(accountstore.Repository{DB: db})
+	s.Search = search.New(searchstore.Repository{DB: db})
+	s.Activity = activity.New(activitystore.Repository{DB: db})
+	s.Sprints = sprint.New(sprintstore.Repository{DB: db})
+	items := itemstore.Repository{DB: db, Directory: d, Members: members}
+	s.Items = item.New(items.Ports())
+	s.Items.Users = s.Config.Users
+	s.Comments = comment.New(commentstore.Repository{DB: db}, d, time.Now)
+	s.Reviews = review.New(reviewstore.Repository{DB: db}, time.Now)
+	s.Reviews.RequireReviewer = s.Auth.Password || s.Collaboration.Enabled
+	s.Reviews.Platforms = s.Config.Platforms
+	s.Reviews.Directory = d
 }

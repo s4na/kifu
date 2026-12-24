@@ -8,6 +8,8 @@ import (
 
 // Reject unsupported envelopes at every entry point. Only the client interprets
 // component properties; these records cannot specify an answer or an action.
+//
+//declscope:shared // Review operations enforce the same material constraints.
 func validateMaterial(body string) error {
 	if len(body) > 64<<10 || strings.TrimSpace(body) == "" {
 		return errors.New("対話型の資料は空にせず64 KiB以内で指定してください")

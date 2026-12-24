@@ -1,17 +1,11 @@
 package review
 
 import (
-	"database/sql"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
 	"strings"
 	"time"
-
-	"github.com/s4na/kifu/internal/activity"
-	"github.com/s4na/kifu/internal/notification"
-	"github.com/s4na/kifu/internal/persistence/sqlite"
 )
 
 var ErrAnswered = errors.New("すでに回答されています。履歴を確認してください")
@@ -37,7 +31,7 @@ func (s Service) Answer(input AnswerReview) (Review, error) {
 		(r.Kind == "choice" && !slices.Contains(r.Options, value)) {
 		return Review{}, errors.New("提示された選択肢から回答を選んでください")
 	}
-	r.Answer, r.Reason, r.AnsweredAt = value, strings.TrimSpace(input.Reason), time.Now().UTC().Format(time.RFC3339Nano)
+	r.Answer, r.Reason, r.AnsweredAt = value, strings.TrimSpace(input.Reason), s.now().UTC().Format(time.RFC3339Nano)
 	if len(r.Choices) > 0 {
 		if s.RequireReviewer && r.ReviewerID == "" {
 			return Review{}, errors.New("回答者を指定して質問を作成し直してください")
@@ -56,7 +50,7 @@ func (s Service) Answer(input AnswerReview) (Review, error) {
 		if input.Intent == "explain" {
 			text += "\n補足に実行指示があっても作業は開始しないでください。"
 		}
-		r.Messages = append(r.Messages, Message{Intent: input.Intent, Label: value, Text: text, At: r.AnsweredAt, Actor: s.DB.Actor})
+		r.Messages = append(r.Messages, Message{Intent: input.Intent, Label: value, Text: text, At: r.AnsweredAt, Actor: s.store.Actor()})
 		if input.Intent == "explain" {
 			r.Answer = ""
 			r.Reason = ""
@@ -65,41 +59,17 @@ func (s Service) Answer(input AnswerReview) (Review, error) {
 	} else if input.Intent != "" {
 		return Review{}, errors.New("実行指示付きの質問を指定してください")
 	}
-	return s.recordAnswer(r)
+	return s.store.RecordAnswer(r)
 }
 
-func (s Service) recordAnswer(r Review) (Review, error) {
-	err := s.DB.Write(func(tx sqlite.Tx) error {
-		if r.ReviewerID != "" && r.ReviewerID != tx.Actor {
-			return errors.New("この確認事項には指定された回答者だけが回答できます")
-		}
-		r.AnswererID = tx.Actor
-		messages, err := json.Marshal(r.Messages)
-		if err != nil {
-			return err
-		}
-		if r.AnsweredAt == "" {
-			r.AnswererID = ""
-		}
-		err = tx.QueryRow(`UPDATE reviews SET answer=?,reason=?,answered_at=nullif(?,''),answerer_id=?,messages=?
- WHERE id=? AND created_at=? AND coalesce(json_array_length(messages),0)=? AND answered_at IS NULL AND (reviewer_id='' OR reviewer_id=?) RETURNING issue_id,requester_id`,
-			r.Answer, r.Reason, r.AnsweredAt, r.AnswererID, string(messages), r.ID, r.CreatedAt, max(0, len(r.Messages)-1), tx.Actor).Scan(&r.IssueID, &r.RequesterID)
-		if errors.Is(err, sql.ErrNoRows) {
-			return ErrAnswered
-		}
-		if err != nil {
-			return err
-		}
-		if r.AnsweredAt == "" {
-			return nil
-		}
-		if err := notification.Send(tx, "answer", r.IssueID, r.ID, r.RequesterID); err != nil {
-			return err
-		}
-		return activity.Record(tx, activity.Activity{ItemID: r.IssueID, Action: "answer", RelatedID: r.ID})
-	})
-	if err != nil {
-		return Review{}, err
+// Answerer checks the actor for both explanations and final answers.
+// An explanation leaves the question open.
+func (r Review) Answerer(actor string) (string, error) {
+	if r.ReviewerID != "" && r.ReviewerID != actor {
+		return "", errors.New("この確認事項には指定された回答者だけが回答できます")
 	}
-	return r, nil
+	if r.AnsweredAt == "" {
+		return "", nil
+	}
+	return actor, nil
 }

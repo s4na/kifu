@@ -1,0 +1,381 @@
+version: "2"
+linters:
+  default: none
+  enable:
+    - depguard
+    - forbidigo
+    - interfacebloat
+    - staticcheck
+    - errcheck
+    - unused
+    - ineffassign
+    - nolintlint
+    - gocognit
+    - gochecknoglobals
+    - gochecknoinits
+  exclusions:
+    warn-unused: true
+    rules:
+      # Keep clocks and random sources out of domains and clock-injected services.
+      - linters: [forbidigo]
+        path-except: '^internal/((issue|initiative|project|recurrence|fractional|concurrency|comment|notification|review)|[^/]+/domain)/'
+      - linters: [forbidigo]
+        path: '^internal/[^/]+/store/'
+      - linters: [forbidigo]
+        path: '_test\.go$'
+      # Deferred cleanup follows the operation that reports the primary error.
+      - linters: [errcheck]
+        source: '^\s*defer '
+        text: '([.](Close|CloseNow|Rollback)|os[.]Remove(All)?)` is not checked'
+      # Existing functions above 30. A score change forces review of the exception.
+      - linters: [gocognit]
+        path: '^internal/app/page_test\.go$'
+        text: '^cognitive complexity 35 of func `TestBrowseAcrossPages` '
+      - linters: [gocognit]
+        path: '^internal/directory/directory\.go$'
+        text: '^cognitive complexity 44 of func `\(Settings\)\.Load` '
+      - linters: [gocognit]
+        path: '^internal/googleworkspace/directory\.go$'
+        text: '^cognitive complexity 35 of func `load` '
+      - linters: [gocognit]
+        path: '^internal/item/store/browse\.go$'
+        text: '^cognitive complexity 39 of func `\(Repository\)\.Browse` '
+      - linters: [gocognit]
+        path: '^internal/item/store/save\.go$'
+        text: '^cognitive complexity 31 of func `\(Repository\)\.persist` '
+      - linters: [gocognit]
+        path: '^internal/item/validation\.go$'
+        text: '^cognitive complexity 48 of func `Normalize` '
+      - linters: [gocognit]
+        path: '^internal/recurrence/recurrence\.go$'
+        text: '^cognitive complexity 58 of func `\(Rule\)\.Upcoming` '
+      - linters: [gocognit]
+        path: '^internal/recurrence/recurrence\.go$'
+        text: '^cognitive complexity 38 of func `\(Rule\)\.advance` '
+      - linters: [gocognit]
+        path: '^internal/review/answer_test\.go$'
+        text: '^cognitive complexity 35 of func `TestReviewHistory` '
+      - linters: [gocognit]
+        path: '^internal/review/source\.go$'
+        text: '^cognitive complexity 33 of func `\(\*NewReview\)\.normalizeSource` '
+      - linters: [gocognit]
+        path: '^internal/transport/cli/cli\.go$'
+        text: '^cognitive complexity 31 of func `save` '
+      - linters: [gocognit]
+        path: '^internal/transport/cli/tree\.go$'
+        text: '^cognitive complexity 35 of func `formatTree` '
+      - linters: [gocognit]
+        path: '^internal/transport/http/access_test\.go$'
+        text: '^cognitive complexity 56 of func `TestReadOnlyMember` '
+      - linters: [gocognit]
+        path: '^internal/transport/http/pages\.go$'
+        text: '^cognitive complexity 32 of func `\(\*document\)\.listing` '
+      - linters: [gocognit]
+        path: '^internal/transport/http/pages\.go$'
+        text: '^cognitive complexity 31 of func `\(\*document\)\.resolve` '
+      - linters: [gocognit]
+        path: '^internal/transport/http/pages\.go$'
+        text: '^cognitive complexity 34 of func `\(\*document\)\.load` '
+      - linters: [gocognit]
+        path: '^internal/transport/http/pages\.go$'
+        text: '^cognitive complexity 58 of func `pageRoutes` '
+      - linters: [gocognit]
+        path: '^internal/transport/http/server\.go$'
+        text: '^cognitive complexity 43 of func `routes` '
+      - linters: [gocognit]
+        path: '^internal/transport/http/server_test\.go$'
+        text: '^cognitive complexity 44 of func `TestPageRoutes` '
+      - linters: [gocognit]
+        path: '^internal/transport/http/socket\.go$'
+        text: '^cognitive complexity 46 of func `\(\*broker\)\.socket` '
+      - linters: [gocognit]
+        path: '^internal/transport/http/socket_test\.go$'
+        text: '^cognitive complexity 34 of func `TestSocketRelay` '
+      - linters: [gocognit]
+        path: '^internal/transport/http/voice\.go$'
+        text: '^cognitive complexity 41 of func `codexHandler` '
+      - linters: [gocognit]
+        path: '^internal/transport/mcp/server_test\.go$'
+        text: '^cognitive complexity 42 of func `TestTaskTools` '
+      - linters: [gocognit]
+        path: '^main\.go$'
+        text: '^cognitive complexity 60 of func `main` '
+  settings:
+    staticcheck:
+      checks: ["SA*", "S1*"]
+    nolintlint:
+      require-specific: true
+      require-explanation: true
+    gocognit:
+      min-complexity: 30
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: '^time\.(Now|Since|Until)$'
+          pkg: '^time$'
+          msg: Pass the current time into the domain operation.
+        - pattern: '^rand\.((Uint|Int)(31|32|63|64)?[nN]?|N|Float32|Float64|ExpFloat64|NormFloat64|Perm|Shuffle|Seed|Read|Reader|Prime|Text)$'
+          pkg: '^(crypto/rand|math/rand(/v2)?)$'
+          msg: Generate random values outside the domain and pass them in.
+    interfacebloat:
+      max: 6
+    depguard:
+      rules:
+        archlint:
+          files: ["${config-path}/internal/archlint/{**/,}*.go"]
+          allow: [$gostd]
+        # A slice may use a domain package, never its SQLite adapter or app wiring.
+        slices:
+          files:
+            - "${config-path}/internal/{**/,}*.go"
+            - "!${config-path}/internal/{app,archlint,backup,googleworkspace,persistence,transport}/{**/,}*.go"
+            - "!${config-path}/internal/directory/jsonfile/{**/,}*.go"
+            - "!${config-path}/internal/*/store/{**/,}*.go"
+            - "!$test"
+          deny:
+            - pkg: database/sql
+              desc: Keep database access in the slice's store package.
+            - pkg: net/http
+              desc: Keep HTTP in an adapter.
+            - pkg: os$
+              desc: Keep filesystem access in an adapter.
+        # Domain packages cannot depend on services, even those shared by slices.
+        domain:
+          files:
+            - "${config-path}/internal/{issue,initiative,project,recurrence,fractional,concurrency}/{**/,}*.go"
+            - "${config-path}/internal/*/domain/{**/,}*.go"
+            - "!$test"
+          allow:
+            - $gostd
+            - github.com/holiday-jp/holiday_jp-go$
+          deny:
+            - pkg: net$
+              desc: Keep sockets outside the domain.
+            - pkg: net/
+              desc: Keep network adapters outside the domain.
+            - pkg: os/
+              desc: Keep processes outside the domain.
+            - pkg: syscall
+              desc: Keep system calls outside the domain.
+            - pkg: log
+              desc: Log at the application boundary.
+            - pkg: io/ioutil
+              desc: Keep file operations outside the domain.
+        # BEGIN generated package rules
+        package-account:
+          files: ["${config-path}/internal/account/*.go", "!$test"]
+          allow:
+            - $gostd
+        package-account-store:
+          files: ["${config-path}/internal/account/store/*.go", "!$test"]
+          allow:
+            - $gostd
+            - github.com/s4na/kifu/internal/account$
+            - github.com/s4na/kifu/internal/persistence/sqlite$
+        package-activity:
+          files: ["${config-path}/internal/activity/*.go", "!$test"]
+          allow:
+            - $gostd
+        package-activity-store:
+          files: ["${config-path}/internal/activity/store/*.go", "!$test"]
+          allow:
+            - $gostd
+            - github.com/s4na/kifu/internal/activity$
+            - github.com/s4na/kifu/internal/persistence/sqlite$
+        package-calendar:
+          files: ["${config-path}/internal/calendar/*.go", "!$test"]
+          allow:
+            - $gostd
+            - github.com/holiday-jp/holiday_jp-go$
+            - github.com/s4na/kifu/internal/recurrence$
+        package-calendar-store:
+          files: ["${config-path}/internal/calendar/store/*.go", "!$test"]
+          allow:
+            - $gostd
+            - github.com/s4na/kifu/internal/calendar$
+            - github.com/s4na/kifu/internal/persistence/sqlite$
+            - github.com/s4na/kifu/internal/recurrence$
+        package-comment:
+          files: ["${config-path}/internal/comment/*.go", "!$test"]
+          allow:
+            - $gostd
+            - github.com/s4na/kifu/internal/directory$
+        package-comment-store:
+          files: ["${config-path}/internal/comment/store/*.go", "!$test"]
+          allow:
+            - $gostd
+            - github.com/s4na/kifu/internal/activity$
+            - github.com/s4na/kifu/internal/activity/store$
+            - github.com/s4na/kifu/internal/comment$
+            - github.com/s4na/kifu/internal/notification/store$
+            - github.com/s4na/kifu/internal/persistence/sqlite$
+        package-concurrency:
+          files: ["${config-path}/internal/concurrency/*.go", "!$test"]
+          allow:
+            - $gostd
+        package-demo-store:
+          files: ["${config-path}/internal/demo/store/*.go", "!$test"]
+          allow:
+            - $gostd
+            - go.yaml.in/yaml/v3$
+            - github.com/s4na/kifu/internal/comment$
+            - github.com/s4na/kifu/internal/comment/store$
+            - github.com/s4na/kifu/internal/item$
+            - github.com/s4na/kifu/internal/item/store$
+            - github.com/s4na/kifu/internal/persistence/sqlite$
+            - github.com/s4na/kifu/internal/review$
+            - github.com/s4na/kifu/internal/review/store$
+        package-directory:
+          files: ["${config-path}/internal/directory/*.go", "!$test"]
+          allow:
+            - $gostd
+            - go.yaml.in/yaml/v3$
+        package-directory-store:
+          files: ["${config-path}/internal/directory/store/*.go", "!$test"]
+          allow:
+            - $gostd
+            - github.com/s4na/kifu/internal/directory$
+            - github.com/s4na/kifu/internal/persistence/sqlite$
+        package-fractional:
+          files: ["${config-path}/internal/fractional/*.go", "!$test"]
+          allow:
+            - $gostd
+        package-icons:
+          files: ["${config-path}/internal/icons/*.go", "!$test"]
+          allow:
+            - $gostd
+        package-initiative:
+          files: ["${config-path}/internal/initiative/*.go", "!$test"]
+          allow:
+            - $gostd
+        package-issue:
+          files: ["${config-path}/internal/issue/*.go", "!$test"]
+          allow:
+            - $gostd
+        package-item:
+          files: ["${config-path}/internal/item/*.go", "!$test"]
+          allow:
+            - $gostd
+            - github.com/s4na/kifu/internal/concurrency$
+            - github.com/s4na/kifu/internal/directory$
+            - github.com/s4na/kifu/internal/initiative$
+            - github.com/s4na/kifu/internal/issue$
+            - github.com/s4na/kifu/internal/project$
+            - github.com/s4na/kifu/internal/recurrence$
+            - github.com/s4na/kifu/internal/view$
+        package-item-store:
+          files: ["${config-path}/internal/item/store/*.go", "!$test"]
+          allow:
+            - $gostd
+            - github.com/s4na/kifu/internal/activity$
+            - github.com/s4na/kifu/internal/activity/store$
+            - github.com/s4na/kifu/internal/calendar$
+            - github.com/s4na/kifu/internal/calendar/store$
+            - github.com/s4na/kifu/internal/directory$
+            - github.com/s4na/kifu/internal/fractional$
+            - github.com/s4na/kifu/internal/issue$
+            - github.com/s4na/kifu/internal/item$
+            - github.com/s4na/kifu/internal/notification/store$
+            - github.com/s4na/kifu/internal/persistence/sqlite$
+            - github.com/s4na/kifu/internal/view$
+        package-notification:
+          files: ["${config-path}/internal/notification/*.go", "!$test"]
+          allow:
+            - $gostd
+        package-notification-store:
+          files: ["${config-path}/internal/notification/store/*.go", "!$test"]
+          allow:
+            - $gostd
+            - github.com/s4na/kifu/internal/notification$
+            - github.com/s4na/kifu/internal/persistence/sqlite$
+        package-persistence-sqlite:
+          files: ["${config-path}/internal/persistence/sqlite/*.go", "!$test"]
+          allow:
+            - $gostd
+            - github.com/mattn/go-sqlite3$
+            - github.com/s4na/kifu/internal/concurrency$
+        package-project:
+          files: ["${config-path}/internal/project/*.go", "!$test"]
+          allow:
+            - $gostd
+        package-recurrence:
+          files: ["${config-path}/internal/recurrence/*.go", "!$test"]
+          allow:
+            - $gostd
+            - github.com/holiday-jp/holiday_jp-go$
+        package-review:
+          files: ["${config-path}/internal/review/*.go", "!$test"]
+          allow:
+            - $gostd
+            - github.com/s4na/kifu/internal/directory$
+        package-review-store:
+          files: ["${config-path}/internal/review/store/*.go", "!$test"]
+          allow:
+            - $gostd
+            - github.com/s4na/kifu/internal/activity$
+            - github.com/s4na/kifu/internal/activity/store$
+            - github.com/s4na/kifu/internal/notification/store$
+            - github.com/s4na/kifu/internal/persistence/sqlite$
+            - github.com/s4na/kifu/internal/review$
+        package-search:
+          files: ["${config-path}/internal/search/*.go", "!$test"]
+          allow:
+            - $gostd
+        package-search-store:
+          files: ["${config-path}/internal/search/store/*.go", "!$test"]
+          allow:
+            - $gostd
+            - github.com/s4na/kifu/internal/persistence/sqlite$
+            - github.com/s4na/kifu/internal/search$
+        package-sprint:
+          files: ["${config-path}/internal/sprint/*.go", "!$test"]
+          allow:
+            - $gostd
+        package-sprint-store:
+          files: ["${config-path}/internal/sprint/store/*.go", "!$test"]
+          allow:
+            - $gostd
+            - github.com/s4na/kifu/internal/activity$
+            - github.com/s4na/kifu/internal/activity/store$
+            - github.com/s4na/kifu/internal/persistence/sqlite$
+            - github.com/s4na/kifu/internal/sprint$
+        package-view:
+          files: ["${config-path}/internal/view/*.go", "!$test"]
+          allow:
+            - $gostd
+        package-view-store:
+          files: ["${config-path}/internal/view/store/*.go", "!$test"]
+          allow:
+            - $gostd
+            - github.com/s4na/kifu/internal/persistence/sqlite$
+            - github.com/s4na/kifu/internal/view$
+        # END generated package rules
+        transport:
+          files:
+            - "${config-path}/internal/transport/{**/,}*.go"
+            - "!$test"
+          list-mode: original
+          deny:
+            - pkg: database/sql
+          allow:
+            - $gostd
+            - github.com/coder/websocket$
+            - github.com/modelcontextprotocol/go-sdk/jsonrpc$
+            - github.com/modelcontextprotocol/go-sdk/mcp$
+            - github.com/s4na/kifu/internal/account$
+            - github.com/s4na/kifu/internal/activity$
+            - github.com/s4na/kifu/internal/app$
+            - github.com/s4na/kifu/internal/calendar$
+            - github.com/s4na/kifu/internal/comment$
+            - github.com/s4na/kifu/internal/directory$
+            - github.com/s4na/kifu/internal/directory/jsonfile$
+            - github.com/s4na/kifu/internal/icons$
+            - github.com/s4na/kifu/internal/issue$
+            - github.com/s4na/kifu/internal/item$
+            - github.com/s4na/kifu/internal/notification$
+            - github.com/s4na/kifu/internal/review$
+            - github.com/s4na/kifu/internal/search$
+            - github.com/s4na/kifu/internal/sprint$
+            - github.com/s4na/kifu/internal/view$
+            - go.yaml.in/yaml/v3$
+            - golang.org/x/time/rate$

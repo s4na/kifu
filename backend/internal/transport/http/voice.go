@@ -13,6 +13,8 @@ import (
 
 // Only the local launcher owns the Codex process. Serialize the single
 // request/response pipe, including draining a cancelled request's reply.
+//
+//declscope:shared // Server setup wires the Codex voice endpoint.
 func codexHandler(in io.Reader, out io.Writer) http.HandlerFunc {
 	var busy sync.Mutex
 	var cached string
@@ -56,7 +58,7 @@ func codexHandler(in io.Reader, out io.Writer) http.HandlerFunc {
 			}
 			if r.Header.Get("Cache-Control") != "no-cache" && time.Now().Before(expires) {
 				w.Header().Set("Content-Type", "application/json")
-				io.WriteString(w, cached)
+				_, _ = io.WriteString(w, cached)
 				return
 			}
 			expires = time.Time{}
@@ -76,7 +78,7 @@ func codexHandler(in io.Reader, out io.Writer) http.HandlerFunc {
 		go func() { line, _ := reader.ReadString('\n'); result <- line }()
 		select {
 		case <-r.Context().Done():
-			fmt.Fprintln(out, "cancel")
+			_, _ = fmt.Fprintln(out, "cancel")
 			<-result
 		case reply := <-result:
 			if reply == "" {
@@ -95,7 +97,7 @@ func codexHandler(in io.Reader, out io.Writer) http.HandlerFunc {
 				expires = time.Now().Add(20 * time.Second)
 			}
 			w.Header().Set("Content-Type", "application/json")
-			io.WriteString(w, reply)
+			_, _ = io.WriteString(w, reply)
 		}
 	}
 }

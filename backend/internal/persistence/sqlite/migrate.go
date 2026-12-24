@@ -10,8 +10,10 @@ import (
 )
 
 //go:embed migrations/*.sql
+//declscope:shared // Migration tests verify the production migration sequence.
 var migrations embed.FS
 
+//declscope:shared // Integration tests exercise the production migration runner.
 func migrate(db *sql.DB, files fs.FS) error {
 	entries, err := fs.ReadDir(files, "migrations")
 	if err != nil {

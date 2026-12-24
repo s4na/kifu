@@ -2,12 +2,8 @@ package review
 
 import (
 	"context"
-	"database/sql"
-	"encoding/json"
 	"errors"
 	"time"
-
-	"github.com/s4na/kifu/internal/persistence/sqlite"
 )
 
 type WaitRequest struct {
@@ -40,12 +36,7 @@ func (s Service) Wait(ctx context.Context, req WaitRequest, timeout time.Duratio
 		if err := ctx.Err(); err != nil {
 			return Delivery{}, err
 		}
-		var result Delivery
-		err := s.DB.Write(func(tx sqlite.Tx) error {
-			var err error
-			result, err = receive(ctx, tx, req.Keys)
-			return err
-		})
+		result, err := s.store.Receive(ctx, req.Keys)
 		if !errors.Is(err, errPending) {
 			return result, err
 		}
@@ -59,27 +50,23 @@ func (s Service) Wait(ctx context.Context, req WaitRequest, timeout time.Duratio
 	}
 }
 
-func receive(ctx context.Context, tx sqlite.Tx, keys []string) (Delivery, error) {
+// SelectDelivery returns the messages and the keys to claim together.
+// The caller reads and claims them in one transaction.
+func SelectDelivery(keys []string, read func(string) ([]Message, int, error)) (Delivery, []string, error) {
 	var ready []Message
 	var explain Message
 	var explainKey string
 	for _, key := range keys {
-		var raw []byte
-		var count int
-		err := tx.QueryRowContext(ctx, `SELECT messages,received FROM reviews WHERE wait_key=? AND NOT EXISTS(SELECT 1 FROM reviews newer WHERE newer.previous_id=reviews.id)`, key).Scan(&raw, &count)
-		if errors.Is(err, sql.ErrNoRows) {
-			return Delivery{}, errors.New("待機キーが無効か、再確認が依頼されています")
-		}
+		messages, count, err := read(key)
 		if err != nil {
-			return Delivery{}, err
+			return Delivery{}, nil, err
 		}
-		var messages []Message
-		if err = json.Unmarshal(raw, &messages); err != nil {
-			return Delivery{}, err
+		if count < 0 || count > len(messages) {
+			return Delivery{}, nil, errors.New("受け取り済みの件数が不正です")
 		}
 		if count == len(messages) {
 			if count > 0 && messages[count-1].Intent == "execute" {
-				return Delivery{}, errors.New("実行依頼は受け取り済みです")
+				return Delivery{}, nil, errors.New("実行依頼は受け取り済みです")
 			}
 			continue
 		}
@@ -97,12 +84,7 @@ func receive(ctx context.Context, tx sqlite.Tx, keys []string) (Delivery, error)
 		keys = []string{explainKey}
 		result = Delivery{Intent: "explain", Messages: []Message{explain}}
 	} else if len(ready) != len(keys) {
-		return Delivery{}, errPending
+		return Delivery{}, nil, errPending
 	}
-	for _, key := range keys {
-		if _, err := tx.ExecContext(ctx, "UPDATE reviews SET received=received+1 WHERE wait_key=?", key); err != nil {
-			return Delivery{}, err
-		}
-	}
-	return result, nil
+	return result, keys, nil
 }

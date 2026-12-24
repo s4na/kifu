@@ -12,6 +12,8 @@ var githubPath = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9-]*/[a-zA-Z0-9_.-]+(/
 var notionID = regexp.MustCompile(`(?i)(?:^|-)([a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$`)
 
 // Keep only a stable path. Shared links can include private query parameters.
+//
+//declscope:shared // Review creation delegates source normalization.
 func (r *NewReview) normalizeSource(ps Platforms) error {
 	r.Platform = strings.ToLower(strings.TrimSpace(r.Platform))
 	r.Path = strings.TrimSpace(r.Path)

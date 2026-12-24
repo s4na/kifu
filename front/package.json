@@ -24,12 +24,12 @@
     "@ui-sdk/core": "0.1.0-beta.25",
     "@ui-sdk/solid": "0.1.0-beta.25",
     "dompurify": "^3.5.1",
-    "marked": "^18.4.1",
-    "mermaid": "^12.4.1",
+    "marked": "^18.4.2",
+    "mermaid": "^13.0.0",
     "onnxruntime-web": "1.31.1",
     "openapi-fetch": "^0.17.0",
     "solid-js": "^2.0.5",
-    "vite": "^8.4.3",
+    "vite": "^8.4.4",
     "yjs": "^13.6.33"
   },
   "devDependencies": {

@@ -4,9 +4,14 @@ import (
 	"errors"
 	"slices"
 	"time"
-
-	"github.com/s4na/kifu/internal/persistence/sqlite"
 )
+
+type WorkStore interface {
+	SaveWork(w WorkLog, minutes int64) (WorkLog, error)
+	WorkLogs(user, lower, upper string) ([]WorkLog, error)
+	GetWork(id int64) (WorkLog, error)
+	DeleteWork(t WorkTarget) (WorkTarget, error)
+}
 
 const minuteLayout = "2006-01-02T15:04"
 
@@ -48,33 +53,7 @@ func (s Service) SaveWork(w WorkLog) (WorkLog, error) {
 	if w.User == "" || !slices.Contains(s.Users, w.User) {
 		return w, errors.New("登録済みのメンバーを選んでください")
 	}
-	err := s.DB.Write(func(tx sqlite.Tx) error {
-		if w.IssueID != 0 {
-			var kind string
-			if err := tx.QueryRow("SELECT kind FROM items WHERE id=?", w.IssueID).Scan(&kind); err != nil || kind != "issue" {
-				return errors.New("イシューを指定してください")
-			}
-		}
-		var overlap bool
-		if err := tx.QueryRow("SELECT EXISTS(SELECT 1 FROM work_logs WHERE user=? AND start<? AND end>? AND id<>?)", w.User, w.End, w.Start, w.ID).Scan(&overlap); err != nil {
-			return err
-		}
-		if overlap {
-			return errors.New("同じ人の作業時間が重複しています")
-		}
-		minutes := (end.Unix() - start.Unix()) / 60
-		if w.ID == 0 {
-			return tx.QueryRow("INSERT INTO work_logs(user,start,end,issue_id,note,minutes) VALUES(?,?,?,nullif(?,0),?,?) RETURNING id", w.User, w.Start, w.End, w.IssueID, w.Note, minutes).Scan(&w.ID)
-		}
-		return tx.QueryRow("UPDATE work_logs SET user=?,start=?,end=?,issue_id=nullif(?,0),note=?,minutes=? WHERE id=? RETURNING id", w.User, w.Start, w.End, w.IssueID, w.Note, minutes, w.ID).Scan(&w.ID)
-	})
-	return w, err
-}
-
-func (s Service) DeleteWork(t WorkTarget) (WorkTarget, error) {
-	return t, s.DB.Write(func(tx sqlite.Tx) error {
-		return tx.QueryRow("DELETE FROM work_logs WHERE id=? RETURNING id", t.ID).Scan(&t.ID)
-	})
+	return s.stores.Work.SaveWork(w, (end.Unix()-start.Unix())/60)
 }
 
 func (s Service) Work(q WorkQuery) (WorkReport, error) {
@@ -88,30 +67,22 @@ func (s Service) Work(q WorkQuery) (WorkReport, error) {
 	if to.Year() > 9999 {
 		upper = ":"
 	}
-	rows, err := s.DB.Query("SELECT id,user,start,end,coalesce(issue_id,0),note FROM work_logs WHERE user=? AND start<? AND end>? ORDER BY start", q.User, upper, from.Format(minuteLayout))
+	logs, err := s.stores.Work.WorkLogs(q.User, from.Format(minuteLayout), upper)
 	if err != nil {
 		return r, err
 	}
-	defer rows.Close()
+	if logs != nil {
+		r.Logs = logs
+	}
 	monthly := map[int64]int{}
-	for rows.Next() {
-		var w WorkLog
-		if err := rows.Scan(&w.ID, &w.User, &w.Start, &w.End, &w.IssueID, &w.Note); err != nil {
-			return r, err
-		}
+	for _, w := range logs {
 		a, _ := time.Parse(minuteLayout, w.Start)
 		b, _ := time.Parse(minuteLayout, w.End)
 		m := int((min(b.Unix(), to.Unix()) - max(a.Unix(), from.Unix())) / 60)
 		monthly[w.IssueID] += m
 		r.Minutes += m
-		r.Logs = append(r.Logs, w)
 	}
-	if err := rows.Err(); err != nil {
-		return r, err
-	}
-	filter := search(Filter{Query: "archived:all"})
-	filter.Summary = true
-	items, err := s.list(filter)
+	items, err := s.stores.Read.Summaries()
 	if err != nil {
 		return r, err
 	}
@@ -150,8 +121,6 @@ func (s Service) Work(q WorkQuery) (WorkReport, error) {
 	return r, nil
 }
 
-func (s Service) GetWork(id int64) (WorkLog, error) {
-	var w WorkLog
-	err := s.DB.QueryRow("SELECT id,user,start,end,coalesce(issue_id,0),note FROM work_logs WHERE id=?", id).Scan(&w.ID, &w.User, &w.Start, &w.End, &w.IssueID, &w.Note)
-	return w, err
-}
+func (s Service) DeleteWork(t WorkTarget) (WorkTarget, error) { return s.stores.Work.DeleteWork(t) }
+
+func (s Service) GetWork(id int64) (WorkLog, error) { return s.stores.Work.GetWork(id) }

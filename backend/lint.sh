@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+golangci=github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
+go run "$golangci" run ./...
+go run ./cmd/archlint go run "$golangci"
+declscope=github.com/mpyw/declscope/cmd/declscope@v0.27.2
+go run "$declscope" ./...
+go run "$declscope" shrink ./...

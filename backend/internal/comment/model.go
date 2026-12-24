@@ -1,10 +1,5 @@
 package comment
 
-import (
-	"github.com/s4na/kifu/internal/directory"
-	"github.com/s4na/kifu/internal/persistence/sqlite"
-)
-
 type CommentTarget struct {
 	ItemID int64 `json:"item_id"`
 }
@@ -20,9 +15,4 @@ type Comment struct {
 
 type CommentList struct {
 	Comments []Comment `json:"comments"`
-}
-
-type Service struct {
-	DB        sqlite.DB
-	Directory directory.Directory
 }

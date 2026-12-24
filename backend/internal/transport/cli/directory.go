@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"syscall"
 
-	"github.com/s4na/kifu/internal/directory"
+	"github.com/s4na/kifu/internal/directory/jsonfile"
 )
 
 // DirectoryCommand is available only to the local operator of a JSON workspace.
@@ -28,9 +28,9 @@ func DirectoryCommand(path string, args []string, input io.Reader) (any, error) 
 	var err error
 	switch {
 	case len(args) == 2 && args[0] == "directory" && args[1] == "export":
-		return directory.ReadJSON(path)
+		return jsonfile.ReadJSON(path)
 	case len(args) == 3 && args[0] == "user" && args[1] == "show":
-		d, err := directory.ReadJSON(path)
+		d, err := jsonfile.ReadJSON(path)
 		if err != nil {
 			return nil, err
 		}
@@ -41,9 +41,9 @@ func DirectoryCommand(path string, args []string, input io.Reader) (any, error) 
 		}
 		return nil, errors.New("指定された ID のユーザーが見つかりません")
 	case len(args) == 2 && args[0] == "directory" && args[1] == "import":
-		count, err = directory.ImportJSON(path, input)
+		count, err = jsonfile.ImportJSON(path, input)
 	case len(args) == 2 && args[0] == "user" && args[1] == "save":
-		count, err = directory.SaveJSONUser(path, input)
+		count, err = jsonfile.SaveJSONUser(path, input)
 	default:
 		return nil, errUsage
 	}

@@ -52,6 +52,7 @@ func externalID(id string) bool {
 	return validID.MatchString(id) && id != "me" && !strings.HasPrefix(id, "local:") && !strings.HasPrefix(id, "token:") && !strings.HasPrefix(id, "temp:")
 }
 
+//declscope:shared // Directory checks enforce the same label syntax.
 func validLabel(name string, limit int) bool {
 	return strings.TrimSpace(name) != "" && utf8.RuneCountInString(name) <= limit && strings.IndexFunc(name, unicode.IsControl) < 0
 }
@@ -124,6 +125,7 @@ func (cfg Settings) Load(files fs.FS) (Directory, error) {
 	return d, nil
 }
 
+//declscope:shared // Directory sources must satisfy the same membership constraints.
 func checkMembers(members []string, users map[string]bool) error {
 	seen := map[string]bool{}
 	for _, id := range members {

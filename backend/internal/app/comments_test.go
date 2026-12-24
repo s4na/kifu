@@ -37,7 +37,7 @@ func TestComments(t *testing.T) {
 	if _, err := s.Items.Archive(item.Archive{ID: 2, Archived: true}); err != nil {
 		t.Fatal(err)
 	}
-	s.Close()
+	_ = s.Close()
 	s, err = openTest(path)
 	if err != nil {
 		t.Fatal(err)

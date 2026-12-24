@@ -19,6 +19,7 @@ func Run(s app.Services, files fs.FS, mode, port, dataDir string) error {
 	return serve(&server)
 }
 
+//declscope:shared // Server startup and HTTP tests need identical route registration.
 func routes(s app.Services, files fs.FS, mode, port, dataDir string) http.Handler {
 	mux := http.NewServeMux()
 	pageRoutes(mux, files, s)
@@ -34,7 +35,7 @@ func routes(s app.Services, files fs.FS, mode, port, dataDir string) http.Handle
 	mux.Handle("GET /design.html", designRedirect)
 	mux.Handle("GET /design/{$}", designRedirect)
 	for _, route := range JSONRoutes() {
-		mux.HandleFunc(route.Method+" "+route.Path, withMember(s, route.Handler))
+		mux.HandleFunc(route.Method+" "+route.Path, withMember(s, route.handler))
 	}
 	if mode == "demo" {
 		mux.HandleFunc("POST /api/demo/reset", endpoint(func(struct{}) (struct{}, error) {
@@ -116,6 +117,8 @@ func routes(s app.Services, files fs.FS, mode, port, dataDir string) http.Handle
 
 // Bind services only on application requests. Assets and live connections do
 // not need to read member preferences or expand group membership.
+//
+//declscope:shared // Protected endpoints share the membership check.
 func withMember(base app.Services, next serviceHandler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		user, ok := currentUser(r)

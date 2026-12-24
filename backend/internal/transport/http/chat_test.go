@@ -63,7 +63,7 @@ func TestChatCancellationDrainsBeforeVoice(t *testing.T) {
 		w := httptest.NewRecorder()
 		go handle(w, chatRequest(conversation).WithContext(ctx))
 		const first = "{\"delta\":\"選択肢\"}\n"
-		io.WriteString(replies, first)
+		_, _ = io.WriteString(replies, first)
 		synctest.Wait()
 		if !w.Flushed || w.Body.String() != first {
 			t.Fatal("first choice was not sent before completion")
@@ -81,7 +81,7 @@ func TestChatCancellationDrainsBeforeVoice(t *testing.T) {
 			t.Fatal("cancel should retain the shared pipe until the last event")
 		}
 		const ready = "{\"ready\":true}\n"
-		io.WriteString(replies, first+"{\"error\":\"中止\"}\n"+ready)
+		_, _ = io.WriteString(replies, first+"{\"error\":\"中止\"}\n"+ready)
 		synctest.Wait()
 		if got := status(); got.Code != 200 || got.Body.String() != ready || w.Body.String() != first {
 			t.Fatal(got.Code, got.Body.String(), w.Body.String())

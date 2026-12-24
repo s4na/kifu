@@ -15,8 +15,11 @@ import (
 const maxImage = 10 << 20
 
 var imageName = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(png|jpg|gif|webp)$`)
+
+//nolint:gochecknoglobals // Read-only MIME type lookup for image uploads.
 var extensions = map[string]string{"image/png": ".png", "image/jpeg": ".jpg", "image/gif": ".gif", "image/webp": ".webp"}
 
+//declscope:shared // The main mux delegates image handling to a separate file.
 func imageRoutes(mux *http.ServeMux, dir string) {
 	const path = "/api/images/issues/"
 	mux.HandleFunc("POST /api/images/issues", func(w http.ResponseWriter, r *http.Request) {
@@ -42,7 +45,7 @@ func imageRoutes(mux *http.ServeMux, dir string) {
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusCreated)
-		json.NewEncoder(w).Encode(map[string]string{"url": path + name})
+		_ = json.NewEncoder(w).Encode(map[string]string{"url": path + name})
 	})
 	mux.HandleFunc("GET "+path+"{name}", func(w http.ResponseWriter, r *http.Request) {
 		name := r.PathValue("name")
@@ -88,7 +91,7 @@ func writeImage(dir, ext string, data []byte) (string, error) {
 		_, err = f.Write(data)
 		err = errors.Join(err, f.Close())
 		if err != nil {
-			os.Remove(path)
+			_ = os.Remove(path)
 			return "", err
 		}
 		return name, nil

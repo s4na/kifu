@@ -11,6 +11,8 @@ import (
 )
 
 // Match view.Query's Unicode case folding before applying the page limit.
+//
+//nolint:gochecknoinits // Register the named database/sql driver once per process.
 func init() {
 	sql.Register("kifu-sqlite", &sqlite3.SQLiteDriver{ConnectHook: func(conn *sqlite3.SQLiteConn) error {
 		id := rand.Text()

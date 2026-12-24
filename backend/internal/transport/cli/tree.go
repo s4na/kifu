@@ -12,6 +12,7 @@ import (
 // Text is printed verbatim instead of being encoded as JSON.
 type Text string
 
+//declscope:shared // The CLI dispatcher delegates tree rendering to a separate file.
 func tree(s item.Service, kind string, args []string) (Text, error) {
 	name := "kifu tree"
 	if kind != "" {
@@ -24,7 +25,7 @@ func tree(s item.Service, kind string, args []string) (Text, error) {
 		if kind != "" {
 			usage += " [ID]"
 		}
-		fmt.Fprintln(fs.Output(), usage+" [--all]  配下の項目と TODO をツリー表示")
+		_, _ = fmt.Fprintln(fs.Output(), usage+" [--all]  配下の項目と TODO をツリー表示")
 		fs.PrintDefaults()
 	}
 	var id int64

@@ -24,6 +24,7 @@ import (
 	"github.com/s4na/kifu/internal/search"
 )
 
+//declscope:shared // CLI subcommands share the usage error classification.
 var errUsage = errors.New("コマンドを確認してください。使い方は kifu --help で確認できます")
 
 func Run(s app.Services, args []string) (any, error) {
@@ -69,64 +70,9 @@ func Run(s app.Services, args []string) (any, error) {
 		in.Query = strings.Join(fs.Args(), " ")
 		return icons.Search(in)
 	case "work":
-		user := s.Config.Me
-		if user == "" && len(s.Items.Users) == 1 {
-			user = s.Items.Users[0]
-		}
-		switch action {
-		case "list":
-			month := fs.String("month", time.Now().Format("2006-01"), "対象月")
-			fs.StringVar(&user, "user", user, "メンバー")
-			if err := parse(fs, args); err != nil {
-				return nil, err
-			}
-			return s.Items.Work(item.WorkQuery{Month: *month, User: user})
-		case "create", "edit", "delete":
-			var w item.WorkLog
-			if action != "create" {
-				id, err := targetID(args)
-				if err != nil {
-					return nil, err
-				}
-				args = args[1:]
-				if action == "delete" {
-					if len(args) != 0 {
-						return nil, errUsage
-					}
-					return s.Items.DeleteWork(item.WorkTarget{ID: id})
-				}
-				w, err = s.Items.GetWork(id)
-				if err != nil {
-					return nil, err
-				}
-				user = w.User
-			}
-			fs.StringVar(&w.User, "user", user, "メンバー")
-			fs.StringVar(&w.Start, "start", w.Start, "開始日時")
-			fs.StringVar(&w.End, "end", w.End, "終了日時")
-			fs.StringVar(&w.Note, "note", w.Note, "メモ")
-			fs.Int64Var(&w.IssueID, "issue", w.IssueID, "イシュー ID（0 で解除）")
-			if err := parse(fs, args); err != nil {
-				return nil, err
-			}
-			return s.Items.SaveWork(w)
-		}
-		return nil, errUsage
+		return runWork(s.Items, s.Config.Me, action, fs, args)
 	case "calendar":
-		if action == "list" && len(args) == 0 {
-			return s.Calendars.ListCalendars(calendar.CalendarQuery{})
-		}
-		if action != "preview" {
-			return nil, errUsage
-		}
-		var req calendar.PreviewRequest
-		decimalFlag(fs, &req.ID, "id", "イシュー ID")
-		fs.StringVar(&req.Due, "due", "", "初回の期限")
-		fs.StringVar(&req.Recurrence, "recurrence", "", "繰り返し条件")
-		if err := parse(fs, args); err != nil {
-			return nil, err
-		}
-		return s.Calendars.PreviewRecurrence(req)
+		return runCalendar(s.Calendars, action, fs, args)
 	case "activity":
 		if action != "list" {
 			return nil, errUsage
@@ -145,6 +91,72 @@ func Run(s app.Services, args []string) (any, error) {
 	default:
 		return nil, errUsage
 	}
+	return runItem(s, kind, action, fs, args)
+}
+
+func runWork(items item.Service, user, action string, fs *flag.FlagSet, args []string) (any, error) {
+	if user == "" && len(items.Users) == 1 {
+		user = items.Users[0]
+	}
+	switch action {
+	case "list":
+		month := fs.String("month", time.Now().Format("2006-01"), "対象月")
+		fs.StringVar(&user, "user", user, "メンバー")
+		if err := parse(fs, args); err != nil {
+			return nil, err
+		}
+		return items.Work(item.WorkQuery{Month: *month, User: user})
+	case "create", "edit", "delete":
+		var w item.WorkLog
+		if action != "create" {
+			id, err := targetID(args)
+			if err != nil {
+				return nil, err
+			}
+			args = args[1:]
+			if action == "delete" {
+				if len(args) != 0 {
+					return nil, errUsage
+				}
+				return items.DeleteWork(item.WorkTarget{ID: id})
+			}
+			w, err = items.GetWork(id)
+			if err != nil {
+				return nil, err
+			}
+			user = w.User
+		}
+		fs.StringVar(&w.User, "user", user, "メンバー")
+		fs.StringVar(&w.Start, "start", w.Start, "開始日時")
+		fs.StringVar(&w.End, "end", w.End, "終了日時")
+		fs.StringVar(&w.Note, "note", w.Note, "メモ")
+		fs.Int64Var(&w.IssueID, "issue", w.IssueID, "イシュー ID（0 で解除）")
+		if err := parse(fs, args); err != nil {
+			return nil, err
+		}
+		return items.SaveWork(w)
+	}
+	return nil, errUsage
+}
+
+func runCalendar(calendars calendar.Service, action string, fs *flag.FlagSet, args []string) (any, error) {
+	if action == "list" && len(args) == 0 {
+		return calendars.ListCalendars(calendar.CalendarQuery{})
+	}
+	if action != "preview" {
+		return nil, errUsage
+	}
+	var req calendar.PreviewRequest
+	decimalFlag(fs, &req.ID, "id", "イシュー ID")
+	fs.StringVar(&req.Due, "due", "", "初回の期限")
+	fs.StringVar(&req.Recurrence, "recurrence", "", "繰り返し条件")
+	if err := parse(fs, args); err != nil {
+		return nil, err
+	}
+	return calendars.PreviewRecurrence(req)
+}
+
+func runItem(s app.Services, kind, action string, fs *flag.FlagSet, args []string) (any, error) {
 	switch action {
 	case "tree":
 		if kind == "view" {
@@ -173,6 +185,10 @@ func Run(s app.Services, args []string) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	return runItemAction(s, i, kind, action, id, fs, args)
+}
+
+func runItemAction(s app.Services, i item.Item, kind, action string, id int64, fs *flag.FlagSet, args []string) (any, error) {
 	switch action {
 	case "archive":
 		reason := fs.String("reason", "", "アーカイブ理由")
@@ -285,6 +301,7 @@ func runReview(s review.Service, action string, fs *flag.FlagSet, args []string)
 	}
 }
 
+//declscope:shared // CLI subcommands accept the same target identifier syntax.
 func targetID(args []string) (int64, error) {
 	if len(args) == 0 {
 		return 0, errUsage
@@ -391,6 +408,7 @@ func decimalFlag[T int | int64](fs *flag.FlagSet, dst *T, name, usage string) {
 	})
 }
 
+//declscope:shared // CLI subcommands share flag parsing and help handling.
 func parse(fs *flag.FlagSet, args []string) error {
 	if err := fs.Parse(args); err != nil {
 		return err

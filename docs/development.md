@@ -236,6 +236,10 @@ Web、CLI、MCP の起動時に、選択したモードの SQLite に対して[�
 
 [Dependabot](../.github/dependabot.yml) で依存関係が毎日チェックされます。npm と Go Modules は公開から 7 日後、GitHub Actions と Docker は公開から 1 日後に更新対象になります。セキュリティ更新には待機期間がありません。[front/.npmrc](../front/.npmrc) でも `min-release-age=7` を指定しています。Go の待機設定は手動の `go get` には適用されません。
 
+npm の通常更新では、Dependabot が直接依存の更新 PR を作成します。[GitHub の対応表](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference#allow)によると、npm の間接依存だけを対象とする通常更新はサポートされていません。間接依存に脆弱性がある場合は、Dependabot が修正版に更新できればセキュリティ更新 PR を作成します。
+
+間接依存だけを手動で更新する場合は、`front` で `npm ci` の後に `npm outdated --all` を実行します。直接依存とワークスペースの宣言を確認し、現在のバージョンと Wanted が異なる間接依存を選びます。`npm update --package-lock-only --ignore-scripts --no-save -- パッケージ名` で更新し、直接依存のバージョンが変わっていないことを確認してから、再度 `npm ci` を実行して契約テストを通してください。
+
 [CI](../.github/workflows/ci.yml) では、フロントエンド、バックエンド、起動スクリプト、ワークフローと Dependabot 設定（zizmor）の 4 つの検査が並列に実行されます。すべて成功すると、このリポジトリから `main` に向けた Dependabot の通常の PR は、検査したコミットに限って自動で squash マージされます。メジャー更新も対象です。マージ後に `main` の CI が明示的に起動されます。
 
 ## リリース

@@ -40,7 +40,7 @@
     "oxlint": "^1.98.0",
     "postcss": "8.5.35",
     "sql.js": "1.17.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "overrides": {
     "@huggingface/transformers": {

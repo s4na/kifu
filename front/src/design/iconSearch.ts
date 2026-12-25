@@ -1,4 +1,4 @@
-import catalog from "../../../backend/internal/icons/catalog.json" with { type: "json" };
+import catalog from "../../../backend/internal/icons/dist/catalog.json" with { type: "json" };
 
 export const names = new Set(catalog.map(([name]) => name));
 

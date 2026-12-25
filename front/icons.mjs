@@ -1,6 +1,6 @@
-// Run node icons.mjs from front after updating lucide-static.
+// Build the shared Web and MCP catalog from the installed Lucide package.
 import tags from "lucide-static/tags.json" with { type: "json" };
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 
 const common = {
   bug: "バグ 不具合 障害 修正",
@@ -28,4 +28,6 @@ const names = [...new Set([...Object.keys(common), ...Object.keys(tags)])];
 const rows = names.map((name) =>
   JSON.stringify([name, [...tags[name], common[name] ?? ""].join(" ").trim().toLowerCase()]),
 );
-writeFileSync("../backend/internal/icons/catalog.json", "[" + rows.join(",\n") + "]\n");
+const output = new URL("../backend/internal/icons/dist/", import.meta.url);
+mkdirSync(output, { recursive: true });
+writeFileSync(new URL("catalog.json", output), "[" + rows.join(",\n") + "]\n");

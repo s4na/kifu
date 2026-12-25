@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import nodes from "lucide-static/icon-nodes.json" with { type: "json" };
-import catalog from "../../backend/internal/icons/catalog.json" with { type: "json" };
+import catalog from "../../backend/internal/icons/dist/catalog.json" with { type: "json" };
 import { iconParts, iconQuery, searchIcons } from "../src/design/iconSearch.ts";
 
 test("Web と MCP の候補に対応する SVG があり、名前の完全一致を優先する", () => {

@@ -6,17 +6,17 @@
   ],
   "type": "module",
   "scripts": {
-    "build": "vite build",
+    "build": "node icons.mjs && vite build",
     "pack:interactive": "mkdir -p dist && cd src/interactive && npm pack --pack-destination ../../dist",
-    "build:demo": "sh demo/build.sh",
+    "build:demo": "node icons.mjs && sh demo/build.sh",
     "test:contracts": "npm run build:demo && node tests/browser/run.mjs",
-    "test": "node --test tests/*.test.mjs",
+    "test": "node icons.mjs && node --test tests/*.test.mjs",
     "lint": "oxlint src lint demo/vite.config.js demo/main.js demo/worker.js demo/check.mjs tests vite.config.js && node lint/css.mjs",
     "fmt": "cd .. && oxfmt --write front/src front/demo/index.html front/demo/vite.config.js front/demo/main.js front/demo/worker.js front/demo/check.mjs front/tests front/lint front/.oxlintrc.json front/vite.config.js front/index.html front/design.html front/package.json front/bindings/package.json front/tsconfig.json .github/workflows",
     "fmt:check": "cd .. && oxfmt --check front/src front/demo/index.html front/demo/vite.config.js front/demo/main.js front/demo/worker.js front/demo/check.mjs front/tests front/lint front/.oxlintrc.json front/vite.config.js front/index.html front/design.html front/package.json front/bindings/package.json front/tsconfig.json .github/workflows",
     "bindings": "npm run openapi && npm run generate --workspace=kifu-bindings && oxfmt --write src/generated/bindings.ts",
-    "typecheck": "tsc --noEmit",
-    "openapi": "go -C ../backend run ./cmd/openapi > bindings/openapi.json"
+    "typecheck": "node icons.mjs && tsc --noEmit",
+    "openapi": "node icons.mjs && go -C ../backend run ./cmd/openapi > bindings/openapi.json"
   },
   "dependencies": {
     "@huggingface/transformers": "4.3.2",

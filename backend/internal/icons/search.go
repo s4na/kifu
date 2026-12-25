@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-//go:embed catalog.json
+//go:embed dist/catalog.json
 var data []byte
 
 //nolint:gochecknoglobals // All searches read the same embedded catalog.

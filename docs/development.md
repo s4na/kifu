@@ -112,7 +112,7 @@ npm --prefix front run typecheck
 
 [Go の生成コマンド](../backend/cmd/openapi/main.go)で OpenAPI 3.1 の仕様が出力され、`openapi-typescript` で型が生成されます。Solid では `openapi-fetch` を通じて、URL と HTTP メソッドに対応する型が使われます。チャット、音声入力、再読み込み、デモの初期化、CLI、MCP は生成対象外です。
 
-生成用の TypeScript 5 は [front/bindings](../front/bindings/package.json) の npm ワークスペースに分け、画面の型チェックには TypeScript 7 を使います。
+画面の型チェックには TypeScript 7 を使います。型生成用の TypeScript は [front/bindings](../front/bindings/package.json) で直接指定せず、npm が `openapi-typescript` の peerDependencies に従って TypeScript 5 をインストールします。
 
 ### Swagger UI で仕様を確認する
 
@@ -239,6 +239,10 @@ Web、CLI、MCP の起動時に、選択したモードの SQLite に対して[�
 設定ファイルだけではアラートとセキュリティ更新は有効になりません。PR が作られない場合は、[アラート一覧](https://github.com/s4na/kifu/security/dependabot)で修正版の有無や更新を妨げる依存関係を確認してください。
 
 [Dependabot](../.github/dependabot.yml) で依存関係が毎日チェックされます。npm と Go Modules は公開から 7 日後、GitHub Actions と Docker は公開から 1 日後に更新対象になります。セキュリティ更新には待機期間がありません。[front/.npmrc](../front/.npmrc) でも `min-release-age=7` を指定しています。Go の待機設定は手動の `go get` には適用されません。
+
+npm の通常更新では、Dependabot が直接依存の更新 PR を作成します。[GitHub の対応表](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference#allow)によると、npm の間接依存だけを対象とする通常更新はサポートされていません。間接依存に脆弱性がある場合は、Dependabot が修正版に更新できればセキュリティ更新 PR を作成します。
+
+間接依存だけを手動で更新する場合は、`front` で `npm ci` の後に `npm outdated --all` を実行します。直接依存とワークスペースの宣言を確認し、現在のバージョンと Wanted が異なる間接依存を選びます。`npm update --package-lock-only --ignore-scripts --no-save -- パッケージ名` で更新し、直接依存のバージョンが変わっていないことを確認してから、再度 `npm ci` を実行して契約テストを通してください。
 
 [CI](../.github/workflows/ci.yml) では、フロントエンド、バックエンド、起動スクリプト、ワークフローと Dependabot 設定（zizmor）の 4 つの検査が並列に実行されます。すべて成功すると、このリポジトリから `main` に向けた Dependabot の通常の PR は、検査したコミットに限って自動で squash マージされます。メジャー更新も対象です。マージ後に `main` の CI が明示的に起動されます。
 

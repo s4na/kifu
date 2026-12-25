@@ -16,6 +16,8 @@ func TestSource(t *testing.T) {
 		want string
 	}{
 		{"//declscope:shared", "declscope"},
+		{"//declscope:shared(test)", "declscope"},
+		{"//declscope:shared(test) // integration fixtures read this value", ""},
 		{"//declscope:shared // ...", "declscope"},
 		{"//declscope:ignore", "declscope"},
 		{"//declscope:ignore boundary,qualify", "declscope"},

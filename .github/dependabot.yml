@@ -26,6 +26,18 @@ updates:
       interval: daily
     cooldown:
       default-days: 7
+  - package-ecosystem: "gomod"
+    directory: "/backend/tools"
+    schedule:
+      interval: daily
+    cooldown:
+      default-days: 7
+    # Go records tool modules as indirect requirements.
+    allow:
+      - dependency-name: "github.com/golangci/golangci-lint/v2"
+        dependency-type: all
+      - dependency-name: "github.com/mpyw/declscope"
+        dependency-type: all
   - package-ecosystem: "docker"
     directory: "/"
     schedule:

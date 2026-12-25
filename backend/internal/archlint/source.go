@@ -62,7 +62,7 @@ func missingReason(comment string) bool {
 	}
 	head, reason, _ := strings.Cut(directive, "//")
 	fields := strings.Fields(head)
-	if len(fields) == 0 || (fields[0] != "shared" && fields[0] != "ignore") {
+	if len(fields) == 0 || (fields[0] != "shared" && fields[0] != "shared(test)" && fields[0] != "ignore") {
 		return false
 	}
 	return strings.IndexFunc(reason, unicode.IsLetter) < 0

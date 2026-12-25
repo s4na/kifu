@@ -112,7 +112,7 @@ npm --prefix front run typecheck
 
 [Go の生成コマンド](../backend/cmd/openapi/main.go)で OpenAPI 3.1 の仕様が出力され、`openapi-typescript` で型が生成されます。Solid では `openapi-fetch` を通じて、URL と HTTP メソッドに対応する型が使われます。チャット、音声入力、再読み込み、デモの初期化、CLI、MCP は生成対象外です。
 
-生成用の TypeScript 5 は [front/bindings](../front/bindings/package.json) の npm ワークスペースに分け、画面の型チェックには TypeScript 7 を使います。
+画面の型チェックには TypeScript 7 を使います。型生成用の TypeScript は [front/bindings](../front/bindings/package.json) で直接指定せず、npm が `openapi-typescript` の peerDependencies に従って TypeScript 5 をインストールします。
 
 ### Swagger UI で仕様を確認する
 

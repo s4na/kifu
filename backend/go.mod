@@ -3,7 +3,7 @@ module github.com/s4na/kifu
 go 1.26.0
 
 require (
-	github.com/coder/websocket v1.8.16
+	github.com/coder/websocket v1.8.17
 	github.com/google/jsonschema-go v0.4.4
 	github.com/holiday-jp/holiday_jp-go v0.0.0-20220125203534-53124b4cc19c
 	github.com/mattn/go-sqlite3 v1.14.55

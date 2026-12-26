@@ -23,8 +23,11 @@ func (s Repository) CheckTodo(c item.TodoCheck) (item.TodoCheck, error) {
 		err = tx.QueryRow(`UPDATE items SET todos=json_set(todos,?,json(?)),version=version+1
  WHERE id=? AND kind='issue' AND version=? AND json_extract(todos,?)=? RETURNING version`,
 			path+".done", fmt.Sprint(c.Done), c.ID, c.Version, path+".title", c.Title).Scan(&version)
-		if err != nil || wasDone == c.Done {
+		if err != nil {
 			return sqlite.UpdateError(err)
+		}
+		if wasDone == c.Done {
+			return keepUndo(tx, c.ID, version)
 		}
 		action := "uncheck"
 		if c.Done {

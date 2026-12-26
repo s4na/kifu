@@ -5,7 +5,7 @@ import (
 	"slices"
 
 	"github.com/s4na/kifu/internal/activity"
-	"github.com/s4na/kifu/internal/issue"
+	"github.com/s4na/kifu/internal/item"
 	"github.com/s4na/kifu/internal/persistence/sqlite"
 )
 
@@ -30,10 +30,10 @@ func snapshot(tx sqlite.Tx, id int64) (map[string]string, error) {
 }
 
 //declscope:shared // History and mutation handling compare the same fields.
-func (s Repository) changed(tx sqlite.Tx, id int64, before map[string]string, assignments []issue.Assignment) error {
-	a := activity.Activity{ItemID: id, Action: "create"}
+func (s Repository) changed(tx sqlite.Tx, saved item.Item, before map[string]string) error {
+	a := activity.Activity{ItemID: saved.ID, Action: "create"}
 	if before != nil {
-		after, err := snapshot(tx, id)
+		after, err := snapshot(tx, saved.ID)
 		if err != nil {
 			return err
 		}
@@ -44,7 +44,7 @@ func (s Repository) changed(tx sqlite.Tx, id int64, before map[string]string, as
 			}
 		}
 		if len(a.Fields) == 0 {
-			return nil
+			return keepUndo(tx, saved.ID, saved.Version)
 		}
 		slices.Sort(a.Fields)
 		if before["status"] != after["status"] {
@@ -53,11 +53,20 @@ func (s Repository) changed(tx sqlite.Tx, id int64, before map[string]string, as
 		}
 	}
 	if before == nil || slices.Contains(a.Fields, "assignments") {
-		if err := s.notifyAssignments(tx, id, assignments, before["assignments"]); err != nil {
+		if err := s.notifyAssignments(tx, saved.ID, saved.Assignments, before["assignments"]); err != nil {
 			return err
 		}
 	}
 	return reversible(tx, a, before)
+}
+
+// A save without changes still advances the version for concurrent writers.
+// Carry forward only the undo entry that was valid just before this write.
+//
+//declscope:shared // Saves and repeated TODO checks both advance the version.
+func keepUndo(tx sqlite.Tx, id, version int64) error {
+	_, err := tx.Exec("UPDATE item_undo SET version=? WHERE item_id=? AND version=?", version, id, version-1)
+	return err
 }
 
 //declscope:shared // Undo and history must agree on reversible operations.

@@ -135,7 +135,7 @@ func (s Repository) persist(tx sqlite.Tx, i item.Item, generated bool) (item.Ite
 			}
 		}
 	}
-	if err := s.changed(tx, i.ID, before, i.Assignments); err != nil {
+	if err := s.changed(tx, i, before); err != nil {
 		return item.Item{}, err
 	}
 	if tx.Source != "" && item.StartsNextOccurrence(before["status"], i.Status, i.Recurrence) {

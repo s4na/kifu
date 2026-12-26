@@ -60,6 +60,12 @@ type ParentState struct {
 	Archived        bool
 }
 
+type SaveOptions struct {
+	Users []string
+	// Only undo and demo imports can restore a previously stored relationship.
+	Restore bool
+}
+
 // Existing children remain editable when their parent is archived.
 func (i Item) validateArchivedParent(state SaveState) error {
 	if i.ID != 0 {
@@ -77,7 +83,7 @@ func (i Item) validateArchivedParent(state SaveState) error {
 	return errors.New("アーカイブ済みの項目は親に指定できません")
 }
 
-func (i Item) validateParent(state SaveState) error {
+func (i Item) validateParent(state SaveState, restore bool) error {
 	visited := map[int64]bool{}
 	for p := i.Parent; p != 0; {
 		if p == i.ID || visited[p] {
@@ -91,7 +97,7 @@ func (i Item) validateParent(state SaveState) error {
 		if p == i.Parent && !allowsParent(i.Kind, row.Kind) {
 			return ErrInvalid
 		}
-		if p == i.Parent && row.Archived {
+		if p == i.Parent && row.Archived && !restore {
 			if err := i.validateArchivedParent(state); err != nil {
 				return err
 			}
@@ -101,13 +107,13 @@ func (i Item) validateParent(state SaveState) error {
 	return nil
 }
 
-// PrepareSave applies the same rules to edits, demo imports and undo.
-func PrepareSave(i Item, state SaveState, at time.Time, users []string) (Item, error) {
+// PrepareSave also checks parent kinds and cycles when restoring a snapshot.
+func PrepareSave(i Item, state SaveState, at time.Time, options SaveOptions) (Item, error) {
 	i, err := Normalize(i)
 	if err != nil {
 		return Item{}, err
 	}
-	if err := i.validateParent(state); err != nil {
+	if err := i.validateParent(state, options.Restore); err != nil {
 		return Item{}, err
 	}
 	i.ProjectTitle = ""
@@ -126,7 +132,7 @@ func PrepareSave(i Item, state SaveState, at time.Time, users []string) (Item, e
 		if i.Assignments == nil {
 			i.Assignments = previous.Assignments
 		}
-		if err := issue.ValidateAssignments(i.Assignments, previous.Assignments, users); err != nil {
+		if err := issue.ValidateAssignments(i.Assignments, previous.Assignments, options.Users); err != nil {
 			return Item{}, err
 		}
 		i.CompletedAt = previous.CompletionTime(i.Status, at)

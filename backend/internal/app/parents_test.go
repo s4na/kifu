@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/s4na/kifu/internal/activity"
 	"github.com/s4na/kifu/internal/item"
 )
 
@@ -49,10 +50,24 @@ func TestArchivedParentCannotBeSelectedAgain(t *testing.T) {
 	if _, err := db.Items.Save(child); err == nil {
 		t.Fatal("reassigned an archived project")
 	}
+	// Restoring the previous relationship through undo is still allowed.
+	child.Parent = 0
+	save(child)
+	history, err := db.Activity.List(activity.ActivityFilter{ItemID: child.ID})
+	if err != nil || len(history.Activities) == 0 || !history.Activities[0].CanUndo {
+		t.Fatal(history, err)
+	}
+	if _, err := db.Items.Undo(item.UndoRequest{ID: history.Activities[0].ID}); err != nil {
+		t.Fatal(err)
+	}
+	restored, err := db.Items.Get("issue", child.ID)
+	if err != nil || restored.Parent != project.ID {
+		t.Fatal(restored, err)
+	}
 	if _, err := db.Items.Archive(item.Archive{ID: project.ID, Archived: false}); err != nil {
 		t.Fatal(err)
 	}
-	save(child)
+	save(draft)
 }
 
 func TestParentSearch(t *testing.T) {

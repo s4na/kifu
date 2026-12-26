@@ -86,8 +86,11 @@ func TestOverviewAndPartialUpdate(t *testing.T) {
 		return w.Body.String()
 	}
 	post("save", `{"kind":"issue","title":"親","body":"過去の本文"}`)
-	post("archive", `{"id":1,"archived":true}`)
 	post("save", `{"kind":"issue","parent_id":1,"title":"子","tags":["UI"],"body":"編集前","related_urls":["https://example.org"],"todos":[{"title":"準備"}]}`)
+	post("archive", `{"id":1,"archived":true}`)
+	if w := request("save", `{"kind":"issue","parent_id":1,"title":"別の子"}`); w.Code != http.StatusBadRequest {
+		t.Fatalf("new child after archive: %d", w.Code)
+	}
 	overview := post("overview", `{"query":"under:1 tag:UI 子"}`)
 	if strings.Contains(overview, `"body"`) || strings.Contains(overview, `"related_urls"`) {
 		t.Fatal(overview)

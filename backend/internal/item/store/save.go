@@ -65,11 +65,11 @@ func (s Repository) saveAt(tx sqlite.Tx, i item.Item, at time.Time, users []stri
 type saveState struct{ tx sqlite.Tx }
 
 func (s saveState) Issue(id int64) (issue.State, error) { return issueState(s.tx, id) }
-func (s saveState) Parent(id int64) (string, int64, error) {
-	var kind string
-	var parent int64
-	err := s.tx.QueryRow("SELECT kind,parent_id FROM items WHERE id=?", id).Scan(&kind, &parent)
-	return kind, parent, err
+func (s saveState) Parent(id int64) (item.ParentState, error) {
+	var row item.ParentState
+	err := s.tx.QueryRow("SELECT kind,parent_id,version,coalesce(archived_at,'')!='' FROM items WHERE id=?", id).
+		Scan(&row.Kind, &row.Parent, &row.Version, &row.Archived)
+	return row, err
 }
 
 //declscope:shared // Item mutations share transactional persistence.

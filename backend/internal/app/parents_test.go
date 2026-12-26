@@ -9,6 +9,52 @@ import (
 	"github.com/s4na/kifu/internal/item"
 )
 
+func TestArchivedParentCannotBeSelectedAgain(t *testing.T) {
+	db, err := openTest(filepath.Join(t.TempDir(), "archived-parent.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	save := func(i item.Item) item.Item {
+		t.Helper()
+		saved, err := db.Items.Save(i)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return saved
+	}
+	project := save(item.Item{Kind: "project", Title: "計画"})
+	child := save(item.Item{Kind: "issue", Title: "作業", Parent: project.ID})
+	if _, err := db.Items.Archive(item.Archive{ID: project.ID, Archived: true}); err != nil {
+		t.Fatal(err)
+	}
+	draft := item.Item{Kind: "issue", Title: "新規", Parent: project.ID}
+	if _, err := db.Items.Save(draft); err == nil {
+		t.Fatal("created a child of an archived project")
+	}
+	child.Title = "修正"
+	child = save(child)
+	if child.Parent != project.ID {
+		t.Fatal("lost existing parent", child)
+	}
+	// Only the direct parent must be selectable.
+	save(item.Item{Kind: "issue", Title: "子作業", Parent: child.ID})
+	stale := child
+	child.Parent = 0
+	child = save(child)
+	if _, err := db.Items.Save(stale); !errors.Is(err, item.ErrConflict) {
+		t.Fatal("stale edit", err)
+	}
+	child.Parent = project.ID
+	if _, err := db.Items.Save(child); err == nil {
+		t.Fatal("reassigned an archived project")
+	}
+	if _, err := db.Items.Archive(item.Archive{ID: project.ID, Archived: false}); err != nil {
+		t.Fatal(err)
+	}
+	save(child)
+}
+
 func TestParentSearch(t *testing.T) {
 	db, err := openTest(filepath.Join(t.TempDir(), "parents.db"))
 	if err != nil {

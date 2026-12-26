@@ -13,8 +13,10 @@ type savedState struct {
 	previous issue.State
 }
 
-func (s savedState) Parent(id int64) (string, int64, error) { return "issue", s.parents[id], nil }
-func (s savedState) Issue(int64) (issue.State, error)       { return s.previous, nil }
+func (s savedState) Parent(id int64) (item.ParentState, error) {
+	return item.ParentState{Kind: "issue", Parent: s.parents[id]}, nil
+}
+func (s savedState) Issue(int64) (issue.State, error) { return s.previous, nil }
 
 func TestPrepareSaveRejectsCycles(t *testing.T) {
 	for _, parents := range []map[int64]int64{{2: 1}, {2: 3, 3: 2}} {

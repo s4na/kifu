@@ -77,8 +77,9 @@ DB に保存された値に基づく業務判断も機能側に置きます。[i
 
 ### Go の依存関係とファイル間の参照を検査する
 
-フロントエンドをビルドして `backend/dist` を生成した後、リポジトリのルートで `sh backend/lint.sh` を実行します。CI も同じスクリプトを使います。[検査ツール用の Go モジュール](../backend/tools/go.mod)で golangci-lint と declscope を管理します。Dependabot は両ツールを毎日確認し、通常の更新には7日の待機期間を設けます。検査ツールの実行には Go 1.27 以上が必要です。Go 1.26 でツールチェーンの自動選択が有効な場合、Go が必要なバージョンを取得します。
+フロントエンドをビルドして `backend/dist` を生成した後、リポジトリのルートで `sh backend/lint.sh` を実行します。CI も同じスクリプトを使います。[検査ツール用の Go モジュール](../backend/tools/go.mod)で clean-go、golangci-lint、declscope のバージョンを固定します。Dependabot は毎日更新を確認し、通常の更新には7日の待機期間を設けます。検査ツールの実行には Go 1.27.4 以上が必要です。Go 1.26 でツールチェーンの自動選択が有効な場合、Go が必要なバージョンを取得します。
 
+- [clean-go](https://github.com/s4na/clean-go) で、業務処理から HTTP や SQLite への間接的な依存も検査します。機能側で必要な操作だけをインターフェースにまとめ、具体的なストアは `app` で組み立てます。一般的な lint は棋譜の設定で実行するため、clean-go の `generalLint` と `googleStyle` は無効にしています。
 - [depguard の設定](../backend/.golangci.yml)で、本番コードの直接の import を検査します。機能のサブパッケージも再帰的に検査し、ユースケースから SQLite や HTTP への依存、HTTP・CLI・MCP から各機能の SQLite 実装への依存を禁止します。結合テストでは実際の DB を使えるようにしています。
 - デモ用の `demo/store` は初期データ作成時に項目・コメント・確認事項のストアを呼び出します。通常の機能で別の機能の `store` を直接使えるのは、同じトランザクションで扱う次の組み合わせです。項目は操作履歴・通知・カレンダー、コメントと確認事項は操作履歴・通知、スプリントは操作履歴を参照できます。新しい機能を足すときは、必要な依存だけを設定に追加します。
 - `interfacebloat` はメソッドが7個以上のインターフェースを検出します。利用する操作ごとに分割できるか確認してください。
@@ -88,9 +89,15 @@ DB に保存された値に基づく業務判断も機能側に置きます。[i
 
 ### 設計ルールの回帰を防ぐ
 
-[archlint](../backend/internal/archlint/README.md) は SQL の配置と declscope の理由を検査します。`//declscope:shared // 一覧と件数の取得で同じ条件を使うため` のように理由を添えてください。`//declscope:ignore` にも理由が必要です。depguard の変更時は [許可例と禁止例](../backend/cmd/archlint/main.go) も確認します。
+新しい機能を追加するときは [clean-go の設定](../backend/.clean-go.json) を次の順で更新します。設定の生成作業はありません。
 
-新しい内部パッケージや依存先は [policy.go](../backend/cmd/archlint/policy.go) に登録し、`go -C backend generate ./cmd/archlint` で depguard の設定を更新します。未分類のパッケージ、未許可の内部依存、使われていない依存許可や SQL の例外は CI で検出します。
+1. `layers` で所属を指定します。たとえば `internal/item` は `exactDirs` に登録し、配下の `internal/item/store` は別の層の `dirs` に登録します。
+2. `source.packages` に `internal/` からの相対パスを登録し、本番コードが直接参照する内部パッケージだけを列挙します。参照先がなければ `[]` にします。ビルド条件で除外されるファイルも検査し、未登録のパッケージや不要になった許可を報告します。
+3. [許可例と禁止例](../backend/tools/policy_test.go) を更新し、`sh backend/lint.sh` で実際のツールが期待どおりに判定するか確認します。
+
+本番コードの SQL は各機能の `store` と `internal/persistence/sqlite` に置きます。`internal/backup/backup.go` の例外は、SQL がなくなった時点で削除します。
+
+`//declscope:shared`、`//declscope:shared(test)`、`//declscope:ignore` には `//declscope:shared // 一覧と件数の取得で同じ条件を使うため` のように理由を添えてください。clean-go がテストファイルも含めて理由の有無を検査します。
 
 [取り消しの判断](../backend/internal/item/undo.go) は変更前の値と時刻を受け取り、復元後の状態を返します。[ストア](../backend/internal/item/store/undo.go) は最新版の照合と復元結果の書き込みを同じトランザクションで行います。
 

@@ -48,9 +48,13 @@ func (s Service) ExtractTodos(req TodoExtraction) (Item, error) {
 	return s.stores.Edit.SaveWithChild(parent, &child, s.Users)
 }
 
+type parentReader interface {
+	Parent(id int64) (ParentState, error)
+}
+
 // SaveState reads the state protected by the current write transaction.
 type SaveState interface {
-	Parent(id int64) (ParentState, error)
+	parentReader
 	Issue(id int64) (issue.State, error)
 }
 
@@ -67,7 +71,7 @@ type SaveOptions struct {
 }
 
 // Existing children remain editable when their parent is archived.
-func (i Item) validateArchivedParent(state SaveState) error {
+func (i Item) validateArchivedParent(state parentReader) error {
 	if i.ID != 0 {
 		current, err := state.Parent(i.ID)
 		if err != nil {
@@ -83,7 +87,7 @@ func (i Item) validateArchivedParent(state SaveState) error {
 	return errors.New("アーカイブ済みの項目は親に指定できません")
 }
 
-func (i Item) validateParent(state SaveState, restore bool) error {
+func (i Item) validateParent(state parentReader, restore bool) error {
 	visited := map[int64]bool{}
 	for p := i.Parent; p != 0; {
 		if p == i.ID || visited[p] {

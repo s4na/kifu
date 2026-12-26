@@ -1,0 +1,143 @@
+{
+  "module": "github.com/s4na/kifu",
+  "googleStyle": false,
+  "generalLint": false,
+  "layers": {
+    "domain": {
+      "exactDirs": [
+        "internal/concurrency",
+        "internal/fractional",
+        "internal/initiative",
+        "internal/issue",
+        "internal/project",
+        "internal/recurrence"
+      ],
+      "denyLayers": ["store", "adapter", "app", "transport"],
+      "denyPackages": ["database/sql", "net/http", "github.com/mattn/go-sqlite3"],
+      "denyStructTags": ["db", "gorm"],
+      "localInterfaces": true,
+      "narrowInterfaces": true
+    },
+    "feature": {
+      "exactDirs": [
+        "internal/account",
+        "internal/activity",
+        "internal/calendar",
+        "internal/comment",
+        "internal/directory",
+        "internal/icons",
+        "internal/item",
+        "internal/notification",
+        "internal/review",
+        "internal/search",
+        "internal/sprint",
+        "internal/view"
+      ],
+      "allow": ["domain"],
+      "denyLayers": ["store", "adapter", "app", "transport"],
+      "denyPackages": ["database/sql", "net/http", "github.com/mattn/go-sqlite3"],
+      "denyStructTags": ["db", "gorm"],
+      "localInterfaces": true,
+      "narrowInterfaces": true
+    },
+    "store": {
+      "dirs": [
+        "internal/account/store",
+        "internal/activity/store",
+        "internal/calendar/store",
+        "internal/comment/store",
+        "internal/demo/store",
+        "internal/directory/store",
+        "internal/item/store",
+        "internal/notification/store",
+        "internal/review/store",
+        "internal/search/store",
+        "internal/sprint/store",
+        "internal/view/store"
+      ],
+      "allow": ["domain", "feature", "database"],
+      "constructIn": ["app"]
+    },
+    "database": {
+      "dirs": ["internal/persistence/sqlite"],
+      "allow": ["domain"]
+    },
+    "backup": {
+      "dirs": ["internal/backup"],
+      "allow": ["database"]
+    },
+    "adapter": {
+      "dirs": ["internal/directory/jsonfile", "internal/googleworkspace"],
+      "allow": ["feature"]
+    },
+    "app": {
+      "dirs": ["internal/app"],
+      "allow": ["domain", "feature", "store", "adapter", "database"]
+    },
+    "transport": {
+      "dirs": ["internal/transport"],
+      "allow": ["domain", "feature", "app", "adapter"],
+      "denyTypes": ["database/sql", "github.com/s4na/kifu/internal/persistence/sqlite", "github.com/mattn/go-sqlite3"]
+    },
+    "entry": {
+      "exactDirs": ["."],
+      "dirs": ["cmd"],
+      "allow": ["app", "transport", "database", "backup", "feature", "domain"]
+    }
+  },
+  "source": {
+    "packageRoot": "internal",
+    "packages": {
+      "account": [],
+      "account/store": ["account", "persistence/sqlite"],
+      "activity": [],
+      "activity/store": ["activity", "persistence/sqlite"],
+      "backup": ["persistence/sqlite"],
+      "calendar": ["recurrence"],
+      "calendar/store": ["calendar", "persistence/sqlite", "recurrence"],
+      "comment": ["directory"],
+      "comment/store": ["activity", "activity/store", "comment", "notification/store", "persistence/sqlite"],
+      "concurrency": [],
+      "demo/store": ["comment", "comment/store", "item", "item/store", "persistence/sqlite", "review", "review/store"],
+      "directory": [],
+      "directory/jsonfile": ["directory"],
+      "directory/store": ["directory", "persistence/sqlite"],
+      "fractional": [],
+      "googleworkspace": ["directory"],
+      "icons": [],
+      "initiative": [],
+      "issue": [],
+      "item": ["concurrency", "directory", "initiative", "issue", "project", "recurrence", "view"],
+      "item/store": [
+        "activity",
+        "activity/store",
+        "calendar",
+        "calendar/store",
+        "directory",
+        "fractional",
+        "issue",
+        "item",
+        "notification/store",
+        "persistence/sqlite",
+        "view"
+      ],
+      "notification": [],
+      "notification/store": ["notification", "persistence/sqlite"],
+      "persistence/sqlite": ["concurrency"],
+      "project": [],
+      "recurrence": [],
+      "review": ["directory"],
+      "review/store": ["activity", "activity/store", "notification/store", "persistence/sqlite", "review"],
+      "search": [],
+      "search/store": ["persistence/sqlite", "search"],
+      "sprint": [],
+      "sprint/store": ["activity", "activity/store", "persistence/sqlite", "sprint"],
+      "view": [],
+      "view/store": ["persistence/sqlite", "view"]
+    },
+    "openPackages": ["app", "transport/cli", "transport/http", "transport/mcp"],
+    "sqlLayers": ["store", "database"],
+    "sqlExceptions": ["internal/backup/backup.go"],
+    "requireReasons": ["declscope:shared", "declscope:shared(test)", "declscope:ignore"]
+  }
+}

@@ -38,6 +38,8 @@ updates:
         dependency-type: all
       - dependency-name: "github.com/mpyw/declscope"
         dependency-type: all
+      - dependency-name: "github.com/s4na/clean-go"
+        dependency-type: all
   - package-ecosystem: "docker"
     directory: "/"
     schedule:

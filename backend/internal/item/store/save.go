@@ -17,7 +17,8 @@ func (s Repository) SaveWithChild(i item.Item, child *item.Item, users []string)
 	err := s.DB.Write(func(tx sqlite.Tx) error {
 		var err error
 		at := time.Now()
-		saved, err = s.saveAt(tx, i, at, users)
+		options := item.SaveOptions{Users: users}
+		saved, err = s.saveAt(tx, i, at, options)
 		if err != nil {
 			return err
 		}
@@ -26,7 +27,7 @@ func (s Repository) SaveWithChild(i item.Item, child *item.Item, users []string)
 				return item.ErrInvalid
 			}
 			child.Parent = saved.ID
-			_, err = s.saveAt(tx, *child, at, users)
+			_, err = s.saveAt(tx, *child, at, options)
 		}
 		if err != nil {
 			return err
@@ -51,11 +52,11 @@ func (s Repository) SaveWithChild(i item.Item, child *item.Item, users []string)
 
 // SaveAt restores a demo or undo snapshot without writing a second activity.
 func SaveAt(tx *sql.Tx, i item.Item, at time.Time) (item.Item, error) {
-	return (Repository{}).saveAt(sqlite.Tx{Tx: tx}, i, at, nil)
+	return (Repository{}).saveAt(sqlite.Tx{Tx: tx}, i, at, item.SaveOptions{Restore: true})
 }
 
-func (s Repository) saveAt(tx sqlite.Tx, i item.Item, at time.Time, users []string) (item.Item, error) {
-	i, err := item.PrepareSave(i, saveState{tx}, at, users)
+func (s Repository) saveAt(tx sqlite.Tx, i item.Item, at time.Time, options item.SaveOptions) (item.Item, error) {
+	i, err := item.PrepareSave(i, saveState{tx}, at, options)
 	if err != nil {
 		return item.Item{}, err
 	}
@@ -65,11 +66,11 @@ func (s Repository) saveAt(tx sqlite.Tx, i item.Item, at time.Time, users []stri
 type saveState struct{ tx sqlite.Tx }
 
 func (s saveState) Issue(id int64) (issue.State, error) { return issueState(s.tx, id) }
-func (s saveState) Parent(id int64) (string, int64, error) {
-	var kind string
-	var parent int64
-	err := s.tx.QueryRow("SELECT kind,parent_id FROM items WHERE id=?", id).Scan(&kind, &parent)
-	return kind, parent, err
+func (s saveState) Parent(id int64) (item.ParentState, error) {
+	var row item.ParentState
+	err := s.tx.QueryRow("SELECT kind,parent_id,version,coalesce(archived_at,'')!='' FROM items WHERE id=?", id).
+		Scan(&row.Kind, &row.Parent, &row.Version, &row.Archived)
+	return row, err
 }
 
 //declscope:shared // Item mutations share transactional persistence.
@@ -135,7 +136,7 @@ func (s Repository) persist(tx sqlite.Tx, i item.Item, generated bool) (item.Ite
 			}
 		}
 	}
-	if err := s.changed(tx, i.ID, before, i.Assignments); err != nil {
+	if err := s.changed(tx, i, before); err != nil {
 		return item.Item{}, err
 	}
 	if tx.Source != "" && item.StartsNextOccurrence(before["status"], i.Status, i.Recurrence) {

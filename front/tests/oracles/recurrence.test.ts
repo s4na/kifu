@@ -8,6 +8,7 @@ const cycle = fc.record({
   editNext: fc.boolean(),
   undo: fc.boolean(),
 });
+const recompleted = "次回分を編集→完了を取り消し→再完了";
 
 oracleProperty({
   id: "recurring-issue",
@@ -34,16 +35,43 @@ oracleProperty({
         { complete: "save", editNext: false, undo: true },
       ],
     },
+    {
+      name: recompleted,
+      enters: [recompleted],
+      // 最初の取り消しまでを指定し、日付や再完了の方法は生成ごとに変える。
+      build(history) {
+        const { cycles } = history;
+        return {
+          ...history,
+          cycles: cycles.with(0, { ...cycles[0], editNext: true, undo: true }),
+        };
+      },
+    },
   ),
+  reached(_, trace) {
+    return trace.some(({ checkpoint }) => checkpoint === recompleted) ? [recompleted] : [];
+  },
   model({ year, day, holiday, cycles }) {
     const february = new Date(Date.UTC(year, 2, 0)).getUTCDate();
     const due = `${year}-02-${Math.min(day, february)}`;
     let title = "月報";
+    // 1月分を何度完了しても、2月分は同じ1件で、明示した編集だけが残る。
+    const pair = (status: string) => ({
+      status,
+      title,
+      due,
+      same: true,
+      pending: "todo",
+      count: 2,
+    });
     const results = [];
     for (const [i, cycle] of cycles.entries()) {
-      results.push({ status: "done", title, due, same: true, pending: "todo", count: 2 });
-      if (cycle.editNext) title = `編集${i}`;
-      results.push({ status: "todo", title, due, same: true, pending: "todo", count: 2 });
+      results.push(pair("done"));
+      if (cycle.editNext) {
+        title = `編集${i}`;
+        results.push(pair("done"));
+      }
+      results.push(pair("todo"));
     }
     const march = new Date(Date.UTC(year, 2, day + Number(holiday)));
     results.push({ count: 3, due: march.toISOString().slice(0, 10), title, status: "todo" });
@@ -89,9 +117,14 @@ oracleProperty({
         if (cycle.complete === "move") post("/api/move", change);
         else if (cycle.complete === "save") post("/api/save", { ...current, ...change });
         else post("/api/update", change);
-        const { original, next } = snapshot(`完了 ${i}`);
-        if (cycle.editNext)
+        const previous = cycles[i - 1];
+        const { original, next } = snapshot(
+          previous?.editNext && previous.undo ? recompleted : `完了 ${i}`,
+        );
+        if (cycle.editNext) {
           post("/api/update", { id: next.id, version: next.version, title: `編集${i}` });
+          snapshot(`次回分を編集 ${i}`);
+        }
         if (i === 0 && holiday) {
           post("/api/calendar/save", { ...calendar, holidays: [next.due!, `${year}-03-${day}`] });
         }
@@ -114,5 +147,17 @@ oracleProperty({
   check,
   calibrations: [
     fault("次回分が重複", (row: { count: number }) => ({ ...row, count: row.count + 1 })),
+    {
+      name: "再完了で次回分のタイトルが元に戻る",
+      law: "操作後の状態",
+      history: { constructed: recompleted },
+      corrupt(trace) {
+        return trace.map((entry) =>
+          entry.checkpoint === recompleted
+            ? { ...entry, value: { ...(entry.value as object), title: "月報" } }
+            : entry,
+        );
+      },
+    },
   ],
 });

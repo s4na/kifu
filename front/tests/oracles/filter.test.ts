@@ -16,6 +16,7 @@ const issues = [
   { title: "AB検索2", status: "waiting", tags: ["UI", "Web"], archived: true },
   { title: "ab検索3", status: "todo", tags: ["Web"], archived: false },
 ] as const;
+const bothTags = "両方のタグに一致する行を取得";
 
 oracleProperty({
   id: "combined-filters",
@@ -24,10 +25,20 @@ oracleProperty({
     authority: "docs/usage.md#絞り込み",
     limits: "ステータス、複数タグ、アーカイブ、タイトルの部分一致を組み合わせる。",
   },
-  histories: histories(fc.array(conditions, { minLength: 1, maxLength: 6 }), [
-    { status: "done", tags: ["Web"], archived: "true", word: "" },
-    { status: "open", tags: ["UI", "Web"], archived: "all", word: "ab" },
-  ]),
+  histories: histories(
+    fc.array(conditions, { minLength: 1, maxLength: 6 }),
+    [
+      { status: "done", tags: ["Web"], archived: "true", word: "" },
+      { status: "open", tags: ["UI", "Web"], archived: "all", word: "ab" },
+    ],
+    {
+      name: "複数タグとアーカイブを組み合わせる",
+      enters: [bothTags],
+      build(queries) {
+        return queries.with(0, { ...queries[0], status: "open", tags: ["UI", "Web"] });
+      },
+    },
+  ),
   model(queries) {
     return queries.map(({ status, tags, word, archived }) => {
       const matches = issues
@@ -42,6 +53,11 @@ oracleProperty({
         .sort();
       return { list: matches, browse: matches };
     });
+  },
+  reached(queries, _, expected) {
+    return queries.some(({ tags }, i) => tags.length === 2 && expected[i].list.length > 0)
+      ? [bothTags]
+      : [];
   },
   driver(queries, observe) {
     withDatabase(() => {

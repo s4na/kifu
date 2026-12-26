@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"path/filepath"
 	"testing"
 
@@ -51,10 +52,31 @@ func TestUndoLatest(t *testing.T) {
 	if err != nil || got.Version != 3 || got.Body != first.Body || got.Title != first.Title || got.CompletedAt != first.CompletedAt || len(got.Tags) != 1 || len(got.Todos) != 1 {
 		t.Fatal(got, err)
 	}
-	if _, err := db.Items.CheckTodo(item.TodoCheck{ID: got.ID, Version: got.Version, Title: "確認", Done: true}); err != nil {
+	check, err := db.Items.CheckTodo(item.TodoCheck{ID: got.ID, Version: got.Version, Title: "確認", Done: true})
+	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Items.Undo(item.UndoRequest{ID: latest()}); err != nil {
+	checked := latest()
+	if _, err := db.Items.CheckTodo(check); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Items.CheckTodo(check); !errors.Is(err, item.ErrConflict) {
+		t.Fatal("stale check", err)
+	}
+	got, err = db.Items.Get("issue", first.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Items.Save(got); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Items.Save(got); !errors.Is(err, item.ErrConflict) {
+		t.Fatal("stale save", err)
+	}
+	if latest() != checked {
+		t.Fatal("saving unchanged fields replaced the last change")
+	}
+	if _, err := db.Items.Undo(item.UndoRequest{ID: checked}); err != nil {
 		t.Fatal(err)
 	}
 	got, err = db.Items.Get("issue", first.ID)

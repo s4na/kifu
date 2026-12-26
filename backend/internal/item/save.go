@@ -50,30 +50,71 @@ func (s Service) ExtractTodos(req TodoExtraction) (Item, error) {
 
 // SaveState reads the state protected by the current write transaction.
 type SaveState interface {
-	Parent(id int64) (kind string, parentID int64, err error)
+	Parent(id int64) (ParentState, error)
 	Issue(id int64) (issue.State, error)
 }
 
-// PrepareSave applies the same rules to edits, demo imports and undo.
-func PrepareSave(i Item, state SaveState, at time.Time, users []string) (Item, error) {
+type ParentState struct {
+	Kind            string
+	Parent, Version int64
+	Archived        bool
+}
+
+type SaveOptions struct {
+	Users []string
+	// Only undo and demo imports can restore a previously stored relationship.
+	Restore bool
+}
+
+// Existing children remain editable when their parent is archived.
+func (i Item) validateArchivedParent(state SaveState) error {
+	if i.ID != 0 {
+		current, err := state.Parent(i.ID)
+		if err != nil {
+			return err
+		}
+		if current.Version != i.Version {
+			return ErrConflict
+		}
+		if current.Parent == i.Parent {
+			return nil
+		}
+	}
+	return errors.New("アーカイブ済みの項目は親に指定できません")
+}
+
+func (i Item) validateParent(state SaveState, restore bool) error {
+	visited := map[int64]bool{}
+	for p := i.Parent; p != 0; {
+		if p == i.ID || visited[p] {
+			return errors.New("親子関係が循環します")
+		}
+		visited[p] = true
+		row, err := state.Parent(p)
+		if err != nil {
+			return err
+		}
+		if p == i.Parent && !allowsParent(i.Kind, row.Kind) {
+			return ErrInvalid
+		}
+		if p == i.Parent && row.Archived && !restore {
+			if err := i.validateArchivedParent(state); err != nil {
+				return err
+			}
+		}
+		p = row.Parent
+	}
+	return nil
+}
+
+// PrepareSave also checks parent kinds and cycles when restoring a snapshot.
+func PrepareSave(i Item, state SaveState, at time.Time, options SaveOptions) (Item, error) {
 	i, err := Normalize(i)
 	if err != nil {
 		return Item{}, err
 	}
-	visited := map[int64]bool{}
-	for p := i.Parent; p != 0; {
-		if p == i.ID || visited[p] {
-			return Item{}, errors.New("親子関係が循環します")
-		}
-		visited[p] = true
-		kind, next, err := state.Parent(p)
-		if err != nil {
-			return Item{}, err
-		}
-		if p == i.Parent && !allowsParent(i.Kind, kind) {
-			return Item{}, ErrInvalid
-		}
-		p = next
+	if err := i.validateParent(state, options.Restore); err != nil {
+		return Item{}, err
 	}
 	i.ProjectTitle = ""
 	i.BoardOrder = 0
@@ -91,7 +132,7 @@ func PrepareSave(i Item, state SaveState, at time.Time, users []string) (Item, e
 		if i.Assignments == nil {
 			i.Assignments = previous.Assignments
 		}
-		if err := issue.ValidateAssignments(i.Assignments, previous.Assignments, users); err != nil {
+		if err := issue.ValidateAssignments(i.Assignments, previous.Assignments, options.Users); err != nil {
 			return Item{}, err
 		}
 		i.CompletedAt = previous.CompletionTime(i.Status, at)

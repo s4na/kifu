@@ -1,9 +1,21 @@
-import { differs, pass, type Observation } from "@tanstack/oracles";
+import { differs, pass, type ConstructedHistory, type Observation } from "@tanstack/oracles";
 import type { Arbitrary } from "fast-check";
 
-// 固定例と固定シードを毎回実行し、別のシードでも同じ回数だけ探索する。
-export function histories<T>(arbitrary: Arbitrary<T>, history: NoInfer<T>, runs = 12) {
-  return { arbitrary, fixed: [{ name: "境界例", history }], fixedSeeds: [7412], runs };
+// 固定例とは別に、両シードで必須の操作を含む手順と、制約を加えない手順を生成する。
+export function histories<T>(
+  arbitrary: Arbitrary<T>,
+  history: NoInfer<T>,
+  required: NoInfer<ConstructedHistory<T>>,
+  runs = 12,
+) {
+  return {
+    arbitrary,
+    fixed: [{ name: "境界例", history }],
+    fixedSeeds: [7412],
+    states: required.enters,
+    constructed: [required],
+    runs,
+  };
 }
 
 export function check<T>(_: T, trace: readonly Observation[], expected: readonly unknown[]) {

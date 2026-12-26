@@ -6,8 +6,69 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/s4na/kifu/internal/activity"
 	"github.com/s4na/kifu/internal/item"
 )
+
+func TestArchivedParentCannotBeSelectedAgain(t *testing.T) {
+	db, err := openTest(filepath.Join(t.TempDir(), "archived-parent.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	save := func(i item.Item) item.Item {
+		t.Helper()
+		saved, err := db.Items.Save(i)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return saved
+	}
+	project := save(item.Item{Kind: "project", Title: "計画"})
+	child := save(item.Item{Kind: "issue", Title: "作業", Parent: project.ID})
+	if _, err := db.Items.Archive(item.Archive{ID: project.ID, Archived: true}); err != nil {
+		t.Fatal(err)
+	}
+	draft := item.Item{Kind: "issue", Title: "新規", Parent: project.ID}
+	if _, err := db.Items.Save(draft); err == nil {
+		t.Fatal("created a child of an archived project")
+	}
+	child.Title = "修正"
+	child = save(child)
+	if child.Parent != project.ID {
+		t.Fatal("lost existing parent", child)
+	}
+	// Only the direct parent must be selectable.
+	save(item.Item{Kind: "issue", Title: "子作業", Parent: child.ID})
+	stale := child
+	child.Parent = 0
+	child = save(child)
+	if _, err := db.Items.Save(stale); !errors.Is(err, item.ErrConflict) {
+		t.Fatal("stale edit", err)
+	}
+	child.Parent = project.ID
+	if _, err := db.Items.Save(child); err == nil {
+		t.Fatal("reassigned an archived project")
+	}
+	// Restoring the previous relationship through undo is still allowed.
+	child.Parent = 0
+	save(child)
+	history, err := db.Activity.List(activity.ActivityFilter{ItemID: child.ID})
+	if err != nil || len(history.Activities) == 0 || !history.Activities[0].CanUndo {
+		t.Fatal(history, err)
+	}
+	if _, err := db.Items.Undo(item.UndoRequest{ID: history.Activities[0].ID}); err != nil {
+		t.Fatal(err)
+	}
+	restored, err := db.Items.Get("issue", child.ID)
+	if err != nil || restored.Parent != project.ID {
+		t.Fatal(restored, err)
+	}
+	if _, err := db.Items.Archive(item.Archive{ID: project.ID, Archived: false}); err != nil {
+		t.Fatal(err)
+	}
+	save(draft)
+}
 
 func TestParentSearch(t *testing.T) {
 	db, err := openTest(filepath.Join(t.TempDir(), "parents.db"))

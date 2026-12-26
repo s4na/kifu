@@ -7,6 +7,7 @@ const entry = fc.record({
   ago: fc.integer({ min: -1, max: 732 }),
   state: fc.constantFrom("done", "archived", "reopened", "project", "invalid"),
 });
+const firstDay = "集計初日と前日の完了を別々の期間に集計";
 
 // 「同じ日」が存在しない場合は、前月の末日に戻す。
 function daysSince(date: string, months: number) {
@@ -55,6 +56,22 @@ oracleProperty({
         { ago: 0, state: "reopened" },
       ],
     },
+    {
+      name: "集計初日と前日に完了",
+      enters: [firstDay],
+      build({ date, period, entries }) {
+        const length = ranges(date, period).at(-1)!;
+        return {
+          date,
+          period,
+          entries: [
+            { ago: length - 1, state: "done" },
+            { ago: length, state: "done" },
+            ...entries.slice(0, 28),
+          ],
+        };
+      },
+    },
     120,
   ),
   model({ date, period, entries }) {
@@ -86,6 +103,13 @@ oracleProperty({
       period === "2w" ? "2週間" : period === "1y" ? "1年" : `${Number.parseInt(period)}か月`;
     const unit = length >= 365 ? "月別" : length > 31 ? "週別" : "日別";
     return [{ label, unit, length, recent, previous, peak, average, buckets: buckets.reverse() }];
+  },
+  reached({ entries }, _, [{ length }]) {
+    const completed = (daysAgo: number) =>
+      entries.some(
+        ({ state, ago }) => ago === daysAgo && (state === "done" || state === "archived"),
+      );
+    return completed(length - 1) && completed(length) ? [firstDay] : [];
   },
   driver({ date, period, entries }, observe) {
     const items = entries.map(({ ago, state }, i) => {

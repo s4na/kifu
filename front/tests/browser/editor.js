@@ -49,6 +49,25 @@ async function views(app, find) {
     );
   }, "Selected tab clipped after narrowing the viewport");
 
+  const name = "Z".repeat(24) + " " + "Z".repeat(24);
+  const profile = await until(
+    () =>
+      [...app.contentDocument.querySelectorAll('[role="tooltip"]')].find(
+        (tip) => tip.querySelector("strong")?.textContent === name && tip.parentElement.offsetWidth,
+      ),
+    "Long profile missing",
+  );
+  profile.parentElement.click();
+  await until(() => {
+    const bounds = profile.getBoundingClientRect();
+    return (
+      profile.matches(":popover-open") &&
+      bounds.left >= 0 &&
+      bounds.right <= app.contentDocument.documentElement.clientWidth
+    );
+  }, "Profile extends beyond the mobile viewport");
+  check(profile.scrollWidth <= profile.clientWidth, "Long profile text truncated");
+
   app.src = "/?p=/views/4";
   const tasks = await until(() => find('article[data-id="7"] details'), "Demo checklist missing");
   const progress = tasks.querySelector('[role="progressbar"]');

@@ -44,9 +44,28 @@ function App(props: { page: Page }) {
   const inbox = page.screen === "reviews";
   const activity = page.screen === "activity";
   const workspace = createWorkspace(page);
-  const profiles = createMemo(
-    () => new Map(workspace.config().directory?.users.map((u) => [u.id, u])),
-  );
+  const profiles = createMemo(() => {
+    const config = workspace.config();
+    const users = new Map(config.directory?.users.map((u) => [u.id, u]));
+    // Demo work logs and assignments persist these IDs across updates.
+    if (config.mode === "demo") {
+      for (const [id, code] of Object.entries({
+        アオ: "XX",
+        ミドリ: "YY",
+        スミレ: "ZZ",
+        コハク: "WW",
+      })) {
+        if (!users.has(id) && config.users?.includes(id)) {
+          users.set(id, {
+            id,
+            nickname: code + " " + code,
+            email: code.toLowerCase() + "@example.invalid",
+          });
+        }
+      }
+    }
+    return users;
+  });
   handlePageLinks(() => workspace.setNav(false));
   const [searchOpen, setSearchOpen] = createSignal(false);
   function openSearch() {

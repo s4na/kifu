@@ -1,4 +1,4 @@
-import { createContext, useContext } from "solid-js";
+import { createContext, createUniqueId, onCleanup, useContext } from "solid-js";
 import type { User } from "../../generated/bindings";
 import styles from "./People.module.css";
 
@@ -7,25 +7,36 @@ export const Profiles = createContext<() => Map<string, User>>(() => new Map());
 export function Profile(props: { id: string }) {
   const users = useContext(Profiles);
   const person = () => users().get(props.id);
+  const tipId = createUniqueId();
   let tip: HTMLSpanElement;
-  function show(e: Event) {
+  function position() {
+    if (!tip?.matches(":popover-open")) return;
+    const rect = tip.parentElement!.getBoundingClientRect();
+    const viewport = document.documentElement;
+    const left = Math.min(rect.left, viewport.clientWidth - tip.offsetWidth - 8);
+    const top =
+      rect.bottom + tip.offsetHeight + 14 > viewport.clientHeight
+        ? rect.top - tip.offsetHeight - 6
+        : rect.bottom + 6;
+    tip.style.left = Math.max(8, left) + "px";
+    tip.style.top = Math.max(8, top) + "px";
+  }
+  function show() {
     if (!person()) return;
-    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     tip.showPopover();
-    tip.style.left =
-      Math.max(8, Math.min(rect.left, window.innerWidth - tip.offsetWidth - 12)) + "px";
-    tip.style.top =
-      (rect.bottom + tip.offsetHeight + 12 > window.innerHeight
-        ? Math.max(8, rect.top - tip.offsetHeight - 6)
-        : rect.bottom + 6) + "px";
+    position();
+    window.addEventListener("resize", position);
   }
   function hide() {
+    window.removeEventListener("resize", position);
     if (tip?.matches(":popover-open")) tip.hidePopover();
   }
+  onCleanup(hide);
   return (
     <span
       class={styles.profile}
       tabindex={person() ? 0 : undefined}
+      aria-describedby={person()?.email ? tipId : undefined}
       onPointerEnter={show}
       onPointerLeave={hide}
       onFocus={show}
@@ -33,7 +44,7 @@ export function Profile(props: { id: string }) {
       onClick={(e) => {
         if (person()) {
           e.stopPropagation();
-          show(e);
+          show();
         }
       }}
       onKeyDown={(e) => {
@@ -52,9 +63,10 @@ export function Profile(props: { id: string }) {
           }}
           popover="manual"
           role="tooltip"
+          id={tipId}
           class={styles.tip}
         >
-          <strong>{person()?.nickname}</strong>
+          <strong aria-hidden="true">{person()?.nickname}</strong>
           {person()?.email && <span>{person()?.email}</span>}
         </span>
       )}

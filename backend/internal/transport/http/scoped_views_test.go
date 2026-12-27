@@ -21,7 +21,7 @@ func TestPrivateViewPages(t *testing.T) {
 	}
 	defer db.Close()
 	s := app.New(db)
-	if err := s.Configure("test", []byte("directory:\n  users: [{id: a, nickname: XXX XX}, {id: b, nickname: X XX}]")); err != nil {
+	if err := s.Configure("test", []byte("directory:\n  users: [{id: a, nickname: ＸＸＸ　ＸＸ}, {id: b, nickname: Ｘ　ＸＸ}]")); err != nil {
 		t.Fatal(err)
 	}
 	owner, err := s.ForMember("a")

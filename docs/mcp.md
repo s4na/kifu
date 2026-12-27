@@ -89,7 +89,7 @@
 
 個人用で名簿がないときは `user` に `自分` を指定します。実績工数は `actual_hours` に時間単位で指定します。旧形式の `hours` は実績に算入しません。
 
-担当者は `get_config` の `users` から選びます。`save_item` の `assignments` に、たとえば `[{"user":"XXX XX","actual_hours":3},{"user":"X XX","actual_hours":2.5}]` のように担当者と実績工数（時間）を全員分渡します。省略すると現在の分担が残り、空配列で全員を外せます。
+担当者は `get_config` の `users` から選びます。`save_item` の `assignments` に、たとえば `[{"user":"ＸＸＸ　ＸＸ","actual_hours":3},{"user":"Ｘ　ＸＸ","actual_hours":2.5}]` のように担当者と実績工数（時間）を全員分渡します。省略すると現在の分担が残り、空配列で全員を外せます。
 
 **`save_item` は分担以外の編集可能な値をすべて置き換えます。** タイトルだけを変更するときも、保持したい本文、タグ、期限、作業予定期間（`planned_start` と `planned_end`）、親、TODO などを一緒に渡してください。
 

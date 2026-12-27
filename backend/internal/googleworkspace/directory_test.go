@@ -23,11 +23,11 @@ func response(body string) *http.Response {
 func TestLoadSelectedGroups(t *testing.T) {
 	pages := []struct{ path, cursor, body string }{
 		{"users", "", `{"users":[
-			{"id":"2","primaryEmail":"blue@example.invalid","name":{"displayName":"XXX XX","fullName":"XX XXX"},"organizations":[{"title":" 企画 "},{"title":"開発"},{"title":"企画"}]},
+			{"id":"2","primaryEmail":"blue@example.invalid","name":{"displayName":"ＸＸＸ　ＸＸ","fullName":"ＸＸ　ＸＸＸ"},"organizations":[{"title":" 企画 "},{"title":"開発"},{"title":"企画"}]},
 			{"id":"guest","isGuestUser":true},{"id":"hidden","includeInGlobalAddressList":false},
 			{"id":"suspended","suspended":true},{"id":"past","archived":true}
 		],"nextPageToken":"user+2"}`},
-		{"users", "user+2", `{"users":[{"id":"1","primaryEmail":"green@example.invalid","name":{"fullName":"X XX"}},{"id":"3","primaryEmail":"other@example.invalid"}]}`},
+		{"users", "user+2", `{"users":[{"id":"1","primaryEmail":"green@example.invalid","name":{"fullName":"Ｘ　ＸＸ"}},{"id":"3","primaryEmail":"other@example.invalid"}]}`},
 		{"groups", "", `{"groups":[{"id":"other"}],"nextPageToken":"group/2"}`},
 		{"groups", "group/2", `{"groups":[{"id":"t","name":"開発部"},{"id":"g","email":"event@example.invalid"}]}`},
 		{"groups/t/members", "", `{"members":[
@@ -68,8 +68,8 @@ func TestLoadSelectedGroups(t *testing.T) {
 	}
 	want := directory.Directory{
 		Users: []directory.User{
-			{ID: "google:1", Nickname: "X XX", Email: "green@example.invalid"},
-			{ID: "google:2", Nickname: "XXX XX", Email: "blue@example.invalid", Jobs: []string{"企画", "開発"}},
+			{ID: "google:1", Nickname: "Ｘ　ＸＸ", Email: "green@example.invalid"},
+			{ID: "google:2", Nickname: "ＸＸＸ　ＸＸ", Email: "blue@example.invalid", Jobs: []string{"企画", "開発"}},
 		},
 		Teams:  []directory.Group{{ID: "google:t", Name: "開発部", Members: []string{"google:1", "google:2"}}},
 		Groups: []directory.Group{{ID: "google:g", Name: "event@example.invalid", Members: []string{}}},

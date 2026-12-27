@@ -18,13 +18,17 @@ import { Action, Check, Dialog, ViewTabs } from "./ui";
 import styles from "./catalog.module.css";
 import ui from "./components.module.css";
 
-const users = ["XXX XX", "X XX", "XXXXXXXXXX XXXXXXX", "XXXX XXX", "XX XXX"].map(
-  (nickname, index) => ({
-    id: "sample" + index,
-    nickname,
-    email: nickname.toLowerCase().replace(" ", ".") + "@example.invalid",
-  }),
-);
+const users = [
+  "ＸＸＸ　ＸＸ",
+  "Ｘ　ＸＸ",
+  "XXXXXXXXXX XXXXXXX",
+  "ＸＸＸＸ　ＸＸＸ",
+  "ＸＸ　ＸＸＸ",
+].map((nickname, index) => ({
+  id: "sample" + index,
+  nickname,
+  email: nickname.normalize("NFKC").toLowerCase().replace(" ", ".") + "@example.invalid",
+}));
 const profiles = new Map(users.map((user) => [user.id, user]));
 const members = users.map((u) => u.id);
 const config: Config = {

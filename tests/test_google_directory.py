@@ -48,7 +48,7 @@ class GoogleDirectoryTest(unittest.TestCase):
         return json.loads(self.path.read_text())
 
     def test_selected_groups_pagination_and_indirect_members(self):
-        user = dict(id="123", name=dict(displayName="XX XX", fullName="サンプル"),
+        user = dict(id="123", name=dict(displayName="XXX XX", fullName="サンプル"),
                     primaryEmail="blue@example.invalid",
                     organizations=[dict(title="開発"), dict(title="開発"), dict(title="企画")])
         others = [dict(user, id=f"u{i}", **flags) for i, flags in enumerate([
@@ -67,7 +67,7 @@ class GoogleDirectoryTest(unittest.TestCase):
             page(),
         ], "--team", "g1", "--group", "g2")
         self.assertEqual(data, {
-            "users": [dict(id="google:123", nickname="XX XX", email="blue@example.invalid", jobs=["企画", "開発"])],
+            "users": [dict(id="google:123", nickname="XXX XX", email="blue@example.invalid", jobs=["企画", "開発"])],
             "teams": [dict(id="google:g1", name="開発部", members=["google:123"])],
             "groups": [dict(id="google:g2", name="夏の企画", members=[])],
         })
@@ -78,7 +78,7 @@ class GoogleDirectoryTest(unittest.TestCase):
         self.assertEqual(self.requests[4][1]["includeDerivedMembership"], ["true"])
 
     def test_all_keeps_unassigned_users_and_ids_when_profiles_change(self):
-        for nickname in ("XX XX", "ZZ ZZ"):
+        for nickname in ("XXX XX", "XXXX XXX"):
             data = self.export([
                 page(users=[dict(id="123", primaryEmail="blue@example.invalid", name=dict(fullName=nickname))]),
                 page(groups=[dict(id="g1", name="開発部")]),

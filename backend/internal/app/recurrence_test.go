@@ -19,7 +19,7 @@ func TestRecurringIssue(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	if err := db.Configure("test", []byte("users: [XX XX]")); err != nil {
+	if err := db.Configure("test", []byte("users: [XXX XX]")); err != nil {
 		t.Fatal(err)
 	}
 
@@ -36,7 +36,7 @@ func TestRecurringIssue(t *testing.T) {
 		Kind: "issue", Title: "月次報告", Parent: parent.ID, Body: "今月分を集計", Status: "todo",
 		Recurrence: "monthly", Due: "2028-01-31",
 		PlannedStart: "2028-01-28", PlannedEnd: "2028-01-31", ResumeDate: "2028-01-30", ReleaseDate: "2028-01-31",
-		Assignments: []issue.Assignment{{User: "XX XX", ActualHours: 2}}, Todos: []issue.Todo{{Title: "集計", Done: true}},
+		Assignments: []issue.Assignment{{User: "XXX XX", ActualHours: 2}}, Todos: []issue.Todo{{Title: "集計", Done: true}},
 		RelatedURLs: []string{"https://example.org/reports"}, Tags: []string{"経理"},
 	})
 	pending := func(expectedDue string) item.Item {
@@ -49,7 +49,7 @@ func TestRecurringIssue(t *testing.T) {
 		if row.Due != expectedDue || row.Recurrence != "monthly" ||
 			row.Parent != parent.ID || row.Body != first.Body || row.Title != first.Title || row.CreatedAt == "" || row.CompletedAt != "" ||
 			row.PlannedStart != "" || row.PlannedEnd != "" || row.ReleaseDate != "" || row.ResumeDate != "" ||
-			!slices.Equal(row.Todos, []issue.Todo{{Title: "集計"}}) || !slices.Equal(row.Assignments, []issue.Assignment{{User: "XX XX"}}) ||
+			!slices.Equal(row.Todos, []issue.Todo{{Title: "集計"}}) || !slices.Equal(row.Assignments, []issue.Assignment{{User: "XXX XX"}}) ||
 			!slices.Equal(row.RelatedURLs, first.RelatedURLs) || !slices.Equal(row.Tags, first.Tags) {
 			t.Fatal(row)
 		}

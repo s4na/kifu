@@ -22,21 +22,21 @@ func TestDirectoryCommands(t *testing.T) {
 		return out
 	}
 	run(`{
-		"users":[{"id":"a","nickname":"XX XX","access":"write"},{"id":"b","nickname":"XX XX"}],
+		"users":[{"id":"a","nickname":"XXX XX","access":"write"},{"id":"b","nickname":"XXX XX"}],
 		"teams":[{"id":"team","name":"営業","members":["a","b"]}],
 		"groups":[{"id":"group","name":"掲載","members":["a"]}]
 	}`, "directory", "import")
-	run(`{"id":"a","nickname":"WW WW","email":"sky@example.invalid","jobs":["営業","企画"]}`, "user", "save")
+	run(`{"id":"a","nickname":"XX XXX","email":"sky@example.invalid","jobs":["営業","企画"]}`, "user", "save")
 	a := run("", "user", "show", "a").(directory.User)
-	if a.Nickname != "WW WW" || a.Email != "sky@example.invalid" || a.Access != "write" || len(a.Jobs) != 2 {
+	if a.Nickname != "XX XXX" || a.Email != "sky@example.invalid" || a.Access != "write" || len(a.Jobs) != 2 {
 		t.Fatal(a)
 	}
 	b := run("", "user", "show", "b").(directory.User)
-	if b.Nickname != "XX XX" || b.Access != "read" {
+	if b.Nickname != "XXX XX" || b.Access != "read" {
 		t.Fatal(b)
 	}
-	run(`{"id":"a","nickname":"WW WW","access":"read"}`, "user", "save")
-	run(`{"id":"c","nickname":"YY YY","access":"write"}`, "user", "save")
+	run(`{"id":"a","nickname":"XX XXX","access":"read"}`, "user", "save")
+	run(`{"id":"c","nickname":"X XX","access":"write"}`, "user", "save")
 	exported := run("", "directory", "export").(directory.Directory)
 	if len(exported.Users) != 3 || exported.Users[0].Access != "read" || exported.Users[2].Access != "write" ||
 		len(exported.Teams) != 1 || !reflect.DeepEqual(exported.Teams[0].Members, []string{"a", "b"}) ||

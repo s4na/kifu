@@ -49,17 +49,17 @@ function App(props: { page: Page }) {
     const users = new Map(config.directory?.users.map((u) => [u.id, u]));
     // Demo work logs and assignments persist these IDs across updates.
     if (config.mode === "demo") {
-      for (const [id, code] of Object.entries({
-        アオ: "XX",
-        ミドリ: "YY",
-        スミレ: "ZZ",
-        コハク: "WW",
+      for (const [id, nickname] of Object.entries({
+        アオ: "XXX XX",
+        ミドリ: "X XX",
+        スミレ: "XXXX XXX",
+        コハク: "XX XXX",
       })) {
         if (!users.has(id) && config.users?.includes(id)) {
           users.set(id, {
             id,
-            nickname: code + " " + code,
-            email: code.toLowerCase() + "@example.invalid",
+            nickname,
+            email: nickname.toLowerCase().replace(" ", ".") + "@example.invalid",
           });
         }
       }

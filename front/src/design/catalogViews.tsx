@@ -18,7 +18,7 @@ import { Action, Check, Dialog, ViewTabs } from "./ui";
 import styles from "./catalog.module.css";
 import ui from "./components.module.css";
 
-const users = ["XX XX", "YY YY", "ZZZZZZZZZZZZZZZZZZZZZZZZ ZZZZZZZZZZZZZZZZZZZZZZZZ"].map(
+const users = ["XXX XX", "X XX", "XXXXXXXXXX XXXXXXX", "XXXX XXX", "XX XXX"].map(
   (nickname, index) => ({
     id: "sample" + index,
     nickname,

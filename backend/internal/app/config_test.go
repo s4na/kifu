@@ -7,7 +7,7 @@ import (
 
 func TestYAMLConfiguration(t *testing.T) {
 	const config = `
-users: ["001", "XX XX", "XX XX"]
+users: ["001", "XXX XX", "XXX XX"]
 team:
   default_query: "status:todo #確認"
 other:
@@ -19,7 +19,7 @@ auth:
 	if err := s.Configure("team", []byte(config)); err != nil {
 		t.Fatal(err)
 	}
-	if !s.Auth.Password || s.Config.Query != "status:todo #確認" || !slices.Equal(s.Config.Users, []string{"001", "XX XX"}) {
+	if !s.Auth.Password || s.Config.Query != "status:todo #確認" || !slices.Equal(s.Config.Users, []string{"001", "XXX XX"}) {
 		t.Fatal("lost mode, quoted text, or user IDs", s.Config)
 	}
 	for _, invalid := range []string{

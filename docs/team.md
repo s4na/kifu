@@ -46,8 +46,8 @@ directory:
 kifu --mode prd directory import <<'JSON'
 {
   "users": [
-    {"id":"staff:01","nickname":"アオ","email":"blue@example.org","jobs":["営業"],"access":"write"},
-    {"id":"staff:02","nickname":"ミドリ","jobs":["企画"],"access":"read"}
+    {"id":"staff:01","nickname":"XX XX","email":"blue@example.org","jobs":["営業"],"access":"write"},
+    {"id":"staff:02","nickname":"YY YY","jobs":["企画"],"access":"read"}
   ],
   "teams": [{"id":"sales","name":"営業","members":["staff:01"]}],
   "groups": [{"id":"launch","name":"公開確認","members":["staff:01","staff:02"]}]
@@ -63,7 +63,7 @@ kifu --mode prd --web
 ```sh
 kifu --mode prd user show staff:02
 kifu --mode prd user save <<'JSON'
-{"id":"staff:02","nickname":"ミドリ","jobs":["企画","編集"],"access":"write"}
+{"id":"staff:02","nickname":"YY YY","jobs":["企画","編集"],"access":"write"}
 JSON
 umask 077
 kifu --mode prd directory export > "$HOME/roster-backup.json"
@@ -88,11 +88,11 @@ directory:
     editor-b: "staff:02"
   users:
     - id: "staff:01"
-      nickname: アオ
+      nickname: XX XX
       email: blue@example.org
       jobs: [営業, 企画]
     - id: "staff:02"
-      nickname: ミドリ
+      nickname: YY YY
       email: green@example.org
       jobs: [エンジニア]
   teams:

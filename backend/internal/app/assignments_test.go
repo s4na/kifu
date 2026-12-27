@@ -17,11 +17,11 @@ func TestAssignments(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	if err := db.Configure("test", []byte("users: [アオ, ミドリ, アオ]")); err != nil || len(db.Config.Users) != 2 {
+	if err := db.Configure("test", []byte("users: [XX XX, YY YY, XX XX]")); err != nil || len(db.Config.Users) != 2 {
 		t.Fatal(err)
 	}
-	rows := []issue.Assignment{{User: "アオ", ActualHours: 2.5}, {User: "ミドリ", ActualHours: 1}}
-	for _, bad := range [][]issue.Assignment{{rows[0], rows[0]}, {{User: "未登録", ActualHours: 1}}, {{User: "アオ", ActualHours: -1}}} {
+	rows := []issue.Assignment{{User: "XX XX", ActualHours: 2.5}, {User: "YY YY", ActualHours: 1}}
+	for _, bad := range [][]issue.Assignment{{rows[0], rows[0]}, {{User: "未登録", ActualHours: 1}}, {{User: "XX XX", ActualHours: -1}}} {
 		if _, err := db.Items.Save(item.Item{Kind: "issue", Title: "テスト", Assignments: bad}); err == nil {
 			t.Fatal("invalid assignments accepted")
 		}
@@ -33,7 +33,7 @@ func TestAssignments(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := db.Configure("test", []byte("users: [アオ]")); err != nil {
+	if err := db.Configure("test", []byte("users: [XX XX]")); err != nil {
 		t.Fatal(err)
 	}
 	i.Assignments = nil

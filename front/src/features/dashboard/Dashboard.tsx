@@ -13,9 +13,27 @@ import { Action, Icon, ViewTabs } from "../../design/ui";
 import { today } from "../sprints/calendar";
 import { dailyLists, deadline, priorities, todayPlan } from "./priorities";
 import { issuePath, levels, sections, summarize, todayContext, type Level } from "./strategy";
-import { shortDate, timing, todayColumns, todoProgress } from "./labels";
+import { shortDate, timing, todayColumns } from "./labels";
+import { StatusMark } from "../issues/StatusMark";
+import { TodoProgress } from "../issues/TodoProgress";
 import list from "./Today.module.css";
 import styles from "./Dashboard.module.css";
+
+function IssueProgress(props: { item: Item }) {
+  return (
+    <>
+      <span class={list.state}>
+        {props.item.status && (
+          <>
+            <StatusMark value={props.item.status} />
+            {statuses[props.item.status]}
+          </>
+        )}
+      </span>
+      <TodoProgress item={props.item} empty="" />
+    </>
+  );
+}
 
 const Pace = lazy(() => import("./Pace"), { export: "Pace" });
 const Gantt = lazy(() => import("../issues/Gantt"), { export: "Gantt" });
@@ -184,8 +202,7 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
                     <span class={list.meta}>
                       {!group.hideStatus && (
                         <span class={list.status}>
-                          <span>{item.status && statuses[item.status]}</span>
-                          <span>{todoProgress(item)}</span>
+                          <IssueProgress item={item} />
                         </span>
                       )}
                       {group.review ? (
@@ -208,8 +225,7 @@ export function Dashboard(props: { workspace: Workspace; add: JSX.Element }) {
                     </span>
                     <small class={styles.context}>
                       <span>{names().get(item.parent_id ?? 0)}</span>
-                      <span>{item.status && statuses[item.status]}</span>
-                      <span>{todoProgress(item)}</span>
+                      <IssueProgress item={item} />
                     </small>
                     <span
                       class={styles.date}

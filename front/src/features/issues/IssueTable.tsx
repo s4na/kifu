@@ -2,6 +2,7 @@ import { iconText } from "../../design/icons";
 import type { createOrderActions } from "../../app/order";
 import { UpdatedAt, UpdatedHeader } from "./ListSort";
 import { Action } from "../../design/ui";
+import { TodoProgress } from "./TodoProgress";
 import { recurrenceLabel } from "../calendar/rule";
 import { Profile } from "../people/Profile";
 import { totalHours } from "./effort";
@@ -108,9 +109,7 @@ export function IssueTable(props: {
                     data-label="進捗"
                     data-empty={!item.todos?.length || undefined}
                   >
-                    {item.todos?.length
-                      ? item.todos.filter((t) => t.done).length + " / " + item.todos.length
-                      : "—"}
+                    <TodoProgress item={item} />
                   </td>
                   <td hidden={hidden("tags")} data-empty={!item.tags?.length || undefined}>
                     <div class={styles.tags}>{item.tags?.length ? props.tags(item) : "—"}</div>

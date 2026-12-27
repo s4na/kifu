@@ -26,6 +26,49 @@ function diagram(frame) {
   });
 }
 
+async function views(app, find) {
+  app.width = 800;
+  app.src = "/design.html";
+  const tab = await until(() => find('[role="tab"][data-tab-key="gantt"]'), "Design tabs missing");
+  const examples = find("#progress + div");
+  check(
+    examples?.innerText.includes("未登録") && !examples.querySelector('[aria-valuemax="0"]'),
+    "Empty progress must show 未登録 without a zero-range bar",
+  );
+  tab.click();
+  await until(() => tab.getAttribute("aria-selected") === "true", "Gantt tab not selected");
+  const list = tab.closest('[role="tablist"]');
+  app.width = 320;
+  await until(() => {
+    const bounds = list.getBoundingClientRect();
+    const selected = tab.getBoundingClientRect();
+    return (
+      list.scrollWidth > list.clientWidth &&
+      selected.left >= bounds.left - 1 &&
+      selected.right <= bounds.right + 1
+    );
+  }, "Selected tab clipped after narrowing the viewport");
+
+  app.src = "/?p=/views/4";
+  const tasks = await until(() => find('article[data-id="7"] details'), "Demo checklist missing");
+  const progress = tasks.querySelector('[role="progressbar"]');
+  check(
+    progress?.textContent.includes("2 / 3") && progress.getAttribute("aria-valuenow") === "2",
+    "Initial TODO count missing",
+  );
+  tasks.querySelector("summary").click();
+  const task = tasks.querySelector('[role="checkbox"][aria-checked="false"]');
+  task.click();
+  await until(
+    () =>
+      !task.disabled &&
+      progress.textContent.includes("3 / 3") &&
+      progress.getAttribute("aria-valuenow") === "3" &&
+      progress.getAttribute("aria-valuetext") === "3件中3件完了（100%）",
+    "Visible and accessible progress did not update together",
+  );
+}
+
 async function run() {
   const app = document.createElement("iframe");
   const issue = "/?p=/issues/7";
@@ -113,6 +156,7 @@ async function run() {
     response.ok && (await response.json())[0]?.body === markdown,
     "Saved body missing from SQLite",
   );
+  await views(app, find);
 }
 
 try {

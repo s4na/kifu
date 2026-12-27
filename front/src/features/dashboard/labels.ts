@@ -11,12 +11,6 @@ export function todayColumns(items: Item[], reviews?: boolean, hideStatus = revi
   ];
 }
 
-export function todoProgress(item: Item) {
-  return item.todos?.length
-    ? item.todos.filter((t) => t.done).length + "/" + item.todos.length
-    : "";
-}
-
 export function shortDate(day: string, date: string) {
   if (day === date) return "今日";
   return (day.slice(0, 4) === date.slice(0, 4) ? day.slice(5) : day).replaceAll("-", "/");

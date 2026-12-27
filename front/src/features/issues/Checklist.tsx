@@ -1,7 +1,7 @@
 import { completeTodo } from "./motion";
 import type { Item } from "../../generated/bindings";
 import styles from "./Checklist.module.css";
-import { Check } from "../../design/ui";
+import { Check, CountProgress } from "../../design/ui";
 import { createSignal, For } from "solid-js";
 import { api, unwrap } from "../../api/client";
 export function Checklist(props: {
@@ -52,25 +52,15 @@ export function Checklist(props: {
     <details>
       <summary class={styles.progress}>
         進捗
-        <span
-          class={styles.track}
-          role="progressbar"
-          aria-label="TODOの進捗"
-          aria-valuemax={todos.length}
-          aria-valuenow={completed()}
-        >
-          <span
-            class={styles.fill}
-            style={{ transform: `scaleX(${completed() / todos.length})` }}
-          />
-        </span>
-        <span
-          ref={(el) => {
+        <CountProgress
+          layout="inline"
+          label="TODOの進捗"
+          done={completed()}
+          total={todos.length}
+          bindCount={(el) => {
             count = el;
           }}
-        >
-          {completed()} / {todos.length}
-        </span>
+        />
       </summary>
       <For each={todos}>
         {(todo, n) => {

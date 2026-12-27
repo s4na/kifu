@@ -125,7 +125,7 @@
   font-variant-numeric: tabular-nums;
 }
 .context {
-  grid-template-columns: minmax(0, 1fr) 5em 6em;
+  grid-template-columns: minmax(0, 1fr) 7em 5em;
 }
 .stats {
   grid-template-columns: 3fr 2fr 3fr;
@@ -210,11 +210,11 @@ a.row:hover {
 }
 @media (max-width: 540px) {
   .home [role="tablist"] {
-    max-width: 100%;
+    width: 100%;
     gap: var(--s2);
   }
   .home [role="tab"] {
-    flex: 1;
+    flex: 1 0 auto;
     gap: var(--s1);
   }
   .levels {

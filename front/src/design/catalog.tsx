@@ -12,7 +12,16 @@ import { CatalogViews } from "./catalogViews";
 import { ThreadHistory } from "../features/chat/ThreadHistory";
 import { ChatTurn } from "../features/chat/ChatTurn";
 import chat from "../features/chat/Chat.module.css";
-import { Action, Check, Dialog, SegmentedControl, Icon, iconNames, StatusDot } from "./ui";
+import {
+  Action,
+  Check,
+  CountProgress,
+  Dialog,
+  SegmentedControl,
+  Icon,
+  iconNames,
+  StatusDot,
+} from "./ui";
 const bar = `${ui.bar} ${styles.bar}`;
 function Catalog() {
   let dialog!: HTMLDialogElement;
@@ -43,6 +52,7 @@ function Catalog() {
         <div>
           <strong>操作</strong>
           <a href="#controls">ボタン・選択</a>
+          <a href="#progress">進捗</a>
           <a href="#dialog">ダイアログ</a>
           <a href="#editor">編集と共有</a>
         </div>
@@ -149,6 +159,25 @@ function Catalog() {
             value={mode()}
             change={setMode}
           />
+        </div>
+        <h2 id="progress">進捗</h2>
+        <div class={styles.examples}>
+          <div>
+            <h3>件数と完了率</h3>
+            <CountProgress label="公開準備" done={3} total={5} />
+          </div>
+          <div>
+            <h3>チェックリスト</h3>
+            <CountProgress label="公開条件の確認" done={2} total={2} layout="inline" />
+          </div>
+          <div>
+            <h3>一覧</h3>
+            <CountProgress label="文言の確認" done={1} total={4} layout="compact" />
+          </div>
+          <div>
+            <h3>項目がない場合</h3>
+            <CountProgress label="レビュー" done={0} total={0} empty="未登録" />
+          </div>
         </div>
         <h2 id="dialog">ダイアログ</h2>
         <Action onClick={() => dialog.showModal()}>ダイアログを開く</Action>

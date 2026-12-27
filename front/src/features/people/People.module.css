@@ -1,4 +1,15 @@
+.profile {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .profile[tabindex] {
+  display: -webkit-inline-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  max-width: min(100%, 16em);
+  vertical-align: bottom;
+  overflow: hidden;
   cursor: help;
   text-decoration: underline dotted var(--control);
   text-underline-offset: 3px;
@@ -7,14 +18,15 @@ span.tip[popover] {
   position: fixed;
   inset: auto;
   margin: 0;
-  padding: 10px 14px;
+  padding: var(--s2) var(--s3);
   background: var(--paper);
   color: var(--ink);
   box-shadow: var(--floating);
   border-radius: var(--radius);
   border: 1px solid var(--line);
   width: max-content;
-  max-width: min(330px, 90vw);
+  max-width: min(330px, calc(100vw - var(--s4)));
+  max-height: calc(100dvh - var(--s4));
   white-space: normal;
   overflow-wrap: anywhere;
   text-align: left;
@@ -24,6 +36,11 @@ span.tip[popover] {
 .tip strong,
 .tip span {
   display: block;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.tip strong {
+  font-weight: var(--weight-emphasis);
 }
 .tip span {
   color: var(--muted);

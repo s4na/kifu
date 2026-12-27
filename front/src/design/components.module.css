@@ -94,18 +94,26 @@
   display: flex;
   gap: var(--s5);
   overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: var(--s2);
   min-width: 0;
+  max-width: 100%;
   scrollbar-width: thin;
 }
 .viewTabs button {
   position: relative;
   flex: none;
   padding: 0 2px;
-  height: 44px;
+  min-height: 44px;
+  max-width: 100%;
   white-space: nowrap;
   color: var(--muted);
   font-size: var(--compact);
   border-radius: 0;
+}
+.viewTabs button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .viewTabs button:hover {
   background: none;
@@ -187,14 +195,13 @@
 dialog .bar {
   justify-content: flex-end;
 }
-@media (max-width: 1000px) {
-  .viewTabs {
-    max-width: calc(100% - 40px);
-  }
-}
 @media (max-width: 720px) {
   .viewTabs {
-    gap: var(--s4);
+    gap: var(--s2);
+  }
+  .viewTabs button {
+    min-width: 44px;
+    padding-inline: var(--s1);
   }
 }
 

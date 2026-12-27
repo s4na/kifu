@@ -27,7 +27,7 @@ func TestReadOnlyMember(t *testing.T) {
 			s := app.New(db)
 			secrets := map[string]string{"reader": rand.Text() + rand.Text(), "writer": rand.Text() + rand.Text()}
 			config := `directory:
-  users: [{id: first, nickname: 青, access: read}, {id: second, nickname: 緑, access: write}]
+  users: [{id: first, nickname: XX XX, access: read}, {id: second, nickname: YY YY, access: write}]
   logins: {reader: first, writer: second}
 collaboration:
   enabled: true

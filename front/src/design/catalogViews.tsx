@@ -18,11 +18,13 @@ import { Action, Check, Dialog, ViewTabs } from "./ui";
 import styles from "./catalog.module.css";
 import ui from "./components.module.css";
 
-const users = ["アオ", "ミドリ", "アカネ"].map((nickname, index) => ({
-  id: "sample" + index,
-  nickname,
-  email: "sample" + index + "@example.com",
-}));
+const users = ["XX XX", "YY YY", "ZZZZZZZZZZZZZZZZZZZZZZZZ ZZZZZZZZZZZZZZZZZZZZZZZZ"].map(
+  (nickname, index) => ({
+    id: "sample" + index,
+    nickname,
+    email: nickname.toLowerCase().replace(" ", ".") + "@example.invalid",
+  }),
+);
 const profiles = new Map(users.map((user) => [user.id, user]));
 const members = users.map((u) => u.id);
 const config: Config = {
@@ -217,7 +219,10 @@ function Views() {
 export function CatalogViews() {
   const [status, setStatus] = createSignal<Status>("in_progress"),
     [scope, setScope] = createSignal("personal"),
-    [rows, setRows] = createSignal<Assignment[]>([{ user: members[0], actual_hours: 2 }]);
+    [rows, setRows] = createSignal<Assignment[]>([
+      { user: members[0], actual_hours: 2 },
+      { user: members[2], actual_hours: 1 },
+    ]);
   const [month, setMonth] = createSignal(today().slice(0, 7));
   const [calendar, setCalendar] = createSignal<Calendar>({
     id: 1,

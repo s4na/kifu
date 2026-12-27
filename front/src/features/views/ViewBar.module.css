@@ -33,10 +33,25 @@
   .viewBar {
     flex-wrap: wrap;
   }
+  .viewBar > [role="tablist"] {
+    flex: 1 1 0;
+  }
+  .viewBar > button {
+    min-width: 44px;
+    min-height: 44px;
+  }
   .tools {
     order: -1;
     width: 100%;
     justify-content: end;
+  }
+}
+@media (max-width: 540px) {
+  .viewBar {
+    gap: var(--s1);
+  }
+  .manage > span {
+    display: none;
   }
 }
 

@@ -1,29 +1,32 @@
 .progress {
+  --progress-fill: var(--tag-text);
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: var(--s2);
   font:
     var(--small) ui-monospace,
     monospace;
   color: var(--muted);
-  margin: 9px 0;
+  min-height: 36px;
+  margin-block: var(--s1);
 }
-.track {
-  flex: 1;
-  height: 5px;
-  border-radius: 4px;
-  overflow: hidden;
-  background: var(--hover);
+.progress::-webkit-details-marker {
+  display: none;
 }
-.fill {
-  display: block;
-  height: 100%;
-  background: var(--tag-text);
-  transform-origin: left;
+.progress::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 1px solid;
+  border-bottom: 1px solid;
+  transform: rotate(-45deg);
 }
-[data-column="done"] .fill {
-  background: var(--todo-complete);
+details[open] > .progress::before {
+  transform: rotate(45deg);
+}
+[data-column="done"] .progress {
+  --progress-fill: var(--todo-complete);
 }
 .task {
   display: flex;
@@ -42,11 +45,13 @@
   color: var(--muted);
   text-decoration: line-through;
 }
-.progress > span:last-child {
-  position: relative;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .fill {
-    transition: transform 240ms ease-out;
+@media (pointer: coarse) {
+  .progress,
+  .task {
+    min-height: 44px;
+    margin: 0;
+  }
+  .task {
+    padding-block: var(--s2);
   }
 }

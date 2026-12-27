@@ -72,9 +72,9 @@ export function PersonalTabs(props: {
           </PopoverContent>
         </Popover>
         <Popover open={open()} onOpenChange={setOpen}>
-          <PopoverTrigger class={styles.manage}>
+          <PopoverTrigger class={styles.manage} aria-label="ビュー設定" title="ビュー設定">
             <Icon name="settings" />
-            ビュー設定
+            <span>ビュー設定</span>
           </PopoverTrigger>
           <PopoverContent class={ui.popover} align="end">
             <PopoverTitle>{view().title}</PopoverTitle>

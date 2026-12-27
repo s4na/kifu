@@ -36,7 +36,7 @@ func TestTaskCommands(t *testing.T) {
 	s := app.New(db.WithSource("cli"))
 	if err := s.Configure("test", []byte(`auth: {password: true}
 directory:
-  users: [{id: 'google:2', nickname: 'アオ'}]
+  users: [{id: 'google:2', nickname: 'XX XX'}]
   logins: {reviewer: 'google:2'}
 `)); err != nil {
 		t.Fatal(err)

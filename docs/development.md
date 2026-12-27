@@ -191,7 +191,7 @@ npm --prefix front run test:contracts
   - `test:oracles` でデモをビルドし、 [sql.js と Go WASM の互換性](../front/demo/check.mjs) を検査します。同じビルドで [Oracles](#tanstack-oracles-で操作の組み合わせを検証する) を実行します。
   - `test:browser` で [デモの編集画面](../front/tests/browser/editor.js) を開き、Markdown、画像とリンクの扱い、Mermaid の隔離と描画、保存後の再読み込みを確認します。かんばんと一覧は画面幅 320px、768px、1280px で表示し、ページの横はみ出しや担当者名の見切れがあれば失敗します。かんばん内の横スクロールは許容します。公開処理は実行しません。
 
-両ジョブの成功は Dependabot の自動マージ条件です。ブラウザが起動しない場合や、時間内にテスト結果を受け取れない場合も失敗します。
+両ジョブの成功は Dependabot の自動マージ条件です。ブラウザが起動しない場合や、時間内にテスト結果を受け取れない場合も失敗します。描画待ちは 15 秒で打ち切り、検査全体が 60 秒を超えた場合は最後に確認した工程をエラーに表示します。
 
 ### TanStack Oracles で操作の組み合わせを検証する
 

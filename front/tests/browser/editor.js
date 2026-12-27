@@ -12,18 +12,34 @@ async function until(read, message) {
   throw new Error(message);
 }
 
-function diagram(frame) {
-  check(frame.sandbox.value === "allow-scripts", "Mermaid sandbox changed");
-  check(frame.srcdoc.includes("default-src 'none'"), "Mermaid CSP missing");
-  return new Promise((resolve) => {
-    function receive(event) {
-      if (event.source !== frame.contentWindow || event.origin !== "null") return;
-      window.removeEventListener("message", receive);
-      resolve(event.data);
+async function diagrams(root) {
+  const results = new WeakMap();
+  function receive(event) {
+    if (event.origin !== "null") return;
+    for (const frame of root.querySelectorAll("iframe")) {
+      if (event.source === frame.contentWindow && results.has(frame))
+        results.set(frame, event.data);
     }
-    window.addEventListener("message", receive);
-    frame.srcdoc += '<script src="/observer.js"></script>';
-  });
+  }
+  window.addEventListener("message", receive);
+  try {
+    return await until(() => {
+      // Follow the current frames if the preview is rendered again.
+      const frames = [...root.querySelectorAll("iframe")];
+      check(frames.length === 2, "Missing Mermaid frames");
+      for (const frame of frames) {
+        if (results.has(frame)) continue;
+        check(frame.sandbox.value === "allow-scripts", "Mermaid sandbox changed");
+        check(frame.srcdoc.includes("default-src 'none'"), "Mermaid CSP missing");
+        results.set(frame, null);
+        frame.srcdoc += '<script src="/observer.js"></script>';
+      }
+      const rendered = frames.map((frame) => results.get(frame));
+      return rendered.every(Boolean) && rendered;
+    }, "Mermaid frames did not report their rendered results");
+  } finally {
+    window.removeEventListener("message", receive);
+  }
 }
 
 function checkLayout(app, selector) {
@@ -46,7 +62,6 @@ function checkLayout(app, selector) {
 }
 
 async function views(app, find) {
-  app.height = 800;
   app.width = 800;
   app.src = "/design.html";
   const tab = await until(() => find('[role="tab"][data-tab-key="gantt"]'), "Design tabs missing");
@@ -78,7 +93,11 @@ async function views(app, find) {
     "Long profile missing",
   );
   profile.parentElement.scrollIntoView({ block: "center" });
-  await new Promise((resolve) => app.contentWindow.requestAnimationFrame(resolve));
+  let painted = false;
+  app.contentWindow.requestAnimationFrame(() => {
+    painted = true;
+  });
+  await until(() => painted, "Profile scroll did not render");
   profile.parentElement.click();
   await until(() => {
     const bounds = profile.getBoundingClientRect();
@@ -154,6 +173,8 @@ async function views(app, find) {
 async function run() {
   const app = document.createElement("iframe");
   const issue = "/?p=/issues/7";
+  app.width = 1280;
+  app.height = 800;
   app.src = issue;
   document.body.append(app);
   const find = (selector) => app.contentDocument?.querySelector(selector);
@@ -215,9 +236,7 @@ async function run() {
     root.querySelectorAll("a[href]").length === 1 && root.textContent.includes("メール"),
     "Unsupported link accepted",
   );
-  const frames = [...root.querySelectorAll("iframe")];
-  check(frames.length === 2, "Missing Mermaid frames");
-  const [valid, invalid] = await Promise.all(frames.map(diagram));
+  const [valid, invalid] = await diagrams(root);
   check(valid.svg && valid.text.includes("開始") && valid.text.includes("完了"), "Diagram failed");
   check(!invalid.svg && invalid.text.includes("図を表示できません"), "Missing diagram error");
   find("#detail-form").requestSubmit();

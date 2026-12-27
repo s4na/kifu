@@ -12,6 +12,7 @@ const chrome =
 const checks = await readFile(new URL("./editor.js", import.meta.url));
 const observer = await readFile(new URL("./diagram.js", import.meta.url));
 const result = Promise.withResolvers();
+let stage = "starting Chrome";
 const server = await preview({
   root: "demo",
   configFile: false,
@@ -22,11 +23,13 @@ const server = await preview({
       configurePreviewServer({ middlewares }) {
         middlewares.use((req, res, next) => {
           if (req.url === "/contracts") {
+            stage = "loading the browser tests";
             res.setHeader("Content-Type", "text/html");
             res.end(
               '<!doctype html><meta charset="utf-8"><body><script type="module" src="/editor.js"></script>',
             );
           } else if (req.url === "/editor.js" || req.url === "/observer.js") {
+            stage = req.url === "/editor.js" ? "opening the editor" : "rendering Mermaid";
             res.setHeader("Content-Type", "text/javascript");
             res.end(req.url === "/editor.js" ? checks : observer);
           } else if (req.method === "POST" && req.url === "/result") {
@@ -38,7 +41,13 @@ const server = await preview({
               if (text === "ok") result.resolve();
               else result.reject(new Error(text));
             });
-          } else next();
+          } else {
+            if (req.url === "/?p=/issues/7") stage = "loading the issue and reading saved data";
+            if (req.url === "/design.html") stage = "checking the component catalog";
+            if (req.url === "/?p=/views/4") stage = "checking the board";
+            if (req.url === "/?p=/issues") stage = "checking the issue list";
+            next();
+          }
         });
       },
     },
@@ -52,6 +61,8 @@ const browser = spawn(
     "--headless",
     "--log-level=3",
     "--no-first-run",
+    "--window-size=1440,1000",
+    "--disable-background-timer-throttling",
     "--disable-background-networking",
     "--user-data-dir=" + profile,
     "http://127.0.0.1:" + server.httpServer.address().port + "/contracts",
@@ -60,7 +71,10 @@ const browser = spawn(
 );
 browser.once("error", result.reject);
 const closed = new Promise((resolve) => browser.once("close", resolve));
-const timeout = setTimeout(() => result.reject(new Error("Browser contracts timed out")), 60000);
+const timeout = setTimeout(
+  () => result.reject(new Error(`Browser contracts timed out while ${stage}`)),
+  60000,
+);
 try {
   await Promise.race([
     result.promise,

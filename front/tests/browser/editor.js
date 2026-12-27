@@ -104,6 +104,14 @@ async function views(app, find) {
   for (const width of [1280, 768, 320]) {
     app.width = width;
     checkLayout(app, "article[data-id]");
+    if (width === 768) {
+      const column = find("section[data-column]");
+      const tip = column.querySelector('[role="tooltip"]');
+      tip.parentElement.focus();
+      check(tip.matches(":popover-open"), "Keyboard focus did not open the profile");
+      column.parentElement.scrollLeft = column.parentElement.scrollWidth;
+      await until(() => !tip.matches(":popover-open"), "Profile left outside the scrolled board");
+    }
   }
   const progress = tasks.querySelector('[role="progressbar"]');
   check(
@@ -128,6 +136,17 @@ async function views(app, find) {
   for (const width of [320, 768, 1280]) {
     app.width = width;
     checkLayout(app, issues);
+    const row = find(issues + " tbody tr");
+    const title = row.querySelector('th[scope="row"] button');
+    const add = row.querySelector('button[aria-label$="にサブイシューを追加"]');
+    // Exercise the entire title area, independent of the installed font.
+    const extra = app.contentDocument.createTextNode("長いタイトル".repeat(15));
+    title.append(extra);
+    check(
+      title.getBoundingClientRect().right <= add.getBoundingClientRect().left,
+      `Title overlaps the add button at ${width}px`,
+    );
+    extra.remove();
   }
 }
 

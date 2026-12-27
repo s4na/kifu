@@ -151,6 +151,7 @@
     min-width: 0;
   }
   .table tr {
+    --add-target: 40px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -188,8 +189,10 @@
   .table tbody th {
     width: 100%;
     min-width: 0;
-    padding-right: var(--s8);
     order: -1;
+  }
+  .table tbody tr:has(.add) th {
+    padding-right: calc(var(--add-target) + var(--s1));
   }
   .table td.status {
     min-height: 36px;
@@ -221,8 +224,8 @@
     display: none;
   }
   .table tr .add button {
-    min-width: 40px;
-    min-height: 40px;
+    min-width: var(--add-target);
+    min-height: var(--add-target);
   }
   .table tr .add {
     position: absolute;

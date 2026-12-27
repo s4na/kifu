@@ -17,14 +17,19 @@ export function Profile(props: { id: string }) {
     const anchor = tip.parentElement!;
     const rect = anchor.getBoundingClientRect();
     const viewport = document.documentElement;
+    const scroller = event?.target;
+    const clip =
+      scroller instanceof Element && scroller.contains(anchor)
+        ? scroller.getBoundingClientRect()
+        : undefined;
     // Tabbing to a profile may scroll it into view just after focus.
     if (
       event?.type === "scroll" &&
       (!anchor.matches(":focus-visible") ||
-        rect.top < 0 ||
-        rect.bottom > viewport.clientHeight ||
-        rect.left < 0 ||
-        rect.right > viewport.clientWidth)
+        rect.top < Math.max(0, clip?.top ?? 0) ||
+        rect.bottom > Math.min(viewport.clientHeight, clip?.bottom ?? Infinity) ||
+        rect.left < Math.max(0, clip?.left ?? 0) ||
+        rect.right > Math.min(viewport.clientWidth, clip?.right ?? Infinity))
     ) {
       hide();
       return;

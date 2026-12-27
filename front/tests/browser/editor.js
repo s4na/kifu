@@ -109,7 +109,8 @@ async function views(app, find) {
       const tip = column.querySelector('[role="tooltip"]');
       tip.parentElement.focus();
       check(tip.matches(":popover-open"), "Keyboard focus did not open the profile");
-      column.parentElement.scrollLeft = column.parentElement.scrollWidth;
+      // The name should leave the board while still inside the window, behind the sidebar.
+      column.parentElement.scrollLeft = column.getBoundingClientRect().width;
       await until(() => !tip.matches(":popover-open"), "Profile left outside the scrolled board");
     }
   }

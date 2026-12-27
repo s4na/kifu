@@ -4,10 +4,11 @@
   overflow-wrap: anywhere;
 }
 .profile[tabindex] {
-  display: -webkit-inline-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
+  display: inline-block;
   max-width: min(100%, 16em);
+  white-space: var(--profile-wrap, nowrap);
+  word-break: keep-all;
+  text-overflow: ellipsis;
   vertical-align: bottom;
   overflow: hidden;
   cursor: help;
@@ -47,6 +48,7 @@ span.tip[popover] {
 }
 
 main.page {
+  --profile-wrap: normal;
   max-width: 1060px;
   width: 100%;
 }
@@ -92,6 +94,11 @@ main.page {
 .page input[type="search"] {
   width: 100%;
 }
+.page fieldset > label {
+  display: grid;
+  gap: var(--s1);
+  margin-bottom: var(--s3);
+}
 .page .personal {
   align-items: flex-end;
   margin-bottom: var(--s4);
@@ -105,6 +112,7 @@ main.page {
   width: 100%;
 }
 .rows {
+  container-type: inline-size;
   margin-top: var(--s3);
 }
 .row,
@@ -126,6 +134,26 @@ main.page {
 
 .row > div {
   min-width: 0;
+  word-break: keep-all;
+}
+@container (max-width: 460px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: var(--s1);
+  }
+  .row > a {
+    grid-area: 1 / 2;
+    padding-block: var(--s2);
+  }
+  .row:not(:has(a)) {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .row:not(:has(a)) > span {
+    grid-column: 2;
+  }
+  .row > span:empty {
+    display: none;
+  }
 }
 .head strong,
 .head p {

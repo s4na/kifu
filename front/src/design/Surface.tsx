@@ -1,4 +1,4 @@
-import { createEffect, getOwner, onCleanup, runWithOwner } from "solid-js";
+import { createEffect, onCleanup } from "solid-js";
 import { mount, type MountOptions, type SurfaceModel } from "../interactive/index.ts";
 import { Action } from "./ui";
 import "../interactive/style.css";
@@ -10,14 +10,19 @@ export function Surface(props: {
   changed?: MountOptions["onChange"];
   disabled?: boolean;
 }) {
-  const owner = getOwner();
+  // Create Action before the ref runs. mount adds text and listeners to each copy.
+  const template = (
+    <div>
+      <Action />
+    </div>
+  ) as HTMLDivElement;
   let view: ReturnType<typeof mount>;
   function attach(host: HTMLDivElement) {
     view = mount(host, props.model, {
       locale: "ja-JP",
       question: props.question,
       disabled: props.disabled,
-      button: () => runWithOwner(owner, () => <Action />) as HTMLButtonElement,
+      button: () => template.firstElementChild!.cloneNode(false) as HTMLButtonElement,
       onChange: (id, value, values) => props.changed?.(id, value, values),
     });
   }

@@ -1,0 +1,55 @@
+.progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  gap: var(--s1, 0.25em) var(--s2, 0.5em);
+  font-size: var(--compact);
+  font-variant-numeric: tabular-nums;
+}
+.count {
+  position: relative;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.progress strong {
+  font-weight: var(--weight-emphasis);
+}
+.track {
+  flex: 1 0 100%;
+  height: 6px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--line, color-mix(in srgb, currentColor 14%, transparent));
+}
+.fill {
+  display: block;
+  height: 100%;
+  background: var(--progress-fill, var(--success, currentColor));
+  transform-origin: left;
+}
+.progress[data-layout="inline"] {
+  flex: 1;
+  font-size: inherit;
+}
+.progress[data-layout="inline"] .track {
+  order: -1;
+  flex: 1 1 2em;
+}
+.progress[data-layout="compact"] {
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: min(3em, 100%);
+  max-width: 100%;
+  vertical-align: middle;
+  font-size: inherit;
+}
+.progress[data-layout="compact"] .track {
+  height: var(--s1, 0.25em);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fill {
+    transition: transform 240ms ease-out;
+  }
+}

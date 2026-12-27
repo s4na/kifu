@@ -1,13 +1,15 @@
 import { iconText } from "./icons";
 import { actionClass } from "./action";
 import { createTabOrder } from "./tabOrder";
-import { For, createMemo, omit } from "solid-js";
+import { For, createMemo, omit, onCleanup } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import { TabsList, TabsTab } from "@ui-sdk/solid/tabs";
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/solid/checkbox";
 import "./tokens.css";
 import "./base.css";
 import styles from "./components.module.css";
+
+export { CountProgress } from "./CountProgress";
 
 const paths: Record<string, string> = {
   people:
@@ -184,8 +186,19 @@ export function ViewTabs(props: {
   const order = createTabOrder("kifu.tabs." + props.group + "." + (props.user ?? ""), () => [
     ...items().keys(),
   ]);
+  // The SDK reveals the tab on selection. Keep it in view when the list itself shrinks.
+  const resize = new ResizeObserver(([{ target }]) => {
+    const tab = target.querySelector('[aria-selected="true"]');
+    if (!tab || target.scrollWidth <= target.clientWidth) return;
+    const list = target.getBoundingClientRect();
+    const selected = tab.getBoundingClientRect();
+    if (selected.left < list.left) target.scrollLeft += selected.left - list.left;
+    else if (selected.right > list.right) target.scrollLeft += selected.right - list.right;
+  });
+  onCleanup(() => resize.disconnect());
   return (
     <TabsList
+      ref={(list) => resize.observe(list)}
       class={styles.viewTabs}
       aria-label="ビュー"
       onDragOver={order.over}
@@ -202,10 +215,10 @@ export function ViewTabs(props: {
             onDragEnd={order.clear}
             onKeyDown={order.keyboard}
             aria-keyshortcuts="Alt+Shift+ArrowLeft Alt+Shift+ArrowRight"
-            title="ドラッグまたは Alt + Shift + ← → で並べ替え"
+            title={items().get(key)?.title + "\nドラッグまたは Alt + Shift + ← → で並べ替え"}
           >
             <Icon name={key === props.selected ? props.mode : (items().get(key)?.mode ?? "list")} />
-            {iconText(items().get(key)?.title ?? "")}
+            <span>{iconText(items().get(key)?.title ?? "")}</span>
           </TabsTab>
         )}
       </For>

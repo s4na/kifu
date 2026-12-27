@@ -9,6 +9,14 @@
 .selection {
   max-width: 480px;
 }
+.examples {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12em), 1fr));
+  gap: var(--s5);
+}
+.examples h3 {
+  margin-bottom: var(--s2);
+}
 .catalog > h1 {
   grid-column: 2;
 }

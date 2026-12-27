@@ -5,6 +5,7 @@ import { api, message, unwrap } from "../../api/client";
 import type { Workspace } from "../../app/workspace";
 import type { Group } from "../../generated/bindings";
 import { Profile } from "./Profile";
+import { searchKey } from "./search";
 import styles from "./People.module.css";
 
 export function People(props: { workspace: Pick<Workspace, "config" | "refreshConfig"> }) {
@@ -23,9 +24,9 @@ export function People(props: { workspace: Pick<Workspace, "config" | "refreshCo
   const [members, setMembers] = createSignal<string[]>([]);
   const [tab, setTab] = createSignal<"メンバー" | "チーム" | "グループ">("メンバー");
   const filtered = createMemo(() => {
-    const word = query().trim().toLowerCase();
+    const word = searchKey(query().trim());
     return directory().users.filter((u) =>
-      [u.nickname, u.email, ...(u.jobs ?? [])].some((value) => value.toLowerCase().includes(word)),
+      [u.nickname, u.email, ...(u.jobs ?? [])].some((value) => searchKey(value).includes(word)),
     );
   });
   function edit(group?: Group) {

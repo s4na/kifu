@@ -1,6 +1,7 @@
 import { iconText } from "../../design/icons";
 import { iconPalette, IconPicker } from "../../design/iconPalette";
 import { IssueText } from "../issues/IssueText";
+import { searchKey } from "../people/search";
 import { Profile } from "../people/Profile";
 import { mentionTargets, mentionParts, mentionQuery, readDraft, withRecipients } from "./mentions";
 import type { Comment, Config } from "../../generated/bindings";
@@ -67,7 +68,7 @@ export function Comments(props: {
       .filter(
         ([token, t]) =>
           !recipients().includes(token) &&
-          [t.name, t.detail, t.id].some((s) => s.toLowerCase().includes(term)),
+          [t.name, t.detail, t.id].some((s) => searchKey(s).includes(term)),
       )
       .slice(0, 10);
   });

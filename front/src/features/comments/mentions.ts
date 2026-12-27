@@ -1,4 +1,5 @@
 import type { Config } from "../../generated/bindings";
+import { searchKey } from "../people/search.ts";
 
 type Target = { id: string; name: string; detail: string; user?: boolean };
 export function mentionTargets(directory: Config["directory"]) {
@@ -23,9 +24,7 @@ export function mentionTargets(directory: Config["directory"]) {
 
 export function mentionQuery(text: string, cursor: number) {
   const match = /(?:^|\s)@([^\s@{}]*)$/.exec(text.slice(0, cursor));
-  return (
-    match && { term: match[1].toLowerCase(), start: cursor - match[1].length - 1, end: cursor }
-  );
+  return match && { term: searchKey(match[1]), start: cursor - match[1].length - 1, end: cursor };
 }
 
 export function withRecipients(tokens: string[], text: string) {

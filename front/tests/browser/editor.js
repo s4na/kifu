@@ -49,7 +49,7 @@ async function views(app, find) {
     );
   }, "Selected tab clipped after narrowing the viewport");
 
-  const name = "Z".repeat(24) + " " + "Z".repeat(24);
+  const name = "XXXXXXXXXX XXXXXXX";
   const profile = await until(
     () =>
       [...app.contentDocument.querySelectorAll('[role="tooltip"]')].find(

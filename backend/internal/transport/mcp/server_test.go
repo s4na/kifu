@@ -26,7 +26,7 @@ func TestTaskTools(t *testing.T) {
   default_query: status:done
 auth: {password: true}
 directory:
-  users: [{id: 'google:2', nickname: 'XX XX'}]
+  users: [{id: 'google:2', nickname: 'XXX XX'}]
   logins: {reviewer: 'google:2'}
 review_platforms:
   jira:

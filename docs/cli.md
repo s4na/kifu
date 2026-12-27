@@ -132,7 +132,7 @@ kifu --mode test issue create --title '月末の締め' --due 2027-01-29 --recur
 担当者ごとの実績工数を指定するには、[登録済みの名前](setup.md#担当者を登録する)と時間を `--assignments` に全員分渡します。指定を省くと現在の分担が残り、`--assignments '[]'` で全員を外せます。
 
 ```sh
-kifu --mode test issue edit 7 --assignments '[{"user":"XX XX","actual_hours":3},{"user":"YY YY","actual_hours":2.5}]'
+kifu --mode test issue edit 7 --assignments '[{"user":"XXX XX","actual_hours":3},{"user":"X XX","actual_hours":2.5}]'
 ```
 
 `--todos` には順番どおりに全件を JSON 配列で渡します。追加・削除・並べ替えをするときは、`show` で確認したチェック状態と版番号を使います。すべて削除するときは `--todos '[]'` を指定します。
@@ -150,8 +150,8 @@ kifu --mode test issue uncheck 5 --index 0 --title '表示を確認'
 [登録済みの担当者](setup.md#担当者を登録する)を指定します。イシューに割り当てる場合は `--issue` に ID を指定します。日時は入力した現地時刻のまま扱われます。[作業時間の集計方法](usage.md#カレンダーと作業ログ)も確認してください。
 
 ```sh
-kifu work create --user "XX XX" --start 2026-04-01T09:07 --end 2026-04-01T10:23 --issue 7
-kifu work list --user "XX XX" --month 2026-04
+kifu work create --user "XXX XX" --start 2026-04-01T09:07 --end 2026-04-01T10:23 --issue 7
+kifu work list --user "XXX XX" --month 2026-04
 ```
 
 作業ログの ID が 1 の場合、`kifu work edit 1 --end 2026-04-01T10:32 --issue 0` で終了時刻を変更してイシューの割り当てを外せます。`kifu work delete 1` で記録を削除できます。

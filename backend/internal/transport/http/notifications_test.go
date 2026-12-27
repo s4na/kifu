@@ -25,7 +25,7 @@ func TestNotificationIdentity(t *testing.T) {
   enabled: true
   members: {a: "%x", b: "%x"}
 directory:
-  users: [{id: "google:1", nickname: XX XX}, {id: "google:2", nickname: YY YY}]
+  users: [{id: "google:1", nickname: XXX XX}, {id: "google:2", nickname: X XX}]
   logins: {a: "google:1", b: "google:2"}
 `, sha256.Sum256([]byte(strings.Repeat("a", 40))), sha256.Sum256([]byte(strings.Repeat("b", 40))))
 	if err := s.Configure("test", []byte(config)); err != nil {

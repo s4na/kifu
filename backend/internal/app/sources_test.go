@@ -41,7 +41,7 @@ directory:
 	if err != nil {
 		t.Fatal(err)
 	}
-	data := `{"users":[{"id":"u1","nickname":"XX XX","access":"write"},{"id":"u2","nickname":"YY YY"}],
+	data := `{"users":[{"id":"u1","nickname":"XXX XX","access":"write"},{"id":"u2","nickname":"X XX"}],
 "teams":[{"id":"dev","name":"開発","members":["u1"]}],"groups":[{"id":"teamwork","name":"連携","members":["u1","u2"]}]}`
 	if _, err := jsonfile.ImportJSON(path, strings.NewReader(data)); err != nil {
 		t.Fatal(err)
@@ -53,13 +53,13 @@ directory:
 		len(s.Config.Directory.Teams) != 1 || len(s.Config.Directory.Groups) != 1 {
 		t.Fatal(s.Config)
 	}
-	if _, err := jsonfile.SaveJSONUser(path, strings.NewReader(`{"id":"u1","nickname":"WW WW","access":"read"}`)); err != nil {
+	if _, err := jsonfile.SaveJSONUser(path, strings.NewReader(`{"id":"u1","nickname":"XX XXX","access":"read"}`)); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.ConfigureAt("test", cfg, dir, "web"); err != nil || !s.ReadOnly("u1") {
 		t.Fatal("access not reloaded", err)
 	}
-	if _, err := jsonfile.ImportJSON(path, strings.NewReader(`{"users":[{"id":"u2","nickname":"YY YY"}]}`)); err != nil {
+	if _, err := jsonfile.ImportJSON(path, strings.NewReader(`{"users":[{"id":"u2","nickname":"X XX"}]}`)); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.ConfigureAt("test", cfg, dir, "web"); err != nil {
@@ -87,7 +87,7 @@ func TestInvalidSourceNeverFallsBackToLocalAccounts(t *testing.T) {
 		"directory: {source: json, logins: {one: u1}}",
 		"auth: {password: true}\ndirectory: {source: json}",
 		"auth: {password: true}\ndirectory: {source: google, logins: {one: u1}, google: {all: true}, files: [other.json]}",
-		"directory: {users: [{id: u1, nickname: XX XX, access: read}]}",
+		"directory: {users: [{id: u1, nickname: XXX XX, access: read}]}",
 		"auth: {password: true}\ndirectory: {source: google, logins: {one: u1}, google: {all: true}, access: {u1: admin}}",
 	} {
 		if err := s.ConfigureAt("test", []byte(cfg), t.TempDir(), "web"); err == nil {
@@ -118,7 +118,7 @@ directory:
 			t.Fatal("invalid Google request")
 		}
 		return directory.Directory{
-			Users: []directory.User{{ID: "google:1", Nickname: "XX XX"}, {ID: "google:2", Nickname: "YY YY"}},
+			Users: []directory.User{{ID: "google:1", Nickname: "XXX XX"}, {ID: "google:2", Nickname: "X XX"}},
 			Teams: []directory.Group{{ID: "google:sales", Name: "営業", Members: []string{"google:1"}}},
 		}, nil
 	}

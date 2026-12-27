@@ -187,7 +187,9 @@ npm --prefix front run test:contracts
 
 - `frontend` ジョブでは、アイコンと検索候補の一致や共同編集の同期などを確認します。
 - `backend` ジョブでは、Go のテストで設定ファイル、SQLite の移行とロールバック、MCP のツール定義と呼び出しを検査します。
-- 同じ `backend` ジョブの `test:contracts` は、デモをビルドして [sql.js と Go WASM の互換性](../front/demo/check.mjs) を検査します。同じビルドで [Oracles](#tanstack-oracles-で操作の組み合わせを検証する) を実行してから、[Chrome でデモの編集画面](../front/tests/browser/editor.js) を開き、Markdown、画像とリンクの扱い、Mermaid の隔離と描画、保存後の再読み込みを確認します。公開処理は実行しません。
+- 同じ `backend` ジョブは `test:contracts` を次の 2 ステップに分けて実行します。
+  - `test:oracles` でデモをビルドし、 [sql.js と Go WASM の互換性](../front/demo/check.mjs) を検査します。同じビルドで [Oracles](#tanstack-oracles-で操作の組み合わせを検証する) を実行します。
+  - `test:browser` で [デモの編集画面](../front/tests/browser/editor.js) を開き、Markdown、画像とリンクの扱い、Mermaid の隔離と描画、保存後の再読み込みを確認します。かんばんと一覧は画面幅 320px、768px、1280px で表示し、ページの横はみ出しや担当者名の見切れがあれば失敗します。かんばん内の横スクロールは許容します。公開処理は実行しません。
 
 両ジョブの成功は Dependabot の自動マージ条件です。ブラウザが起動しない場合や、時間内にテスト結果を受け取れない場合も失敗します。
 

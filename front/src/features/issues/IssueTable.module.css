@@ -102,7 +102,8 @@
 }
 .table td.people {
   white-space: normal;
-  min-width: 90px;
+  min-width: 10em;
+  --profile-wrap: normal;
   max-width: 14em;
   overflow-wrap: anywhere;
 }
@@ -150,6 +151,7 @@
     min-width: 0;
   }
   .table tr {
+    --add-target: 40px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -159,11 +161,20 @@
     position: relative;
   }
   .table thead tr {
-    gap: 0;
+    gap: var(--s1);
     background: var(--canvas);
     padding-block: var(--s1);
   }
+  .table thead th:not(:empty) {
+    flex: auto;
+  }
+  .table thead th[aria-sort] {
+    background: var(--paper);
+    border-radius: var(--radius);
+  }
   .table thead button {
+    justify-content: center;
+    min-height: 40px;
     padding: var(--s2) var(--s1);
     gap: var(--s1);
   }
@@ -178,8 +189,10 @@
   .table tbody th {
     width: 100%;
     min-width: 0;
-    padding-right: var(--s8);
     order: -1;
+  }
+  .table tbody tr:has(.add) th {
+    padding-right: calc(var(--add-target) + var(--s1));
   }
   .table td.status {
     min-height: 36px;
@@ -190,11 +203,14 @@
     display: flex;
     flex-wrap: wrap;
     min-width: 0;
-    gap: var(--s1);
+    gap: var(--s1) var(--s3);
+    align-items: baseline;
+    width: 100%;
     max-width: 100%;
   }
-  .table td.people div {
+  .table td.people > div {
     min-width: 0;
+    max-width: 100%;
   }
   .table td[data-label]::before {
     content: attr(data-label) " ";
@@ -207,9 +223,19 @@
   .table tr td[data-empty] {
     display: none;
   }
+  .table tr .add button {
+    min-width: var(--add-target);
+    min-height: var(--add-target);
+  }
   .table tr .add {
     position: absolute;
     top: var(--s2);
     right: 0;
+  }
+}
+@container (max-width: 352px) {
+  .table thead th:not(:empty) {
+    flex: 1 0 calc((100% - var(--s2)) / 3);
+    font-size: var(--small);
   }
 }

@@ -32,9 +32,9 @@ func TestRosterIdentityAndGroupOwnership(t *testing.T) {
 	const config = `auth: {password: true}
 directory:
   users:
-    - {id: 'google:1', nickname: XXX XX, email: blue@example.org}
-    - {id: 'google:2', nickname: XXX XX, email: other@example.org}
-    - {id: 'google:3', nickname: XXXX XXX}
+    - {id: 'google:1', nickname: ＸＸＸ　ＸＸ, email: blue@example.org}
+    - {id: 'google:2', nickname: ＸＸＸ　ＸＸ, email: other@example.org}
+    - {id: 'google:3', nickname: ＸＸＸＸ　ＸＸＸ}
   logins: {member1: 'google:1', member2: 'google:2'}
 `
 	var h http.Handler
@@ -63,8 +63,8 @@ directory:
 	}
 	start(config)
 	request("unmapped", "config", "", 403)
-	request("member1", "nickname", `{"nickname":"XX XXX","id":"google:2"}`, 400)
-	request("member1", "nickname", `{"nickname":"XX XXX"}`, 200)
+	request("member1", "nickname", `{"nickname":"ＸＸ　ＸＸＸ","id":"google:2"}`, 400)
+	request("member1", "nickname", `{"nickname":"ＸＸ　ＸＸＸ"}`, 200)
 	request("member1", "save", `{"kind":"issue","title":"掲載","assignments":[{"user":"google:1","actual_hours":2}]}`, 200)
 	request("member1", "group", `{"name":"制作","members":["absent"]}`, 400)
 	request("member1", "review", `{"issue_id":1,"question":"公開？","reviewer_id":"google:3"}`, 400)
@@ -81,7 +81,7 @@ directory:
 	request("member1", "group", update, 409)
 	start(strings.Replace(config, "blue@example.org", "new@example.org", 1))
 	public := request("member2", "config", "", 200)
-	if strings.Contains(public, "member1") || !strings.Contains(public, `"me":"google:2"`) || !strings.Contains(public, `"nickname":"XX XXX","email":"new@example.org"`) {
+	if strings.Contains(public, "member1") || !strings.Contains(public, `"me":"google:2"`) || !strings.Contains(public, `"nickname":"ＸＸ　ＸＸＸ","email":"new@example.org"`) {
 		t.Fatal(public)
 	}
 	if !strings.Contains(request("member1", "list", `{"query":"assignee:me"}`, 200), `"user":"google:1"`) {
@@ -94,10 +94,10 @@ directory:
 	request("member2", "group", del, 409)
 	request("member1", "group", del, 200)
 	request("member1", "nickname", `{"nickname":""}`, 200)
-	if strings.Contains(request("member2", "config", "", 200), `"nickname":"XX XXX"`) {
+	if strings.Contains(request("member2", "config", "", 200), `"nickname":"ＸＸ　ＸＸＸ"`) {
 		t.Fatal("failed to restore directory nickname")
 	}
-	start(strings.Replace(config, "- {id: 'google:1', nickname: XXX XX, email: blue@example.org}", "", 1))
+	start(strings.Replace(config, "- {id: 'google:1', nickname: ＸＸＸ　ＸＸ, email: blue@example.org}", "", 1))
 	request("member1", "config", "", 403)
 	request("member2", "config", "", 200)
 }

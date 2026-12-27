@@ -50,16 +50,16 @@ function App(props: { page: Page }) {
     // Demo work logs and assignments persist these IDs across updates.
     if (config.mode === "demo") {
       for (const [id, nickname] of Object.entries({
-        アオ: "XXX XX",
-        ミドリ: "X XX",
-        スミレ: "XXXX XXX",
-        コハク: "XX XXX",
+        アオ: "ＸＸＸ　ＸＸ",
+        ミドリ: "Ｘ　ＸＸ",
+        スミレ: "ＸＸＸＸ　ＸＸＸ",
+        コハク: "ＸＸ　ＸＸＸ",
       })) {
         if (!users.has(id) && config.users?.includes(id)) {
           users.set(id, {
             id,
             nickname,
-            email: nickname.toLowerCase().replace(" ", ".") + "@example.invalid",
+            email: nickname.normalize("NFKC").toLowerCase().replace(" ", ".") + "@example.invalid",
           });
         }
       }

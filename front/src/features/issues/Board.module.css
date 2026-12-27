@@ -1,13 +1,14 @@
 .kanban {
   display: grid;
-  grid-template-columns: repeat(5, minmax(202px, 1fr));
+  grid-template-columns: repeat(5, minmax(186px, 1fr));
   gap: var(--s3);
   overflow: auto;
 }
 .kanban section {
   background: var(--canvas);
   border-radius: var(--s3);
-  padding: 10px;
+  min-width: 0;
+  padding: var(--s2);
   min-height: 56vh;
 }
 .kanban h3 {
@@ -74,21 +75,30 @@
   background: transparent;
   text-decoration: underline;
 }
+.footer {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s1);
+}
+.footer:has(button, .metadata > *) {
+  margin-top: var(--s2);
+}
 .kanban .metadata {
+  min-width: 0;
+  flex: 1;
   display: flex;
   align-items: center;
   gap: var(--s1);
   flex-wrap: wrap;
 }
-.kanban .metadata:has(button, small:not(:empty)) {
-  margin-top: var(--s3);
+.kanban .metadata > small {
+  font: inherit;
+  font-size: var(--small);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
-.kanban .metadata small {
-  margin-left: auto;
-  font-size: var(--caption);
-}
-.kanban .metadata small:empty {
-  display: none;
+.kanban .metadata time {
+  white-space: nowrap;
 }
 .kanban [data-dragging] {
   opacity: 0.45;
@@ -106,26 +116,27 @@
   background: var(--focus);
 }
 .kanban .subissue {
-  position: absolute;
-  bottom: 2px;
-  right: 2px;
-  background: var(--paper);
-  padding: 2px 6px;
+  flex: none;
+  width: var(--s8);
+  height: var(--s8);
+  padding: 0;
+  margin: 0 calc(-1 * var(--s2)) calc(-1 * var(--s2)) 0;
   opacity: 0;
 }
 .kanban article:hover .subissue,
 .kanban .subissue:focus-visible {
   opacity: 1;
 }
-.kanban article:has(> .subissue) .metadata {
-  padding-right: 18px;
-}
 @media (max-width: 720px) {
   .kanban {
-    grid-template-columns: repeat(5, minmax(76vw, 1fr));
+    grid-template-columns: repeat(5, minmax(80vw, 1fr));
+    scroll-snap-type: x proximity;
+  }
+  .kanban section {
+    scroll-snap-align: start;
   }
 }
-@media (hover: none) {
+@media (hover: none), (pointer: coarse) {
   .kanban .subissue {
     opacity: 1;
   }

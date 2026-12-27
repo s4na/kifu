@@ -75,8 +75,10 @@ jobs:
           cache: false
       - run: ONNXRUNTIME_NODE_INSTALL=skip npm --prefix front ci
       - run: npm --prefix front run build
-      - name: Test browser, SQL.js and Go WASM contracts
-        run: npm --prefix front run test:contracts
+      - name: Build demo and test SQL.js, Go WASM and Oracles
+        run: npm --prefix front run test:oracles
+      - name: Check responsive layouts, profiles and editor in Chrome
+        run: npm --prefix front run test:browser
       - name: Check Go formatting
         run: |
           files=$(git ls-files -z -- '*.go' | xargs -0 gofmt -l)

@@ -26,7 +26,27 @@ function diagram(frame) {
   });
 }
 
+function checkLayout(app, selector) {
+  const doc = app.contentDocument;
+  const root = doc.documentElement;
+  const width = root.clientWidth;
+  check(root.scrollWidth <= width, `Page overflows at ${width}px`);
+  const rows = [...doc.querySelectorAll(selector)];
+  check(rows.length, `Missing ${selector} at ${width}px`);
+  for (const row of rows) {
+    check(row.scrollWidth <= row.clientWidth, `${selector} overflows at ${width}px`);
+    for (const tip of row.querySelectorAll('[role="tooltip"]')) {
+      const name = tip.parentElement;
+      check(
+        name.scrollWidth <= name.clientWidth && name.scrollHeight <= name.clientHeight,
+        `Assignee clipped in ${selector} at ${width}px`,
+      );
+    }
+  }
+}
+
 async function views(app, find) {
+  app.height = 800;
   app.width = 800;
   app.src = "/design.html";
   const tab = await until(() => find('[role="tab"][data-tab-key="gantt"]'), "Design tabs missing");
@@ -57,6 +77,8 @@ async function views(app, find) {
       ),
     "Long profile missing",
   );
+  profile.parentElement.scrollIntoView({ block: "center" });
+  await new Promise((resolve) => app.contentWindow.requestAnimationFrame(resolve));
   profile.parentElement.click();
   await until(() => {
     const bounds = profile.getBoundingClientRect();
@@ -68,8 +90,30 @@ async function views(app, find) {
   }, "Profile extends beyond the mobile viewport");
   check(profile.scrollWidth <= profile.clientWidth, "Long profile text truncated");
 
+  app.contentWindow.scrollBy(0, 100);
+  await until(() => !profile.matches(":popover-open"), "Profile left behind after scrolling");
+
   app.src = "/?p=/views/4";
   const tasks = await until(() => find('article[data-id="7"] details'), "Demo checklist missing");
+  const assignee = tasks.closest("article").querySelector('[role="tooltip"]');
+  check(
+    assignee?.querySelector("strong")?.textContent === "ＸＸＸ　ＸＸ" &&
+      assignee.textContent.includes("xxx.xx@example.invalid"),
+    "Expected a full-width demo name and ASCII email",
+  );
+  for (const width of [1280, 768, 320]) {
+    app.width = width;
+    checkLayout(app, "article[data-id]");
+    if (width === 768) {
+      const column = find("section[data-column]");
+      const tip = column.querySelector('[role="tooltip"]');
+      tip.parentElement.focus();
+      check(tip.matches(":popover-open"), "Keyboard focus did not open the profile");
+      // The name should leave the board while still inside the window, behind the sidebar.
+      column.parentElement.scrollLeft = column.getBoundingClientRect().width;
+      await until(() => !tip.matches(":popover-open"), "Profile left outside the scrolled board");
+    }
+  }
   const progress = tasks.querySelector('[role="progressbar"]');
   check(
     progress?.textContent.includes("2 / 3") && progress.getAttribute("aria-valuenow") === "2",
@@ -86,6 +130,25 @@ async function views(app, find) {
       progress.getAttribute("aria-valuetext") === "3件中3件完了（100%）",
     "Visible and accessible progress did not update together",
   );
+
+  app.src = "/?p=/issues";
+  const issues = 'table[aria-label="イシュー"]';
+  await until(() => find(issues + ' tbody [role="tooltip"]'), "Issue list missing");
+  for (const width of [320, 768, 1280]) {
+    app.width = width;
+    checkLayout(app, issues);
+    const row = find(issues + " tbody tr");
+    const title = row.querySelector('th[scope="row"] button');
+    const add = row.querySelector('button[aria-label$="にサブイシューを追加"]');
+    // Exercise the entire title area, independent of the installed font.
+    const extra = app.contentDocument.createTextNode("長いタイトル".repeat(15));
+    title.append(extra);
+    check(
+      title.getBoundingClientRect().right <= add.getBoundingClientRect().left,
+      `Title overlaps the add button at ${width}px`,
+    );
+    extra.remove();
+  }
 }
 
 async function run() {

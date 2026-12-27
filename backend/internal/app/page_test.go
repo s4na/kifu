@@ -15,10 +15,10 @@ func TestBrowseAcrossPages(t *testing.T) {
 	}
 	defer db.Close()
 	_, err = db.DB.Exec(`INSERT INTO items(id,kind,title,parent_id,status,body,due,mode,query,todos,assignments,board_order) VALUES
- (1,'issue','作業10',0,'todo','本文','2026-12-11','','','[{"title":"準備","done":false}]','[{"user":"XXX XX","actual_hours":1.5},{"user":"X XX","actual_hours":2}]',null),
+ (1,'issue','作業10',0,'todo','本文','2026-12-11','','','[{"title":"準備","done":false}]','[{"user":"ＸＸＸ　ＸＸ","actual_hours":1.5},{"user":"Ｘ　ＸＸ","actual_hours":2}]',null),
  (2,'issue','作業2',0,'done','','','','','[]','[]',null),
  (3,'issue','子',1,'todo','','','','','[]','[]',2),
- (4,'issue','作業3',0,'todo','','2026-12-02','','','[{"title":"準備","done":true}]','[{"user":"XXX XX","actual_hours":3}]',1),
+ (4,'issue','作業3',0,'todo','','2026-12-02','','','[{"title":"準備","done":true}]','[{"user":"ＸＸＸ　ＸＸ","actual_hours":3}]',1),
  (5,'issue','孫',3,'todo','','','','','[]','[]',null),
  (6,'issue','過去',0,'todo','','','','','[]','[]',null);
  UPDATE items SET release_date='2026-12-21' WHERE id IN (2,3,6);

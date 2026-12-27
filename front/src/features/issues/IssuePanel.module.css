@@ -1,3 +1,17 @@
+.assignees {
+  --profile-wrap: normal;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s3);
+  width: 100%;
+  font-size: var(--compact);
+}
+.assignees > span {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s1);
+  min-width: 0;
+}
 .schedule .row {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;

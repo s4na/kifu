@@ -119,16 +119,18 @@ export function Board(props: {
                 {!!i.todos?.length && (
                   <Checklist item={i} readOnly={props.readOnly} onError={props.onError} />
                 )}
-                {props.metadata(i, styles.metadata)}
-                {i.kind === "issue" && !props.readOnly && (
-                  <Action
-                    class={styles.subissue}
-                    aria-label={i.title + " にサブイシューを追加"}
-                    onClick={() => props.edit({ kind: "issue", parent_id: i.id })}
-                  >
-                    ＋
-                  </Action>
-                )}
+                <div class={styles.footer}>
+                  {props.metadata(i, styles.metadata)}
+                  {i.kind === "issue" && !props.readOnly && (
+                    <Action
+                      class={styles.subissue}
+                      aria-label={i.title + " にサブイシューを追加"}
+                      onClick={() => props.edit({ kind: "issue", parent_id: i.id })}
+                    >
+                      ＋
+                    </Action>
+                  )}
+                </div>
               </article>
             )}
           </For>

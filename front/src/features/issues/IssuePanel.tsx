@@ -63,13 +63,18 @@ export function IssuePanel(props: {
   const metadata = (i: Item, className: string) => (
     <div class={className}>
       {props.workspace.showDetails() && tags(i)}
-      {i.assignments?.map((a) => (
-        <small>
-          <Profile id={a.user} />{" "}
-          {props.workspace.showDetails() &&
-            (i.effort?.find((r) => r.user === a.user)?.actual_hours ?? 0) + "h"}
-        </small>
-      ))}
+      {!!i.assignments?.length && (
+        <div class={styles.assignees}>
+          {i.assignments.map((a) => (
+            <span>
+              <Profile id={a.user} />
+              {props.workspace.showDetails() && (
+                <small>{i.effort?.find((r) => r.user === a.user)?.actual_hours ?? 0}h</small>
+              )}
+            </span>
+          ))}
+        </div>
+      )}
       {i.resume_date && (
         <small>
           再開予定 <time datetime={i.resume_date}>{i.resume_date}</time>
@@ -77,7 +82,7 @@ export function IssuePanel(props: {
       )}
       {i.due && (
         <small>
-          期限 {i.due}
+          期限 <time datetime={i.due}>{i.due}</time>
           {i.recurrence && " · " + recurrenceLabel(i.recurrence)}
         </small>
       )}

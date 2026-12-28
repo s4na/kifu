@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import test from "node:test";
+import { test } from "vitest";
 import { createSurface, scoreMatrix } from "../src/interactive/index.ts";
 import { comparisonBlocks, decisionSummary, lines } from "../src/features/reviews/decision.ts";
 import { readReply, requestBody } from "../src/features/chat/stream.ts";
@@ -21,7 +21,8 @@ test("生成途中の選択欄は残し、後から届いた条件付きの部�
   assert.ok(split > 0);
   await writer.write(encoded.slice(0, split));
   await writer.write(encoded.slice(split));
-  await first.promise;
+  // 読み込みが失敗した場合は、通知を待ち続けずその場でエラーを受け取る。
+  await Promise.race([first.promise, reading]);
   assert.deepEqual(ui.blocks, [option]);
   ui.setValue("method", "段階的");
   const original = ui.blocks[0];
@@ -60,6 +61,7 @@ test("プロンプトの例は確認資料でも同じ部品として読める",
 });
 
 test("未許可の処理、未定義の参照、入力の上書きや上限超過を拒む", () => {
+  assert.equal(createSurface(line({ type: "text", text: "例" }).repeat(64)).blocks.length, 64);
   for (const body of [
     line({ type: "html", text: "<button>実行</button>" }),
     line({ ...option, onClick: "実行" }),
@@ -78,6 +80,29 @@ test("未許可の処理、未定義の参照、入力の上書きや上限超�
   const ui = createSurface();
   ui.write(line(option));
   assert.throws(() => ui.write(line({ ...option, label: "別の質問" })));
+});
+
+test("選択肢は2〜12件とし、空白や改行を含む不正な候補を拒否する", () => {
+  const choices = (options) => createSurface([{ ...option, options }]);
+  const twelve = Array.from({ length: 12 }, (_, i) => "候補" + i);
+  assert.deepEqual(choices(twelve).blocks[0].options, twelve);
+  for (const options of [["A"], [...twelve, "追加"], ["A", " B"], ["A", "B\nC"]]) {
+    assert.throws(() => choices(options));
+  }
+});
+
+test("入力欄は英字で始まる32文字以内のIDと空白だけでないラベルを受け付ける", () => {
+  const input = { type: "input", id: "a" + "_0".repeat(15) + "Z", label: "補足" };
+  assert.deepEqual(createSurface([input]).blocks, [input]);
+  for (const invalid of [
+    { id: "0a" },
+    { id: "a!" },
+    { id: input.id + "x" },
+    { label: "　" },
+    { value: "初期値" },
+  ]) {
+    assert.throws(() => createSurface([{ ...input, ...invalid }]));
+  }
 });
 
 test("通信エラーや完了通知の欠落を成功にしない", async () => {

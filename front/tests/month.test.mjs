@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { exceptionOn, monthDays, setRange } from "../src/features/calendar/month.ts";
 
 test("日曜を先頭にして月初と月末を配置する", () => {

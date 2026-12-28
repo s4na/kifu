@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/@mizchi/mutator/schema/mutator.config.schema.json",
+  "vitestConfig": "tests/vitest.config.ts",
+  "include": ["src/**/*.{ts,tsx,js,jsx}"],
+  "exclude": ["src/generated/**"],
+  "includeTestChanges": true,
+  "concurrency": 4,
+  "maxWorkers": 4,
+  "enabledMutators": ["ArrayElement", "ObjectProperty"],
+  "reporters": ["text", "json", "html"]
+}

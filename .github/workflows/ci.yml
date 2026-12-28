@@ -93,9 +93,13 @@ jobs:
       # Reuse the Go build cache when generating the OpenAPI schema.
       - run: npm --prefix front run bindings && git diff --exit-code -- front/src/generated/bindings.ts
 
+  mutation:
+    if: github.event_name == 'pull_request'
+    uses: $/.github/workflows/mutation.yml
+
   # 49699333 is the immutable GitHub user ID of dependabot[bot].
   merge-dependabot:
-    needs: [zizmor, scripts, frontend, backend]
+    needs: [zizmor, scripts, frontend, backend, mutation]
     if: >-
       github.event_name == 'pull_request' &&
       github.event.sender.id == 49699333 &&

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import test, { describe, it } from "node:test";
+import { describe, it, test } from "vitest";
 import { RuleTester } from "oxlint/plugins-dev";
 import plugin from "../lint/design.mjs";
 import { checkCSS } from "../lint/styles.mjs";

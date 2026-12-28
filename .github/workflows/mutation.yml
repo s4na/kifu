@@ -1,0 +1,128 @@
+name: Mutation testing
+on:
+  workflow_call:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 19 * * 0" # 月曜 04:17 JST
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: ONNXRUNTIME_NODE_INSTALL=skip npm --prefix front ci --workspaces=false
+      - run: node front/icons.mjs
+      # PR では Action が比較元の SHA を指定する。全件実行では検出したテストをすべて記録する。
+      - uses: mizchi/mutator@8790be53a690fb96b8d8b2a9bf433e4f1c3d3ba5 # v0.5.10
+        with:
+          working-directory: front
+          command: node_modules/.bin/mutator
+          args: ${{ github.event_name == 'pull_request' && '--scope scope' || '--kill-matrix' }}
+      - name: 変異の判定結果を集計
+        run: |
+          jq -r '[.files[].mutants[].status] | group_by(.)[] | "- \(.[0])  \(length)"' \
+            front/.mutator/report/mutation.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-frontend
+          path: front/.mutator/report/
+          include-hidden-files: true
+          if-no-files-found: error
+
+  native:
+    name: ${{ matrix.tool }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [go-mutator, py-mutator]
+    env:
+      TOOL: ${{ matrix.tool }}
+      BASE: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mizchi/mutator
+          ref: d452f084b4f239b42e37eb0f83b017d276fc6e92 # v0.5.15
+          path: .mutator/tool
+          persist-credentials: false
+      - name: アダプターをビルド
+        working-directory: .mutator/tool
+        run: |
+          cargo build --release --locked --bin "$TOOL"
+          echo "$PWD/target/release" >> "$GITHUB_PATH"
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        if: matrix.tool == 'py-mutator'
+        with:
+          python-version: "3.13"
+      - if: matrix.tool == 'py-mutator'
+        run: python3 -m pip install mutmut==3.10.0 pytest==9.2.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: matrix.tool == 'go-mutator'
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: matrix.tool == 'go-mutator'
+        with:
+          go-version-file: backend/go.mod
+          cache: false
+      - name: Go の埋め込みファイルと Gremlins を用意
+        if: matrix.tool == 'go-mutator'
+        run: |
+          ONNXRUNTIME_NODE_INSTALL=skip npm --prefix front ci --workspaces=false
+          npm --prefix front run build
+          GOTOOLCHAIN=auto go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.10.0
+      - name: 変異を実行し、未検出と時間切れを分けて記録
+        run: |
+          selection=(--all)
+          if [[ "$TOOL" == go-mutator ]]; then
+            cd backend
+            if [[ -n "$BASE" ]] && git diff --quiet "$BASE" -- '*.sql' '*.html' '*.yaml' '*.md'; then
+              selection=(--since "$BASE")
+            fi
+            options=(--runner gremlins --switch --test-selection --timeout 10)
+          else
+            # front/tests の変更で Python が全件実行になるのを防ぐ。
+            if [[ -n "$BASE" ]]; then
+              git diff "$BASE" -- bin tests pyproject.toml > "$RUNNER_TEMP/python.diff"
+              selection=(--diff "$RUNNER_TEMP/python.diff")
+            fi
+            options=()
+          fi
+          report="$RUNNER_TEMP/$TOOL.json"
+          status=0
+          "$TOOL" "${selection[@]}" "${options[@]}" -j 4 --json > "$report" || status=$?
+          case "$status" in
+            0) ;;
+            2|3) echo "::warning::未検出または時間切れの変異があります。集計と JSON を確認してください。" ;;
+            *) exit "$status" ;;
+          esac
+          jq -e '.total > 0 and .selected == (.mutants | length)' "$report"
+          jq -r '"対象 \(.selected) / 全 \(.total) 件", "",
+            ([.mutants[].outcome] | group_by(.)[] | "- \(.[0])  \(length)")' "$report" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-${{ matrix.tool }}
+          path: ${{ runner.temp }}/${{ matrix.tool }}.json
+          if-no-files-found: error

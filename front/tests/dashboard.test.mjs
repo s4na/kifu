@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { dailyLists, priorities, todayPlan } from "../src/features/dashboard/priorities.ts";
 import {
   issuePath,

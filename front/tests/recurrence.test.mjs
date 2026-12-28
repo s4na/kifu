@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { recurrenceLabel, changeRule } from "../src/features/calendar/rule.ts";
 
 test("繰り返しを一覧で読める形にする", () => {

@@ -28,7 +28,7 @@ def snapshot(root, mode):
     files = [root / "Dockerfile", root / ".dockerignore", root / "LICENSE"]
     for folder in ("front", "backend"):
         for directory, dirs, names in os.walk(root / folder):
-            dirs[:] = [d for d in dirs if d not in ("node_modules", "dist")]
+            dirs[:] = [d for d in dirs if d not in ("node_modules", "dist", ".mutator")]
             files.extend(Path(directory) / name for name in names if name != ".DS_Store")
     stamps = []
     for path in sorted(files):

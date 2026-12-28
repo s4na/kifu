@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { after, test } from "node:test";
-import { createServer } from "vite";
+import { test, vi } from "vitest";
+import { createListing } from "../src/app/listing.ts";
+import { api } from "../src/api/client.ts";
 import { nextSort } from "../src/features/issues/sort.ts";
 
 test("列を変えると昇順から始まり、3 回目で元の順に戻る", () => {
@@ -12,12 +13,11 @@ test("列を変えると昇順から始まり、3 回目で元の順に戻る", 
   assert.deepEqual(nextSort(desc, "title"), { column: "title", direction: "ascending" });
 });
 
-const vite = await createServer({
-  server: { middlewareMode: true, hmr: false, ws: false, watch: null },
+test("手動の表示順は降順から始まり、次の選択で並べ替えを解除する", () => {
+  const desc = nextSort(undefined, "order");
+  assert.deepEqual(desc, { column: "order", direction: "descending" });
+  assert.equal(nextSort(desc, "order"), undefined);
 });
-after(() => vite.close());
-const { createListing } = await vite.ssrLoadModule("/src/app/listing.ts");
-const { api } = await vite.ssrLoadModule("/src/api/client.ts");
 
 const row = (id, status = "todo") => ({ id, status, title: String(id), kind: "issue", version: 1 });
 function listing(mode, items, next) {
@@ -26,9 +26,9 @@ function listing(mode, items, next) {
     (message) => assert.equal(message, ""),
   );
 }
-test("並べ替え前の遅い応答を破棄し、新しい順序で先頭から続きを取得する", async (t) => {
+test("並べ替え前の遅い応答を破棄し、新しい順序で先頭から続きを取得する", async () => {
   const slow = Promise.withResolvers();
-  const post = t.mock.method(api, "POST", async (_path, { body }) => {
+  const post = vi.spyOn(api, "POST").mockImplementation(async (_path, { body }) => {
     assert.equal(body.query, "tag:UI");
     if (!body.sort) return slow.promise;
     assert.equal(body.sort, "title");
@@ -38,8 +38,9 @@ test("並べ替え前の遅い応答を破棄し、新しい順序で先頭か�
   });
   const list = listing("list", [row(1)], { "": 2 });
   const first = list.paging.more("");
+  assert.equal(list.paging.busy(""), true);
   await list.paging.more("");
-  assert.equal(post.mock.callCount(), 1);
+  assert.equal(post.mock.calls.length, 1);
   await list.sortBy("title");
   slow.resolve({ data: { items: [row(2)] } });
   await first;
@@ -51,9 +52,9 @@ test("並べ替え前の遅い応答を破棄し、新しい順序で先頭か�
   assert.equal(list.hasMore(), false);
 });
 
-test("かんばんのエラーは列ごとに再試行でき、読み込み済みの行は重複しない", async (t) => {
+test("かんばんのエラーは列ごとに再試行でき、読み込み済みの行は重複しない", async () => {
   let failed = false;
-  const post = t.mock.method(api, "POST", async (_path, { body }) => {
+  const post = vi.spyOn(api, "POST").mockImplementation(async (_path, { body }) => {
     assert.equal(body.offset, 1);
     if (body.status === "todo" && !failed) {
       failed = true;
@@ -67,7 +68,7 @@ test("かんばんのエラーは列ごとに再試行でき、読み込み済�
   assert.equal(board.paging.next("todo"), 3);
   await board.paging.more("todo");
   await board.paging.more("done");
-  assert.equal(post.mock.callCount(), 3);
+  assert.equal(post.mock.calls.length, 3);
   assert.deepEqual(
     board.issues().map((i) => i.id),
     [1, 2, 4, 3],
@@ -75,14 +76,14 @@ test("かんばんのエラーは列ごとに再試行でき、読み込み済�
   assert.equal(board.hasMore(), false);
 });
 
-test("続きに表示済みの行が含まれたら再取得し、失敗時は手動で再試行する", async (t) => {
+test("続きに表示済みの行が含まれたら再取得し、失敗時は手動で再試行する", async () => {
   let offline = true;
   const reports = [];
   const list = createListing(
     { screen: "list", current: { mode: "list" }, items: [row(1)], next: { "": 2 } },
     (message) => reports.push(message),
   );
-  t.mock.method(api, "POST", async (_path, { body }) => {
+  vi.spyOn(api, "POST").mockImplementation(async (_path, { body }) => {
     if (body.offset === 1) return { data: { items: [row(2), row(1)] } };
     if (offline) throw new Error("offline");
     return { data: { items: [row(3)], next: 2 } };

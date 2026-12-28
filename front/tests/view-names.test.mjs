@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { nextViewTitle } from "../src/features/views/names.ts";
 
 test("標準のリストを含めて表示モードごとに名前を付ける", () => {

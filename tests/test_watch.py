@@ -1,11 +1,9 @@
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bin"))
-import watch
+from bin import watch
 
 
 class WatchTest(unittest.TestCase):
@@ -17,7 +15,8 @@ class WatchTest(unittest.TestCase):
             production = watch.snapshot(root, "production")
             for mode in ("development", "demo"):
                 before = watch.snapshot(root, mode)
-                for name in ("backend/dist/index.html", "front/node_modules/a.js"):
+                for name in ("backend/dist/index.html", "front/node_modules/a.js",
+                             "front/.mutator/snapshot.json", "backend/.mutator/report.json"):
                     path = root / name
                     path.parent.mkdir(parents=True, exist_ok=True)
                     path.touch()

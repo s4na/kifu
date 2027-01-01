@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { dictation } from "../src/features/voice/dictation.ts";
 const speech = new Int16Array(1200).fill(1200);
 const quiet = new Int16Array(1200);

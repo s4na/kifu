@@ -6,8 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bin"))
-import hooks
+from bin import hooks
 
 
 class HookTest(unittest.TestCase):
@@ -139,9 +138,9 @@ class AdapterTest(unittest.TestCase):
 
     def test_notion_request_uses_fixed_endpoint_and_configured_status(self):
         import json
-        import notion_status
+        from bin import notion_status
         with patch.dict(os.environ, {"NOTION_TOKEN": "test"}), \
-                patch("notion_status.http.client.HTTPSConnection") as connect:
+                patch("bin.notion_status.http.client.HTTPSConnection") as connect:
             conn = connect.return_value
             conn.getresponse.return_value.status = 200
             notion_status.update("進捗", "完了", "a" * 32)
@@ -155,7 +154,7 @@ class AdapterTest(unittest.TestCase):
                 notion_status.update("進捗", "完了", "a" * 32)
 
     def test_invalid_event_does_not_stop_later_hooks(self):
-        with tempfile.TemporaryDirectory() as tmp, patch("sys.stderr"), patch("hooks.invoke") as invoke:
+        with tempfile.TemporaryDirectory() as tmp, patch("sys.stderr"), patch("bin.hooks.invoke") as invoke:
             root = Path(tmp)
             (root / "1.json").write_text('{"issue":{"related_urls":null}}')
             (root / "2.json").write_text('{"to_status":"done"}')

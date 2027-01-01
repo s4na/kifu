@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import nodes from "lucide-static/icon-nodes.json" with { type: "json" };
 import catalog from "../../backend/internal/icons/dist/catalog.json" with { type: "json" };
 import { iconParts, iconQuery, searchIcons } from "../src/design/iconSearch.ts";

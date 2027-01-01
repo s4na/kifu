@@ -2,13 +2,10 @@ import asyncio
 import base64
 from datetime import date
 import json
-from pathlib import Path
-import sys
 import unittest
 from unittest.mock import AsyncMock, Mock, patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bin"))
-import voice
+from bin import voice
 
 QUERY = {"query": "配色", "parent": None, "mode": None}
 SEARCH = {"text": "配色を検索", "program": [{"name": "search", "args": QUERY}]}

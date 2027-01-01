@@ -7,7 +7,7 @@
 - [起動](#開発環境を起動する)
 - [構成](#構成)
 - [API の型](#api-の型を更新する)
-- [テスト](#変更を確認する) · [TanStack Oracles](#tanstack-oracles-で操作の組み合わせを検証する)
+- [テスト](#変更を確認する) · [ミューテーションテスト](#ミューテーションテストで見逃しを探す) · [TanStack Oracles](#tanstack-oracles-で操作の組み合わせを検証する)
 - [デザイン](#デザインシステム)
 - [対話型 UI](#対話型-ui)
 - [音声入力](#音声入力の処理)
@@ -192,6 +192,55 @@ npm --prefix front run test:contracts
   - `test:browser` で [デモの編集画面](../front/tests/browser/editor.js) を開き、Markdown、画像とリンクの扱い、Mermaid の隔離と描画、保存後の再読み込みを確認します。かんばんと一覧は画面幅 320px、768px、1280px で表示し、ページの横はみ出しや担当者名の見切れがあれば失敗します。かんばん内の横スクロールは許容します。公開処理は実行しません。
 
 両ジョブの成功は Dependabot の自動マージ条件です。ブラウザが起動しない場合や、時間内にテスト結果を受け取れない場合も失敗します。描画待ちは 15 秒で打ち切り、検査全体が 60 秒を超えた場合は最後に確認した工程をエラーに表示します。
+
+### ミューテーションテストで見逃しを探す
+
+[mizchi/mutator](https://github.com/mizchi/mutator) で条件の反転や境界値の変更などを加え、どのテストが失敗するかを調べます。[CI](../.github/workflows/mutation.yml) は PR の差分を検査します。毎週月曜の 4:17（日本時間）と Actions の「Mutation testing」を手動で実行したときは、件数の上限を設けず全体を検査します。Dependabot の自動マージは PR の検査終了まで待ちます。
+
+| 対象 | PR で検査する範囲 | Actions の成果物 |
+| --- | --- | --- |
+| フロント | `front/src` の JS・TS・TSX などの変更と、変更したテストが通るコード。生成した型は除く | `mutation-frontend`（HTML・JSON） |
+| Go | `backend` の変更した関数。テスト、モジュール設定、SQL などの変更では全体 | `mutation-go-mutator`（JSON） |
+| Python | `bin/*.py` の変更した関数。テストや `pyproject.toml` の変更では全体 | `mutation-py-mutator`（JSON） |
+
+未検出（`Survived`、`MissedMutant`）と時間切れ（`Timeout`）はレポートに残します。未検出の箇所では、変更前後で利用者に見える結果が変わる入力を探してテストに追加します。`NoCoverage` は変異を実行するテストがない箇所です。差分外の `Pending` と区別してください。変異を加える前のテストやツールの実行に失敗すると、CI も失敗します。
+
+#### フロント
+
+Node.js 24 で依存関係をインストールした後、リポジトリのルートで実行します。
+
+```sh
+npm --prefix front run test:mutation -- --since origin/main --scope scope
+npm --prefix front run test:mutation -- --kill-matrix
+```
+
+1 行目は差分、2 行目は全件です。通常の変異に加え、配列の要素やオブジェクトのプロパティを1つずつ削除する変異も有効にしています。`--kill-matrix` を付けると、それぞれの変異を検出したテストがすべて記録されます。結果は `front/.mutator/report/` に出力されます。個別に調べるときは `--include src/features/issues/sort.ts`、編集しながら繰り返すときは `--watch` を使います。
+
+[Vitest](../front/tests/vitest.config.ts) で単体テストと完了ペースの Oracles を実行します。Go WASM の Oracles と独自の Chrome テストは通常の CI で別に実行されます。ブラウザだけで動くコードには、そのテストの結果は反映されません。
+
+#### Go と Python
+
+実験版のアダプターは Rust でビルドします。Linux で rustup、Go、C コンパイラ、Python 3.13 を用意します。Python 版は `fork` を使います。次の例ではツールを作業用ディレクトリに入れます。
+
+```sh
+tools=$(mktemp -d)
+git clone --depth 1 --branch v0.5.15 https://github.com/mizchi/mutator.git "$tools/mutator"
+(cd "$tools/mutator" && cargo build --release --locked --bin go-mutator --bin py-mutator)
+export PATH="$tools/mutator/target/release:$tools:$PATH"
+
+# Go。埋め込みファイルを生成し、パッケージのパスごとにテストをビルドする
+npm --prefix front run build
+GOBIN="$tools" GOTOOLCHAIN=auto go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.10.0
+(cd backend && go-mutator --all --runner gremlins --switch --test-selection --timeout 10 -j 4 --json) > "$tools/go.json"
+
+# Python
+python3.13 -m venv "$tools/venv"
+. "$tools/venv/bin/activate"
+python3 -m pip install mutmut==3.10.0 pytest==9.2.0
+py-mutator --all -j 4 --json > "$tools/python.json"
+```
+
+`--all` を `--since origin/main` に変えると差分を検査できます。Python の CI では `front/tests` の変更を含めないよう、`bin`、`tests`、`pyproject.toml` の Git 差分だけを `--diff` で渡します。対象の一覧だけを見るには `--list` を追加します。終了コード 2 は未検出、3 は時間切れを含む結果です。いずれも JSON で詳細を確認できます。
 
 ### TanStack Oracles で操作の組み合わせを検証する
 

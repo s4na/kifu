@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { projectProgress } from "../src/features/initiatives/progress.ts";
 
 test("目標内の各プロジェクトで、サブイシューを含む完了数を集計する", () => {

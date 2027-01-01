@@ -13,7 +13,8 @@
     "test:browser": "node tests/browser/run.mjs",
     "test:oracles": "npm run build:demo && vitest run --config tests/oracles/vitest.config.ts",
     "test:oracles:gaps": "npm run build:demo && oracle-gaps --package . --config tests/oracles/vitest.config.ts --source src/features/dashboard/completion.ts --contexts 2 --seed 7412",
-    "test": "node icons.mjs && node --test tests/*.test.mjs",
+    "test": "node icons.mjs && vitest run --config tests/vitest.config.ts tests/*.test.mjs",
+    "test:mutation": "node icons.mjs && mutator",
     "lint": "oxlint src lint demo/vite.config.js demo/main.js demo/worker.js demo/check.mjs tests vite.config.js && node lint/css.mjs",
     "fmt": "cd .. && oxfmt --write front/src front/demo/index.html front/demo/vite.config.js front/demo/main.js front/demo/worker.js front/demo/check.mjs front/tests front/lint front/.oxlintrc.json front/vite.config.js front/index.html front/design.html front/package.json front/bindings/package.json front/tsconfig.json .github/workflows",
     "fmt:check": "cd .. && oxfmt --check front/src front/demo/index.html front/demo/vite.config.js front/demo/main.js front/demo/worker.js front/demo/check.mjs front/tests front/lint front/.oxlintrc.json front/vite.config.js front/index.html front/design.html front/package.json front/bindings/package.json front/tsconfig.json .github/workflows",
@@ -37,6 +38,7 @@
     "yjs": "^13.6.33"
   },
   "devDependencies": {
+    "@mizchi/mutator": "0.5.10",
     "@tanstack/oracles": "0.0.7",
     "@types/sql.js": "1.16.1",
     "d3-color": "3.1.1",

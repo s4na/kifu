@@ -146,7 +146,7 @@ digest=$(
   {
     shasum -a 256 VERSION LICENSE Dockerfile .dockerignore
     find backend front \
-      \( -name node_modules -o -name dist -o -name .DS_Store \) -prune -o \
+      \( -name node_modules -o -name .mutator -o -name dist -o -name .DS_Store \) -prune -o \
       -type f -exec shasum -a 256 {} + | sort
   } | shasum -a 256 | cut -d " " -f 1
 )

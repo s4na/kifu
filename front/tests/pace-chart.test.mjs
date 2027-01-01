@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { completionPace } from "../src/features/dashboard/completion.ts";
 import { chartSVG, weeklyLines } from "../src/features/dashboard/chart.ts";
 
